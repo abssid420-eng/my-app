@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1d3a">
+  <meta name="robots" content="noindex">
+  <title>Orbit Academy — অ্যাডমিন</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <img class="logo-sm" src="icons/icon.svg" alt="">
+    <div class="title">Orbit Academy · অ্যাডমিন</div>
+    <button id="themeBtn" title="ডার্ক/লাইট">🌓</button>
+    <button id="outBtn" class="hidden">লগআউট</button>
+  </header>
+  <div id="demoBanner" class="demo-banner hidden">ডেমো মোড: ডেটা শুধু এই ব্রাউজারে থাকছে। Firebase সেটআপের পর সবার জন্য অনলাইনে যাবে।</div>
+  <main id="root" class="wrap wide"><div class="spinner"></div></main>
+  <input type="file" id="fileIn" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

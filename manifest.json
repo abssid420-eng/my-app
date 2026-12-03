@@ -1,8 +1,17 @@
 {
-  "name": "My App",
-  "short_name": "My App",
-  "start_url": "index.html",
+  "name": "Orbit Academy",
+  "short_name": "Orbit Academy",
+  "description": "SSC ও HSC-এর অধ্যায়ভিত্তিক MCQ প্র্যাকটিস ও আনলিমিটেড মডেল টেস্ট",
+  "lang": "bn",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f5f7",
-  "theme_color": "#4f46e5"
+  "orientation": "portrait",
+  "background_color": "#0b1d3a",
+  "theme_color": "#0f4c75",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

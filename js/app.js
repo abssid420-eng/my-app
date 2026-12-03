@@ -1,0 +1,917 @@
+import { initStore } from './store.js';
+import { EXAM_MODES, APP_NAME } from './config.js';
+import { chapterKey, findChapter } from './curriculum.js';
+import {
+  $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
+  questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, stimLayout, openVideo,
+} from './ui.js';
+
+initTheme();
+const root = $('#root');
+let S;
+let user = null;
+let profile = null;
+let cur = null; // curriculum
+let index = {}; // published chapters
+let settings = {};
+let prog = null;
+let qCache = {};
+let installEvt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+$('#backBtn').onclick = () => { if (history.length > 1) history.back(); else go('#/'); };
+$('#menuBtn').onclick = openMenu;
+
+// ---------------- boot ----------------
+(async function main() {
+  try { S = await initStore(); } catch (e) {
+    root.innerHTML = `<div class="card"><h2>সংযোগ হয়নি</h2><p>${esc(e.message)}</p><p class="muted">ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p></div>`;
+    return;
+  }
+  if (S.mode === 'local') $('#demoBanner').classList.remove('hidden');
+  S.onAuth(async (u) => {
+    user = u;
+    $('#menuBtn').classList.toggle('hidden', !u);
+    if (!u) { prog = null; profile = null; return renderAuth(); }
+    root.innerHTML = '<div class="spinner"></div>';
+    try {
+      [profile, prog, cur, index, settings] = await Promise.all([
+        S.getProfile(u.uid), S.getProgress(u.uid), S.getCurriculum(), S.getIndex(), S.getAppSettings(),
+      ]);
+    } catch (e) {
+      root.innerHTML = `<div class="card"><h2>ডেটা আনা যায়নি</h2><p>${esc(e.message)}</p></div>`;
+      return;
+    }
+    if (!profile) {
+      profile = { name: u.name || (u.email || '').split('@')[0], email: u.email, level: pendingLevel || 'ssc', createdAt: Date.now() };
+      await S.saveProfile(u.uid, profile);
+    }
+    prog = normalizeProg(prog);
+    touchStreak();
+    route();
+  });
+})();
+
+window.addEventListener('hashchange', () => { if (user) route(); });
+
+function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+
+// ---------------- progress ----------------
+function normalizeProg(p) {
+  p = p || {};
+  p.v = 1;
+  p.ch = p.ch || {};
+  p.locks = p.locks || {};
+  p.streak = p.streak || { last: '', n: 0 };
+  p.days = p.days || {};
+  p.tot = p.tot || { a: 0, c: 0, t: 0 };
+  return p;
+}
+function chProg(key) {
+  const c = prog.ch[key] || (prog.ch[key] = {});
+  c.s = c.s || {}; c.w = c.w || {}; c.bm = c.bm || {};
+  c.pa = c.pa || 0; c.pc = c.pc || 0;
+  c.ex = c.ex || {};
+  return c;
+}
+function exProg(key, mode) {
+  const c = chProg(key);
+  return c.ex[mode] || (c.ex[mode] = { n: 0, best: 0, last: null, passed: false, target: EXAM_MODES[mode].pass, hist: [] });
+}
+function touchStreak() {
+  const t = today();
+  if (prog.streak.last === t) return;
+  const y = new Date(Date.now() - 86400000);
+  const ys = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+  // streak only counts days with practice; it is advanced in recordAnswer
+  if (prog.streak.last !== ys && prog.streak.last !== t) prog.streak.n = prog.streak.n && prog.streak.last ? prog.streak.n : 0;
+}
+function recordAnswer(key, q, picked) {
+  const c = chProg(key);
+  const ok = picked === q.ans;
+  const t = today();
+  if (prog.streak.last !== t) {
+    const y = new Date(Date.now() - 86400000);
+    const ys = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+    prog.streak.n = prog.streak.last === ys ? prog.streak.n + 1 : 1;
+    prog.streak.last = t;
+  }
+  prog.days[t] = (prog.days[t] || 0) + 1;
+  const keys = Object.keys(prog.days).sort();
+  while (keys.length > 60) delete prog.days[keys.shift()];
+  prog.tot.a++;
+  if (ok) {
+    prog.tot.c++;
+    c.s[q.id] = 1;
+    delete c.w[q.id];
+  } else {
+    c.w[q.id] = (c.w[q.id] || 0) + 1;
+  }
+  c.t1 = Date.now();
+  if (!c.t0) c.t0 = c.t1;
+  return ok;
+}
+
+let saveTimer = null;
+function saveSoon(delay = 1500) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, delay);
+}
+async function saveNow() {
+  clearTimeout(saveTimer);
+  if (!user || !prog) return;
+  try {
+    await S.saveProgress(user.uid, prog);
+    await S.saveProfile(user.uid, { lastActive: Date.now(), summary: summary() });
+  } catch (e) { console.warn('save failed', e); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
+
+function summary() {
+  let passed = 0;
+  for (const c of Object.values(prog.ch)) if (c.ex && Object.values(c.ex).some((x) => x.passed)) passed++;
+  return { answered: prog.tot.a, correct: prog.tot.c, tests: prog.tot.t, passed };
+}
+
+function chapterPct(key) {
+  const count = (index[key] || {}).count || 0;
+  if (!count) return 0;
+  const c = prog.ch[key];
+  const solved = c ? Object.keys(c.s || {}).length : 0;
+  return Math.min(100, (solved / count) * 100);
+}
+const isPassed = (key) => {
+  const c = prog.ch[key];
+  return !!(c && c.ex && Object.values(c.ex).some((x) => x.passed));
+};
+const lockKeyOf = (key) => key.split('_').slice(0, 2).join('_');
+function lockedBy(key) {
+  const active = prog.locks[lockKeyOf(key)];
+  if (!active || active === key || isPassed(active) || !index[active]) return null;
+  return active;
+}
+
+async function getQs(key) {
+  if (!qCache[key]) qCache[key] = await S.getQuestions(key);
+  return qCache[key];
+}
+
+// ---------------- auth ----------------
+let pendingLevel = null;
+function renderAuth(mode = 'login') {
+  setTop(APP_NAME, false);
+  document.body.classList.add('landing');
+  root.className = '';
+  root.innerHTML = `<div class="landing landing-wrap">
+    <div>
+      <div class="hero-logo"><img src="icons/icon-192.png" alt="Orbit Academy"></div>
+      <h1>${APP_NAME}<br><span>MCQ-তে হও সেরা</span></h1>
+      <p class="lead">SSC ও HSC-এর প্রতিটি অধ্যায়ের বোর্ড প্রশ্ন, সমাধানসহ প্র্যাকটিস আর আনলিমিটেড মডেল টেস্ট — এক জায়গায়।</p>
+      <div class="feat">
+        <div><b>📚</b>অধ্যায় ও টপিকভিত্তিক প্র্যাকটিস</div>
+        <div><b>⏱️</b>বোর্ড ও মেডিকেল মডেল টেস্ট</div>
+        <div><b>💡</b>প্রতিটি প্রশ্নের ব্যাখ্যা ও সমাধান</div>
+        <div><b>📈</b>প্রতিটি অধ্যায়ের অগ্রগতি ট্র্যাকিং</div>
+      </div>
+    </div>
+    <div class="auth-card">
+      <h2>${mode === 'signup' ? 'নতুন অ্যাকাউন্ট খোলো' : 'আবার স্বাগতম 👋'}</h2>
+      <p class="muted small" style="margin-bottom:14px">${mode === 'signup' ? 'এক মিনিটেই শুরু করো, একদম ফ্রি' : 'তোমার অ্যাকাউন্টে লগইন করো'}</p>
+      <div class="tabs" style="box-shadow:none;padding:0;margin-bottom:12px">
+        <button data-m="login" class="${mode === 'login' ? 'on' : ''}">লগইন</button>
+        <button data-m="signup" class="${mode === 'signup' ? 'on' : ''}">নতুন অ্যাকাউন্ট</button>
+      </div>
+      ${mode === 'signup' ? `<label class="field"><span>তোমার নাম</span><input id="nm" autocomplete="name"></label>
+        <label class="field"><span>তুমি কোন পরীক্ষার্থী?</span><select id="lv"><option value="ssc">SSC</option><option value="hsc">HSC</option></select></label>` : ''}
+      <label class="field"><span>ইমেইল</span><input id="em" type="email" autocomplete="email" inputmode="email"></label>
+      <label class="field"><span>পাসওয়ার্ড ${mode === 'signup' ? '(কমপক্ষে ৬ অক্ষর)' : ''}</span><input id="pw" type="password" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}"></label>
+      <button class="btn block big" id="go">${mode === 'signup' ? 'অ্যাকাউন্ট খুলুন' : 'লগইন'}</button>
+      ${mode === 'login' ? '<div class="row-end" style="margin-top:6px"><button class="linkbtn" id="forgot">পাসওয়ার্ড ভুলে গেছি</button></div>' : ''}
+      ${S.mode === 'firebase' ? '<div class="or">অথবা</div><button class="btn ghost block" id="gg">🔵 Google দিয়ে চালিয়ে যান</button>' : ''}
+      <p class="muted small" style="text-align:center;margin-top:12px">একবার লগইন করলে যেকোনো ফোন থেকে তোমার সব অগ্রগতি দেখতে পাবে।</p>
+    </div>
+  </div>
+  <p class="foot">© ${new Date().getFullYear()} Orbit Academy</p>`;
+  $$('[data-m]').forEach((b) => b.onclick = () => renderAuth(b.dataset.m));
+  const submit = async () => {
+    const btn = $('#go');
+    btn.disabled = true;
+    try {
+      const em = $('#em').value.trim();
+      const pw = $('#pw').value;
+      if (mode === 'signup') {
+        const nm = $('#nm').value.trim();
+        if (!nm) throw new Error('তোমার নাম লেখো।');
+        pendingLevel = $('#lv').value;
+        const u = await S.signUp(nm, em, pw);
+        await S.saveProfile(u.uid, { name: nm, email: em, level: pendingLevel, createdAt: Date.now() });
+      } else {
+        await S.signIn(em, pw);
+      }
+    } catch (e) {
+      toast(e.message, 'bad');
+      btn.disabled = false;
+    }
+  };
+  $('#go').onclick = submit;
+  $('#pw').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
+  if ($('#forgot')) $('#forgot').onclick = async () => {
+    const em = $('#em').value.trim();
+    if (!em) return toast('আগে ইমেইল লেখো', 'bad');
+    try { await S.resetPassword(em); toast('পাসওয়ার্ড রিসেটের লিংক ইমেইলে পাঠানো হয়েছে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
+  };
+  if ($('#gg')) $('#gg').onclick = async () => { try { await S.signInGoogle(); } catch (e) { toast(e.message, 'bad'); } };
+}
+
+// ---------------- chrome ----------------
+function setTop(title, back) {
+  $('#title').textContent = title;
+  $('#backBtn').classList.toggle('hidden', !back);
+  document.title = title === APP_NAME ? APP_NAME : `${title} — ${APP_NAME}`;
+}
+
+function openMenu() {
+  const old = $('.menu');
+  if (old) { old.remove(); return; }
+  const m = h(`<div class="menu">
+    <div class="who"><b>${esc(profile.name || '')}</b><br><span class="muted">${esc(user.email || '')}</span></div>
+    <button data-a="home">🏠 হোম</button>
+    <button data-a="tickets">🎫 আমার টিকেট</button>
+    <button data-a="profile">👤 প্রোফাইল ও সেটিংস</button>
+    <button data-a="theme">🌓 ডার্ক/লাইট মোড</button>
+    ${installEvt ? '<button data-a="install">📲 অ্যাপ ইনস্টল করুন</button>' : ''}
+    <button data-a="out">🚪 লগআউট</button></div>`);
+  document.body.appendChild(m);
+  const close = (e) => { if (!m.contains(e.target) && e.target !== $('#menuBtn')) { m.remove(); document.removeEventListener('click', close); } };
+  setTimeout(() => document.addEventListener('click', close), 0);
+  m.onclick = async (e) => {
+    const a = e.target.closest('[data-a]');
+    if (!a) return;
+    m.remove();
+    document.removeEventListener('click', close);
+    if (a.dataset.a === 'home') go('#/');
+    if (a.dataset.a === 'tickets') go('#/tickets');
+    if (a.dataset.a === 'profile') go('#/profile');
+    if (a.dataset.a === 'theme') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+    if (a.dataset.a === 'install' && installEvt) { installEvt.prompt(); installEvt = null; }
+    if (a.dataset.a === 'out') { await saveNow(); await S.signOut(); location.hash = ''; }
+  };
+}
+
+// ---------------- router ----------------
+let leaveGuard = null;
+function route() {
+  if (leaveGuard) { const g = leaveGuard; leaveGuard = null; g(); }
+  document.body.classList.remove('landing');
+  root.className = 'wrap';
+  window.scrollTo(0, 0);
+  const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  const resumeExam = JSON.parse(localStorage.getItem('mcqpro_exam_' + user.uid) || 'null');
+  if (resumeExam && parts[0] !== 'exam') { go(`#/exam/${resumeExam.key}/${resumeExam.mode}`); return; }
+  switch (parts[0]) {
+    case 's': return renderSubject(parts[1], parts[2]);
+    case 'c': return renderChapter(parts[1], parts[2] || '');
+    case 'practice': return renderPractice(parts[1], parts[2] || 'all');
+    case 'exam': return renderExam(parts[1], parts[2]);
+    case 'tickets': return renderTickets();
+    case 'profile': return renderProfile();
+    default: return renderHome();
+  }
+}
+
+// ---------------- home ----------------
+function levelSubjects(level) {
+  const lv = cur.levels[level];
+  if (!lv) return [];
+  return lv.subjects
+    .map((s) => ({ s, chaps: s.chapters.filter((c) => index[chapterKey(level, s.id, c.id)]) }))
+    .filter((x) => x.chaps.length);
+}
+const SUBJ_ICONS = { physics: '⚛️', chemistry: '🧪', biology: '🧬', math: '➗', hmath: '📐', ict: '💻', bangla: '📖', english: '🔤', science: '🔬', history: '🏛️', geography: '🌍', economics: '💹', civics: '⚖️', accounting: '🧾', finance: '🏦', business: '💼', management: '📊', marketing: '🏭', islam: '☪️', hindu: '🕉️', agri: '🌾', bgs: '🇧🇩', sociology: '👥', logic: '🧠', statistics: '📈', ihistory: '🕌' };
+const iconOf = (id) => SUBJ_ICONS[id.replace(/[12]$/, '')] || SUBJ_ICONS[Object.keys(SUBJ_ICONS).find((k) => id.startsWith(k))] || '📚';
+
+function renderHome() {
+  setTop(APP_NAME, false);
+  const level = profile.level || 'ssc';
+  const subs = levelSubjects(level);
+  const acc = prog.tot.a ? Math.round((prog.tot.c / prog.tot.a) * 100) : 0;
+  const todayN = prog.days[today()] || 0;
+  const streak = prog.streak.last === today() || isYesterday(prog.streak.last) ? prog.streak.n : 0;
+  const active = Object.entries(prog.locks).filter(([lk, key]) => lk.startsWith(level + '_') && index[key] && !isPassed(key)).map(([, key]) => key);
+
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'শুভ সকাল' : hour < 17 ? 'শুভ দুপুর' : 'শুভ সন্ধ্যা';
+  root.innerHTML = `
+    <div class="hero">
+      <div class="row-between"><div><h2>${greet}, ${esc(profile.name || '')} 👋</h2>
+        <p class="sub">${streak ? `🔥 টানা ${toBn(streak)} দিন পড়ছ — ধারা ধরে রাখো!` : 'আজ কোন অধ্যায় শেষ করবে?'}</p></div>
+        <div class="tabs" style="margin:0;box-shadow:none;padding:3px">
+          ${Object.entries(cur.levels).map(([k, l]) => `<button data-lv="${k}" class="${k === level ? 'on' : ''}">${esc(l.name)}</button>`).join('')}
+        </div></div>
+      <div class="spacer"></div>
+      <div class="stats">
+        <div class="stat"><b>🔥 ${toBn(streak)}</b><span>দিনের ধারা</span></div>
+        <div class="stat"><b>${toBn(todayN)}</b><span>আজ উত্তর</span></div>
+        <div class="stat"><b>${toBn(acc)}%</b><span>সঠিকের হার</span></div>
+        <div class="stat"><b>${toBn(summary().passed)}</b><span>অধ্যায় শেষ</span></div>
+      </div>
+    </div>
+    ${settings.notice ? `<div class="card" style="background:var(--warn-soft)">📢 ${esc(settings.notice)}</div>` : ''}
+    ${active.length ? `<div class="card"><h3>▶️ চলমান অধ্যায়</h3>${active.map((key) => chapterRow(key, true)).join('')}</div>` : ''}
+    <div class="section-h"><h3>📚 বিষয়সমূহ</h3><span class="muted small">${esc(cur.levels[level].name)}</span></div>
+    ${subs.length ? `<div class="grid">${subs.map(({ s, chaps }, si) => {
+      const pct = chaps.reduce((a, c) => a + chapterPct(chapterKey(level, s.id, c.id)), 0) / chaps.length;
+      const hue = [245, 200, 160, 30, 280, 340, 190, 120][si % 8];
+      return `<button class="subj" data-s="${esc(s.id)}" style="--h:${hue}"><span class="ico">${iconOf(s.id)}</span>
+        <span class="pct">${toBn(Math.round(pct))}%</span><span class="nm">${esc(s.name)}</span>
+        <span class="muted small">${toBn(chaps.length)}টি অধ্যায়</span>${progressBar(pct)}</button>`;
+    }).join('')}</div>` : `<div class="card empty-state"><div class="big">📭</div>${esc(cur.levels[level].name)}-এর জন্য এখনো কোনো অধ্যায় যোগ হয়নি।<br>শিগগিরই আসছে!</div>`}`;
+  $$('[data-lv]').forEach((b) => b.onclick = async () => {
+    profile.level = b.dataset.lv;
+    renderHome();
+    await S.saveProfile(user.uid, { level: profile.level });
+  });
+  $$('[data-s]').forEach((b) => b.onclick = () => go(`#/s/${level}/${b.dataset.s}`));
+  bindChapterRows();
+}
+
+function isYesterday(d) {
+  const y = new Date(Date.now() - 86400000);
+  return d === `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+}
+
+function chapterRow(key, showSubject = false) {
+  const loc = findChapter(cur, key);
+  if (!loc) return '';
+  const pct = chapterPct(key);
+  const passed = isPassed(key);
+  const lock = lockedBy(key);
+  const c = prog.ch[key];
+  const best = c && c.ex && c.ex.board ? c.ex.board.best : 0;
+  return `<button class="chap ${lock ? 'locked' : ''}" data-key="${esc(key)}">
+    <span class="no">${toBn(loc.chapter.no || '')}</span>
+    <span class="body"><span class="nm">${showSubject ? `${esc(loc.subject.name)} · ` : ''}${esc(loc.chapter.name)}</span>
+      <span class="meta"><span>${toBn(index[key].count)}টি MCQ</span><span>${toBn(Math.round(pct))}% সমাধান</span>
+        ${best ? `<span>সেরা ${toBn(best)}/২৫</span>` : ''}
+        ${passed ? '<span class="chip ok">✔ শেষ</span>' : ''}${lock ? '<span class="chip warn">🔒 টেস্ট লক</span>' : ''}</span>
+      ${progressBar(pct, passed ? 'ok' : '')}</span></button>`;
+}
+function bindChapterRows() {
+  $$('[data-key]').forEach((b) => b.onclick = () => go(`#/c/${b.dataset.key}`));
+}
+
+// ---------------- subject ----------------
+function renderSubject(level, sid) {
+  const lv = cur.levels[level];
+  const s = lv && lv.subjects.find((x) => x.id === sid);
+  if (!s) return go('#/');
+  setTop(s.name, true);
+  const chaps = s.chapters.filter((c) => index[chapterKey(level, s.id, c.id)]);
+  const active = prog.locks[`${level}_${sid}`];
+  const activeLoc = active && index[active] && !isPassed(active) ? findChapter(cur, active) : null;
+  root.innerHTML = `
+    ${activeLoc ? `<div class="lock-note">🔒 তুমি এখন <b>${esc(activeLoc.chapter.name)}</b> অধ্যায়ের মডেল টেস্ট দিচ্ছ। ২৫-এ ২৩ না পাওয়া পর্যন্ত এই বিষয়ের অন্য অধ্যায়ের মডেল টেস্ট বন্ধ থাকবে। প্র্যাকটিস সবসময় খোলা।</div>` : ''}
+    <div class="card"><h2>${esc(s.name)}</h2><p class="muted small">${toBn(chaps.length)}টি অধ্যায় · যেকোনো অধ্যায় বেছে নাও</p></div>
+    ${chaps.map((c) => chapterRow(chapterKey(level, s.id, c.id))).join('')}`;
+  bindChapterRows();
+}
+
+// ---------------- chapter ----------------
+async function renderChapter(key, section = '') {
+  const loc = findChapter(cur, key);
+  if (!loc || !index[key]) return go('#/');
+  setTop(loc.chapter.name, true);
+  const vids = (index[key].videos || []).length + (index[key].solveVids || 0);
+  const meta = index[key];
+  const c = chProg(key);
+  const solved = Object.keys(c.s).length;
+  const wrongN = Object.keys(c.w).length;
+  const bmN = Object.keys(c.bm).length;
+  const pct = chapterPct(key);
+  const lock = lockedBy(key);
+  const lockLoc = lock ? findChapter(cur, lock) : null;
+  const modes = Object.values(EXAM_MODES).filter((m) => m.levels.includes(loc.level));
+  const acc = c.pa ? Math.round((c.pc / c.pa) * 100) : 0;
+  root.innerHTML = `
+    <div class="card chap-hero">
+      <p class="muted small">${esc(loc.levelName)} · ${esc(loc.subject.name)} · অধ্যায় ${toBn(loc.chapter.no || '')}</p>
+      <h2>${esc(loc.chapter.name)}</h2>
+      <div class="row-between small"><span>${toBn(solved > meta.count ? meta.count : solved)}/${toBn(meta.count)} প্রশ্ন সমাধান হয়েছে</span><b>${toBn(Math.round(pct))}%</b></div>
+      ${progressBar(pct, isPassed(key) ? 'ok' : '')}
+      <div class="spacer"></div>
+      <div class="stats">
+        <div class="stat"><b>${toBn(meta.count)}</b><span>মোট MCQ</span></div>
+        <div class="stat"><b>${toBn(acc)}%</b><span>প্র্যাকটিসে সঠিক</span></div>
+        <div class="stat"><b>${toBn(wrongN)}</b><span>ভুলগুলো</span></div>
+        <div class="stat"><b>${toBn(Object.values(c.ex).reduce((a, x) => a + (x.n || 0), 0))}</b><span>মডেল টেস্ট</span></div>
+      </div>
+    </div>
+
+    ${section ? '' : '<div class="section-h"><h3>কী দিয়ে শুরু করবে?</h3></div>'}
+    <div class="choose">
+      <button data-sec="video" class="${section === 'video' ? 'on' : ''}"><span class="big-ico ico-video">🎬</span><span class="t">ভিডিও ক্লাস</span>
+        <span class="d">${vids ? `${toBn(vids)}টি ভিডিও — আগে বুঝে নাও` : 'অধ্যায়ের ওভারভিউ ও MCQ সমাধান'}</span></button>
+      <button data-sec="practice" class="${section === 'practice' ? 'on' : ''}"><span class="big-ico ico-prac">📝</span><span class="t">প্র্যাকটিস</span>
+        <span class="d">সময়ের চাপ নেই, প্রতিটির সমাধান সাথে সাথে</span></button>
+      <button data-sec="exam" class="${section === 'exam' ? 'on' : ''}"><span class="big-ico ico-exam">⏱️</span><span class="t">এক্সাম</span>
+        <span class="d">সময় ধরে মডেল টেস্ট · পাস ২৫-এ ২৩</span></button>
+    </div>
+    <div id="secBox"></div>`;
+  $$('[data-sec]').forEach((b) => b.onclick = () => {
+    if (section === b.dataset.sec) return;
+    history.replaceState(null, '', `#/c/${key}/${b.dataset.sec}`);
+    renderChapter(key, b.dataset.sec);
+    setTimeout(() => { const s = $('#secBox'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
+  });
+  const box = $('#secBox');
+  if (section === 'video') return renderVideoSection(key, box);
+  if (section === 'practice') box.innerHTML = practiceSection();
+  else if (section === 'exam') box.innerHTML = examSection();
+  bindSection();
+
+  function practiceSection() {
+    return `
+    <div class="card">
+      <h3>📝 প্র্যাকটিস মোড <span class="chip gray">সময়ের সীমা নেই</span></h3>
+      <p class="muted small">ভুল করলে লাল দাগ আর নিচে সমাধান দেখাবে। না বুঝলে টিকেট দাও।</p>
+      <div class="spacer"></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">
+        <button class="btn" data-p="all">📚 সব প্রশ্ন${c.pos ? ' (চালিয়ে যাও)' : ''}</button>
+        <button class="btn ghost" data-p="unsolved">🆕 না-করাগুলো</button>
+        <button class="btn ghost" data-p="wrong" ${wrongN ? '' : 'disabled'}>❌ ভুলগুলো (${toBn(wrongN)})</button>
+        <button class="btn ghost" data-p="bm" ${bmN ? '' : 'disabled'}>⭐ বুকমার্ক (${toBn(bmN)})</button>
+        <button class="btn ghost" data-p="rand">🔀 এলোমেলো</button>
+      </div>
+      ${meta.topics && meta.topics.length ? `<details style="margin-top:12px"><summary class="small"><b>টপিক অনুযায়ী প্র্যাকটিস (${toBn(meta.topics.length)})</b></summary>
+        <div style="margin-top:8px">${meta.topics.map((t, i) => `<button class="chap" data-topic="${i}"><span class="no">${toBn(i + 1)}</span><span class="body"><span class="nm">${esc(t)}</span></span></button>`).join('')}</div></details>` : ''}
+    </div>`;
+  }
+
+  function examSection() {
+    return `
+    <div class="card">
+      <h3>⏱️ এক্সাম মোড (মডেল টেস্ট)</h3>
+      <p class="muted small">প্রতিবার নতুন এলোমেলো প্রশ্নে আনলিমিটেড মডেল টেস্ট। ২৫-এ ২৩ (৯০%+) হলে অধ্যায় শেষ, তারপর চাইলে পরের টার্গেট ২৪/২৫।</p>
+      ${lockLoc ? `<div class="lock-note" style="margin-top:10px">🔒 আগে <b>${esc(lockLoc.chapter.name)}</b> অধ্যায়ে ২৫-এ ২৩ পাও, তারপর এই অধ্যায়ের মডেল টেস্ট খুলবে। <button class="linkbtn" data-go="${esc(lock)}">ওই অধ্যায়ে যাও</button></div>` : ''}
+      <div class="spacer"></div>
+      ${modes.map((m) => {
+        const e = exProg(key, m.id);
+        return `<div class="mode-card"><h3>${m.id === 'board' ? '🏫' : '🩺'} ${m.name}</h3>
+          <p class="small muted">${toBn(m.questions)}টি প্রশ্ন · ${toBn(m.minutes)} মিনিট · পাস ${toBn(m.pass)}/${toBn(m.questions)}</p>
+          <p class="small">দেওয়া হয়েছে ${toBn(e.n)}টি · সেরা ${toBn(e.best)}/${toBn(m.questions)} ${e.passed ? '<span class="chip ok">✔ পাস</span>' : ''}
+            ${e.passed && e.target > m.pass ? `<span class="chip">🎯 টার্গেট ${toBn(e.target)}</span>` : ''}</p>
+          <div class="spacer"></div>
+          <button class="btn block" data-ex="${m.id}" ${lock ? 'disabled' : ''}>▶️ মডেল টেস্ট শুরু করো</button></div>`;
+      }).join('')}
+      ${histHtml(key)}
+    </div>`;
+  }
+
+  function bindSection() {
+    $$('[data-p]').forEach((b) => b.onclick = () => go(`#/practice/${key}/${b.dataset.p}`));
+    $$('[data-topic]').forEach((b) => b.onclick = () => go(`#/practice/${key}/topic-${b.dataset.topic}`));
+    $$('[data-ex]').forEach((b) => b.onclick = () => startExam(key, b.dataset.ex));
+    $$('[data-go]').forEach((b) => b.onclick = () => go(`#/c/${b.dataset.go}/exam`));
+  }
+}
+
+async function renderVideoSection(key, box) {
+  const meta = index[key];
+  const ov = meta.videos || [];
+  box.innerHTML = '<div class="spinner"></div>';
+  let solve = [];
+  if (meta.solveVids) {
+    try { solve = (await getQs(key)).map((q, i) => ({ q, i })).filter((x) => x.q.vid); } catch { solve = []; }
+  }
+  const strip = (h) => h.replace(/<math[\s\S]*?<\/math>/g, '…').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  box.innerHTML = `
+    <div class="card"><h3>🎓 অধ্যায়ের ওভারভিউ ক্লাস</h3>
+      <p class="muted small">পুরো অধ্যায়টা আগে একবার বুঝে নাও, তারপর প্র্যাকটিস করো।</p><div class="spacer"></div>
+      ${ov.length ? ov.map((v, i) => `<button class="vid-row" data-ov="${i}"><span class="play">▶</span><span class="body"><span class="nm">${esc(v.title || `ক্লাস ${toBn(i + 1)}`)}</span>
+        <span class="muted small" style="display:block">পর্ব ${toBn(i + 1)}</span></span></button>`).join('')
+        : '<div class="empty-state small">এই অধ্যায়ের ওভারভিউ ভিডিও শিগগিরই আসছে।</div>'}
+    </div>
+    <div class="card"><h3>🧮 MCQ সমাধান ভিডিও</h3>
+      <p class="muted small">প্রতিটি MCQ ধরে ধরে সমাধান। প্র্যাকটিসে কোনো প্রশ্ন না পারলে সেখান থেকেও সরাসরি ভিডিওতে যেতে পারবে।</p><div class="spacer"></div>
+      ${solve.length ? solve.map(({ q, i }) => `<button class="vid-row" data-sv="${i}"><span class="play">▶</span><span class="body">
+        <span class="nm">প্রশ্ন ${toBn(i + 1)}</span><span class="muted small" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(strip(q.stem).slice(0, 90))}</span></span></button>`).join('')
+        : '<div class="empty-state small">MCQ সমাধান ভিডিও শিগগিরই আসছে।</div>'}
+    </div>`;
+  $$('[data-ov]', box).forEach((b) => b.onclick = () => { const v = ov[+b.dataset.ov]; openVideo(v.url, v.title || 'ওভারভিউ ক্লাস'); });
+  const qs = solve.length ? await getQs(key) : [];
+  $$('[data-sv]', box).forEach((b) => b.onclick = () => { const q = qs[+b.dataset.sv]; openVideo(q.vid, `প্রশ্ন ${toBn(+b.dataset.sv + 1)}-এর সমাধান`); });
+}
+
+function histHtml(key) {
+  const c = prog.ch[key];
+  const all = [];
+  if (c && c.ex) for (const [mode, e] of Object.entries(c.ex)) for (const x of e.hist || []) all.push({ ...x, mode });
+  all.sort((a, b) => b.at - a.at);
+  if (!all.length) return '';
+  return `<details style="margin-top:6px"><summary class="small"><b>আগের মডেল টেস্ট (${toBn(all.length)})</b></summary>
+    ${all.slice(0, 20).map((x) => `<div class="hist"><span>${fmtDate(x.at)} · ${x.mode === 'board' ? 'বোর্ড' : 'মেডিকেল'}</span>
+      <b style="color:${x.s >= EXAM_MODES[x.mode].pass ? 'var(--ok)' : 'var(--bad)'}">${toBn(x.s)}/${toBn(x.n)}</b></div>`).join('')}</details>`;
+}
+
+// ---------------- practice ----------------
+async function renderPractice(key, set) {
+  const loc = findChapter(cur, key);
+  if (!loc || !index[key]) return go('#/');
+  setTop('প্র্যাকটিস', true);
+  root.innerHTML = '<div class="spinner"></div>';
+  let all;
+  try { all = await getQs(key); } catch (e) { root.innerHTML = `<div class="card">প্রশ্ন আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  const c = chProg(key);
+  let list = all;
+  let title = 'সব প্রশ্ন';
+  if (set === 'unsolved') { list = all.filter((q) => !c.s[q.id]); title = 'না-করা প্রশ্ন'; }
+  else if (set === 'wrong') { list = all.filter((q) => c.w[q.id]); title = 'ভুল করা প্রশ্ন'; }
+  else if (set === 'bm') { list = all.filter((q) => c.bm[q.id]); title = 'বুকমার্ক'; }
+  else if (set === 'rand') { list = shuffle(stimUnits(all)).flat(); title = 'এলোমেলো'; }
+  else if (set.startsWith('topic-')) {
+    const t = (index[key].topics || [])[+set.slice(6)];
+    list = all.filter((q) => q.topic === t);
+    title = t || 'টপিক';
+  }
+  if (!list.length) {
+    root.innerHTML = `<div class="card empty-state"><div class="big">🎉</div>${set === 'unsolved' ? 'এই অধ্যায়ের সব প্রশ্ন সমাধান হয়ে গেছে!' : 'এখানে কোনো প্রশ্ন নেই।'}
+      <div class="spacer"></div><button class="btn" id="bk">অধ্যায়ে ফিরে যাও</button></div>`;
+    $('#bk').onclick = () => go(`#/c/${key}`);
+    return;
+  }
+  let i = set === 'all' && c.pos && c.pos < list.length ? c.pos : 0;
+  let sessA = 0, sessC = 0;
+  const answered = {};
+
+  const draw = () => {
+    const q = list[i];
+    const picked = answered[q.id] ?? -1;
+    const done = picked >= 0;
+    root.innerHTML = `
+      <div class="runbar"><span class="small grow"><b>${esc(title)}</b> · ${toBn(i + 1)}/${toBn(list.length)}</span>
+        <span class="chip ok">✔ ${toBn(sessC)}</span><span class="chip bad">✖ ${toBn(sessA - sessC)}</span></div>
+      ${progressBar(((i + (done ? 1 : 0)) / list.length) * 100)}
+      <div class="spacer"></div>
+      ${q.topic ? `<p class="small muted" style="margin:0 4px 6px">টপিক: ${esc(q.topic)}</p>` : ''}
+      <div id="qbox">${questionHtml(q, { number: i + 1, picked, reveal: done, showExpl: done })}</div>
+      <div class="q-actions">
+        <button class="btn ghost small" id="bm">${c.bm[q.id] ? '⭐ বুকমার্ক করা' : '☆ বুকমার্ক'}</button>
+        ${done && q.vid ? '<button class="btn small video" id="sv">🎬 সমাধান ভিডিও দেখো</button>' : ''}
+        ${done ? `<button class="btn ghost small" id="tk">🙋 ${q.vid ? 'এখনো বুঝিনি — শিক্ষককে জিজ্ঞেস করো' : 'বুঝিনি — শিক্ষককে জিজ্ঞেস করো'}</button>` : ''}
+      </div>
+      <div style="height:70px"></div>
+      <div class="bottombar">
+        <button class="btn ghost" id="prev" ${i === 0 ? 'disabled' : ''}>← আগের</button>
+        <button class="btn" id="next">${i === list.length - 1 ? 'শেষ ✔' : done ? 'পরের প্রশ্ন →' : 'বাদ দাও →'}</button>
+      </div>`;
+    if (done) $('.opts', root).classList.add('locked');
+    $$('.opt', root).forEach((b) => b.onclick = () => {
+      if (answered[q.id] !== undefined) return;
+      const p = +b.dataset.opt;
+      answered[q.id] = p;
+      const ok = recordAnswer(key, q, p);
+      c.pa++; if (ok) c.pc++;
+      sessA++; if (ok) sessC++;
+      if (set === 'all') c.pos = i;
+      saveSoon();
+      if (navigator.vibrate) navigator.vibrate(ok ? 20 : [40, 40, 40]);
+      draw();
+      if (!ok) setTimeout(() => { const ex = $('.expl', root); if (ex) ex.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
+    });
+    $('#bm').onclick = () => {
+      if (c.bm[q.id]) delete c.bm[q.id]; else c.bm[q.id] = 1;
+      saveSoon();
+      draw();
+    };
+    if ($('#tk')) $('#tk').onclick = () => openTicket(key, q, picked);
+    if ($('#sv')) $('#sv').onclick = () => openVideo(q.vid, `প্রশ্ন ${toBn(i + 1)}-এর সমাধান`);
+    $('#prev').onclick = () => { if (i > 0) { i--; draw(); window.scrollTo(0, 0); } };
+    $('#next').onclick = () => {
+      if (i < list.length - 1) {
+        i++;
+        if (set === 'all') { c.pos = i; saveSoon(); }
+        draw();
+        window.scrollTo(0, 0);
+      } else {
+        if (set === 'all') { c.pos = 0; saveSoon(); }
+        finishPractice();
+      }
+    };
+  };
+  const finishPractice = () => {
+    saveNow();
+    root.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:48px">🎯</div><h2>প্র্যাকটিস শেষ!</h2>
+      <p>এই সেশনে ${toBn(sessA)}টির উত্তর দিয়েছ, সঠিক ${toBn(sessC)}টি।</p>
+      <div class="spacer"></div>${progressBar(chapterPct(key))}<p class="small muted">অধ্যায়ের ${toBn(Math.round(chapterPct(key)))}% সমাধান হয়েছে</p>
+      <div class="row-end" style="justify-content:center"><button class="btn ghost" id="bk">অধ্যায়ে ফিরে যাও</button>
+      <button class="btn" id="ex">⏱️ মডেল টেস্ট দাও</button></div></div>`;
+    $('#bk').onclick = () => go(`#/c/${key}/practice`);
+    $('#ex').onclick = () => go(`#/c/${key}/exam`);
+  };
+  draw();
+}
+
+// ---------------- tickets ----------------
+function openTicket(key, q, picked) {
+  const fee = settings.videoFee ? `${toBn(settings.videoFee)} টাকা` : '';
+  const m = modal(`<h2>🙋 শিক্ষককে জিজ্ঞেস করো</h2>
+    <p class="muted small">তোমার সাপোর্ট টিকেট আমাদের শিক্ষকদের কাছে যাবে, তাঁরা বুঝিয়ে দেবেন। উত্তর মেনুর "আমার টিকেট"-এ দেখতে পাবে।</p>
+    <label class="field"><span>কোন জায়গাটা বুঝোনি? লেখো</span><textarea id="tmsg" placeholder="যেমন: ব্যাখ্যার দ্বিতীয় লাইনটা বুঝিনি"></textarea></label>
+    <label class="check"><input type="checkbox" id="tvid"><span>🎥 ভিডিও ক্লাসে বুঝিয়ে দিতে চাই ${fee ? `(ফি ${fee})` : '(ফি প্রযোজ্য)'}</span></label>
+    ${settings.payNote ? `<div class="lock-note hidden" id="pay">${esc(settings.payNote)}</div>` : ''}
+    <div class="row-end"><button class="btn" id="tsend">টিকেট পাঠাও</button></div>`);
+  const vid = $('#tvid', m.el);
+  vid.onchange = () => { const p = $('#pay', m.el); if (p) p.classList.toggle('hidden', !vid.checked); };
+  $('#tsend', m.el).onclick = async () => {
+    const msg = $('#tmsg', m.el).value.trim();
+    if (!msg && !vid.checked) return toast('কী বুঝোনি সেটা একটু লেখো', 'bad');
+    const btn = $('#tsend', m.el);
+    btn.disabled = true;
+    try {
+      await S.createTicket({
+        uid: user.uid, name: profile.name || '', email: user.email || '', chapterKey: key, qid: q.id,
+        question: { id: q.id, stem: q.stem, opts: q.opts, ans: q.ans, expl: q.expl || '', stim: q.stim || '', tags: q.tags || '' },
+        picked, message: msg, wantsVideo: vid.checked,
+      });
+      m.close();
+      toast('টিকেট পাঠানো হয়েছে ✅', 'ok');
+    } catch (e) {
+      btn.disabled = false;
+      toast('পাঠানো যায়নি: ' + e.message, 'bad');
+    }
+  };
+}
+
+async function renderTickets() {
+  setTop('আমার টিকেট', true);
+  root.innerHTML = '<div class="spinner"></div>';
+  let list = [];
+  try { list = await S.myTickets(user.uid); } catch (e) { root.innerHTML = `<div class="card">টিকেট আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  root.innerHTML = list.length ? list.map((t) => {
+    const loc = findChapter(cur, t.chapterKey || '');
+    return `<div class="card">
+      <div class="row-between"><span class="small muted">${loc ? `${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : ''} · ${fmtDate(t.createdAt)}</span>
+        <span class="chip ${t.status === 'open' ? 'warn' : 'ok'}">${t.status === 'open' ? '⏳ অপেক্ষমাণ' : t.status === 'answered' ? '✅ উত্তর এসেছে' : 'বন্ধ'}</span></div>
+      ${t.question ? `<details style="margin:8px 0"><summary class="small">প্রশ্নটি দেখো</summary>${questionHtml(t.question, { reveal: true, picked: t.picked ?? -1 })}</details>` : ''}
+      <p><b>তুমি লিখেছিলে:</b> ${esc(t.message || '—')} ${t.wantsVideo ? '<span class="chip">🎥 ভিডিও ক্লাস</span>' : ''}</p>
+      ${t.reply ? `<div class="expl"><div class="expl-h">শিক্ষকের উত্তর${t.repliedByName ? ` — ${esc(t.repliedByName)}` : ''}</div><div>${esc(t.reply).replace(/\n/g, '<br>')}</div></div>` : ''}
+      ${t.videoLink && /^https?:\/\//.test(t.videoLink) ? `<p style="margin-top:8px"><a class="btn small" href="${esc(t.videoLink)}" target="_blank" rel="noopener">🎥 ভিডিও ক্লাসে যোগ দাও</a></p>` : ''}
+    </div>`;
+  }).join('') : '<div class="card empty-state"><div class="big">🎫</div>এখনো কোনো টিকেট নেই।<br><span class="small">প্র্যাকটিসে কোনো প্রশ্ন না বুঝলে "বুঝিনি — টিকেট দাও" চাপো।</span></div>';
+}
+
+// ---------------- exam ----------------
+async function startExam(key, mode) {
+  const lock = lockedBy(key);
+  if (lock) return toast('আগে চলমান অধ্যায়টি শেষ করো', 'bad');
+  const m = EXAM_MODES[mode];
+  const ok = await confirmBox(`<b>${m.name}</b><br>${toBn(m.questions)}টি প্রশ্ন, সময় ${toBn(m.minutes)} মিনিট।<br>শুরু করলে সময় চলতে থাকবে। প্রস্তুত?`, 'শুরু করো', 'পরে');
+  if (!ok) return;
+  let all;
+  try { all = await getQs(key); } catch (e) { return toast('প্রশ্ন আনা যায়নি: ' + e.message, 'bad'); }
+  if (!all.length) return toast('এই অধ্যায়ে প্রশ্ন নেই', 'bad');
+  // shared-stem questions stay together; fewer questions than needed are repeated in new order
+  const pick = pickGrouped(all, m.questions);
+  const lk = lockKeyOf(key);
+  if (!prog.locks[lk] || isPassed(prog.locks[lk]) || !index[prog.locks[lk]]) prog.locks[lk] = key;
+  const c = chProg(key);
+  if (!c.t0) c.t0 = Date.now();
+  saveNow();
+  const state = { key, mode, qids: pick.map((q) => q.id), picks: Array(pick.length).fill(-1), start: Date.now(), end: Date.now() + m.minutes * 60000 };
+  localStorage.setItem('mcqpro_exam_' + user.uid, JSON.stringify(state));
+  go(`#/exam/${key}/${mode}`);
+}
+
+async function renderExam(key, mode) {
+  const stKey = 'mcqpro_exam_' + user.uid;
+  const state = JSON.parse(localStorage.getItem(stKey) || 'null');
+  if (!state || state.key !== key || state.mode !== mode) { return go(`#/c/${key}`); }
+  const m = EXAM_MODES[mode];
+  const loc = findChapter(cur, key);
+  setTop(m.name, false);
+  root.innerHTML = '<div class="spinner"></div>';
+  let all;
+  try { all = await getQs(key); } catch (e) { root.innerHTML = `<div class="card">প্রশ্ন আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  const byId = new Map(all.map((q) => [q.id, q]));
+  const qs = state.qids.map((id) => byId.get(id)).filter(Boolean);
+  if (qs.length !== state.qids.length) {
+    localStorage.removeItem(stKey);
+    toast('প্রশ্ন আপডেট হয়েছে, নতুন করে টেস্ট শুরু করো', 'bad');
+    return go(`#/c/${key}`);
+  }
+  const persist = () => localStorage.setItem(stKey, JSON.stringify(state));
+  const answeredN = () => state.picks.filter((p) => p >= 0).length;
+
+  root.innerHTML = `
+    <div class="runbar"><span class="timer" id="tm">--:--</span>
+      <span class="small grow"><b id="an">${toBn(answeredN())}</b>/${toBn(qs.length)} উত্তর</span>
+      <button class="btn ghost small" id="nav">☰ তালিকা</button></div>
+    <p class="muted small" style="margin:0 4px 10px">${esc(loc ? loc.chapter.name : '')} · প্রতিটি প্রশ্নের একটি উত্তর বাছাই করো। জমা দেওয়ার আগে পর্যন্ত উত্তর বদলানো যাবে।</p>
+    ${(() => { const lay = stimLayout(qs); return qs.map((q, i) => `<div id="eq${i}">${questionHtml(q, { number: i + 1, picked: state.picks[i], ...lay[i] })}</div>`).join(''); })()}
+    <div style="height:70px"></div>
+    <div class="bottombar"><button class="btn ok big" id="submit">✅ জমা দাও</button></div>`;
+
+  qs.forEach((q, i) => {
+    const box = $(`#eq${i}`);
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('.opt');
+      if (!b) return;
+      state.picks[i] = +b.dataset.opt;
+      persist();
+      $$('.opt', box).forEach((o) => o.classList.toggle('picked', +o.dataset.opt === state.picks[i]));
+      $('#an').textContent = toBn(answeredN());
+    });
+  });
+
+  let timer = null;
+  const tick = () => {
+    const left = (state.end - Date.now()) / 1000;
+    const el = $('#tm');
+    if (!el) { clearInterval(timer); return; }
+    el.textContent = fmtTime(left);
+    el.classList.toggle('low', left < 60);
+    if (left <= 0) { clearInterval(timer); toast('সময় শেষ! উত্তর জমা হচ্ছে…'); submit(true); }
+  };
+  timer = setInterval(tick, 500);
+  tick();
+  leaveGuard = () => clearInterval(timer);
+
+  $('#nav').onclick = () => {
+    const md = modal(`<h2>প্রশ্ন তালিকা</h2><p class="small muted">নীল = উত্তর দেওয়া</p><div class="navgrid">
+      ${qs.map((_, i) => `<button class="${state.picks[i] >= 0 ? 'done' : ''}" data-j="${i}">${toBn(i + 1)}</button>`).join('')}</div>`);
+    $$('[data-j]', md.el).forEach((b) => b.onclick = () => {
+      md.close();
+      $(`#eq${b.dataset.j}`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
+  let submitted = false;
+  const submit = async (auto = false) => {
+    if (submitted) return;
+    if (!auto) {
+      const left = qs.length - answeredN();
+      const ok = await confirmBox(left ? `${toBn(left)}টি প্রশ্নের উত্তর দাওনি। তবুও জমা দেবে?` : 'উত্তর জমা দেবে?', 'জমা দাও', 'না');
+      if (!ok) return;
+    }
+    submitted = true;
+    clearInterval(timer);
+    leaveGuard = null;
+    finishExam(key, mode, qs, state);
+  };
+  $('#submit').onclick = () => submit(false);
+}
+
+function finishExam(key, mode, qs, state) {
+  const m = EXAM_MODES[mode];
+  localStorage.removeItem('mcqpro_exam_' + user.uid);
+  let score = 0;
+  const seen = new Set();
+  qs.forEach((q, i) => {
+    const p = state.picks[i];
+    if (p === q.ans) score++;
+    if (p >= 0 && !seen.has(q.id)) { recordAnswer(key, q, p); seen.add(q.id); }
+  });
+  const dur = Math.min(Date.now(), state.end) - state.start;
+  const e = exProg(key, mode);
+  const wasPassed = e.passed;
+  e.n++;
+  e.last = score;
+  e.best = Math.max(e.best, score);
+  e.hist = [{ s: score, n: qs.length, at: Date.now(), d: Math.round(dur / 1000) }, ...(e.hist || [])].slice(0, 30);
+  prog.tot.t++;
+  const passedNow = score >= m.pass;
+  if (passedNow) {
+    e.passed = true;
+    const lk = lockKeyOf(key);
+    if (prog.locks[lk] === key) delete prog.locks[lk];
+  }
+  saveNow();
+  renderResult(key, mode, qs, state, score, { wasPassed, passedNow, dur });
+}
+
+function renderResult(key, mode, qs, state, score, { wasPassed, passedNow, dur }) {
+  const m = EXAM_MODES[mode];
+  const e = exProg(key, mode);
+  setTop('ফলাফল', false);
+  const wrong = qs.filter((q, i) => state.picks[i] >= 0 && state.picks[i] !== q.ans).length;
+  const skip = qs.filter((q, i) => state.picks[i] < 0).length;
+  const pct = (score / qs.length) * 100;
+  const color = passedNow ? 'var(--ok)' : pct >= 60 ? 'var(--warn)' : 'var(--bad)';
+  let msg = '';
+  let actions = '';
+  const reachedTarget = score >= Math.max(m.target, e.target || m.pass) && (e.target || m.pass) > m.pass;
+  if (score >= m.target) {
+    msg = `🏆 অসাধারণ! ${toBn(score)}/${toBn(qs.length)} — অভিনন্দন! তুমি এই অধ্যায়ের সেরা টার্গেট ছুঁয়েছ।`;
+    actions = `<button class="btn" data-a="other">📚 অন্য অধ্যায়ে যাও</button><button class="btn ghost" data-a="again">🔁 আরও মডেল টেস্ট</button>`;
+  } else if (passedNow) {
+    msg = `🎉 দারুণ! ${toBn(score)}/${toBn(qs.length)} পেয়ে অধ্যায়টি শেষ করেছ। এখন কী করবে?`;
+    actions = `<button class="btn" data-a="other">📚 অন্য অধ্যায়ে যাও</button><button class="btn ghost" data-a="target">🎯 পরের টার্গেট ${toBn(m.target)}/${toBn(m.questions)} সেট করো</button>`;
+  } else if (wasPassed) {
+    msg = `${toBn(score)}/${toBn(qs.length)} পেয়েছ। টার্গেট ${toBn(e.target || m.target)}-এর জন্য আরও মডেল টেস্ট দিতে হবে। হাল ছেড়ো না! 💪`;
+    actions = `<button class="btn" data-a="again">🔁 আবার মডেল টেস্ট</button><button class="btn ghost" data-a="other">📚 অন্য অধ্যায়ে যাও</button>`;
+  } else {
+    msg = `${toBn(score)}/${toBn(qs.length)} পেয়েছ। ${toBn(m.pass)} না পাওয়া পর্যন্ত এই অধ্যায়ের মডেল টেস্ট চালিয়ে যেতে হবে। ভুলগুলো দেখে আবার চেষ্টা করো! 💪`;
+    actions = `<button class="btn" data-a="again">🔁 আবার মডেল টেস্ট</button><button class="btn ghost" data-a="wrong">❌ ভুলগুলো প্র্যাকটিস</button>`;
+  }
+  root.innerHTML = `
+    <div class="card" style="text-align:center">
+      <div class="score-ring" style="background:conic-gradient(${color} ${pct}%, var(--line) 0)"><div class="in"><div><b>${toBn(score)}</b><div class="muted small">/${toBn(qs.length)}</div></div></div></div>
+      <div class="result-msg">${msg}</div>
+      <div class="stats">
+        <div class="stat"><b style="color:var(--ok)">${toBn(score)}</b><span>সঠিক</span></div>
+        <div class="stat"><b style="color:var(--bad)">${toBn(wrong)}</b><span>ভুল</span></div>
+        <div class="stat"><b>${toBn(skip)}</b><span>উত্তর দেয়নি</span></div>
+        <div class="stat"><b>${fmtTime(dur / 1000)}</b><span>সময় লেগেছে</span></div>
+      </div>
+      <div class="row-end" style="justify-content:center">${actions}</div>
+    </div>
+    <div class="row-between" style="margin:4px 4px 10px"><h3>উত্তরপত্র</h3>
+      <label class="check small"><input type="checkbox" id="onlyWrong"> শুধু ভুল/বাদ</label></div>
+    <div id="review"></div>`;
+  if (score >= m.target || (passedNow && !wasPassed)) confetti();
+  const lay = stimLayout(qs);
+  const drawReview = (onlyWrong) => {
+    $('#review').innerHTML = qs.map((q, i) => {
+      const p = state.picks[i];
+      if (onlyWrong && p === q.ans) return '';
+      // when filtering, every shown question carries its own উদ্দীপক
+      return `<div>${questionHtml(q, { number: i + 1, picked: p, reveal: true, showExpl: true, ...(onlyWrong ? {} : lay[i]) })}
+        <div class="q-actions" style="margin:-6px 0 14px">${q.vid ? `<button class="btn small video" data-sv="${i}">🎬 সমাধান ভিডিও দেখো</button>` : ''}
+          <button class="btn ghost small" data-tk="${i}">🙋 বুঝিনি — শিক্ষককে জিজ্ঞেস করো</button></div></div>`;
+    }).join('');
+    $$('#review .opts').forEach((o) => o.classList.add('locked'));
+    $$('[data-tk]').forEach((b) => b.onclick = () => openTicket(key, qs[+b.dataset.tk], state.picks[+b.dataset.tk]));
+    $$('[data-sv]').forEach((b) => b.onclick = () => openVideo(qs[+b.dataset.sv].vid, `প্রশ্ন ${toBn(+b.dataset.sv + 1)}-এর সমাধান`));
+  };
+  $('#onlyWrong').onchange = (ev) => drawReview(ev.target.checked);
+  drawReview(false);
+  $$('[data-a]', root).forEach((b) => b.onclick = async () => {
+    const a = b.dataset.a;
+    const loc = findChapter(cur, key);
+    if (a === 'other') go(`#/s/${loc.level}/${loc.subject.id}`);
+    if (a === 'again') startExam(key, mode);
+    if (a === 'wrong') go(`#/practice/${key}/wrong`);
+    if (a === 'target') {
+      e.target = m.target;
+      saveNow();
+      toast(`টার্গেট ${toBn(m.target)}/${toBn(m.questions)} সেট হয়েছে 🎯`, 'ok');
+      startExam(key, mode);
+    }
+  });
+}
+
+function confetti() {
+  const box = document.createElement('div');
+  box.className = 'confetti';
+  const colors = ['#4f46e5', '#16a34a', '#f59e0b', '#ef4444', '#06b6d4', '#a855f7'];
+  for (let i = 0; i < 90; i++) {
+    const p = document.createElement('i');
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.background = colors[i % colors.length];
+    p.style.animationDuration = 1.8 + Math.random() * 1.8 + 's';
+    p.style.animationDelay = Math.random() * 0.6 + 's';
+    box.appendChild(p);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 4500);
+}
+
+// ---------------- profile ----------------
+function renderProfile() {
+  setTop('প্রোফাইল', true);
+  root.innerHTML = `<div class="card"><h2>👤 প্রোফাইল</h2>
+      <label class="field"><span>নাম</span><input id="pn" value="${esc(profile.name || '')}"></label>
+      <label class="field"><span>লেভেল</span><select id="pl">${Object.entries(cur.levels).map(([k, l]) => `<option value="${k}" ${profile.level === k ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
+      <p class="small muted">ইমেইল: ${esc(user.email || '')}</p>
+      <div class="row-end"><button class="btn" id="psave">সংরক্ষণ</button></div></div>
+    <div class="card"><h2>📊 সারসংক্ষেপ</h2>
+      <p>মোট উত্তর: <b>${toBn(prog.tot.a)}</b> · সঠিক: <b>${toBn(prog.tot.c)}</b> · মডেল টেস্ট: <b>${toBn(prog.tot.t)}</b></p>
+      ${last7()}</div>
+    <div class="card"><h2>📲 ফোনে অ্যাপ হিসেবে রাখো</h2>
+      <p class="small">Android (Chrome): মেনু ⋮ → <b>Install app</b> / <b>Add to Home screen</b><br>iPhone (Safari): Share ⬆️ → <b>Add to Home Screen</b></p>
+      ${installEvt ? '<div class="spacer"></div><button class="btn" id="inst">📲 এখনই ইনস্টল করো</button>' : ''}</div>`;
+  $('#psave').onclick = async () => {
+    profile.name = $('#pn').value.trim() || profile.name;
+    profile.level = $('#pl').value;
+    await S.saveProfile(user.uid, { name: profile.name, level: profile.level });
+    toast('সংরক্ষণ হয়েছে', 'ok');
+  };
+  if ($('#inst')) $('#inst').onclick = () => { installEvt.prompt(); installEvt = null; };
+}
+
+function last7() {
+  const days = [];
+  for (let k = 6; k >= 0; k--) {
+    const d = new Date(Date.now() - k * 86400000);
+    const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    days.push({ label: ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'][d.getDay()], n: prog.days[ds] || 0 });
+  }
+  const max = Math.max(1, ...days.map((d) => d.n));
+  return `<p class="small muted" style="margin-top:8px">গত ৭ দিনে কত প্রশ্নের উত্তর দিয়েছ</p>
+    <div style="display:flex;gap:6px;align-items:flex-end;height:110px;margin-top:6px">${days.map((d) => `
+      <div style="flex:1;text-align:center;font-size:11px"><div style="font-size:11px">${d.n ? toBn(d.n) : ''}</div>
+        <div style="height:${Math.round((d.n / max) * 70)}px;min-height:2px;background:var(--brand);border-radius:6px 6px 0 0"></div>
+        <div class="muted">${d.label}</div></div>`).join('')}</div>`;
+}

@@ -1,0 +1,782 @@
+import { initStore } from './store.js';
+import { parseDocx } from './docx-parser.js';
+import { chapterKey, nextChapterId, findChapter } from './curriculum.js';
+import { GROUPS } from './config.js';
+import { $, $$, h, esc, toBn, toast, modal, confirmBox, questionHtml, LABELS, fmtDate, setTheme, initTheme, explHtml } from './ui.js';
+
+initTheme();
+const root = $('#root');
+let S; // store
+let user = null;
+let role = null; // 'owner' | 'teacher'
+let cur = null; // curriculum
+let metas = {}; // chapter meta by key
+let level = localStorage.getItem('mcqpro_admin_level') || 'ssc';
+let tab = 'chapters';
+let search = '';
+
+$('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+$('#outBtn').onclick = async () => { await S.signOut(); };
+
+(async function main() {
+  try {
+    S = await initStore();
+  } catch (e) {
+    root.innerHTML = `<div class="card"><h2>সংযোগ হয়নি</h2><p>${esc(e.message)}</p></div>`;
+    return;
+  }
+  if (S.mode === 'local') $('#demoBanner').classList.remove('hidden');
+  S.onAuth(async (u) => {
+    user = u;
+    $('#outBtn').classList.toggle('hidden', !u);
+    if (!u) return renderLogin();
+    root.innerHTML = '<div class="spinner"></div>';
+    role = await S.isAdmin(u);
+    if (!role) return renderNotAdmin();
+    if (role === 'teacher') tab = 'tickets';
+    await loadData();
+    render();
+  });
+})();
+
+async function loadData() {
+  [cur, metas] = await Promise.all([S.getCurriculum(), S.getAllChapterMeta()]);
+}
+
+// ---------------- auth screens ----------------
+function renderLogin() {
+  root.innerHTML = `<div class="auth-box">
+    <div class="brand-hero"><img src="icons/icon-192.png" alt="" style="width:84px;height:84px;border-radius:22px;box-shadow:var(--shadow)"><h1>Orbit Academy</h1><p><b>অ্যাডমিন প্যানেল</b></p><p class="muted">শুধু অনুমতিপ্রাপ্ত অ্যাকাউন্ট ঢুকতে পারবে</p></div>
+    <div class="card">
+      <label class="field"><span>ইমেইল</span><input id="em" type="email" autocomplete="email"></label>
+      <label class="field"><span>পাসওয়ার্ড</span><input id="pw" type="password" autocomplete="current-password"></label>
+      <button class="btn block" id="go">লগইন</button>
+      ${S.mode === 'local' ? `<div class="or">অ্যাকাউন্ট নেই?</div><button class="btn ghost block" id="mk">ডেমো অ্যাডমিন অ্যাকাউন্ট খুলুন</button>` : `<div class="or">অথবা</div><button class="btn ghost block" id="gg">Google দিয়ে লগইন</button>`}
+    </div></div>`;
+  const go = async () => {
+    try { await S.signIn($('#em').value.trim(), $('#pw').value); } catch (e) { toast(e.message, 'bad'); }
+  };
+  $('#go').onclick = go;
+  $('#pw').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  if ($('#gg')) $('#gg').onclick = async () => { try { await S.signInGoogle(); } catch (e) { toast(e.message, 'bad'); } };
+  if ($('#mk')) $('#mk').onclick = async () => {
+    try { await S.signUp('Admin', $('#em').value.trim(), $('#pw').value); } catch (e) { toast(e.message, 'bad'); }
+  };
+}
+
+function renderNotAdmin() {
+  root.innerHTML = `<div class="card auth-box">
+    <h2>🔒 অ্যাডমিন অনুমতি নেই</h2>
+    <p>আপনি <b>${esc(user.email)}</b> দিয়ে লগইন করেছেন, কিন্তু এই অ্যাকাউন্টটি এখনো অ্যাডমিন নয়।</p>
+    <div class="spacer"></div>
+    <p><b>শিক্ষক হলে:</b> নিচের UID-টি কপি করে অ্যাডমিনকে দিন। অ্যাডমিন "সেটিংস ও শিক্ষক" থেকে আপনাকে যোগ করলে এই পেজ রিফ্রেশ করুন।</p>
+    <div class="spacer"></div>
+    <p class="muted"><b>মালিক (প্রথম অ্যাডমিন) হলে</b> Firebase Console → Firestore Database → <b>Start collection</b>:</p>
+    <ol class="steps">
+      <li>Collection ID: <span class="code">admins</span></li>
+      <li>Document ID: <span class="code" id="uidc">${esc(user.uid)}</span> <button class="linkbtn" id="cp">কপি</button></li>
+      <li>একটা field দিন: <span class="code">role</span> = <span class="code">owner</span> → Save</li>
+      <li>তারপর এই পেজ রিফ্রেশ করুন।</li>
+    </ol>
+  </div>`;
+  $('#cp').onclick = () => { navigator.clipboard.writeText(user.uid); toast('UID কপি হয়েছে', 'ok'); };
+}
+
+// ---------------- main ----------------
+function render() {
+  const owner = role === 'owner';
+  root.innerHTML = `
+    <div class="tabs">
+      ${owner ? '<button data-t="chapters">📚 অধ্যায় ও আপলোড</button>' : ''}
+      <button data-t="tickets">🎫 টিকেট</button>
+      <button data-t="students">👨‍🎓 ছাত্র</button>
+      ${owner ? '<button data-t="settings">⚙️ সেটিংস ও শিক্ষক</button>' : ''}
+    </div>
+    <div id="view"></div>`;
+  if (!owner && (tab === 'chapters' || tab === 'settings')) tab = 'tickets';
+  $$('.tabs button', root).forEach((b) => {
+    b.classList.toggle('on', b.dataset.t === tab);
+    b.onclick = () => { tab = b.dataset.t; render(); };
+  });
+  const v = $('#view');
+  if (tab === 'chapters') renderChapters(v);
+  else if (tab === 'tickets') renderTickets(v);
+  else if (tab === 'students') renderStudents(v);
+  else renderSettings(v);
+}
+
+// ---------------- chapters ----------------
+function renderChapters(v) {
+  const lv = cur.levels[level];
+  let totalQ = 0, pub = 0, uploaded = 0, totalCh = 0;
+  for (const s of lv.subjects) for (const c of s.chapters) {
+    totalCh++;
+    const m = metas[chapterKey(level, s.id, c.id)];
+    if (m && m.count) { uploaded++; totalQ += m.count; if (m.published) pub++; }
+  }
+  v.innerHTML = `
+    <div class="card">
+      <div class="row-between">
+        <div class="tabs" style="margin:0;box-shadow:none;padding:0;background:none">
+          ${Object.entries(cur.levels).map(([k, l]) => `<button data-lv="${k}" class="${k === level ? 'on' : ''}">${esc(l.name)}</button>`).join('')}
+        </div>
+        <input class="input" id="srch" placeholder="🔍 বিষয়/অধ্যায় খুঁজুন" value="${esc(search)}" style="max-width:260px">
+      </div>
+      <div class="spacer"></div>
+      <div class="stats">
+        <div class="stat"><b>${toBn(totalCh)}</b><span>মোট অধ্যায়</span></div>
+        <div class="stat"><b>${toBn(uploaded)}</b><span>Word আপলোড হয়েছে</span></div>
+        <div class="stat"><b>${toBn(pub)}</b><span>ছাত্রদের জন্য প্রকাশিত</span></div>
+        <div class="stat"><b>${toBn(totalQ)}</b><span>মোট MCQ</span></div>
+      </div>
+      <p class="muted small" style="margin-top:10px">যে অধ্যায়ে Word আপলোড ও প্রকাশ করবেন, শুধু সেটাই ছাত্রদের অ্যাপে দেখাবে। বাকিগুলো শুধু এখানে দেখা যায়।</p>
+    </div>
+    <div id="subjList"></div>
+    <button class="btn ghost" id="addSubj">➕ নতুন বিষয় যোগ করুন</button>`;
+  $$('[data-lv]', v).forEach((b) => b.onclick = () => { level = b.dataset.lv; localStorage.setItem('mcqpro_admin_level', level); render(); });
+  $('#srch').oninput = (e) => { search = e.target.value; drawSubjects(); };
+  $('#addSubj').onclick = addSubject;
+  drawSubjects();
+}
+
+function drawSubjects() {
+  const lv = cur.levels[level];
+  const list = $('#subjList');
+  const q = search.trim();
+  const open = new Set(JSON.parse(sessionStorage.getItem('mcqpro_open') || '[]'));
+  list.innerHTML = '';
+  for (const s of lv.subjects) {
+    const chaps = s.chapters.filter((c) => !q || s.name.includes(q) || c.name.includes(q));
+    if (!chaps.length) continue;
+    const withQ = s.chapters.filter((c) => (metas[chapterKey(level, s.id, c.id)] || {}).count).length;
+    const d = h(`<details class="adm-subj" ${open.has(s.id) || q ? 'open' : ''}>
+      <summary><span>${esc(s.name)} <span class="chip gray">${esc(GROUPS[s.group] || '')}</span></span>
+        <span class="chip ${withQ ? 'ok' : 'gray'}">${toBn(withQ)}/${toBn(s.chapters.length)} অধ্যায়ে প্রশ্ন</span></summary>
+      <div class="chs"></div>
+      <div class="adm-chap"><div class="acts">
+        <button class="btn small ghost" data-a="addch">➕ অধ্যায় যোগ</button>
+        <button class="btn small ghost" data-a="rensub">✏️ বিষয়ের নাম বদল</button>
+        <button class="btn small ghost" data-a="delsub">🗑️ বিষয় মুছুন</button>
+      </div></div></details>`);
+    d.addEventListener('toggle', () => {
+      const o = new Set(JSON.parse(sessionStorage.getItem('mcqpro_open') || '[]'));
+      d.open ? o.add(s.id) : o.delete(s.id);
+      sessionStorage.setItem('mcqpro_open', JSON.stringify([...o]));
+    });
+    const box = $('.chs', d);
+    for (const c of chaps) {
+      const key = chapterKey(level, s.id, c.id);
+      const m = metas[key];
+      let status = '<span class="chip gray">খালি — ছাত্ররা দেখবে না</span>';
+      if (m && m.count) status = m.published ? `<span class="chip ok">প্রকাশিত · ${toBn(m.count)} প্রশ্ন</span>` : `<span class="chip warn">লুকানো · ${toBn(m.count)} প্রশ্ন</span>`;
+      const row = h(`<div class="adm-chap">
+        <div class="nm"><b>${toBn(c.no || '')}.</b> ${esc(c.name)}<div class="small muted">${status}${m && m.updatedAt ? ` · আপডেট ${fmtDate(m.updatedAt)}` : ''}${m && m.fileName ? ` · ${esc(m.fileName)}` : ''}</div></div>
+        <div class="acts">
+          <button class="btn small" data-a="up">⬆️ Word আপলোড</button>
+          ${m && m.count ? `<button class="btn small ghost" data-a="view">👁️ প্রশ্ন দেখুন</button>
+          <button class="btn small ghost" data-a="vid">🎬 ভিডিও${(m.videos || []).length || m.solveVids ? ` (${toBn((m.videos || []).length + (m.solveVids || 0))})` : ''}</button>
+          <button class="btn small ghost" data-a="pub">${m.published ? '🙈 লুকান' : '📢 প্রকাশ'}</button>
+          <button class="btn small ghost" data-a="dl" title="ব্যাকআপ ডাউনলোড">💾</button>
+          <button class="btn small ghost" data-a="delq" title="প্রশ্ন মুছুন">🗑️</button>` : ''}
+          <button class="btn small ghost" data-a="ren" title="নাম বদল">✏️</button>
+          ${!(m && m.count) ? `<button class="btn small ghost" data-a="delch" title="অধ্যায় মুছুন">✖</button>` : ''}
+        </div></div>`);
+      row.addEventListener('click', (e) => {
+        const a = e.target.closest('[data-a]');
+        if (!a) return;
+        chapterAction(a.dataset.a, s, c, key);
+      });
+      box.appendChild(row);
+    }
+    d.querySelector('[data-a=addch]').onclick = () => addChapter(s);
+    d.querySelector('[data-a=rensub]').onclick = () => renameSubject(s);
+    d.querySelector('[data-a=delsub]').onclick = () => deleteSubject(s);
+    list.appendChild(d);
+  }
+  if (!list.children.length) list.innerHTML = '<div class="empty-state">কিছু পাওয়া যায়নি</div>';
+}
+
+async function saveCur() {
+  await S.saveCurriculum(cur);
+  toast('সংরক্ষণ হয়েছে', 'ok');
+}
+
+function ask(title, value = '', label = 'নাম') {
+  return new Promise((resolve) => {
+    const m = modal(`<h2>${title}</h2><label class="field"><span>${label}</span><input id="askv" value="${esc(value)}"></label>
+      <div class="row-end"><button class="btn" id="askok">ঠিক আছে</button></div>`, { onClose: () => resolve(null) });
+    const inp = $('#askv', m.el);
+    inp.focus();
+    inp.select();
+    const ok = () => { const val = inp.value.trim(); resolve(val || null); m.close(); };
+    $('#askok', m.el).onclick = ok;
+    inp.onkeydown = (e) => { if (e.key === 'Enter') ok(); };
+  });
+}
+
+async function addSubject() {
+  const name = await ask('নতুন বিষয়', '', 'বিষয়ের নাম');
+  if (!name) return;
+  const lv = cur.levels[level];
+  let id = 's' + Date.now().toString(36);
+  lv.subjects.push({ id, name, group: 'common', chapters: [{ id: 'c01', no: 1, name: 'অধ্যায় ১' }] });
+  await saveCur();
+  render();
+}
+async function renameSubject(s) {
+  const name = await ask('বিষয়ের নাম বদল', s.name);
+  if (!name) return;
+  s.name = name;
+  await saveCur();
+  drawSubjects();
+}
+async function deleteSubject(s) {
+  const has = s.chapters.some((c) => (metas[chapterKey(level, s.id, c.id)] || {}).count);
+  if (has) return toast('এই বিষয়ে প্রশ্ন আছে। আগে অধ্যায়গুলোর প্রশ্ন মুছুন।', 'bad');
+  if (!(await confirmBox(`"${esc(s.name)}" বিষয়টি তালিকা থেকে মুছে ফেলবেন?`))) return;
+  const lv = cur.levels[level];
+  lv.subjects = lv.subjects.filter((x) => x !== s);
+  await saveCur();
+  render();
+}
+async function addChapter(s) {
+  const no = s.chapters.length + 1;
+  const name = await ask('নতুন অধ্যায়', `অধ্যায় ${toBn(no)}`, 'অধ্যায়ের নাম');
+  if (!name) return;
+  s.chapters.push({ id: nextChapterId(s), no, name });
+  await saveCur();
+  drawSubjects();
+}
+
+async function chapterAction(a, s, c, key) {
+  const m = metas[key];
+  if (a === 'up') return pickAndUpload(s, c, key);
+  if (a === 'view') return viewQuestions(s, c, key);
+  if (a === 'vid') return videoManager(s, c, key);
+  if (a === 'pub') {
+    await S.setPublished(key, !m.published);
+    metas[key] = { ...m, published: !m.published };
+    toast(m.published ? 'লুকানো হয়েছে, ছাত্ররা আর দেখবে না' : 'প্রকাশিত হয়েছে, ছাত্ররা এখন দেখবে', 'ok');
+    return render();
+  }
+  if (a === 'dl') {
+    const qs = await S.getQuestions(key);
+    const blob = new Blob([JSON.stringify({ key, chapter: c.name, subject: s.name, questions: qs }, null, 1)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${key}.json`;
+    link.click();
+    return;
+  }
+  if (a === 'delq') {
+    if (!(await confirmBox(`"${esc(c.name)}" অধ্যায়ের সব ${toBn(m.count)}টি প্রশ্ন মুছে যাবে। ছাত্রদের অ্যাপ থেকেও সরে যাবে। নিশ্চিত?`, 'মুছুন'))) return;
+    await S.deleteChapter(key);
+    delete metas[key];
+    toast('মুছে ফেলা হয়েছে', 'ok');
+    return render();
+  }
+  if (a === 'ren') {
+    const name = await ask('অধ্যায়ের নাম বদল', c.name);
+    if (!name) return;
+    c.name = name;
+    await saveCur();
+    return drawSubjects();
+  }
+  if (a === 'delch') {
+    if (!(await confirmBox(`"${esc(c.name)}" অধ্যায়টি তালিকা থেকে মুছবেন?`))) return;
+    s.chapters = s.chapters.filter((x) => x !== c);
+    s.chapters.forEach((x, i) => { x.no = i + 1; });
+    await saveCur();
+    return drawSubjects();
+  }
+}
+
+// ---------------- upload ----------------
+function pickAndUpload(s, c, key) {
+  const inp = $('#fileIn');
+  inp.value = '';
+  inp.onchange = async () => {
+    const file = inp.files[0];
+    if (!file) return;
+    if (!/\.docx$/i.test(file.name)) return toast('শুধু .docx (Word) ফাইল দিন। পুরনো .doc হলে Word-এ খুলে .docx হিসেবে Save করুন।', 'bad');
+    const expected = await askExpected(file.name, s, c);
+    if (expected === null) return;
+    const m = modal(`<h2>ফাইল পড়া হচ্ছে…</h2><p class="muted">${esc(file.name)}</p><div class="spinner"></div><p class="muted small" id="prog"></p>`);
+    try {
+      const buf = await file.arrayBuffer();
+      const res = await parseDocx(buf, { onProgress: (d, t) => { const p = $('#prog', m.el); if (p) p.textContent = `ছবি প্রস্তুত হচ্ছে ${toBn(d)}/${toBn(t)}`; } });
+      m.close();
+      previewUpload(s, c, key, file.name, res, expected);
+    } catch (e) {
+      m.close();
+      console.error(e);
+      toast('ফাইল পড়া যায়নি: ' + e.message, 'bad');
+    }
+  };
+  inp.click();
+}
+
+// Asks how many MCQs the Word file holds, so the result can be checked against it.
+function askExpected(fileName, s, c) {
+  return new Promise((resolve) => {
+    const m = modal(`<h2>📄 ${esc(fileName)}</h2>
+      <p class="muted small">${esc(s.name)} — ${esc(c.name)}</p>
+      <label class="field" style="margin-top:12px"><span>এই ফাইলে মোট কয়টি MCQ আছে?</span>
+        <input id="expN" type="number" min="1" inputmode="numeric" placeholder="যেমন 50"></label>
+      <p class="muted small">সংখ্যাটা দিলে সিস্টেম মিলিয়ে দেখবে সবগুলো পড়া গেছে কি না। কোনোটা না পারলে কোনটা ও কেন, তা জানাবে।</p>
+      <div class="row-end"><button class="btn ghost" id="expSkip">না জেনে এগোও</button><button class="btn" id="expOk">পড়া শুরু করো</button></div>`,
+    { onClose: () => resolve(null) });
+    const inp = $('#expN', m.el);
+    inp.focus();
+    const done = (v) => { resolve(v); m.close(); };
+    $('#expOk', m.el).onclick = () => {
+      const n = parseInt(inp.value, 10);
+      if (!n || n < 1) return toast('সংখ্যাটা লিখুন, অথবা "না জেনে এগোও" চাপুন', 'bad');
+      done(n);
+    };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') $('#expOk', m.el).click(); };
+    $('#expSkip', m.el).onclick = () => done(0);
+  });
+}
+
+// Which Word question numbers were read, e.g. "১–৫৬", to help find the missing ones.
+function range(res) {
+  const nos = res.questions.map((q) => q.no).filter(Boolean);
+  if (!nos.length) return '';
+  const set = new Set(nos);
+  const lo = Math.min(...nos), hi = Math.max(...nos);
+  const gaps = [];
+  for (let n = lo; n <= hi && gaps.length < 20; n++) if (!set.has(n) && !res.warnings.some((w) => w.no === n)) gaps.push(n);
+  return `সিস্টেম Word-এর ${toBn(lo)} থেকে ${toBn(hi)} নম্বর পর্যন্ত প্রশ্ন পড়েছে${gaps.length ? `; এর মধ্যে ${gaps.map(toBn).join(', ')} নম্বর পাওয়া যায়নি` : ''}।`;
+}
+
+function checkCard(res, expected) {
+  const found = res.questions.length;
+  const fails = res.warnings;
+  const failList = fails.length ? `<div class="warnlist">${fails.map((w) => `<div>• ${w.no ? `<b>প্রশ্ন নং ${toBn(w.no)}</b>: ` : ''}${esc(w.msg)}${w.snippet ? ` — <i>${esc(w.snippet)}</i>` : ''}</div>`).join('')}</div>` : '';
+  if (!expected) {
+    return `<div class="check-card ${fails.length ? 'warn' : 'ok'}"><b>${toBn(found)}টি MCQ পাওয়া গেছে।</b>${fails.length ? ` ${toBn(fails.length)}টি প্রশ্ন পড়া যায়নি:` : ''}${failList}</div>`;
+  }
+  if (found === expected && !fails.length) {
+    return `<div class="check-card ok">✅ <b>মিলে গেছে!</b> আপনি বলেছেন ${toBn(expected)}টি — ${toBn(found)}টিই ঠিকভাবে পড়া গেছে।</div>`;
+  }
+  if (found < expected) {
+    const miss = expected - found;
+    const unknown = Math.max(0, miss - fails.length);
+    return `<div class="check-card bad">⚠️ আপনি বলেছেন <b>${toBn(expected)}টি</b>, পড়া গেছে <b>${toBn(found)}টি</b>। <b>${toBn(miss)}টি</b> প্রশ্ন প্রসেস করা যায়নি।
+      ${failList}
+      ${unknown ? `<p class="small">${fails.length ? 'আরও ' : ''}${toBn(unknown)}টির নির্দিষ্ট কারণ পাওয়া যায়নি। ${range(res)} Word ফাইলে বাকি প্রশ্নগুলোর নম্বর, ক-খ-গ-ঘ অপশন ও "উত্তর:" লাইন ঠিক আছে কি না দেখুন।</p>` : ''}
+      <p class="small">চাইলে এগুলো বাদ দিয়ে বাকিগুলো সংরক্ষণ করুন, অথবা Word ফাইল ঠিক করে আবার আপলোড করুন।</p></div>`;
+  }
+  return `<div class="check-card warn">ℹ️ আপনি বলেছেন ${toBn(expected)}টি, কিন্তু পাওয়া গেছে <b>${toBn(found)}টি</b> (${toBn(found - expected)}টি বেশি)। সংখ্যাটা আবার দেখুন, অথবা ফাইলে একই প্রশ্ন দুবার আছে কি না দেখুন।${failList}</div>`;
+}
+
+function previewUpload(s, c, key, fileName, res, expected = 0) {
+  const existing = metas[key];
+  const qs = res.questions.map((q) => ({ ...q }));
+  const removed = new Set();
+  let onlyFlag = false;
+  const m = modal(`<h2>প্রিভিউ: ${esc(s.name)} — ${esc(c.name)}</h2>
+    <p class="muted small">${esc(fileName)}</p>
+    ${checkCard(res, expected)}
+    <div class="stats" style="margin:10px 0">
+      <div class="stat"><b id="stTotal">${toBn(qs.length)}</b><span>MCQ পাওয়া গেছে</span></div>
+      <div class="stat"><b id="stNoAns">${toBn(res.stats.noAnswer)}</b><span>উত্তর নেই</span></div>
+      <div class="stat"><b>${toBn(res.stats.withWarn)}</b><span>সতর্কতা</span></div>
+      <div class="stat"><b>${toBn(res.topics.length)}</b><span>টপিক</span></div>
+    </div>
+    ${res.topics.length ? `<p class="small muted">টপিক: ${res.topics.map(esc).join(' · ')}</p>` : ''}
+    <div class="card" style="box-shadow:none;border:1.5px solid var(--line);margin-top:10px">
+      ${existing && existing.count ? `<label class="check"><input type="radio" name="mode" value="replace" checked> <span>আগের ${toBn(existing.count)}টি প্রশ্ন মুছে এই ফাইলের প্রশ্নগুলো রাখুন</span></label>
+      <label class="check"><input type="radio" name="mode" value="append"> <span>আগের প্রশ্নগুলোর সাথে নতুনগুলো যোগ করুন (একই প্রশ্ন দুবার হবে না)</span></label>` : ''}
+      <label class="check"><input type="checkbox" id="pubNow" checked> <span>সংরক্ষণের সাথে সাথে ছাত্রদের জন্য প্রকাশ করুন</span></label>
+      <label class="check"><input type="checkbox" id="onlyFlag"> <span>শুধু যেগুলোতে সমস্যা আছে সেগুলো দেখাও</span></label>
+    </div>
+    <div id="pvList"></div>
+    <div class="row-end" style="position:sticky;bottom:-20px;background:var(--card);padding:10px 0">
+      <span class="muted small" id="saveNote"></span>
+      <button class="btn ok" id="saveBtn">✅ সংরক্ষণ করুন</button>
+    </div>`, { wide: true });
+
+  const list = $('#pvList', m.el);
+  const draw = () => {
+    list.innerHTML = '';
+    qs.forEach((q, i) => {
+      if (onlyFlag && !q.warn && q.ans >= 0) return;
+      const el = h(`<div class="pv-q ${removed.has(i) ? 'hidden-q' : ''} ${(q.warn || q.ans < 0) && !removed.has(i) ? 'flag' : ''}">${questionHtml(q, { number: i + 1, reveal: true, picked: -1 })}</div>`);
+      const qd = $('.q', el);
+      if (q.expl) qd.insertAdjacentHTML('beforeend', `<div class="expl"><div class="expl-h">ব্যাখ্যা</div><div class="expl-b">${q.expl}</div></div>`);
+      qd.insertAdjacentHTML('afterbegin', `<div class="small muted">${q.no ? `Word-এ প্রশ্ন নং ${toBn(q.no)}` : ''}${q.topic ? ` · টপিক: ${esc(q.topic)}` : ''}</div>`);
+      qd.insertAdjacentHTML('beforeend', `<div class="pv-bar">
+        <span>সঠিক উত্তর:</span>
+        <select data-i="${i}" class="input" style="width:auto;padding:4px 8px">
+          <option value="-1" ${q.ans < 0 ? 'selected' : ''}>— বাছুন —</option>
+          ${LABELS.map((l, k) => `<option value="${k}" ${q.ans === k ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
+        ${(q.warn || []).map((w) => `<span class="chip warn">${esc(w)}</span>`).join('')}
+        <span style="flex:1"></span>
+        <button class="btn small ${removed.has(i) ? 'ghost' : 'bad'}" data-rm="${i}">${removed.has(i) ? '↩️ ফেরত আনুন' : '🗑️ বাদ দিন'}</button>
+      </div>`);
+      if (removed.has(i)) qd.style.opacity = '.4';
+      list.appendChild(el);
+    });
+    if (!list.children.length) list.innerHTML = '<div class="empty-state">দেখানোর মতো কিছু নেই</div>';
+    updateNote();
+  };
+  const updateNote = () => {
+    const kept = qs.filter((_, i) => !removed.has(i));
+    const noAns = kept.filter((q) => q.ans < 0).length;
+    $('#stTotal', m.el).textContent = toBn(kept.length);
+    $('#stNoAns', m.el).textContent = toBn(noAns);
+    $('#saveNote', m.el).textContent = noAns ? `${toBn(noAns)}টি প্রশ্নের উত্তর বাছাই করুন অথবা বাদ দিন` : '';
+    $('#saveBtn', m.el).disabled = noAns > 0 || kept.length === 0;
+  };
+  list.addEventListener('change', (e) => {
+    const sel = e.target.closest('select[data-i]');
+    if (!sel) return;
+    const i = +sel.dataset.i;
+    qs[i].ans = +sel.value;
+    if (qs[i].ans >= 0 && qs[i].warn) qs[i].warn = qs[i].warn.filter((w) => w !== 'উত্তর পাওয়া যায়নি');
+    if (qs[i].warn && !qs[i].warn.length) delete qs[i].warn;
+    draw();
+  });
+  list.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rm]');
+    if (!b) return;
+    const i = +b.dataset.rm;
+    removed.has(i) ? removed.delete(i) : removed.add(i);
+    draw();
+  });
+  $('#onlyFlag', m.el).onchange = (e) => { onlyFlag = e.target.checked; draw(); };
+  $('#saveBtn', m.el).onclick = async () => {
+    const btn = $('#saveBtn', m.el);
+    btn.disabled = true;
+    btn.textContent = 'সংরক্ষণ হচ্ছে…';
+    try {
+      let final = qs.filter((_, i) => !removed.has(i)).map((q) => { const x = { ...q }; delete x.warn; return x; });
+      const modeEl = m.el.querySelector('input[name=mode]:checked');
+      let topics = res.topics;
+      const old = existing && existing.count ? await S.getQuestions(key) : [];
+      // keep solve-video links of questions that are still the same
+      const oldVid = new Map(old.filter((q) => q.vid).map((q) => [q.id, q.vid]));
+      final = final.map((q) => (oldVid.has(q.id) ? { ...q, vid: oldVid.get(q.id) } : q));
+      if (modeEl && modeEl.value === 'append') {
+        const map = new Map(old.map((q) => [q.id, q]));
+        for (const q of final) map.set(q.id, q);
+        final = [...map.values()];
+        topics = [...new Set([...(existing.topics || []), ...res.topics])];
+      }
+      const meta = await S.saveChapter(key, {
+        published: $('#pubNow', m.el).checked,
+        topics,
+        fileName,
+        title: c.name,
+        subject: s.name,
+        level,
+        expected: expected || null,
+      }, final);
+      metas[key] = meta;
+      m.close();
+      toast(`${toBn(final.length)}টি প্রশ্ন সংরক্ষণ হয়েছে`, 'ok');
+      render();
+    } catch (e) {
+      console.error(e);
+      btn.disabled = false;
+      btn.textContent = '✅ সংরক্ষণ করুন';
+      toast('সংরক্ষণ হয়নি: ' + e.message, 'bad');
+    }
+  };
+  draw();
+}
+
+async function viewQuestions(s, c, key) {
+  const m = modal(`<h2>${esc(s.name)} — ${esc(c.name)}</h2><div class="spinner"></div>`, { wide: true });
+  const qs = await S.getQuestions(key);
+  const meta = metas[key] || {};
+  let dirty = false;
+  const draw = (filter = '') => {
+    const list = $('#vqList', m.el);
+    list.innerHTML = '';
+    qs.forEach((q, i) => {
+      const plain = (q.stem + ' ' + q.opts.join(' ')).replace(/<[^>]+>/g, '');
+      if (filter && !plain.includes(filter) && !(q.topic || '').includes(filter)) return;
+      const el = h(`<div class="pv-q">${questionHtml(q, { number: i + 1, reveal: true })}</div>`);
+      const qd = $('.q', el);
+      if (q.topic) qd.insertAdjacentHTML('afterbegin', `<div class="small muted">টপিক: ${esc(q.topic)}</div>`);
+      if (q.expl) qd.insertAdjacentHTML('beforeend', `<div class="expl"><div class="expl-h">ব্যাখ্যা</div><div class="expl-b">${q.expl}</div></div>`);
+      qd.insertAdjacentHTML('beforeend', `<div class="pv-bar"><span>সঠিক উত্তর:</span>
+        <select data-i="${i}" class="input" style="width:auto;padding:4px 8px">${LABELS.map((l, k) => `<option value="${k}" ${q.ans === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <span class="small muted">${q.no ? `Word নং ${toBn(q.no)}` : ''}</span><span style="flex:1"></span>
+        <button class="btn small bad" data-rm="${i}">🗑️ মুছুন</button></div>
+        <div class="pv-bar"><span>🎬 সমাধান ভিডিও:</span><input class="input" data-v="${i}" value="${esc(q.vid || '')}" placeholder="https://youtu.be/...?t=60" style="flex:1;min-width:200px;padding:6px 10px"></div>`);
+      list.appendChild(el);
+    });
+  };
+  m.el.innerHTML = `<button class="modal-x" aria-label="বন্ধ করুন">✕</button>
+    <h2>${esc(s.name)} — ${esc(c.name)}</h2>
+    <p class="muted small">${toBn(qs.length)}টি প্রশ্ন · ${meta.published ? 'প্রকাশিত' : 'লুকানো'}</p>
+    <input class="input" id="vqSearch" placeholder="🔍 প্রশ্ন খুঁজুন" style="margin:10px 0">
+    <div id="vqList"></div>
+    <div class="row-end" style="position:sticky;bottom:-20px;background:var(--card);padding:10px 0">
+      <button class="btn ok" id="vqSave" disabled>পরিবর্তন সংরক্ষণ করুন</button></div>`;
+  $('.modal-x', m.el).onclick = m.close;
+  $('#vqSearch', m.el).oninput = (e) => draw(e.target.value.trim());
+  const list = $('#vqList', m.el);
+  list.addEventListener('input', (e) => {
+    const inp = e.target.closest('input[data-v]');
+    if (!inp) return;
+    const v = inp.value.trim();
+    if (v) qs[+inp.dataset.v].vid = v; else delete qs[+inp.dataset.v].vid;
+    dirty = true;
+    $('#vqSave', m.el).disabled = false;
+  });
+  list.addEventListener('change', (e) => {
+    const sel = e.target.closest('select[data-i]');
+    if (!sel) return;
+    qs[+sel.dataset.i].ans = +sel.value;
+    dirty = true;
+    $('#vqSave', m.el).disabled = false;
+    draw($('#vqSearch', m.el).value.trim());
+  });
+  list.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-rm]');
+    if (!b) return;
+    if (!(await confirmBox('প্রশ্নটি মুছবেন?'))) return;
+    qs.splice(+b.dataset.rm, 1);
+    dirty = true;
+    $('#vqSave', m.el).disabled = false;
+    draw($('#vqSearch', m.el).value.trim());
+  });
+  $('#vqSave', m.el).onclick = async () => {
+    if (!dirty) return;
+    const meta2 = await S.saveChapter(key, { published: meta.published, topics: meta.topics || [], fileName: meta.fileName || '', title: c.name, subject: s.name, level, expected: meta.expected || null }, qs);
+    metas[key] = meta2;
+    toast('সংরক্ষণ হয়েছে', 'ok');
+    m.close();
+    render();
+  };
+  draw();
+}
+
+// ---------------- videos ----------------
+const bnDigits = (s) => s.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+const isUrl = (u) => /^https?:\/\/\S+$/i.test(u || '');
+
+async function videoManager(s, c, key) {
+  const meta = metas[key] || {};
+  const ov = (meta.videos || []).map((v) => ({ ...v }));
+  const m = modal(`<h2>🎬 ভিডিও — ${esc(c.name)}</h2><div class="spinner"></div>`, { wide: true });
+  const qs = await S.getQuestions(key);
+  const lines = qs.filter((q) => q.vid).map((q) => `${q.no || '?'} ${q.vid}`).join('\n');
+  m.el.innerHTML = `<button class="modal-x" aria-label="বন্ধ করুন">✕</button>
+    <h2>🎬 ভিডিও ক্লাস — ${esc(s.name)} · ${esc(c.name)}</h2>
+    <p class="muted small">YouTube বা Google Drive লিংক অ্যাপের ভেতরেই চলবে। অন্য লিংক নতুন ট্যাবে খুলবে।</p>
+    <div class="card" style="box-shadow:none;margin-top:12px"><h3>🎓 অধ্যায়ের ওভারভিউ ক্লাস</h3>
+      <p class="muted small">একাধিক ভিডিও দিতে পারবেন, যে ক্রমে রাখবেন ছাত্ররা সেভাবে দেখবে।</p>
+      <div id="ovList"></div><button class="btn ghost small" id="ovAdd">➕ আরেকটি ভিডিও</button></div>
+    <div class="card" style="box-shadow:none"><h3>🧮 MCQ সমাধান ভিডিও</h3>
+      <p class="muted small">প্রতি লাইনে Word-এর প্রশ্ন নম্বর, তারপর ভিডিও লিংক। একটা লম্বা ভিডিওতে অনেক প্রশ্ন থাকলে লিংকের শেষে সময় দিন, যেমন
+        <span class="code">12 https://youtu.be/abcd?t=95</span> (৯৫ সেকেন্ড থেকে চলবে)। প্রশ্ন দেখুন → প্রতিটি প্রশ্নের নিচেও লিংক বসানো যায়।</p>
+      <textarea id="svText" class="input" rows="8" style="font-family:Consolas,monospace;margin-top:8px" placeholder="1 https://youtu.be/...&#10;2 https://youtu.be/...?t=120">${esc(lines)}</textarea>
+      <div id="svNote" class="small muted"></div></div>
+    <div class="row-end"><button class="btn ok" id="vSave">✅ সংরক্ষণ করুন</button></div>`;
+  $('.modal-x', m.el).onclick = m.close;
+  const drawOv = () => {
+    const box = $('#ovList', m.el);
+    box.innerHTML = ov.map((v, i) => `<div class="row" style="margin-bottom:8px">
+      <input class="input" data-t="${i}" placeholder="শিরোনাম, যেমন: পর্ব ১ — মৌলিক ধারণা" value="${esc(v.title || '')}" style="flex:1;min-width:180px">
+      <input class="input" data-u="${i}" placeholder="https://youtu.be/..." value="${esc(v.url || '')}" style="flex:2;min-width:220px">
+      <button class="btn small ghost" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑</button>
+      <button class="btn small bad" data-rm="${i}">✖</button></div>`).join('') || '<p class="muted small">এখনো কোনো ওভারভিউ ভিডিও নেই।</p>';
+    $$('[data-t]', box).forEach((el) => el.oninput = () => { ov[+el.dataset.t].title = el.value; });
+    $$('[data-u]', box).forEach((el) => el.oninput = () => { ov[+el.dataset.u].url = el.value.trim(); });
+    $$('[data-rm]', box).forEach((el) => el.onclick = () => { ov.splice(+el.dataset.rm, 1); drawOv(); });
+    $$('[data-up]', box).forEach((el) => el.onclick = () => { const i = +el.dataset.up; [ov[i - 1], ov[i]] = [ov[i], ov[i - 1]]; drawOv(); });
+  };
+  drawOv();
+  $('#ovAdd', m.el).onclick = () => { ov.push({ title: '', url: '' }); drawOv(); };
+  $('#vSave', m.el).onclick = async () => {
+    const clean = ov.filter((v) => v.url || v.title);
+    const badOv = clean.filter((v) => !isUrl(v.url));
+    if (badOv.length) return toast('ওভারভিউ ভিডিওর লিংক ঠিক নেই (https:// দিয়ে শুরু হতে হবে)', 'bad');
+    const byNo = new Map(qs.filter((q) => q.no).map((q) => [q.no, q]));
+    const map = new Map();
+    const errors = [];
+    $('#svText', m.el).value.split('\n').forEach((line, li) => {
+      const t = bnDigits(line).trim();
+      if (!t) return;
+      const mm = t.match(/^(\d+)\s*[\s,|:\-–]\s*(\S+)$/);
+      if (!mm || !isUrl(mm[2])) { errors.push(`লাইন ${toBn(li + 1)}: ফরম্যাট ঠিক নেই`); return; }
+      if (!byNo.has(+mm[1])) { errors.push(`লাইন ${toBn(li + 1)}: ${toBn(mm[1])} নম্বর প্রশ্ন এই অধ্যায়ে নেই`); return; }
+      map.set(+mm[1], mm[2]);
+    });
+    if (errors.length) { $('#svNote', m.el).innerHTML = `<div class="warnlist">${errors.map(esc).join('<br>')}</div>`; return; }
+    for (const q of qs) { if (q.no && map.has(q.no)) q.vid = map.get(q.no); else delete q.vid; }
+    const btn = $('#vSave', m.el);
+    btn.disabled = true;
+    try {
+      const meta2 = await S.saveChapter(key, {
+        published: !!meta.published, topics: meta.topics || [], fileName: meta.fileName || '', title: c.name, subject: s.name,
+        level, expected: meta.expected || null, videos: clean.map((v) => ({ title: v.title.trim(), url: v.url })),
+      }, qs);
+      metas[key] = meta2;
+      toast(`সংরক্ষণ হয়েছে: ${toBn(clean.length)}টি ওভারভিউ, ${toBn(map.size)}টি MCQ সমাধান ভিডিও`, 'ok');
+      m.close();
+      render();
+    } catch (e) {
+      btn.disabled = false;
+      toast('সংরক্ষণ হয়নি: ' + e.message, 'bad');
+    }
+  };
+}
+
+// ---------------- tickets ----------------
+async function renderTickets(v) {
+  v.innerHTML = '<div class="spinner"></div>';
+  let tickets = [];
+  let staff = [];
+  try { [tickets, staff] = await Promise.all([S.allTickets(), S.listStaff().catch(() => [])]); } catch (e) { v.innerHTML = `<div class="card">টিকেট আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  const teachers = staff.filter((x) => x.role === 'teacher');
+  const me = staff.find((x) => x.uid === user.uid);
+  const myName = (me && me.name) || user.name || (user.email || '').split('@')[0];
+  let filter = role === 'teacher' ? 'mine' : 'open';
+  const draw = () => {
+    const list = tickets.filter((t) => filter === 'all' || (filter === 'mine' ? t.assignedTo === user.uid && t.status === 'open' : t.status === filter));
+    v.innerHTML = `<div class="tabs">
+      <button data-f="mine">🙋 আমার (${toBn(tickets.filter((t) => t.assignedTo === user.uid && t.status === 'open').length)})</button>
+      <button data-f="open">খোলা (${toBn(tickets.filter((t) => t.status === 'open').length)})</button>
+      <button data-f="answered">উত্তর দেওয়া</button>
+      <button data-f="closed">বন্ধ</button>
+      <button data-f="all">সব (${toBn(tickets.length)})</button></div>
+      <div id="tList">${list.length ? '' : '<div class="empty-state"><div class="big">🎉</div>কোনো টিকেট নেই</div>'}</div>`;
+    $$('[data-f]', v).forEach((b) => { b.classList.toggle('on', b.dataset.f === filter); b.onclick = () => { filter = b.dataset.f; draw(); }; });
+    const tl = $('#tList', v);
+    for (const t of list) {
+      const loc = findChapter(cur, t.chapterKey || '');
+      const el = h(`<div class="card">
+        <div class="row-between"><b>${esc(t.name || '')} <span class="muted small">${esc(t.email || '')}</span></b>
+          <span class="chip ${t.status === 'open' ? 'warn' : t.status === 'answered' ? 'ok' : 'gray'}">${t.status === 'open' ? 'খোলা' : t.status === 'answered' ? 'উত্তর দেওয়া' : 'বন্ধ'}</span></div>
+        <div class="small muted">${loc ? `${esc(loc.levelName)} · ${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : ''} · ${fmtDate(t.createdAt)}
+          ${t.wantsVideo ? ' · <span class="chip">🎥 ভিডিও ক্লাস চায়</span>' : ''}</div>
+        ${t.question ? `<details style="margin:8px 0"><summary class="small">প্রশ্নটি দেখুন</summary>${questionHtml(t.question, { reveal: true, picked: t.picked ?? -1 })}</details>` : ''}
+        <p style="margin:8px 0"><b>ছাত্রের বার্তা:</b> ${esc(t.message || '')}</p>
+        <div class="row" style="margin-bottom:10px"><span class="small">👩‍🏫 দায়িত্বে:</span>
+          ${role === 'owner'
+            ? `<select data-as class="input" style="width:auto;padding:6px 10px"><option value="">— কেউ না —</option>
+                <option value="${esc(user.uid)}" ${t.assignedTo === user.uid ? 'selected' : ''}>আমি (${esc(myName)})</option>
+                ${teachers.map((x) => `<option value="${esc(x.uid)}" ${t.assignedTo === x.uid ? 'selected' : ''}>${esc(x.name || x.uid)}</option>`).join('')}</select>`
+            : t.assignedTo ? `<b>${esc(t.assignedName || '')}</b>` : '<button class="btn small" data-claim>আমি নিচ্ছি</button>'}
+          ${t.repliedByName ? `<span class="small muted">· উত্তর দিয়েছেন ${esc(t.repliedByName)}</span>` : ''}</div>
+        <label class="field"><span>আপনার উত্তর</span><textarea data-r>${esc(t.reply || '')}</textarea></label>
+        <label class="field"><span>ভিডিও ক্লাস / মিট লিংক (ঐচ্ছিক)</span><input data-l value="${esc(t.videoLink || '')}" placeholder="https://..."></label>
+        <div class="row-end">
+          <select data-s class="input" style="width:auto">
+            <option value="open" ${t.status === 'open' ? 'selected' : ''}>খোলা</option>
+            <option value="answered" ${t.status === 'answered' ? 'selected' : ''}>উত্তর দেওয়া</option>
+            <option value="closed" ${t.status === 'closed' ? 'selected' : ''}>বন্ধ</option>
+          </select>
+          <button class="btn" data-save>পাঠান / সংরক্ষণ</button></div></div>`);
+      $('[data-save]', el).onclick = async () => {
+        const reply = $('[data-r]', el).value.trim();
+        let status = $('[data-s]', el).value;
+        if (reply && status === 'open') status = 'answered';
+        const patch = { reply, videoLink: $('[data-l]', el).value.trim(), status };
+        if (reply && reply !== (t.reply || '')) Object.assign(patch, { repliedAt: Date.now(), repliedBy: user.uid, repliedByName: myName });
+        await S.updateTicket(t.id, patch);
+        Object.assign(t, patch);
+        toast('সংরক্ষণ হয়েছে', 'ok');
+        draw();
+      };
+      const assign = async (uid) => {
+        const who = uid === user.uid ? myName : (teachers.find((x) => x.uid === uid) || {}).name || '';
+        const patch = { assignedTo: uid || null, assignedName: uid ? who : null };
+        await S.updateTicket(t.id, patch);
+        Object.assign(t, patch);
+        toast(uid ? `${who}-এর কাছে পাঠানো হয়েছে` : 'দায়িত্ব সরানো হয়েছে', 'ok');
+        draw();
+      };
+      const as = $('[data-as]', el);
+      if (as) as.onchange = () => assign(as.value);
+      const cl = $('[data-claim]', el);
+      if (cl) cl.onclick = () => assign(user.uid);
+      tl.appendChild(el);
+    }
+  };
+  draw();
+}
+
+// ---------------- students ----------------
+async function renderStudents(v) {
+  v.innerHTML = '<div class="spinner"></div>';
+  let list = [];
+  try { list = await S.listStudents(); } catch (e) { v.innerHTML = `<div class="card">ছাত্রদের তালিকা আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  list.sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0));
+  const draw = (q = '') => {
+    const rows = list.filter((u) => !q || (u.name || '').includes(q) || (u.email || '').includes(q));
+    v.innerHTML = `<div class="card"><div class="row-between"><h2>👨‍🎓 ছাত্র (${toBn(list.length)})</h2>
+      <input class="input" id="sq" placeholder="🔍 নাম/ইমেইল" value="${esc(q)}" style="max-width:240px"></div>
+      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>নাম</th><th>লেভেল</th><th>উত্তর দিয়েছে</th><th>সঠিক %</th><th>টেস্ট</th><th>পাস অধ্যায়</th><th>শেষ সক্রিয়</th></tr></thead>
+      <tbody>${rows.map((u) => {
+        const sm = u.summary || {};
+        const acc = sm.answered ? Math.round((sm.correct / sm.answered) * 100) : 0;
+        return `<tr><td><b>${esc(u.name || '—')}</b><br><span class="small muted">${esc(u.email || '')}</span></td>
+          <td>${esc((u.level || '').toUpperCase())}</td><td>${toBn(sm.answered || 0)}</td><td>${toBn(acc)}%</td>
+          <td>${toBn(sm.tests || 0)}</td><td>${toBn(sm.passed || 0)}</td><td>${fmtDate(u.lastActive)}</td></tr>`;
+      }).join('')}</tbody></table></div>
+      ${rows.length ? '' : '<div class="empty-state">কোনো ছাত্র নেই</div>'}</div>`;
+    $('#sq').oninput = (e) => { const val = e.target.value; draw(val); const i = $('#sq'); i.focus(); i.setSelectionRange(val.length, val.length); };
+  };
+  draw();
+}
+
+// ---------------- settings ----------------
+async function renderSettings(v) {
+  const cfg = await S.getAppSettings();
+  v.innerHTML = `<div class="card"><h2>🎥 ভিডিও ক্লাস (টিকেট)</h2>
+      <p class="muted small">ছাত্র কোনো প্রশ্ন না বুঝলে টিকেট দেবে। ভিডিও ক্লাসে বোঝাতে চাইলে এই ফি ও নির্দেশনা দেখবে।</p>
+      <label class="field"><span>ভিডিও ক্লাসের ফি (টাকা)</span><input id="fee" type="number" min="0" value="${esc(cfg.videoFee ?? '')}"></label>
+      <label class="field"><span>পেমেন্টের নির্দেশনা (যেমন বিকাশ/নগদ নম্বর)</span><textarea id="payNote">${esc(cfg.payNote || '')}</textarea></label>
+      <label class="field"><span>যোগাযোগ (ফোন/ফেসবুক পেজ)</span><input id="contact" value="${esc(cfg.contact || '')}"></label>
+      <label class="field"><span>ছাত্রদের হোমে ঘোষণা (ঐচ্ছিক)</span><textarea id="notice">${esc(cfg.notice || '')}</textarea></label>
+      <div class="row-end"><button class="btn" id="saveCfg">সংরক্ষণ</button></div></div>
+    <div class="card"><h2>👩‍🏫 শিক্ষক</h2>
+      <p class="muted small">শিক্ষকরা শুধু টিকেট ও ছাত্রদের তালিকা দেখতে পারবেন, প্রশ্ন বদলাতে পারবেন না। শিক্ষককে প্রথমে <b>admin.html</b>-এ নিজের অ্যাকাউন্ট খুলে লগইন করতে বলুন; সেখানে তাঁর UID দেখাবে, সেটা এখানে বসান।</p>
+      <div id="tchList" style="margin:10px 0"></div>
+      <div class="row"><input class="input" id="tName" placeholder="শিক্ষকের নাম" style="flex:1;min-width:160px">
+        <input class="input" id="tUid" placeholder="শিক্ষকের UID" style="flex:2;min-width:200px">
+        <button class="btn" id="tAdd">➕ যোগ করুন</button></div></div>
+    <div class="card"><h2>ℹ️ সিস্টেম</h2>
+      <p>মোড: <b>${S.mode === 'firebase' ? 'Firebase (অনলাইন)' : 'ডেমো (শুধু এই ব্রাউজার)'}</b></p>
+      <p class="small muted">আপনার UID: <span class="code">${esc(user.uid)}</span></p>
+      <p class="small muted">ছাত্রদের অ্যাপ: <a href="./" target="_blank">খুলুন</a></p></div>`;
+  const drawTeachers = async () => {
+    const list = (await S.listStaff()).filter((x) => x.role === 'teacher');
+    $('#tchList').innerHTML = list.length ? list.map((x) => `<div class="hist"><span><b>${esc(x.name || '')}</b> <span class="small muted code">${esc(x.uid)}</span></span>
+      <button class="btn small bad" data-rmt="${esc(x.uid)}">সরান</button></div>`).join('') : '<p class="muted small">এখনো কোনো শিক্ষক যোগ করা হয়নি।</p>';
+    $$('[data-rmt]').forEach((b) => b.onclick = async () => {
+      if (!(await confirmBox('এই শিক্ষককে সরাবেন? তিনি আর অ্যাডমিন প্যানেলে ঢুকতে পারবেন না।', 'সরান'))) return;
+      await S.removeTeacher(b.dataset.rmt);
+      drawTeachers();
+    });
+  };
+  drawTeachers();
+  $('#tAdd').onclick = async () => {
+    const name = $('#tName').value.trim();
+    const uid = $('#tUid').value.trim();
+    if (!name || !/^[\w-]{6,}$/.test(uid)) return toast('নাম ও সঠিক UID দিন', 'bad');
+    if (uid === user.uid) return toast('এটা আপনার নিজের UID', 'bad');
+    await S.addTeacher(uid, name);
+    $('#tName').value = ''; $('#tUid').value = '';
+    toast(`${name} শিক্ষক হিসেবে যোগ হয়েছেন`, 'ok');
+    drawTeachers();
+  };
+  $('#saveCfg').onclick = async () => {
+    await S.saveAppSettings({
+      videoFee: Number($('#fee').value) || 0,
+      payNote: $('#payNote').value.trim(),
+      contact: $('#contact').value.trim(),
+      notice: $('#notice').value.trim(),
+    });
+    toast('সংরক্ষণ হয়েছে', 'ok');
+  };
+}
