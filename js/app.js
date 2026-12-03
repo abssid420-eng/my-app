@@ -4,12 +4,13 @@ import { APP_NAME, TRACKS, GROUPS, VERSIONS, tracksFor, trackExam, bankKey, spli
 const EXAM = (mode) => trackExam(mode, settings);
 import { chapterKey, findChapter } from './curriculum.js';
 import {
-  icon, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
+  installErrorNet, icon, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, stimLayout, openVideo,
 } from './ui.js';
 
 initTheme();
 const root = $('#root');
+installErrorNet(() => S, () => user, 'app');
 let S;
 let user = null;
 let profile = null;
@@ -750,6 +751,7 @@ async function renderPractice(key, set) {
         <button class="btn ghost small" id="bm">${c.bm[q.id] ? '⭐ বুকমার্ক করা' : '☆ বুকমার্ক'}</button>
         ${done && q.vid ? '<button class="btn small video" id="sv">সমাধান ভিডিও দেখো</button>' : ''}
         ${done ? `<button class="btn ghost small" id="tk">${q.vid ? 'এখনো বুঝিনি — শিক্ষককে জিজ্ঞেস করো' : 'বুঝিনি — শিক্ষককে জিজ্ঞেস করো'}</button>` : ''}
+        <button class="btn ghost small report-btn" id="rp">⚑ প্রশ্নে ভুল আছে?</button>
       </div>
       <div style="height:70px"></div>
       <div class="bottombar">
@@ -776,6 +778,7 @@ async function renderPractice(key, set) {
       draw();
     };
     if ($('#tk')) $('#tk').onclick = () => openTicket(key, q, picked);
+    $('#rp').onclick = () => openReport(key, q, picked);
     if ($('#sv')) $('#sv').onclick = () => openVideo(q.vid, `প্রশ্ন ${toBn(i + 1)}-এর সমাধান`);
     $('#prev').onclick = () => { if (i > 0) { i--; draw(); window.scrollTo(0, 0); } };
     $('#next').onclick = () => {
@@ -834,12 +837,62 @@ function openTicket(key, q, picked) {
   };
 }
 
+// "This question has a mistake": goes to the admin's review list.
+const REPORT_TYPES = {
+  answer: 'উত্তর ভুল মনে হচ্ছে',
+  question: 'প্রশ্ন বা অপশনে ভুল/টাইপো',
+  expl: 'ব্যাখ্যায় ভুল',
+  display: 'সমীকরণ/ছবি/টেবিল ঠিকমতো দেখা যাচ্ছে না',
+  other: 'অন্য কিছু',
+};
+function openReport(key, q, picked) {
+  const labels = q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS;
+  const m = modal(`<h2>⚑ প্রশ্নে ভুল আছে?</h2>
+    <p class="muted small">তোমার রিপোর্ট আমাদের শিক্ষকরা দেখে যাচাই করবেন। ভুল হলে ঠিক করে দেওয়া হবে, আর তুমি "আমার টিকেট"-এ ফলাফল দেখতে পাবে। ধন্যবাদ!</p>
+    <div style="margin:10px 0">${Object.entries(REPORT_TYPES).map(([k, v], i) => `<label class="check"><input type="radio" name="rtype" value="${k}" ${i === 0 ? 'checked' : ''}><span>${v}</span></label>`).join('')}</div>
+    <label class="field" id="rAnsBox"><span>তোমার মতে সঠিক উত্তর কোনটি?</span>
+      <select id="rAns"><option value="-1">জানি না</option>${labels.map((l, k) => `<option value="${k}">(${l})</option>`).join('')}</select></label>
+    <label class="field"><span>বিস্তারিত লেখো (কোথায় ভুল, কেন মনে হচ্ছে)</span><textarea id="rDetail" placeholder="যেমন: বইয়ের ৪৫ পৃষ্ঠায় আছে সঠিক উত্তর (গ)"></textarea></label>
+    <div class="row-end"><button class="btn" id="rSend">রিপোর্ট পাঠাও</button></div>`);
+  const sync = () => { $('#rAnsBox', m.el).classList.toggle('hidden', m.el.querySelector('input[name=rtype]:checked').value !== 'answer'); };
+  m.el.querySelectorAll('input[name=rtype]').forEach((r) => r.onchange = sync);
+  $('#rSend', m.el).onclick = async () => {
+    const type = m.el.querySelector('input[name=rtype]:checked').value;
+    const detail = $('#rDetail', m.el).value.trim();
+    if (detail.length < 5) return toast('কোথায় ভুল, একটু লেখো', 'bad');
+    const btn = $('#rSend', m.el);
+    btn.disabled = true;
+    try {
+      await S.createReport({
+        uid: user.uid, name: profile.name || '', email: user.email || '', phone: profile.phone || '',
+        chapterKey: key, qid: q.id, type, detail, picked: picked ?? -1,
+        suggested: type === 'answer' ? +$('#rAns', m.el).value : -1,
+        question: { id: q.id, no: q.no || null, stem: q.stem, opts: q.opts, ans: q.ans, expl: q.expl || '', stim: q.stim || '', tags: q.tags || '', lang: q.lang || '' },
+      });
+      m.close();
+      toast('রিপোর্ট পাঠানো হয়েছে, ধন্যবাদ ✅', 'ok');
+    } catch (e) {
+      btn.disabled = false;
+      toast('পাঠানো যায়নি: ' + e.message, 'bad');
+    }
+  };
+}
+
 async function renderTickets() {
   setTop('আমার টিকেট', true);
   root.innerHTML = '<div class="spinner"></div>';
   let list = [];
-  try { list = await S.myTickets(user.uid); } catch (e) { root.innerHTML = `<div class="card">টিকেট আনা যায়নি: ${esc(e.message)}</div>`; return; }
-  root.innerHTML = list.length ? list.map((t) => {
+  let reports = [];
+  try { [list, reports] = await Promise.all([S.myTickets(user.uid), S.myReports(user.uid).catch(() => [])]); } catch (e) { root.innerHTML = `<div class="card">টিকেট আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  const repHtml = reports.length ? `<div class="section-h"><h3>আমার ভুল-রিপোর্ট</h3></div>${reports.map((r) => {
+    const loc = findChapter(cur, r.chapterKey || '');
+    const st = r.status === 'fixed' ? ['ok', '✅ ঠিক করা হয়েছে'] : r.status === 'nochange' ? ['gray', 'প্রশ্নটি সঠিক ছিল'] : ['warn', '⏳ যাচাই চলছে'];
+    return `<div class="card"><div class="row-between"><span class="small muted">${loc ? `${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : ''} · ${fmtDate(r.createdAt)}</span>
+      <span class="chip ${st[0]}">${st[1]}</span></div>
+      <p style="margin-top:6px"><b>${esc(REPORT_TYPES[r.type] || '')}:</b> ${esc(r.detail || '')}</p>
+      ${r.note ? `<div class="expl"><div class="expl-h">শিক্ষকের মন্তব্য</div><div>${esc(r.note).replace(/\n/g, '<br>')}</div></div>` : ''}</div>`;
+  }).join('')}` : '';
+  root.innerHTML = (list.length ? '<div class="section-h"><h3>আমার টিকেট</h3></div>' : '') + (list.length ? list.map((t) => {
     const loc = findChapter(cur, t.chapterKey || '');
     return `<div class="card">
       <div class="row-between"><span class="small muted">${loc ? `${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : ''} · ${fmtDate(t.createdAt)}</span>
@@ -849,7 +902,7 @@ async function renderTickets() {
       ${t.reply ? `<div class="expl"><div class="expl-h">শিক্ষকের উত্তর${t.repliedByName ? ` — ${esc(t.repliedByName)}` : ''}</div><div>${esc(t.reply).replace(/\n/g, '<br>')}</div></div>` : ''}
       ${t.videoLink && /^https?:\/\//.test(t.videoLink) ? `<p style="margin-top:8px"><a class="btn small" href="${esc(t.videoLink)}" target="_blank" rel="noopener">ভিডিও ক্লাসে যোগ দাও</a></p>` : ''}
     </div>`;
-  }).join('') : '<div class="card empty-state"><div class="big"></div>এখনো কোনো টিকেট নেই।<br><span class="small">প্র্যাকটিসে কোনো প্রশ্ন না বুঝলে "বুঝিনি — টিকেট দাও" চাপো।</span></div>';
+  }).join('') : (reports.length ? '' : '<div class="card empty-state">এখনো কোনো টিকেট বা রিপোর্ট নেই।<br><span class="small">প্র্যাকটিসে কোনো প্রশ্ন না বুঝলে "বুঝিনি — শিক্ষককে জিজ্ঞেস করো" চাপো।</span></div>')) + repHtml;
 }
 
 // ---------------- exam ----------------
@@ -1029,11 +1082,13 @@ function renderResult(key, mode, qs, state, score, { wasPassed, passedNow, dur }
       // when filtering, every shown question carries its own উদ্দীপক
       return `<div>${questionHtml(q, { number: i + 1, picked: p, reveal: true, showExpl: true, ...(onlyWrong ? {} : lay[i]) })}
         <div class="q-actions" style="margin:-6px 0 14px">${q.vid ? `<button class="btn small video" data-sv="${i}">সমাধান ভিডিও দেখো</button>` : ''}
-          <button class="btn ghost small" data-tk="${i}">বুঝিনি — শিক্ষককে জিজ্ঞেস করো</button></div></div>`;
+          <button class="btn ghost small" data-tk="${i}">বুঝিনি — শিক্ষককে জিজ্ঞেস করো</button>
+          <button class="btn ghost small report-btn" data-rp="${i}">⚑ প্রশ্নে ভুল আছে?</button></div></div>`;
     }).join('');
     $$('#review .opts').forEach((o) => o.classList.add('locked'));
     $$('[data-tk]').forEach((b) => b.onclick = () => openTicket(key, qs[+b.dataset.tk], state.picks[+b.dataset.tk]));
     $$('[data-sv]').forEach((b) => b.onclick = () => openVideo(qs[+b.dataset.sv].vid, `প্রশ্ন ${toBn(+b.dataset.sv + 1)}-এর সমাধান`));
+    $$('[data-rp]').forEach((b) => b.onclick = () => openReport(key, qs[+b.dataset.rp], state.picks[+b.dataset.rp]));
   };
   $('#onlyWrong').onchange = (ev) => drawReview(ev.target.checked);
   drawReview(false);

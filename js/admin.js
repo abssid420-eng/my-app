@@ -1,11 +1,24 @@
 import { initStore } from './store.js';
-import { parseDocx } from './docx-parser.js';
+import { parseDocx, imageFileToDataUrl, MISSING_IMG } from './docx-parser.js';
+// fields of a question that can hold pictures
+const Q_FIELDS = ['stim', 'stem', 'opts', 'expl'];
+const missingCount = (q) => Q_FIELDS.reduce((n, f) => n + [].concat(q[f] || []).join('').split(MISSING_IMG).length - 1, 0);
+// put a picture where the first missing one is
+function fillMissing(q, url) {
+  const img = `<img src="${url}" alt="">`;
+  for (const f of Q_FIELDS) {
+    if (Array.isArray(q[f])) { const k = q[f].findIndex((o) => o.includes(MISSING_IMG)); if (k >= 0) { q[f][k] = q[f][k].replace(MISSING_IMG, img); return true; } }
+    else if (q[f] && q[f].includes(MISSING_IMG)) { q[f] = q[f].replace(MISSING_IMG, img); return true; }
+  }
+  return false;
+}
 import { chapterKey, nextChapterId, findChapter } from './curriculum.js';
 import { GROUPS, TRACKS, VERSIONS, tracksFor, trackExam, bankKey } from './config.js';
-import { $, $$, h, esc, toBn, toast, modal, confirmBox, questionHtml, LABELS, fmtDate, setTheme, initTheme, explHtml } from './ui.js';
+import { $, $$, h, esc, toBn, toast, modal, confirmBox, questionHtml, LABELS, fmtDate, setTheme, initTheme, explHtml, installErrorNet } from './ui.js';
 
 initTheme();
 const root = $('#root');
+installErrorNet(() => S, () => user, 'admin');
 let S; // store
 let user = null;
 let role = null; // 'owner' | 'teacher'
@@ -96,6 +109,7 @@ function render() {
     <div class="tabs">
       ${owner ? '<button data-t="chapters">📚 অধ্যায় ও আপলোড</button>' : ''}
       <button data-t="tickets">🎫 টিকেট</button>
+      <button data-t="reports">⚑ ভুলের রিপোর্ট</button>
       <button data-t="students">👨‍🎓 ছাত্র</button>
       ${owner ? '<button data-t="settings">⚙️ সেটিংস ও শিক্ষক</button>' : ''}
     </div>
@@ -108,6 +122,7 @@ function render() {
   const v = $('#view');
   if (tab === 'chapters') renderChapters(v);
   else if (tab === 'tickets') renderTickets(v);
+  else if (tab === 'reports') renderReports(v);
   else if (tab === 'students') renderStudents(v);
   else renderSettings(v);
 }
@@ -433,6 +448,7 @@ function previewUpload(s, c, key, fileName, res, expected = 0) {
           ${(q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS).map((l, k) => `<option value="${k}" ${q.ans === k ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
         ${(q.warn || []).map((w) => `<span class="chip warn">${esc(w)}</span>`).join('')}
+        ${missingCount(q) ? `<button class="btn small warn" data-img="${i}">🖼 এখানে ছবি দিন (${toBn(missingCount(q))}টি বাকি)</button>` : ''}
         <span style="flex:1"></span>
         <button class="btn small ${removed.has(i) ? 'ghost' : 'bad'}" data-rm="${i}">${removed.has(i) ? '↩️ ফেরত আনুন' : '🗑️ বাদ দিন'}</button>
       </div>`);
@@ -445,10 +461,11 @@ function previewUpload(s, c, key, fileName, res, expected = 0) {
   const updateNote = () => {
     const kept = qs.filter((_, i) => !removed.has(i));
     const noAns = kept.filter((q) => q.ans < 0).length;
+    const noImg = kept.filter((q) => missingCount(q) > 0).length;
     $('#stTotal', m.el).textContent = toBn(kept.length);
     $('#stNoAns', m.el).textContent = toBn(noAns);
-    $('#saveNote', m.el).textContent = noAns ? `${toBn(noAns)}টি প্রশ্নের উত্তর বাছাই করুন অথবা বাদ দিন` : '';
-    $('#saveBtn', m.el).disabled = noAns > 0 || kept.length === 0;
+    $('#saveNote', m.el).textContent = noImg ? `ছাত্রদের কাছে ভাঙা কিছু যাবে না: ${toBn(noImg)}টি প্রশ্নে ছবি বসান অথবা বাদ দিন` : noAns ? `${toBn(noAns)}টি প্রশ্নের উত্তর বাছাই করুন অথবা বাদ দিন` : '';
+    $('#saveBtn', m.el).disabled = noAns > 0 || noImg > 0 || kept.length === 0;
   };
   list.addEventListener('change', (e) => {
     const sel = e.target.closest('select[data-i]');
@@ -460,6 +477,23 @@ function previewUpload(s, c, key, fileName, res, expected = 0) {
     draw();
   });
   list.addEventListener('click', (e) => {
+    const pic = e.target.closest('[data-img]');
+    if (pic) {
+      const i = +pic.dataset.img;
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'image/*';
+      inp.onchange = async () => {
+        if (!inp.files[0]) return;
+        try {
+          fillMissing(qs[i], await imageFileToDataUrl(inp.files[0]));
+          if (!missingCount(qs[i]) && qs[i].warn) { qs[i].warn = qs[i].warn.filter((w) => !w.includes('ছবি')); if (!qs[i].warn.length) delete qs[i].warn; }
+          draw();
+        } catch (err) { toast(err.message, 'bad'); }
+      };
+      inp.click();
+      return;
+    }
     const b = e.target.closest('[data-rm]');
     if (!b) return;
     const i = +b.dataset.rm;
@@ -726,6 +760,97 @@ async function renderTickets(v) {
   draw();
 }
 
+// ---------------- mistake reports ----------------
+const REPORT_TYPES = {
+  answer: 'উত্তর ভুল', question: 'প্রশ্ন/অপশনে ভুল', expl: 'ব্যাখ্যায় ভুল', display: 'দেখাতে সমস্যা', other: 'অন্য',
+};
+async function renderReports(v) {
+  v.innerHTML = '<div class="spinner"></div>';
+  let reports = [];
+  try { reports = await S.allReports(); } catch (e) { v.innerHTML = `<div class="card">রিপোর্ট আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  let filter = 'open';
+  const qCache = {};
+  const draw = async () => {
+    const list = reports.filter((r) => filter === 'all' || (filter === 'open' ? r.status === 'open' : r.status !== 'open'));
+    // one card per question, with every report about it
+    const groups = new Map();
+    for (const r of list) {
+      const k = `${r.chapterKey}|${r.qid}`;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(r);
+    }
+    v.innerHTML = `<div class="tabs">
+      <button data-f="open">যাচাই বাকি (${toBn(reports.filter((r) => r.status === 'open').length)})</button>
+      <button data-f="done">সমাধান হয়েছে</button>
+      <button data-f="all">সব (${toBn(reports.length)})</button></div>
+      <div id="rList">${groups.size ? '' : '<div class="empty-state">কোনো রিপোর্ট নেই</div>'}</div>`;
+    $$('[data-f]', v).forEach((b) => { b.classList.toggle('on', b.dataset.f === filter); b.onclick = () => { filter = b.dataset.f; draw(); }; });
+    const box = $('#rList', v);
+    for (const [k, rs] of groups) {
+      const [ckey, qid] = k.split('|');
+      const loc = findChapter(cur, ckey);
+      if (!qCache[ckey]) { try { qCache[ckey] = await S.getQuestions(ckey); } catch { qCache[ckey] = []; } }
+      const live = qCache[ckey].find((x) => x.id === qid);
+      const q = live || rs[0].question;
+      const labels = q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS;
+      const el = h(`<div class="card">
+        <div class="row-between"><b>${loc ? `${esc(loc.levelName)} · ${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : esc(ckey)}</b>
+          <span class="chip ${rs.some((r) => r.status === 'open') ? 'warn' : 'ok'}">${toBn(rs.length)}টি রিপোর্ট</span></div>
+        ${q.no ? `<p class="small muted">Word-এ প্রশ্ন নং ${toBn(q.no)}${live ? '' : ' · (প্রশ্নটি এখন ব্যাংকে নেই)'}</p>` : ''}
+        ${questionHtml(q, { reveal: true })}
+        ${q.expl ? `<div class="expl"><div class="expl-h">বর্তমান ব্যাখ্যা</div><div class="expl-b">${q.expl}</div></div>` : ''}
+        <div class="warnlist" style="max-height:none">${rs.map((r) => `<div style="margin-bottom:6px">• <b>${esc(r.name || '')}</b> <span class="muted">${esc(r.phone || r.email || '')} · ${fmtDate(r.createdAt)}</span><br>
+          <span class="chip">${esc(REPORT_TYPES[r.type] || r.type)}</span> ${esc(r.detail || '')}
+          ${r.suggested >= 0 ? ` · তার মতে সঠিক: <b>(${labels[r.suggested]})</b>` : ''}${r.picked >= 0 ? ` · সে দিয়েছিল (${labels[r.picked]})` : ''}
+          ${r.status !== 'open' ? ` · <span class="chip ok">${r.status === 'fixed' ? 'ঠিক করা হয়েছে' : 'সঠিক ছিল'}</span>` : ''}</div>`).join('')}</div>
+        ${rs.some((r) => r.status === 'open') ? `
+        <label class="field"><span>ছাত্রদের জন্য মন্তব্য (ঐচ্ছিক)</span><textarea data-note placeholder="যেমন: ধন্যবাদ, উত্তর ঠিক করা হয়েছে।"></textarea></label>
+        <div class="row-end">
+          ${live && role === 'owner' ? `<span class="small">সঠিক উত্তর:</span><select data-ans class="input" style="width:auto">${labels.map((l, i) => `<option value="${i}" ${q.ans === i ? 'selected' : ''}>(${l})</option>`).join('')}</select>
+          <button class="btn ok" data-fix>উত্তর বদলান ও সমাধান</button>` : ''}
+          <button class="btn ghost" data-ok>প্রশ্ন সঠিক ছিল</button></div>` : ''}
+      </div>`);
+      const close = async (status, extra = {}) => {
+        const note = ($('[data-note]', el) || {}).value?.trim() || '';
+        for (const r of rs.filter((x) => x.status === 'open')) {
+          const patch = { status, note, reviewedBy: user.uid, reviewedAt: Date.now(), ...extra };
+          await S.updateReport(r.id, patch);
+          Object.assign(r, patch);
+        }
+      };
+      const fix = $('[data-fix]', el);
+      if (fix) fix.onclick = async () => {
+        const ans = +$('[data-ans]', el).value;
+        const qs = qCache[ckey];
+        const target = qs.find((x) => x.id === qid);
+        if (!target) return toast('প্রশ্নটি ব্যাংকে পাওয়া যায়নি', 'bad');
+        if (!(await confirmBox(`সঠিক উত্তর (${labels[ans]}) করে সংরক্ষণ করবেন? সব ছাত্রের অ্যাপে এটাই দেখাবে।`, 'সংরক্ষণ'))) return;
+        fix.disabled = true;
+        try {
+          const meta = metas[ckey] || (await S.getAllChapterMeta())[ckey] || {};
+          const oldAns = target.ans;
+          target.ans = ans;
+          const meta2 = await S.saveChapter(ckey, {
+            published: !!meta.published, topics: meta.topics || [], fileName: meta.fileName || '', title: meta.title || '', subject: meta.subject || '',
+            level: meta.level || '', track: meta.track || 'board', ver: meta.ver || 'bn', expected: meta.expected || null,
+          }, qs);
+          metas[ckey] = meta2;
+          await close(oldAns === ans ? 'nochange' : 'fixed', { newAns: ans });
+          toast(oldAns === ans ? 'উত্তর আগের মতোই, রিপোর্ট বন্ধ হলো' : 'উত্তর বদলানো হয়েছে ✅', 'ok');
+          draw();
+        } catch (e) {
+          fix.disabled = false;
+          toast('সংরক্ষণ হয়নি: ' + e.message, 'bad');
+        }
+      };
+      const ok = $('[data-ok]', el);
+      if (ok) ok.onclick = async () => { await close('nochange'); toast('রিপোর্ট বন্ধ হলো', 'ok'); draw(); };
+      box.appendChild(el);
+    }
+  };
+  draw();
+}
+
 // ---------------- students ----------------
 async function renderStudents(v) {
   v.innerHTML = '<div class="spinner"></div>';
@@ -773,11 +898,20 @@ async function renderSettings(v) {
       <div class="row"><input class="input" id="tName" placeholder="শিক্ষকের নাম" style="flex:1;min-width:160px">
         <input class="input" id="tUid" placeholder="শিক্ষকের UID" style="flex:2;min-width:200px">
         <button class="btn" id="tAdd">➕ যোগ করুন</button></div></div>
+    <div class="card"><h2>🧯 এরর লগ</h2><p class="muted small">অ্যাপে কোনো অপ্রত্যাশিত সমস্যা হলে এখানে জমা হয়, যাতে আমরা দ্রুত ঠিক করতে পারি। খালি থাকাই ভালো।</p><div id="errList" class="small" style="margin-top:8px"></div></div>
     <div class="card"><h2>ℹ️ সিস্টেম</h2>
       <p>মোড: <b>${S.mode === 'firebase' ? 'Firebase (অনলাইন)' : 'ডেমো (শুধু এই ব্রাউজার)'}</b></p>
       <p class="small muted">আপনার UID: <span class="code">${esc(user.uid)}</span></p>
       <p class="small muted">ছাত্রদের অ্যাপ: <a href="./" target="_blank">খুলুন</a></p></div>`;
   $$('[data-savecfg]').forEach((b) => b.onclick = () => $('#saveCfg').click());
+  const drawErrors = async () => {
+    let errs = [];
+    try { errs = await S.allErrors(); } catch (e) { $('#errList').textContent = 'আনা যায়নি: ' + e.message; return; }
+    $('#errList').innerHTML = errs.length ? `<div class="warnlist" style="max-height:260px">${errs.map((e) => `<div style="margin-bottom:6px">• ${fmtDate(e.at)} · ${esc(e.page || '')} ${esc(e.where || '')}<br><b>${esc(e.msg || '')}</b></div>`).join('')}</div>
+      <div class="row-end"><button class="btn small ghost" id="errClear">সব মুছে দিন</button></div>` : '<p class="muted">✔ কোনো এরর নেই</p>';
+    if ($('#errClear')) $('#errClear').onclick = async () => { await S.clearErrors(errs.map((e) => e.id)); drawErrors(); };
+  };
+  drawErrors();
   const drawTeachers = async () => {
     const list = (await S.listStaff()).filter((x) => x.role === 'teacher');
     $('#tchList').innerHTML = list.length ? list.map((x) => `<div class="hist"><span><b>${esc(x.name || '')}</b> <span class="small muted code">${esc(x.uid)}</span></span>

@@ -441,6 +441,15 @@ async function compressImage(blob, ext) {
   }
 }
 
+// For the admin: turn a picked/pasted image into the same compressed data URL.
+export async function imageFileToDataUrl(file) {
+  const ext = (file.type.split('/')[1] || 'png').toLowerCase();
+  const url = await compressImage(file, ext);
+  if (!url) throw new Error('ছবিটা পড়া যায়নি');
+  return url;
+}
+export const MISSING_IMG = '<span class="img-missing">[ছবি দেখানো যাচ্ছে না]</span>';
+
 // ---------- ids ----------
 export function hashId(text) {
   let h = 0x811c9dc5;

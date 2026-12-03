@@ -19,20 +19,36 @@ function prop(el, prName, child) {
   return c.getAttribute('m:val') ?? c.getAttribute('val') ?? '';
 }
 
-function tokenize(text, plain) {
+// variant: '' (default italic letters) or a MathML mathvariant such as normal, bold, double-struck
+function tokenize(text, plain, variant = '') {
   if (/[ঀ-৿]/.test(text) || plain) return text.trim() ? `<mtext>${esc(text)}</mtext>` : '<mspace width="0.25em"/>';
   let out = '';
   const re = /(\d+(?:\.\d+)?)|([A-Za-zͰ-Ͽ]+)|(\s+)|([\s\S])/g;
+  const mv = variant ? ` mathvariant="${variant}"` : '';
   let m;
   while ((m = re.exec(text))) {
-    if (m[1]) out += `<mn>${m[1]}</mn>`;
+    if (m[1]) out += `<mn${variant && variant !== 'normal' ? mv : ''}>${m[1]}</mn>`;
     else if (m[2]) {
-      if (FUNCS.has(m[2])) out += `<mi mathvariant="normal">${m[2]}</mi>`;
-      else for (const ch of m[2]) out += `<mi>${esc(ch)}</mi>`;
+      if (FUNCS.has(m[2]) && !variant) out += `<mi mathvariant="normal">${m[2]}</mi>`;
+      else for (const ch of m[2]) out += `<mi${mv}>${esc(ch)}</mi>`;
     } else if (m[3]) { /* spaces ignored in math */ }
     else out += `<mo>${esc(m[4])}</mo>`;
   }
   return out;
+}
+
+// m:sty (p = upright, b = bold, bi = bold italic) and m:scr (double-struck, script, fraktur ...)
+function runVariant(mrpr) {
+  if (!mrpr) return '';
+  const val = (name) => { const e = kid(mrpr, name); return e ? e.getAttribute('m:val') ?? e.getAttribute('val') ?? '' : null; };
+  const scr = val('scr');
+  const sty = val('sty');
+  const scrMap = { 'double-struck': 'double-struck', script: 'script', fraktur: 'fraktur', 'sans-serif': 'sans-serif', monospace: 'monospace' };
+  if (scr && scrMap[scr]) return sty === 'b' ? `bold-${scrMap[scr]}`.replace('bold-double-struck', 'double-struck') : scrMap[scr];
+  if (sty === 'p') return 'normal';
+  if (sty === 'b') return 'bold';
+  if (sty === 'bi') return 'bold-italic';
+  return '';
 }
 
 function runText(r) {
@@ -47,7 +63,7 @@ function runText(r) {
   if (isBijoyFont(font)) text = bijoyToUnicode(text);
   const mrpr = kids(r).find((c) => c.localName === 'rPr' && !(c.namespaceURI || '').includes('wordprocessingml'));
   const plain = !!(mrpr && kid(mrpr, 'nor'));
-  return { text, plain };
+  return { text, plain, variant: runVariant(mrpr) };
 }
 
 const row = (el) => (el ? `<mrow>${convChildren(el)}</mrow>` : '<mrow></mrow>');
@@ -61,8 +77,8 @@ function convChildren(el) {
 function conv(el) {
   switch (el.localName) {
     case 'r': {
-      const { text, plain } = runText(el);
-      return tokenize(text, plain);
+      const { text, plain, variant } = runText(el);
+      return tokenize(text, plain, variant);
     }
     case 'f': {
       const type = prop(el, 'fPr', 'type');

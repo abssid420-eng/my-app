@@ -214,3 +214,25 @@ export function initTheme() {
   const t = localStorage.getItem('mcqpro_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   document.documentElement.dataset.theme = t;
 }
+
+// ---------- safety net ----------
+// Any unexpected error: show a calm message instead of a broken screen, and keep a
+// short report (max 5 per visit) so the admin can see and fix it.
+export function installErrorNet(getStore, getUser, page) {
+  let sent = 0;
+  const report = (msg, stack) => {
+    msg = String(msg || '').slice(0, 500);
+    if (!msg || /ResizeObserver|Script error\.?$|vibrate|NotAllowedError/i.test(msg)) return;
+    toast('কিছু একটা ঠিকমতো হয়নি। আবার চেষ্টা করো — সমস্যা থাকলে পেজ রিফ্রেশ করো।', 'bad');
+    const S = getStore();
+    if (!S || !S.logError || sent >= 5) return;
+    sent++;
+    const u = getUser();
+    S.logError({ page, msg, stack: String(stack || '').slice(0, 1500), where: location.hash || location.pathname, uid: u ? u.uid : '', ua: navigator.userAgent.slice(0, 200) });
+  };
+  window.addEventListener('error', (e) => report(e.message, e.error && e.error.stack));
+  window.addEventListener('unhandledrejection', (e) => {
+    const r = e.reason;
+    report(r && r.message ? r.message : r, r && r.stack);
+  });
+}

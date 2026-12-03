@@ -61,5 +61,19 @@ service cloud.firestore {
       allow update: if isStaff();
       allow delete: if isOwner();
     }
+
+    // "this question has a mistake" reports: student creates and reads own; teachers review
+    match /reports/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open';
+      allow read: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update: if isStaff();
+      allow delete: if isOwner();
+    }
+
+    // app error log: anyone may add a short entry, only the owner reads or clears it
+    match /errors/{id} {
+      allow create: if request.resource.data.msg is string && request.resource.data.msg.size() <= 600;
+      allow read, delete: if isOwner();
+    }
   }
 }

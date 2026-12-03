@@ -10,7 +10,9 @@ let impl = null;
 
 export async function initStore() {
   if (impl) return impl;
-  impl = firebaseConfig ? await firebaseStore() : await localStore();
+  // ?demo in the address runs the browser-only demo store (for testing without touching real data)
+  const demo = new URLSearchParams(location.search).has('demo');
+  impl = firebaseConfig && !demo ? await firebaseStore() : await localStore();
   return impl;
 }
 export const store = () => impl;
@@ -275,6 +277,37 @@ async function firebaseStore() {
       return out.sort((a, b) => b.createdAt - a.createdAt);
     },
     async updateTicket(id, patch) { await updateDoc(doc(db, 'tickets', id), { ...patch, updatedAt: now() }); },
+
+    // ----- "this question has a mistake" reports -----
+    async createReport(r) {
+      const ref = await addDoc(collection(db, 'reports'), { ...r, status: 'open', createdAt: now(), updatedAt: now() });
+      return ref.id;
+    },
+    async myReports(uid) {
+      const snap = await getDocs(query(collection(db, 'reports'), where('uid', '==', uid)));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out.sort((a, b) => b.createdAt - a.createdAt);
+    },
+    async allReports() {
+      const snap = await getDocs(collection(db, 'reports'));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out.sort((a, b) => b.createdAt - a.createdAt);
+    },
+    async updateReport(id, patch) { await updateDoc(doc(db, 'reports', id), { ...patch, updatedAt: now() }); },
+
+    // ----- app errors, so the admin can see and fix them -----
+    async logError(e) {
+      try { await addDoc(collection(db, 'errors'), { ...e, at: now() }); } catch { /* never fail because of logging */ }
+    },
+    async allErrors() {
+      const snap = await getDocs(query(collection(db, 'errors'), limit(200)));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out.sort((a, b) => b.at - a.at);
+    },
+    async clearErrors(ids) { for (const id of ids) await deleteDoc(doc(db, 'errors', id)); },
   };
   return s;
 }
@@ -441,6 +474,31 @@ async function localStore() {
       if (t) Object.assign(t, patch, { updatedAt: now() });
       await put('tickets', list);
     },
+
+    async createReport(r) {
+      const list = (await get('reports')) || [];
+      const id = 'r' + now().toString(36);
+      list.push({ id, ...r, status: 'open', createdAt: now(), updatedAt: now() });
+      await put('reports', list);
+      return id;
+    },
+    async myReports(uid) { return ((await get('reports')) || []).filter((r) => r.uid === uid).sort((a, b) => b.createdAt - a.createdAt); },
+    async allReports() { return ((await get('reports')) || []).sort((a, b) => b.createdAt - a.createdAt); },
+    async updateReport(id, patch) {
+      const list = (await get('reports')) || [];
+      const r = list.find((x) => x.id === id);
+      if (r) Object.assign(r, patch, { updatedAt: now() });
+      await put('reports', list);
+    },
+    async logError(e) {
+      try {
+        const list = (await get('errors')) || [];
+        list.push({ id: 'e' + now().toString(36) + Math.random().toString(36).slice(2, 5), ...e, at: now() });
+        await put('errors', list.slice(-200));
+      } catch { /* ignore */ }
+    },
+    async allErrors() { return ((await get('errors')) || []).sort((a, b) => b.at - a.at); },
+    async clearErrors(ids) { const set = new Set(ids); await put('errors', ((await get('errors')) || []).filter((e) => !set.has(e.id))); },
   };
   return s;
 }
