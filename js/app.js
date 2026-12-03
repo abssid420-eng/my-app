@@ -109,11 +109,12 @@ function recordAnswer(key, q, picked) {
     const y = new Date(Date.now() - 86400000);
     const ys = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
     prog.streak.n = prog.streak.last === ys ? prog.streak.n + 1 : 1;
+    prog.streak.best = Math.max(prog.streak.best || 0, prog.streak.n);
     prog.streak.last = t;
   }
   prog.days[t] = (prog.days[t] || 0) + 1;
   const keys = Object.keys(prog.days).sort();
-  while (keys.length > 60) delete prog.days[keys.shift()];
+  while (keys.length > 120) delete prog.days[keys.shift()];
   prog.tot.a++;
   if (ok) {
     prog.tot.c++;
@@ -359,10 +360,10 @@ function openMenu() {
   const old = $('.menu');
   if (old) { old.remove(); return; }
   const m = h(`<div class="menu">
-    <div class="who"><b>${esc(profile.name || '')}</b><br><span class="muted">${esc(user.email || '')}</span></div>
+    <div class="who" style="display:flex;gap:10px;align-items:center">${avatarHtml(40)}<div style="min-width:0"><b>${esc(profile.name || '')}</b><br><span class="muted small">${esc(profile.phone || user.email || '')}</span></div></div>
     <button data-a="home">হোম</button>
     <button data-a="tickets">আমার টিকেট</button>
-    <button data-a="profile">প্রোফাইল ও সেটিংস</button>
+    <button data-a="profile">আমার প্রোফাইল</button>
     <button data-a="theme">ডার্ক/লাইট মোড</button>
     ${installEvt ? '<button data-a="install">অ্যাপ ইনস্টল করুন</button>' : ''}
     <button data-a="out">লগআউট</button></div>`);
@@ -871,6 +872,7 @@ function openReport(key, q, picked) {
       });
       m.close();
       toast('রিপোর্ট পাঠানো হয়েছে, ধন্যবাদ ✅', 'ok');
+      if (!profile.reported) { profile.reported = true; S.saveProfile(user.uid, { reported: true }).catch(() => {}); }
     } catch (e) {
       btn.disabled = false;
       toast('পাঠানো যায়নি: ' + e.message, 'bad');
@@ -1124,35 +1126,228 @@ function confetti() {
 }
 
 // ---------------- profile ----------------
+// Student ID shown on the profile: stable, short, from the account id.
+const studentId = () => {
+  let h = 0;
+  for (const ch of user.uid) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return 'OA-' + h.toString(36).toUpperCase().padStart(6, '0').slice(-6);
+};
+const initials = (name) => (name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+const avatarHtml = (size = 84) => profile.photo
+  ? `<img class="avatar" src="${esc(profile.photo)}" alt="" style="width:${size}px;height:${size}px">`
+  : `<span class="avatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size / 2.6)}px">${esc(initials(profile.name))}</span>`;
+const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// All model tests of the current version and standard, newest first.
+function allTests() {
+  const out = [];
+  for (const [key, c] of Object.entries(prog.ch)) {
+    const { track, ver } = splitBank(key);
+    if (ver !== curVer() || !c.ex) continue;
+    for (const [mode, e] of Object.entries(c.ex)) for (const x of e.hist || []) out.push({ ...x, key, mode, track });
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+
+// Topic accuracy over every chapter of the current version.
+function topicStats() {
+  const out = [];
+  for (const [key, c] of Object.entries(prog.ch)) {
+    if (splitBank(key).ver !== curVer() || !c.tp) continue;
+    const loc = findChapter(cur, key);
+    for (const [topic, [a, ok]] of Object.entries(c.tp)) if (a >= 5) out.push({ topic, a, acc: Math.round((ok / a) * 100), where: loc ? loc.subject.name : '' });
+  }
+  return out;
+}
+
+const BADGES = [
+  { id: 'first', name: 'প্রথম পদক্ষেপ', desc: 'প্রথম MCQ-এর উত্তর', ok: () => prog.tot.a >= 1 },
+  { id: 'hundred', name: 'শতক', desc: '১০০টি MCQ সমাধান', ok: () => prog.tot.a >= 100 },
+  { id: 'thousand', name: 'হাজারি', desc: '১০০০টি MCQ সমাধান', ok: () => prog.tot.a >= 1000 },
+  { id: 'test1', name: 'প্রথম মডেল টেস্ট', desc: 'একটি মডেল টেস্ট শেষ', ok: () => prog.tot.t >= 1 },
+  { id: 'test25', name: 'টেস্ট যোদ্ধা', desc: '২৫টি মডেল টেস্ট', ok: () => prog.tot.t >= 25 },
+  { id: 'chapter', name: 'অধ্যায় জয়', desc: 'প্রথম অধ্যায় শেষ (পাস)', ok: () => summary().passed >= 1 },
+  { id: 'chapter5', name: 'পাঁচে পাঁচ', desc: '৫টি অধ্যায় শেষ', ok: () => summary().passed >= 5 },
+  { id: 'perfect', name: 'নিখুঁত', desc: 'কোনো টেস্টে পূর্ণ নম্বর', ok: () => allTests().some((x) => x.s === x.n) },
+  { id: 'streak7', name: 'সাত দিনের ধারা', desc: 'টানা ৭ দিন পড়া', ok: () => (prog.streak.best || prog.streak.n) >= 7 },
+  { id: 'streak30', name: 'মাসের ধারা', desc: 'টানা ৩০ দিন পড়া', ok: () => (prog.streak.best || prog.streak.n) >= 30 },
+  { id: 'sharp', name: 'তীক্ষ্ণ', desc: '২০০+ উত্তরে ৯০% সঠিক', ok: () => prog.tot.a >= 200 && prog.tot.c / prog.tot.a >= 0.9 },
+  { id: 'helper', name: 'সাহায্যকারী', desc: 'প্রশ্নের ভুল ধরিয়ে দেওয়া', ok: () => !!profile.reported },
+];
+
 function renderProfile() {
-  setTop('প্রোফাইল', true);
-  root.innerHTML = `<div class="card"><h2>প্রোফাইল</h2>
-      <label class="field"><span>নাম</span><input id="pn" value="${esc(profile.name || '')}"></label>
-      <label class="field"><span>প্রতিদিনের লক্ষ্য (কয়টি MCQ)</span><input id="pg" type="number" min="5" max="500" value="${esc(profile.goal || 30)}"></label>
-      <p class="small muted">ইমেইল: ${esc(user.email || '')}</p>
-      <p class="small muted">মোবাইল: ${esc(profile.phone || '—')} <button class="linkbtn" id="pphone">বদলাও</button></p>
-      <div class="row-end"><button class="btn" id="psave">সংরক্ষণ</button></div></div>
-    <div class="card"><h2>আমার লক্ষ্য</h2>
-      <p>${esc(VERSIONS[curVer()].name)} · ${esc(cur.levels[profile.level].name)} · ${esc(GROUPS[profile.group] || '')} · ${esc(TRACKS[curTrack()].goal)}</p>
-      <p class="small muted">ভার্সন, লেভেল, বিভাগ বা পরীক্ষার লক্ষ্য বদলালে সেই অনুযায়ী প্রশ্ন আসবে। আগের অগ্রগতি মুছে যাবে না।</p>
-      <div class="row-end"><button class="btn ghost" id="pgoal">লক্ষ্য বদলাও</button></div></div>
-    <div class="card"><h2>সারসংক্ষেপ</h2>
-      <p>মোট উত্তর: <b>${toBn(prog.tot.a)}</b> · সঠিক: <b>${toBn(prog.tot.c)}</b> · মডেল টেস্ট: <b>${toBn(prog.tot.t)}</b></p>
-      ${last7()}</div>
-    <div class="card"><h2>ফোনে অ্যাপ হিসেবে রাখো</h2>
-      <p class="small">Android (Chrome): মেনু ⋮ → <b>Install app</b> / <b>Add to Home screen</b><br>iPhone (Safari): Share ⬆️ → <b>Add to Home Screen</b></p>
-      ${installEvt ? '<div class="spacer"></div><button class="btn" id="inst">এখনই ইনস্টল করো</button>' : ''}</div>`;
-  $('#psave').onclick = async () => {
-    profile.name = $('#pn').value.trim() || profile.name;
-    profile.goal = Math.min(500, Math.max(5, parseInt($('#pg').value, 10) || 30));
-    await S.saveProfile(user.uid, { name: profile.name, goal: profile.goal });
-    toast('সংরক্ষণ হয়েছে', 'ok');
-  };
+  setTop('আমার প্রোফাইল', true);
+  const tests = allTests();
+  const avgPct = tests.length ? Math.round(tests.reduce((a, x) => a + (x.s / x.n) * 100, 0) / tests.length) : 0;
+  const acc = prog.tot.a ? Math.round((prog.tot.c / prog.tot.a) * 100) : 0;
+  const streakNow = prog.streak.last === today() || isYesterday(prog.streak.last) ? prog.streak.n : 0;
+  const studyDays = Object.values(prog.days).filter((n) => n > 0).length;
+  const track = curTrack();
+  const subs = levelSubjects(profile.level, track);
+  const topics = topicStats();
+  const strong = topics.filter((x) => x.acc >= 85).sort((a, b) => b.acc - a.acc).slice(0, 3);
+  const weak = topics.filter((x) => x.acc < 70).sort((a, b) => a.acc - b.acc).slice(0, 3);
+  const badges = BADGES.map((b) => ({ ...b, got: b.ok() }));
+
+  root.innerHTML = `
+    <div class="hero profile-hero">
+      <div class="row" style="gap:16px;align-items:center;flex-wrap:nowrap">
+        <div class="avatar-wrap">${avatarHtml(84)}</div>
+        <div style="min-width:0">
+          <h2 style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(profile.name || '')}</h2>
+          <p class="sub">আইডি: <b>${studentId()}</b>${profile.createdAt ? ` · সদস্য ${fmtDate(profile.createdAt)} থেকে` : ''}</p>
+          <div class="pchips">
+            <span>${esc(VERSIONS[curVer()].short)}</span><span>${esc(cur.levels[profile.level].name)}</span>
+            <span>${esc(GROUPS[profile.group] || '')}</span><span>${esc(TRACKS[track].short)}</span>
+          </div>
+        </div>
+      </div>
+      <div class="row-end" style="margin-top:12px"><button class="btn small ghost light" id="pedit">প্রোফাইল এডিট</button></div>
+    </div>
+
+    <div class="card"><h3>আমার পরিসংখ্যান</h3>
+      <div class="stats stats-8">
+        <div class="stat"><b>${toBn(prog.tot.a)}</b><span>মোট উত্তর</span></div>
+        <div class="stat"><b>${toBn(acc)}%</b><span>সঠিকের হার</span></div>
+        <div class="stat"><b>${toBn(prog.tot.t)}</b><span>মডেল টেস্ট</span></div>
+        <div class="stat"><b>${toBn(avgPct)}%</b><span>টেস্টে গড় নম্বর</span></div>
+        <div class="stat"><b>${toBn(summary().passed)}</b><span>অধ্যায় শেষ</span></div>
+        <div class="stat"><b>${toBn(streakNow)}</b><span>বর্তমান ধারা</span></div>
+        <div class="stat"><b>${toBn(Math.max(prog.streak.best || 0, prog.streak.n || 0))}</b><span>সেরা ধারা</span></div>
+        <div class="stat"><b>${toBn(studyDays)}</b><span>পড়ার দিন</span></div>
+      </div></div>
+
+    <div class="card"><h3>পড়ার ক্যালেন্ডার</h3>
+      <p class="muted small">গত ১২ সপ্তাহ — রং যত গাঢ়, সেদিন তত বেশি প্রশ্ন।</p>${heatmap()}${last7()}</div>
+
+    <div class="card"><h3>মডেল টেস্টের অগ্রগতি</h3>
+      ${tests.length ? `${sparkline(tests.slice(0, 12).reverse())}
+        <div style="margin-top:8px">${tests.slice(0, 5).map((x) => {
+          const loc = findChapter(cur, x.key);
+          const pass = x.s >= EXAM(x.mode).pass;
+          return `<div class="hist"><span>${fmtDate(x.at)} · ${loc ? esc(loc.chapter.name) : ''} <span class="muted small">(${esc((TRACKS[x.mode] || TRACKS.board).short)})</span></span>
+            <b style="color:${pass ? 'var(--ok)' : 'var(--bad)'}">${toBn(x.s)}/${toBn(x.n)}</b></div>`;
+        }).join('')}</div>` : '<p class="muted">এখনো কোনো মডেল টেস্ট দাওনি। যেকোনো অধ্যায়ে "এক্সাম" থেকে শুরু করো।</p>'}</div>
+
+    <div class="card"><h3>বিষয়ভিত্তিক অগ্রগতি</h3>
+      ${subs.length ? subs.map(({ s, chaps }) => {
+        const keys = chaps.map((c) => bankKey(chapterKey(profile.level, s.id, c.id), track, curVer()));
+        const pct = keys.reduce((a, k) => a + chapterPct(k), 0) / keys.length;
+        const passed = keys.filter(isPassed).length;
+        return `<div class="subj-row"><div class="row-between"><b>${esc(s.name)}</b><span class="small muted">${toBn(passed)}/${toBn(keys.length)} অধ্যায় শেষ · ${toBn(Math.round(pct))}%</span></div>${progressBar(pct, passed === keys.length ? 'ok' : '')}</div>`;
+      }).join('') : '<p class="muted">তোমার জন্য অধ্যায় যোগ হলে এখানে দেখাবে।</p>'}</div>
+
+    <div class="card"><h3>শক্তি ও দুর্বলতা</h3>
+      ${strong.length || weak.length ? `<div class="sw-grid">
+        <div><p class="small" style="color:var(--ok)"><b>যেগুলোতে তুমি দারুণ</b></p>${strong.map((x) => `<div class="sw ok"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">আরও প্র্যাকটিস করলে দেখাবে</p>'}</div>
+        <div><p class="small" style="color:var(--bad)"><b>যেগুলোতে আরও কাজ দরকার</b></p>${weak.map((x) => `<div class="sw bad"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">কোনো দুর্বল টপিক নেই</p>'}</div>
+      </div>` : '<p class="muted">কোনো টপিকে অন্তত ৫টি প্রশ্নের উত্তর দিলে এখানে তোমার শক্তি-দুর্বলতা দেখাবে।</p>'}</div>
+
+    <div class="card"><h3>অর্জন</h3>
+      <p class="muted small">${toBn(badges.filter((b) => b.got).length)}/${toBn(badges.length)}টি অর্জিত</p>
+      <div class="badges">${badges.map((b) => `<div class="badge ${b.got ? 'got' : ''}" title="${esc(b.desc)}">
+        <span class="medal">${b.got ? '★' : '☆'}</span><b>${esc(b.name)}</b><span>${esc(b.desc)}</span></div>`).join('')}</div></div>
+
+    <div class="card"><h3>অ্যাকাউন্ট ও সেটিংস</h3>
+      <div class="set-row"><span>ইমেইল</span><b>${esc(user.email || '—')}</b></div>
+      <div class="set-row"><span>মোবাইল</span><b>${esc(profile.phone || '—')} <button class="linkbtn" id="pphone">বদলাও</button></b></div>
+      <div class="set-row"><span>প্রতিদিনের লক্ষ্য</span><b>${toBn(profile.goal || 30)}টি MCQ</b></div>
+      <div class="set-row"><span>আমার লক্ষ্য</span><b>${esc(TRACKS[track].goal)} <button class="linkbtn" id="pgoal">বদলাও</button></b></div>
+      <div class="row-end">
+        <button class="btn ghost small" id="ptheme">ডার্ক/লাইট মোড</button>
+        ${installEvt ? '<button class="btn ghost small" id="inst">ফোনে অ্যাপ ইনস্টল</button>' : ''}
+        <button class="btn bad small" id="pout">লগআউট</button>
+      </div>
+      <p class="muted small" style="margin-top:10px">ফোনে অ্যাপ হিসেবে রাখতে: Android (Chrome) মেনু ⋮ → Install app · iPhone (Safari) Share → Add to Home Screen</p></div>`;
+
+  $('#pedit').onclick = editProfile;
   $('#pgoal').onclick = () => renderOnboarding(true);
   $('#pphone').onclick = () => renderPhoneStep(true);
+  $('#ptheme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  $('#pout').onclick = async () => { await saveNow(); await S.signOut(); location.hash = ''; };
   if ($('#inst')) $('#inst').onclick = () => { installEvt.prompt(); installEvt = null; };
 }
 
+function editProfile() {
+  const m = modal(`<h2>প্রোফাইল এডিট</h2>
+    <div class="row" style="gap:14px;margin-bottom:12px"><div id="avPrev">${avatarHtml(72)}</div>
+      <div><button class="btn small ghost" id="avPick">ছবি দাও</button> ${profile.photo ? '<button class="btn small ghost" id="avDel">ছবি সরাও</button>' : ''}
+      <p class="muted small" style="margin-top:4px">ছোট করে সংরক্ষণ হবে</p></div></div>
+    <label class="field"><span>নাম</span><input id="pn" value="${esc(profile.name || '')}" maxlength="60"></label>
+    <label class="field"><span>প্রতিদিনের লক্ষ্য (কয়টি MCQ)</span><input id="pg" type="number" min="5" max="500" value="${esc(profile.goal || 30)}"></label>
+    <div class="row-end"><button class="btn" id="psave">সংরক্ষণ</button></div>`);
+  let photo = profile.photo || '';
+  $('#avPick', m.el).onclick = () => {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.onchange = async () => {
+      if (!inp.files[0]) return;
+      try {
+        photo = await squareImage(inp.files[0], 160);
+        $('#avPrev', m.el).innerHTML = `<img class="avatar" src="${photo}" alt="" style="width:72px;height:72px">`;
+      } catch { toast('ছবিটা পড়া যায়নি', 'bad'); }
+    };
+    inp.click();
+  };
+  if ($('#avDel', m.el)) $('#avDel', m.el).onclick = () => { photo = ''; $('#avPrev', m.el).innerHTML = `<span class="avatar" style="width:72px;height:72px;font-size:28px">${esc(initials(profile.name))}</span>`; };
+  $('#psave', m.el).onclick = async () => {
+    const name = $('#pn', m.el).value.trim();
+    if (!name) return toast('নাম লেখো', 'bad');
+    profile.name = name;
+    profile.goal = Math.min(500, Math.max(5, parseInt($('#pg', m.el).value, 10) || 30));
+    profile.photo = photo;
+    await S.saveProfile(user.uid, { name: profile.name, goal: profile.goal, photo: profile.photo });
+    m.close();
+    toast('প্রোফাইল সংরক্ষণ হয়েছে', 'ok');
+    renderProfile();
+  };
+}
+
+// Center-cropped square JPEG data URL (small enough to keep in the profile).
+async function squareImage(file, size) {
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(bmp.width, bmp.height);
+  const cv = document.createElement('canvas');
+  cv.width = size;
+  cv.height = size;
+  const g = cv.getContext('2d');
+  g.drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, size, size);
+  return cv.toDataURL('image/jpeg', 0.8);
+}
+
+// 12-week activity grid, Saturday-first columns like a calendar.
+function heatmap() {
+  const weeks = 12;
+  const end = new Date();
+  const start = new Date(end.getTime() - (weeks * 7 - 1) * 86400000);
+  start.setDate(start.getDate() - ((start.getDay() + 1) % 7)); // back to Saturday
+  const max = Math.max(1, ...Object.values(prog.days));
+  let cells = '';
+  for (let d = new Date(start); d <= end; d = new Date(d.getTime() + 86400000)) {
+    const n = prog.days[dayKey(d)] || 0;
+    const lvl = n === 0 ? 0 : Math.min(4, Math.ceil((n / max) * 4));
+    cells += `<i class="l${lvl}" title="${fmtDate(d.getTime())}: ${toBn(n)}টি"></i>`;
+  }
+  return `<div class="heat">${cells}</div>
+    <div class="heat-legend small muted">কম <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> বেশি</div>`;
+}
+
+// Score trend of recent tests, as percentages.
+function sparkline(list) {
+  const w = 300, hgt = 80, pad = 8;
+  const pts = list.map((x, i) => {
+    const px = list.length === 1 ? w / 2 : pad + (i * (w - 2 * pad)) / (list.length - 1);
+    const py = hgt - pad - ((x.s / x.n) * (hgt - 2 * pad));
+    return [px, py];
+  });
+  const passY = hgt - pad - (0.9 * (hgt - 2 * pad));
+  return `<svg class="spark" viewBox="0 0 ${w} ${hgt}" preserveAspectRatio="none" aria-label="টেস্টের নম্বরের গ্রাফ">
+    <line x1="0" x2="${w}" y1="${passY}" y2="${passY}" class="pass"/>
+    <polyline points="${pts.map((p) => p.join(',')).join(' ')}" class="ln"/>
+    ${pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="3.5" class="${list[i].s >= EXAM(list[i].mode).pass ? 'ok' : 'bad'}"/>`).join('')}
+  </svg><p class="muted small">শেষ ${toBn(list.length)}টি টেস্ট · ড্যাশ লাইন = ৯০% (পাসের কাছাকাছি)</p>`;
+}
 function last7() {
   const days = [];
   for (let k = 6; k >= 0; k--) {
