@@ -2,7 +2,14 @@
 // Paste the web app config from Firebase console (Project settings -> Your apps -> Web app).
 // These values are public by design; the database is protected by firestore.rules.
 // While this is null the app runs in DEMO mode: everything is saved only in this browser.
-export const firebaseConfig = null;
+export const firebaseConfig = {
+  apiKey: 'AIzaSyD_CNN6bdvh2IG2KqYuGvB5G3K55pfL9D4',
+  authDomain: 'orbit-academy-4f898.firebaseapp.com',
+  projectId: 'orbit-academy-4f898',
+  storageBucket: 'orbit-academy-4f898.firebasestorage.app',
+  messagingSenderId: '57928567508',
+  appId: '1:57928567508:web:8159390e7caf12ea8e0941',
+};
 
 // ===== App rules (from the MCQ Pro handwritten notes) =====
 export const APP_NAME = 'Orbit Academy';
