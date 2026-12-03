@@ -547,6 +547,35 @@ async function firebaseStore() {
     async postNews(item) { const r = await addDoc(collection(db, 'news'), { ...item, at: now() }); return r.id; },
     async deleteNews(id) { await deleteDoc(doc(db, 'news', id)); },
 
+    // ----- recycle bin: deleted things wait 30 days (big payloads in parts) -----
+    async toTrash(kind, title, payload, by) {
+      const json = JSON.stringify(payload);
+      const parts = [];
+      for (let i = 0; i < json.length; i += PART_LIMIT) parts.push(json.slice(i, i + PART_LIMIT));
+      const r = await addDoc(collection(db, 'trash'), { kind, title, by: by || '', at: now(), expiresAt: now() + 30 * DAY, parts: parts.length, size: json.length });
+      for (let i = 0; i < parts.length; i++) await setDoc(doc(db, 'trash', r.id, 'parts', String(i)), { s: parts[i] });
+      return r.id;
+    },
+    async listTrash() {
+      const snap = await getDocs(collection(db, 'trash'));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out.sort((a, b) => b.at - a.at);
+    },
+    async getTrashPayload(id) {
+      const d = await getDoc(doc(db, 'trash', id));
+      if (!d.exists()) return null;
+      let json = '';
+      for (let i = 0; i < (d.data().parts || 0); i++) { const p = await getDoc(doc(db, 'trash', id, 'parts', String(i))); json += p.exists() ? p.data().s : ''; }
+      return JSON.parse(json);
+    },
+    async removeTrash(id) {
+      const d = await getDoc(doc(db, 'trash', id));
+      const n = d.exists() ? d.data().parts || 0 : 0;
+      for (let i = 0; i < n; i++) await deleteDoc(doc(db, 'trash', id, 'parts', String(i)));
+      await deleteDoc(doc(db, 'trash', id));
+    },
+
     // ----- daily activity (for the admin dashboard): daily/{YYYY-MM-DD}.users.{uid} -----
     async logActivity(uid, inc, info) {
       const day = dayOf(now());
@@ -841,6 +870,18 @@ async function localStore() {
     async listNews() { return ((await get('news')) || []).sort((a, b) => b.at - a.at); },
     async postNews(item) { const n = (await get('news')) || []; const id = 'n' + now().toString(36) + Math.random().toString(36).slice(2, 6); n.push({ id, ...item, at: now() }); await put('news', n); return id; },
     async deleteNews(id) { await put('news', ((await get('news')) || []).filter((x) => x.id !== id)); },
+
+    async toTrash(kind, title, payload, by) {
+      const id = 'tr' + now().toString(36) + Math.random().toString(36).slice(2, 6);
+      const l = (await get('trash')) || [];
+      l.push({ id, kind, title, by: by || '', at: now(), expiresAt: now() + 30 * DAY });
+      await put('trash', l);
+      await put('trash:' + id, JSON.parse(JSON.stringify(payload)));
+      return id;
+    },
+    async listTrash() { return ((await get('trash')) || []).sort((a, b) => b.at - a.at); },
+    async getTrashPayload(id) { return (await get('trash:' + id)) || null; },
+    async removeTrash(id) { await put('trash', ((await get('trash')) || []).filter((x) => x.id !== id)); await del('trash:' + id); },
 
     async logActivity(uid, inc, info) {
       const day = dayOf(now());

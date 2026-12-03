@@ -63,6 +63,8 @@ $('#outBtn').onclick = async () => { await S.signOut(); };
       get S() { return S; }, get user() { return user; }, get role() { return role; }, get cur() { return cur; }, get metas() { return metas; },
       adminName: () => user.name || (user.email || '').split('@')[0] || 'অ্যাডমিন',
       goTab: (t) => { tab = t; render(); },
+      saveCur: () => saveCur(),
+      refresh: () => loadData(),
     });
     render();
   });
@@ -126,9 +128,10 @@ function render() {
       <button data-t="dupes">🔁 মিল রিভিউ</button>
       <button data-t="students">👨‍🎓 ছাত্র</button>
       ${owner ? '<button data-t="settings">⚙️ সেটিংস ও শিক্ষক</button>' : ''}
+      ${owner ? '<button data-t="trash">🗑️ রিসাইকেল বিন</button>' : ''}
     </div>
     <div id="view"></div>`;
-  if (!owner && ['chapters', 'settings', 'money', 'campaigns', 'success'].includes(tab)) tab = 'dash';
+  if (!owner && ['chapters', 'settings', 'money', 'campaigns', 'success', 'trash'].includes(tab)) tab = 'dash';
   localStorage.setItem('orbit_admin_tab', tab);
   $$('.tabs button', root).forEach((b) => {
     b.classList.toggle('on', b.dataset.t === tab);
@@ -139,6 +142,7 @@ function render() {
   else if (tab === 'money') plus.renderMoney(v);
   else if (tab === 'campaigns') plus.renderCampaigns(v);
   else if (tab === 'success') plus.renderSuccess(v);
+  else if (tab === 'trash') plus.renderTrash(v);
   else if (tab === 'chapters') renderChapters(v);
   else if (tab === 'tickets') renderTickets(v);
   else if (tab === 'reports') renderReports(v);
@@ -287,8 +291,9 @@ async function renameSubject(s) {
 async function deleteSubject(s) {
   const has = s.chapters.some((c) => levelTracks().some((t) => ['bn', 'en'].some((vv) => (metas[bankKey(chapterKey(level, s.id, c.id), t.id, vv)] || {}).count)));
   if (has) return toast('এই বিষয়ে প্রশ্ন আছে। আগে অধ্যায়গুলোর প্রশ্ন মুছুন।', 'bad');
-  if (!(await confirmBox(`"${esc(s.name)}" বিষয়টি তালিকা থেকে মুছে ফেলবেন?`))) return;
+  if (!(await plus.typeDelete(`বিষয়: ${esc(s.name)} (${toBn(s.chapters.length)}টি অধ্যায়ের তালিকাসহ)`))) return;
   const lv = cur.levels[level];
+  if (!(await plus.toBin('subject', `${s.name} (${level.toUpperCase()})`, { level, index: lv.subjects.indexOf(s), subject: s }))) return;
   lv.subjects = lv.subjects.filter((x) => x !== s);
   await saveCur();
   render();
@@ -324,7 +329,10 @@ async function chapterAction(a, s, c, key) {
     return;
   }
   if (a === 'delq') {
-    if (!(await confirmBox(`"${esc(c.name)}" অধ্যায়ের সব ${toBn(m.count)}টি প্রশ্ন মুছে যাবে। ছাত্রদের অ্যাপ থেকেও সরে যাবে। নিশ্চিত?`, 'মুছুন'))) return;
+    if (!(await plus.typeDelete(`${esc(s.name)} · ${esc(c.name)} — সব ${toBn(m.count)}টি প্রশ্ন`, 'ছাত্রদের অ্যাপ থেকেও সরে যাবে। ছাত্রদের অগ্রগতি থেকে যায়, ফেরালে আবার মিলবে।'))) return;
+    let qsOld;
+    try { qsOld = await S.getQuestions(key); } catch (e) { return toast('প্রশ্ন আনা যায়নি, তাই মোছা হয়নি: ' + e.message, 'bad'); }
+    if (!(await plus.toBin('bank', `${s.name} · ${c.name} (${TRACKS[track] ? TRACKS[track].short : track}, ${ver === 'en' ? 'English' : 'বাংলা'})`, { key, meta: m, questions: qsOld }))) return;
     await S.deleteChapter(key);
     delete metas[key];
     toast('মুছে ফেলা হয়েছে', 'ok');
@@ -338,7 +346,8 @@ async function chapterAction(a, s, c, key) {
     return drawSubjects();
   }
   if (a === 'delch') {
-    if (!(await confirmBox(`"${esc(c.name)}" অধ্যায়টি তালিকা থেকে মুছবেন?`))) return;
+    if (!(await plus.typeDelete(`তালিকা থেকে অধ্যায়: ${esc(s.name)} · ${esc(c.name)}`))) return;
+    if (!(await plus.toBin('chapter', `${s.name} · ${c.name}`, { level, sid: s.id, index: s.chapters.indexOf(c), chapter: c }))) return;
     s.chapters = s.chapters.filter((x) => x !== c);
     s.chapters.forEach((x, i) => { x.no = i + 1; });
     await saveCur();
@@ -592,6 +601,12 @@ function previewUpload(s, c, key, fileName, res, expected = 0, buf = null) {
         final = mg.questions;
         topics = [...new Set([...(existing.topics || []), ...res.topics])];
       } else if (self.joined) appendInfo = { old: 0, added: final.length, joined: self.joined, review: 0 };
+      // replacing: the old questions wait 30 days in the recycle bin
+      if (old.length && !(modeEl && modeEl.value === 'append')) {
+        const newIds = new Set(final.map((q) => q.id));
+        const dropped = old.filter((q) => !newIds.has(q.id));
+        if (dropped.length && !(await plus.toBin('bank', `${s.name} · ${c.name} — নতুন Word দিয়ে বদলানো ${toBn(dropped.length)}টি পুরনো প্রশ্ন`, { key, meta: existing, questions: dropped }))) throw new Error('পুরনো প্রশ্ন রিসাইকেল বিনে রাখা যায়নি');
+      }
       const meta = await S.saveChapter(key, {
         published: $('#pubNow', m.el).checked,
         topics,
@@ -631,6 +646,7 @@ async function viewQuestions(s, c, key) {
   const qs = await S.getQuestions(key);
   const meta = metas[key] || {};
   let dirty = false;
+  const gone = []; // deleted here: go to the recycle bin on save
   const draw = (filter = '') => {
     const list = $('#vqList', m.el);
     list.innerHTML = '';
@@ -685,14 +701,15 @@ async function viewQuestions(s, c, key) {
     }
     const b = e.target.closest('[data-rm]');
     if (!b) return;
-    if (!(await confirmBox('প্রশ্নটি মুছবেন?'))) return;
-    qs.splice(+b.dataset.rm, 1);
+    if (!(await confirmBox('প্রশ্নটি মুছবেন? সংরক্ষণ করলে এটা রিসাইকেল বিনে ৩০ দিন থাকবে।'))) return;
+    gone.push(...qs.splice(+b.dataset.rm, 1));
     dirty = true;
     $('#vqSave', m.el).disabled = false;
     draw($('#vqSearch', m.el).value.trim());
   });
   $('#vqSave', m.el).onclick = async () => {
     if (!dirty) return;
+    if (gone.length && !(await plus.toBin('questions', `${s.name} · ${c.name} — ${toBn(gone.length)}টি প্রশ্ন`, { key, meta, questions: gone }))) return;
     const meta2 = await S.saveChapter(key, { published: meta.published, topics: meta.topics || [], fileName: meta.fileName || '', title: c.name, subject: s.name, level, track, ver, expected: meta.expected || null }, qs);
     metas[key] = meta2;
     toast('সংরক্ষণ হয়েছে', 'ok');

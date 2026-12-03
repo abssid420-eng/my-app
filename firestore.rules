@@ -59,6 +59,11 @@ service cloud.firestore {
     }
     // nearly-the-same questions waiting for a teacher
     match /dupes/{id} { allow read, write: if isStaff(); }
+    // recycle bin: deleted things wait 30 days; only the owner sees or restores them
+    match /trash/{id} {
+      allow read, write: if isOwner();
+      match /parts/{i} { allow read, write: if isOwner(); }
+    }
 
     // mobile number -> account, for "log in with mobile number". One number, one account.
     match /phones/{phone} {

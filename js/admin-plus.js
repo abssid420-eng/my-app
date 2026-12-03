@@ -3,7 +3,7 @@
 import { parseDocx, MISSING_IMG } from './docx-parser.js';
 import { fingerprint, similarity } from './similar.js';
 import { chapterKey, findChapter } from './curriculum.js';
-const chName = (key) => { const l = findChapter(C.cur, key); return l ? ` · ` : key; };
+const chName = (key) => { const l = findChapter(C.cur, key); return l ? `${l.subject.name} · ${l.chapter.name}` : key; };
 // exam questions are kept without pictures (a Firestore document holds at most 1 MB)
 const noImg = (h) => (h || '').replace(/<img[^>]*>/g, '🖼');
 import { TRACKS, VERSIONS, GROUPS, tracksFor, trackExam, bankKey } from './config.js';
@@ -406,8 +406,13 @@ export async function renderCampaigns(v) {
     shareModal(e.title, lines.filter(Boolean).join('\n'), { level: e.level, ver: e.ver });
   });
   $$('[data-del]', cv).forEach((b) => b.onclick = async () => {
-    if (!(await confirmBox('এই ক্যাম্পেইন ও এর প্রশ্ন মুছে যাবে। ফলাফল থেকে যাবে। নিশ্চিত?', 'মুছুন'))) return;
-    await S().deleteEvent(b.dataset.del);
+    const e = byId(b.dataset.del);
+    if (!(await typeDelete(`ক্যাম্পেইন: ${esc(e.title)}`, 'এর প্রশ্নও মুছবে। ছাত্রদের ফলাফল থেকে যাবে।'))) return;
+    let questions = [];
+    try { questions = e.qCount ? await S().getEventQuestions(e.id) : []; } catch { /* keep the campaign itself at least */ }
+    if (!(await toBin('event', e.title, { event: e, questions }))) return;
+    await S().deleteEvent(e.id);
+    toast('রিসাইকেল বিনে রাখা হয়েছে', 'ok');
     renderCampaigns(v);
   });
 }
@@ -608,7 +613,14 @@ async function renderNews(cv) {
     renderNews(cv);
   };
   $('#nSh', cv).onclick = () => shareModal($('#nT', cv).value.trim() || 'Orbit Academy', [$('#nT', cv).value.trim(), $('#nB', cv).value.trim(), $('#nL', cv).value.trim()].filter(Boolean).join('\n'), { level: $('#nLv', cv).value });
-  $$('[data-nd]', cv).forEach((b) => b.onclick = async () => { await S().deleteNews(b.dataset.nd); renderNews(cv); });
+  $$('[data-nd]', cv).forEach((b) => b.onclick = async () => {
+    const n = list.find((x) => x.id === b.dataset.nd);
+    if (!(await typeDelete(`ঘোষণা: ${esc(n.title)}`))) return;
+    if (!(await toBin('news', n.title, { news: n }))) return;
+    await S().deleteNews(n.id);
+    toast('রিসাইকেল বিনে রাখা হয়েছে', 'ok');
+    renderNews(cv);
+  });
 }
 
 // =====================================================================
@@ -685,7 +697,14 @@ export async function renderSuccess(v) {
     const x = byId(b.dataset.xs);
     shareModal(x.title, `🎉 ${x.title}\nমোট ${toBn(x.total)}টি প্রশ্নের ${toBn(x.matched)}টি (${toBn(x.pct)}%) হুবহু বা প্রায় হুবহু Orbit Academy-এর প্রশ্নব্যাংকে আগে থেকেই ছিল!\nযারা নিয়মিত প্র্যাকটিস করেছ — অভিনন্দন {নাম}! নিজের হিসাব দেখতে অ্যাপের প্রোফাইলে "আমাদের সাফল্য" দেখো।`, { level: x.level, ver: x.ver });
   });
-  $$('[data-xd]', v).forEach((b) => b.onclick = async () => { if (!(await confirmBox('এই বিশ্লেষণ মুছবেন?', 'মুছুন'))) return; await S().deleteExam(b.dataset.xd); renderSuccess(v); });
+  $$('[data-xd]', v).forEach((b) => b.onclick = async () => {
+    const x = byId(b.dataset.xd);
+    if (!(await typeDelete(`এক্সাম ম্যাচ: ${esc(x.title)}`, pub[x.id] ? 'ছাত্রদের "আমাদের সাফল্য" থেকেও সরে যাবে।' : ''))) return;
+    if (!(await toBin('exam', x.title, { exam: x, success: pub[x.id] || null }))) return;
+    await S().deleteExam(x.id);
+    toast('রিসাইকেল বিনে রাখা হয়েছে', 'ok');
+    renderSuccess(v);
+  });
 }
 
 async function openExam(id, done) {
@@ -740,6 +759,115 @@ async function openExam(id, done) {
     md.close();
     done();
   };
+}
+
+// =====================================================================
+// 🗑️ Safe delete: type "delete" to confirm, then 30 days in the recycle bin
+// =====================================================================
+export function typeDelete(what, note = '') {
+  return new Promise((resolve) => {
+    let done = false;
+    const md = modal(`<h2>🗑️ মুছে ফেলবেন?</h2>
+      <p><b>${what}</b></p>${note ? `<p class="muted small">${note}</p>` : ''}
+      <p class="small">মুছলে এটা <b>রিসাইকেল বিনে ৩০ দিন</b> থাকবে, এর মধ্যে ফিরিয়ে আনা যাবে। নিশ্চিত হলে নিচে <b class="code">delete</b> লিখুন।</p>
+      <input class="input" id="tdIn" placeholder="delete" autocomplete="off" style="width:100%;margin:8px 0">
+      <div class="row-end"><button class="btn ghost" id="tdNo">বাতিল</button><button class="btn bad" id="tdOk" disabled>মুছে ফেলুন</button></div>`, { onClose: () => { if (!done) resolve(false); } });
+    const inp = $('#tdIn', md.el);
+    const ok = $('#tdOk', md.el);
+    inp.focus();
+    inp.oninput = () => { ok.disabled = inp.value.trim().toLowerCase() !== 'delete'; };
+    inp.onkeydown = (e) => { if (e.key === 'Enter' && !ok.disabled) ok.click(); };
+    ok.onclick = () => { done = true; resolve(true); md.close(); };
+    $('#tdNo', md.el).onclick = () => { done = true; resolve(false); md.close(); };
+  });
+}
+// Keep a copy in the bin before something is removed. False if that failed (then nothing is deleted).
+export async function toBin(kind, title, payload) {
+  try { await S().toTrash(kind, title, payload, C.adminName()); return true; }
+  catch (e) { toast('রিসাইকেল বিনে রাখা গেল না, তাই মোছা হয়নি: ' + e.message, 'bad'); return false; }
+}
+const BIN_KINDS = { bank: '📚 অধ্যায়ের প্রশ্ন', questions: '❓ মুছে ফেলা প্রশ্ন', chapter: '📑 তালিকার অধ্যায়', subject: '📘 বিষয়', event: '🎯 ক্যাম্পেইন', exam: '🏆 এক্সাম ম্যাচ', news: '📢 ঘোষণা' };
+
+export async function renderTrash(v) {
+  v.innerHTML = '<div class="spinner"></div>';
+  let list = [];
+  try { list = await S().listTrash(); } catch (e) { v.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  // 30 days are over: gone for good
+  const now = Date.now();
+  for (const x of list.filter((y) => y.expiresAt < now)) { try { await S().removeTrash(x.id); } catch { /* next time */ } }
+  list = list.filter((x) => x.expiresAt >= now);
+  v.innerHTML = `<div class="card"><h2>🗑️ রিসাইকেল বিন</h2><p class="muted small">মুছে ফেলা জিনিস এখানে ৩০ দিন থাকে, তারপর নিজে থেকে চিরতরে মুছে যায়। "ফিরিয়ে আনুন" চাপলে আগের জায়গায় ফিরে যায়।</p></div>
+    ${list.length ? list.map((x) => `<div class="card"><div class="row-between"><div><b>${BIN_KINDS[x.kind] || esc(x.kind)}</b> · ${esc(x.title)}<br>
+      <span class="small muted">মুছেছেন ${esc(x.by || '—')} · ${fmtDT(x.at)} · <b>${toBn(Math.max(0, Math.ceil((x.expiresAt - now) / DAY)))} দিন</b> পর চিরতরে মুছবে</span></div>
+      <span class="row"><button class="btn small ok" data-rs="${esc(x.id)}">↩ ফিরিয়ে আনুন</button><button class="btn small ghost" data-rx="${esc(x.id)}">চিরতরে মুছুন</button></span></div></div>`).join('') : '<div class="card empty-state">রিসাইকেল বিন খালি ✔</div>'}`;
+  $$('[data-rs]', v).forEach((b) => b.onclick = async () => {
+    const x = list.find((y) => y.id === b.dataset.rs);
+    b.disabled = true;
+    try {
+      const p = await S().getTrashPayload(x.id);
+      if (!p) throw new Error('ভেতরের তথ্য পাওয়া যায়নি');
+      const msg = await restore(x.kind, p);
+      await S().removeTrash(x.id);
+      toast(msg || 'ফিরিয়ে আনা হয়েছে', 'ok');
+      await C.refresh();
+      renderTrash(v);
+    } catch (e) { b.disabled = false; toast('ফেরানো যায়নি: ' + e.message, 'bad'); }
+  });
+  $$('[data-rx]', v).forEach((b) => b.onclick = async () => {
+    const x = list.find((y) => y.id === b.dataset.rx);
+    if (!(await confirmBox(`<b>${esc(x.title)}</b> চিরতরে মুছে যাবে, আর ফেরানো যাবে না। নিশ্চিত?`, 'চিরতরে মুছুন'))) return;
+    await S().removeTrash(x.id);
+    renderTrash(v);
+  });
+}
+
+async function restore(kind, p) {
+  const s = S();
+  if (kind === 'bank' || kind === 'questions') {
+    // the chapter may have new questions since: keep them, add back what is missing
+    const cur = await s.getQuestions(p.key);
+    const have = new Set(cur.map((q) => q.id));
+    const back = p.questions.filter((q) => !have.has(q.id));
+    const info = { ...(p.meta || {}), ...(C.metas[p.key] || {}) };
+    for (const k of ['count', 'parts', 'solveVids', 'updatedAt']) delete info[k];
+    await s.saveChapter(p.key, info, [...cur, ...back]);
+    return `${toBn(back.length)}টি প্রশ্ন ফিরে এসেছে`;
+  }
+  if (kind === 'chapter') {
+    const lv = C.cur.levels[p.level];
+    const sub = lv && lv.subjects.find((x) => x.id === p.sid);
+    if (!sub) throw new Error('বিষয়টি আর নেই — আগে বিষয়টি ফিরিয়ে আনুন');
+    if (sub.chapters.some((x) => x.id === p.chapter.id)) throw new Error('এই অধ্যায় আগে থেকেই তালিকায় আছে');
+    sub.chapters.splice(Math.min(p.index, sub.chapters.length), 0, p.chapter);
+    sub.chapters.forEach((x, i) => { x.no = i + 1; });
+    await C.saveCur();
+    return 'অধ্যায় তালিকায় ফিরে এসেছে';
+  }
+  if (kind === 'subject') {
+    const lv = C.cur.levels[p.level];
+    if (lv.subjects.some((x) => x.id === p.subject.id)) throw new Error('এই বিষয় আগে থেকেই আছে');
+    lv.subjects.splice(Math.min(p.index, lv.subjects.length), 0, p.subject);
+    await C.saveCur();
+    return 'বিষয় ফিরে এসেছে';
+  }
+  if (kind === 'event') {
+    const { id, ...data } = p.event;
+    await s.saveEvent(id, { ...data, published: false });
+    if (p.questions && p.questions.length) await s.saveEventQuestions(id, p.questions);
+    return 'ক্যাম্পেইন ফিরে এসেছে (খসড়া হিসেবে — দেখে প্রকাশ করুন)';
+  }
+  if (kind === 'exam') {
+    const { id, ...data } = p.exam;
+    await s.saveExam(id, data);
+    if (p.success) await s.publishSuccess(id, p.success);
+    return 'এক্সাম ম্যাচ ফিরে এসেছে';
+  }
+  if (kind === 'news') {
+    const { id, at, ...data } = p.news;
+    await s.postNews(data);
+    return 'ঘোষণা ফিরে এসেছে';
+  }
+  throw new Error('অজানা ধরন');
 }
 
 // student's wallet line for the students table
