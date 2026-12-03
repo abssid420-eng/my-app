@@ -484,6 +484,22 @@ body.landing { background: var(--brand-deep) radial-gradient(rgba(255,255,255,.0
 .brand-hero img { border-radius: 50% !important; }
 #root > * { animation-duration: .2s; }
 
+.dup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+@media (max-width: 720px) { .dup-grid { grid-template-columns: 1fr; } }
+
+/* admin question editor */
+.ed { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--card); min-height: 44px; overflow-x: auto; outline: none; }
+.ed:focus { border-color: var(--brand); }
+.ed img { max-width: 100%; }
+
+.sheet-card { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-left: 4px solid var(--accent); }
+
+/* practice by source */
+.srcchips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.srcchips button { border: 1.5px solid var(--line); background: var(--card); color: var(--text); border-radius: 10px; padding: 8px 12px; cursor: pointer; font-weight: 600; box-shadow: 0 2px 0 rgba(20,33,61,.06); }
+.srcchips button:hover { border-color: var(--brand); }
+.srcchips button span { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 4px; }
+
 /* ---------- student profile ---------- */
 .avatar { border-radius: 50%; display: inline-grid; place-items: center; object-fit: cover; flex: none;
   background: var(--accent); color: var(--brand-deep); font-weight: 700; box-shadow: 0 0 0 3px rgba(255,255,255,.85); }

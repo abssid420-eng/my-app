@@ -48,6 +48,20 @@ export const looksLikePhone = (s) => /^[+০-৯0-9\s\-()]{10,}$/.test(String(s 
 
 const PHONE_TAKEN = 'এই মোবাইল নম্বর অন্য একটি অ্যাকাউন্টে ব্যবহার হচ্ছে। অন্য নম্বর দাও, অথবা ওই অ্যাকাউন্টে লগইন করো।';
 
+// ArrayBuffer <-> base64, in pieces so big files don't overflow the call stack
+function bufToB64(buf) {
+  const bytes = new Uint8Array(buf);
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function b64ToBuf(b64) {
+  const s = atob(b64);
+  const bytes = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+  return bytes.buffer;
+}
+
 // What students see about a chapter before opening it.
 function indexEntry(meta) {
   return { count: meta.count, topics: meta.topics || [], updatedAt: meta.updatedAt, videos: meta.videos || [], solveVids: meta.solveVids || 0 };
@@ -308,6 +322,60 @@ async function firebaseStore() {
       return out.sort((a, b) => b.at - a.at);
     },
     async clearErrors(ids) { for (const id of ids) await deleteDoc(doc(db, 'errors', id)); },
+    // ----- nearly-the-same questions waiting for a person -----
+    async createDupes(list) { for (const d of list) await addDoc(collection(db, 'dupes'), { ...d, status: 'open', createdAt: now() }); },
+    async allDupes() {
+      const snap = await getDocs(collection(db, 'dupes'));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out.sort((a, b) => b.createdAt - a.createdAt);
+    },
+    async updateDupe(id, patch) { await updateDoc(doc(db, 'dupes', id), { ...patch, updatedAt: now() }); },
+    // ----- real exams checked against our questions ("আমাদের সাফল্য") -----
+    async saveExam(id, data) {
+      if (id) { await setDoc(doc(db, 'exams', id), { ...data, updatedAt: now() }); return id; }
+      const r = await addDoc(collection(db, 'exams'), { ...data, createdAt: now(), updatedAt: now() });
+      return r.id;
+    },
+    async listExams() {
+      const snap = await getDocs(collection(db, 'exams'));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    },
+    async deleteExam(id) {
+      await deleteDoc(doc(db, 'exams', id));
+      await setDoc(doc(db, 'success', 'main'), { items: { [id]: deleteField() } }, { merge: true });
+    },
+    async publishSuccess(id, entry) {
+      await setDoc(doc(db, 'success', 'main'), { items: { [id]: entry || deleteField() } }, { merge: true });
+    },
+    async getSuccess() {
+      try { const d = await getDoc(doc(db, 'success', 'main')); return d.exists() ? d.data().items || {} : {}; } catch { return {}; }
+    },
+    // ----- the original Word file of each chapter bank (kept so downloads keep its format) -----
+    async saveOriginal(key, buf, name) {
+      const b64 = bufToB64(buf);
+      const size = 900000;
+      const n = Math.ceil(b64.length / size);
+      const old = await getDoc(doc(db, 'originals', key));
+      const oldN = old.exists() ? old.data().chunks || 0 : 0;
+      for (let i = 0; i < n; i++) await setDoc(doc(db, 'originals', key, 'chunks', String(i)), { b64: b64.slice(i * size, (i + 1) * size) });
+      for (let i = n; i < oldN; i++) await deleteDoc(doc(db, 'originals', key, 'chunks', String(i)));
+      await setDoc(doc(db, 'originals', key), { chunks: n, name: name || '', bytes: buf.byteLength, at: now() });
+    },
+    async hasOriginal(key) { try { return (await getDoc(doc(db, 'originals', key))).exists(); } catch { return false; } },
+    async getOriginal(key) {
+      const meta = await getDoc(doc(db, 'originals', key));
+      if (!meta.exists()) return null;
+      let b64 = '';
+      for (let i = 0; i < meta.data().chunks; i++) {
+        const c = await getDoc(doc(db, 'originals', key, 'chunks', String(i)));
+        if (!c.exists()) return null;
+        b64 += c.data().b64;
+      }
+      return { buf: b64ToBuf(b64), name: meta.data().name || '' };
+    },
   };
   return s;
 }
@@ -499,6 +567,35 @@ async function localStore() {
     },
     async allErrors() { return ((await get('errors')) || []).sort((a, b) => b.at - a.at); },
     async clearErrors(ids) { const set = new Set(ids); await put('errors', ((await get('errors')) || []).filter((e) => !set.has(e.id))); },
+    async createDupes(list) {
+      const all = (await get('dupes')) || [];
+      for (const d of list) all.push({ id: 'd' + now().toString(36) + Math.random().toString(36).slice(2, 6), ...d, status: 'open', createdAt: now() });
+      await put('dupes', all);
+    },
+    async allDupes() { return ((await get('dupes')) || []).sort((a, b) => b.createdAt - a.createdAt); },
+    async updateDupe(id, patch) {
+      const all = (await get('dupes')) || [];
+      const d = all.find((x) => x.id === id);
+      if (d) Object.assign(d, patch, { updatedAt: now() });
+      await put('dupes', all);
+    },
+    async saveExam(id, data) {
+      const all = (await get('exams')) || {};
+      const eid = id || 'x' + now().toString(36);
+      all[eid] = { ...(all[eid] || { createdAt: now() }), ...data, updatedAt: now() };
+      await put('exams', all);
+      return eid;
+    },
+    async listExams() { return Object.entries((await get('exams')) || {}).map(([id, v]) => ({ id, ...v })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); },
+    async deleteExam(id) {
+      const all = (await get('exams')) || {}; delete all[id]; await put('exams', all);
+      const sc = (await get('success')) || {}; delete sc[id]; await put('success', sc);
+    },
+    async publishSuccess(id, entry) { const sc = (await get('success')) || {}; if (entry) sc[id] = entry; else delete sc[id]; await put('success', sc); },
+    async getSuccess() { return (await get('success')) || {}; },
+    async saveOriginal(key, buf, name) { await put('orig:' + key, { buf: buf.slice(0), name: name || '' }); },
+    async getOriginal(key) { return (await get('orig:' + key)) || null; },
+    async hasOriginal(key) { return !!(await get('orig:' + key)); },
   };
   return s;
 }

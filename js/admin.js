@@ -1,5 +1,8 @@
 import { initStore } from './store.js';
 import { parseDocx, imageFileToDataUrl, MISSING_IMG } from './docx-parser.js';
+import { buildDocx } from './docx-writer.js';
+import { patchDocx } from './docx-patch.js';
+import { mergeQuestions, mergeTags } from './similar.js';
 // fields of a question that can hold pictures
 const Q_FIELDS = ['stim', 'stem', 'opts', 'expl'];
 const missingCount = (q) => Q_FIELDS.reduce((n, f) => n + [].concat(q[f] || []).join('').split(MISSING_IMG).length - 1, 0);
@@ -110,6 +113,7 @@ function render() {
       ${owner ? '<button data-t="chapters">📚 অধ্যায় ও আপলোড</button>' : ''}
       <button data-t="tickets">🎫 টিকেট</button>
       <button data-t="reports">⚑ ভুলের রিপোর্ট</button>
+      <button data-t="dupes">🔁 মিল রিভিউ</button>
       <button data-t="students">👨‍🎓 ছাত্র</button>
       ${owner ? '<button data-t="settings">⚙️ সেটিংস ও শিক্ষক</button>' : ''}
     </div>
@@ -123,6 +127,7 @@ function render() {
   if (tab === 'chapters') renderChapters(v);
   else if (tab === 'tickets') renderTickets(v);
   else if (tab === 'reports') renderReports(v);
+  else if (tab === 'dupes') renderDupes(v);
   else if (tab === 'students') renderStudents(v);
   else renderSettings(v);
 }
@@ -209,7 +214,8 @@ function drawSubjects() {
           ${m && m.count ? `<button class="btn small ghost" data-a="view">👁️ প্রশ্ন দেখুন</button>
           <button class="btn small ghost" data-a="vid">🎬 ভিডিও${(m.videos || []).length || m.solveVids ? ` (${toBn((m.videos || []).length + (m.solveVids || 0))})` : ''}</button>
           <button class="btn small ghost" data-a="pub">${m.published ? '🙈 লুকান' : '📢 প্রকাশ'}</button>
-          <button class="btn small ghost" data-a="dl" title="ব্যাকআপ ডাউনলোড">💾</button>
+          <button class="btn small ghost" data-a="word" title="সব সংশোধনসহ ফাইনাল Word ফাইল">📄 Word</button>
+          <button class="btn small ghost" data-a="dl" title="ব্যাকআপ ডাউনলোড (JSON)">💾</button>
           <button class="btn small ghost" data-a="delq" title="প্রশ্ন মুছুন">🗑️</button>` : ''}
           <button class="btn small ghost" data-a="ren" title="নাম বদল">✏️</button>
           ${!(m && m.count) ? `<button class="btn small ghost" data-a="delch" title="অধ্যায় মুছুন">✖</button>` : ''}
@@ -292,6 +298,7 @@ async function chapterAction(a, s, c, key) {
     toast(m.published ? 'লুকানো হয়েছে, ছাত্ররা আর দেখবে না' : 'প্রকাশিত হয়েছে, ছাত্ররা এখন দেখবে', 'ok');
     return render();
   }
+  if (a === 'word') return downloadWord(s, c, key);
   if (a === 'dl') {
     const qs = await S.getQuestions(key);
     const blob = new Blob([JSON.stringify({ key, chapter: c.name, subject: s.name, questions: qs }, null, 1)], { type: 'application/json' });
@@ -324,6 +331,49 @@ async function chapterAction(a, s, c, key) {
   }
 }
 
+// The chapter's final Word file, built from the questions as they are now (with every fix).
+async function downloadWord(s, c, key) {
+  const m = modal(`<h2>📄 Word ফাইল তৈরি হচ্ছে…</h2><p class="muted">${esc(s.name)} — ${esc(c.name)}</p><div class="spinner"></div>`);
+  try {
+    const qs = await S.getQuestions(key);
+    const d = new Date();
+    // the uploaded file itself, updated in its own format; a fresh file only if there is none
+    const orig = await S.getOriginal(key).catch(() => null);
+    if (orig && orig.buf) {
+      try {
+        const { blob, stats } = await patchDocx(orig.buf, qs, { ver });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = (orig.name || `${s.name} - ${c.name}.docx`).replace(/\.docx$/i, '') + ' (হালনাগাদ).docx';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+        m.close();
+        const parts = [];
+        if (stats.added) parts.push(`নতুন ${toBn(stats.added)}টি`);
+        if (stats.edited) parts.push(`সংশোধিত ${toBn(stats.edited)}টি`);
+        if (stats.answers) parts.push(`উত্তর বদল ${toBn(stats.answers)}টি`);
+        if (stats.tags) parts.push(`ট্যাগ যোগ ${toBn(stats.tags)}টি`);
+        if (stats.deleted) parts.push(`মোছা ${toBn(stats.deleted)}টি`);
+        toast(`আপনার মূল ফাইলেই হালনাগাদ হয়েছে${parts.length ? ' — ' + parts.join(', ') : ''}`, 'ok');
+        return;
+      } catch (e) { console.warn('patch failed, making a fresh file', e); }
+    }
+    const blob = await buildDocx(qs, {
+      subject: s.name, chapter: c.name, trackName: TRACKS[track].short, ver,
+      date: ver === 'en' ? `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}` : toBn(`${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`),
+    });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `${s.name} - ${c.name} (${TRACKS[track].short}, ${VERSIONS[ver].short}).docx`.replace(/[\\/:*?"<>|]/g, '-');
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    m.close();
+    toast(`${toBn(qs.length)}টি প্রশ্নের ফাইনাল Word ফাইল ডাউনলোড হয়েছে`, 'ok');
+  } catch (e) {
+    m.close();
+    toast('Word ফাইল তৈরি হয়নি: ' + e.message, 'bad');
+  }
+}
 // ---------------- upload ----------------
 function pickAndUpload(s, c, key) {
   const inp = $('#fileIn');
@@ -339,7 +389,7 @@ function pickAndUpload(s, c, key) {
       const buf = await file.arrayBuffer();
       const res = await parseDocx(buf, { onProgress: (d, t) => { const p = $('#prog', m.el); if (p) p.textContent = `ছবি প্রস্তুত হচ্ছে ${toBn(d)}/${toBn(t)}`; } });
       m.close();
-      previewUpload(s, c, key, file.name, res, expected);
+      previewUpload(s, c, key, file.name, res, expected, buf);
     } catch (e) {
       m.close();
       console.error(e);
@@ -404,7 +454,7 @@ function checkCard(res, expected) {
   return `<div class="check-card warn">ℹ️ আপনি বলেছেন ${toBn(expected)}টি, কিন্তু পাওয়া গেছে <b>${toBn(found)}টি</b> (${toBn(found - expected)}টি বেশি)। সংখ্যাটা আবার দেখুন, অথবা ফাইলে একই প্রশ্ন দুবার আছে কি না দেখুন।${failList}</div>`;
 }
 
-function previewUpload(s, c, key, fileName, res, expected = 0) {
+function previewUpload(s, c, key, fileName, res, expected = 0, buf = null) {
   const existing = metas[key];
   // English Version questions show a b c d instead of ক খ গ ঘ
   const qs = res.questions.map((q) => (ver === 'en' ? { ...q, lang: 'en' } : { ...q }));
@@ -421,8 +471,8 @@ function previewUpload(s, c, key, fileName, res, expected = 0) {
     </div>
     ${res.topics.length ? `<p class="small muted">টপিক: ${res.topics.map(esc).join(' · ')}</p>` : ''}
     <div class="card" style="box-shadow:none;border:1.5px solid var(--line);margin-top:10px">
-      ${existing && existing.count ? `<label class="check"><input type="radio" name="mode" value="replace" checked> <span>আগের ${toBn(existing.count)}টি প্রশ্ন মুছে এই ফাইলের প্রশ্নগুলো রাখুন</span></label>
-      <label class="check"><input type="radio" name="mode" value="append"> <span>আগের প্রশ্নগুলোর সাথে নতুনগুলো যোগ করুন (একই প্রশ্ন দুবার হবে না)</span></label>` : ''}
+      ${existing && existing.count ? `<label class="check"><input type="radio" name="mode" value="append" checked> <span><b>আগের ${toBn(existing.count)}টির সাথে যোগ করুন</b> (যেমন নতুন বছরের বোর্ড প্রশ্ন)। একই প্রশ্ন দুবার হবে না, আগের সংশোধন ও ভিডিও থাকবে।</span></label>
+      <label class="check"><input type="radio" name="mode" value="replace"> <span>আগেরগুলো মুছে শুধু এই ফাইলের প্রশ্ন রাখুন (পুরো সংশোধিত ফাইল দিলে)</span></label>` : ''}
       <label class="check"><input type="checkbox" id="pubNow" checked> <span>সংরক্ষণের সাথে সাথে ছাত্রদের জন্য প্রকাশ করুন</span></label>
       <label class="check"><input type="checkbox" id="onlyFlag"> <span>শুধু যেগুলোতে সমস্যা আছে সেগুলো দেখাও</span></label>
     </div>
@@ -506,19 +556,27 @@ function previewUpload(s, c, key, fileName, res, expected = 0) {
     btn.disabled = true;
     btn.textContent = 'সংরক্ষণ হচ্ছে…';
     try {
-      let final = qs.filter((_, i) => !removed.has(i)).map((q) => { const x = { ...q }; delete x.warn; return x; });
+      let final = qs.filter((_, i) => !removed.has(i)).map((q) => { const x = { ...q }; delete x.warn; delete x.src; return x; });
       const modeEl = m.el.querySelector('input[name=mode]:checked');
+      let appendInfo = null;
       let topics = res.topics;
       const old = existing && existing.count ? await S.getQuestions(key) : [];
       // keep solve-video links of questions that are still the same
       const oldVid = new Map(old.filter((q) => q.vid).map((q) => [q.id, q.vid]));
       final = final.map((q) => (oldVid.has(q.id) ? { ...q, vid: oldVid.get(q.id) } : q));
+      // the same question twice inside this file: keep one, join the board/school tags
+      const self = mergeQuestions([], final);
+      final = self.questions;
+      let review = [];
       if (modeEl && modeEl.value === 'append') {
-        const map = new Map(old.map((q) => [q.id, q]));
-        for (const q of final) map.set(q.id, q);
-        final = [...map.values()];
+        // a question already in the bank keeps its current (maybe corrected) version and
+        // gets the new tags; nearly-the-same ones wait for a person in "মিল রিভিউ"
+        const mg = mergeQuestions(old, final);
+        appendInfo = { old: old.length, added: mg.added, joined: mg.joined + self.joined, review: mg.review.length };
+        review = mg.review.map((r) => ({ ...r, oldQ: old.find((q) => q.id === r.oldId) || null }));
+        final = mg.questions;
         topics = [...new Set([...(existing.topics || []), ...res.topics])];
-      }
+      } else if (self.joined) appendInfo = { old: 0, added: final.length, joined: self.joined, review: 0 };
       const meta = await S.saveChapter(key, {
         published: $('#pubNow', m.el).checked,
         topics,
@@ -531,8 +589,17 @@ function previewUpload(s, c, key, fileName, res, expected = 0) {
         expected: expected || null,
       }, final);
       metas[key] = meta;
+      // keep the Word file itself, so downloads come back in its own format
+      if (buf && (!(modeEl && modeEl.value === 'append') || !(await S.hasOriginal(key)))) await S.saveOriginal(key, buf, fileName);
+      if (review.length) await S.createDupes(review.map((r) => ({ key, chapter: c.name, subject: s.name, newQ: r.newQ, oldId: r.oldId, oldQ: r.oldQ, score: r.score })));
       m.close();
-      toast(`${toBn(final.length)}টি প্রশ্ন সংরক্ষণ হয়েছে`, 'ok');
+      if (appendInfo) {
+        const parts = [`মোট ${toBn(final.length)}টি প্রশ্ন`];
+        if (appendInfo.old) parts.push(`নতুন যোগ ${toBn(appendInfo.added)}টি`);
+        if (appendInfo.joined) parts.push(`একই প্রশ্ন ${toBn(appendInfo.joined)}টি (ট্যাগ জোড়া হয়েছে)`);
+        if (appendInfo.review) parts.push(`প্রায়-একই ${toBn(appendInfo.review)}টি "মিল রিভিউ"-তে পাঠানো হয়েছে`);
+        modal(`<h2>✅ মার্জ সম্পন্ন</h2><p>${parts.join('<br>')}</p><p class="muted small" style="margin-top:8px">অধ্যায়ের Word ফাইল ও ছাত্রদের শীট এখনই হালনাগাদ — "📄 Word" চাপলে ফাইনাল ফাইল পাবেন।</p>`);
+      } else toast(`${toBn(final.length)}টি প্রশ্ন সংরক্ষণ হয়েছে`, 'ok');
       render();
     } catch (e) {
       console.error(e);
@@ -561,7 +628,8 @@ async function viewQuestions(s, c, key) {
       if (q.expl) qd.insertAdjacentHTML('beforeend', `<div class="expl"><div class="expl-h">ব্যাখ্যা</div><div class="expl-b">${q.expl}</div></div>`);
       qd.insertAdjacentHTML('beforeend', `<div class="pv-bar"><span>সঠিক উত্তর:</span>
         <select data-i="${i}" class="input" style="width:auto;padding:4px 8px">${(q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS).map((l, k) => `<option value="${k}" ${q.ans === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
-        <span class="small muted">${q.no ? `Word নং ${toBn(q.no)}` : ''}</span><span style="flex:1"></span>
+        <span class="small muted">${q.no ? `Word নং ${toBn(q.no)}` : ''}${q.edited ? ' · সংশোধিত' : ''}</span><span style="flex:1"></span>
+        <button class="btn small" data-ed="${i}">✏️ এডিট</button>
         <button class="btn small bad" data-rm="${i}">🗑️ মুছুন</button></div>
         <div class="pv-bar"><span>🎬 সমাধান ভিডিও:</span><input class="input" data-v="${i}" value="${esc(q.vid || '')}" placeholder="https://youtu.be/...?t=60" style="flex:1;min-width:200px;padding:6px 10px"></div>`);
       list.appendChild(el);
@@ -594,6 +662,12 @@ async function viewQuestions(s, c, key) {
     draw($('#vqSearch', m.el).value.trim());
   });
   list.addEventListener('click', async (e) => {
+    const ed = e.target.closest('[data-ed]');
+    if (ed) {
+      const i = +ed.dataset.ed;
+      editQuestion(qs[i], { onSave: async (nq) => { qs[i] = nq; await saveBank(key, qs); toast('প্রশ্ন সংশোধন হয়েছে — ছাত্রদের অ্যাপ ও Word ফাইলে এখনই', 'ok'); draw($('#vqSearch', m.el).value.trim()); } });
+      return;
+    }
     const b = e.target.closest('[data-rm]');
     if (!b) return;
     if (!(await confirmBox('প্রশ্নটি মুছবেন?'))) return;
@@ -760,6 +834,110 @@ async function renderTickets(v) {
   draw();
 }
 
+// ---------------- question editor ----------------
+// Keeps only safe formatting: text styles, line breaks, pictures, tables and equations.
+const MATH_TAGS = 'math mrow mi mn mo mtext mspace mfrac msup msub msubsup msqrt mroot mover munder munderover mtable mtr mtd mmultiscripts mprescripts menclose mpadded mphantom mstyle'.split(' ');
+const KEEP = new Set(['b', 'strong', 'i', 'em', 'sup', 'sub', 'br', 'img', 'table', 'tbody', 'tr', 'td', 'th', 'span', ...MATH_TAGS]);
+function cleanHtml(html) {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const walk = (node) => {
+    let out = '';
+    for (const n of node.childNodes) {
+      if (n.nodeType === 3) { out += esc(n.textContent); continue; }
+      if (n.nodeType !== 1) continue;
+      const tag = n.localName;
+      if (tag === 'script' || tag === 'style') continue;
+      if (tag === 'div' || tag === 'p') {
+        if (n.classList.contains('tbl-wrap')) { out += `<div class="tbl-wrap">${walk(n)}</div>`; continue; }
+        const inner = walk(n);
+        out += (out && !out.endsWith('<br>') ? '<br>' : '') + inner;
+        continue;
+      }
+      if (!KEEP.has(tag)) { out += walk(n); continue; }
+      if (tag === 'br') { out += '<br>'; continue; }
+      if (tag === 'img') {
+        const src = n.getAttribute('src') || '';
+        if (/^data:image\//.test(src) || /^https:\/\//.test(src)) out += `<img src="${esc(src)}" alt="">`;
+        continue;
+      }
+      let attrs = '';
+      if (tag === 'span' && n.classList.contains('img-missing')) attrs = ' class="img-missing"';
+      else if (tag === 'span') { out += walk(n); continue; }
+      if (tag === 'td' || tag === 'th') for (const a of ['colspan', 'rowspan']) if (n.getAttribute(a)) attrs += ` ${a}="${esc(n.getAttribute(a))}"`;
+      if (MATH_TAGS.includes(tag)) for (const a of n.attributes) attrs += ` ${a.name}="${esc(a.value)}"`;
+      out += `<${tag}${attrs}>${walk(n)}</${tag}>`;
+    }
+    return out;
+  };
+  return walk(tpl.content).replace(/(<br>)+$/g, '').replace(/^(<br>)+/g, '').trim();
+}
+
+// Opens an editor for one question. onSave(updatedQuestion) is awaited.
+function editQuestion(q, { onSave, title = 'প্রশ্ন এডিট' } = {}) {
+  const labels = q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS;
+  const field = (name, label, html, big) => `<label class="field"><span>${label}</span>
+    <div class="ed" contenteditable="true" data-f="${name}" style="${big ? 'min-height:70px' : ''}">${html || ''}</div>
+    <button type="button" class="linkbtn small" data-pic="${name}">+ ছবি যোগ</button></label>`;
+  const m = modal(`<h2>✏️ ${esc(title)}</h2>
+    <p class="muted small">লেখা সরাসরি বদলান। সমীকরণ ও ছবি যেমন আছে থাকবে; চাইলে মুছে দিতে বা নতুন ছবি যোগ করতে পারেন।</p>
+    ${q.stim ? field('stim', 'উদ্দীপক', q.stim, true) : ''}
+    ${field('stem', 'প্রশ্ন', q.stem, true)}
+    ${q.opts.map((o, i) => field('opt' + i, `অপশন (${labels[i]})`, o)).join('')}
+    <label class="field"><span>সঠিক উত্তর</span><select id="edAns">${labels.map((l, i) => `<option value="${i}" ${q.ans === i ? 'selected' : ''}>(${l})</option>`).join('')}</select></label>
+    ${field('expl', 'ব্যাখ্যা / সমাধান', q.expl, true)}
+    <label class="field"><span>বোর্ড/স্কুল ট্যাগ (যেমন: ঢা. বো. ২৫; রা. বো. ২৩)</span><input id="edTags" value="${esc(q.tags || '')}"></label>
+    <label class="field"><span>টপিক</span><input id="edTopic" value="${esc(q.topic || '')}"></label>
+    <div class="row-end"><button class="btn ok" id="edSave">✅ সংরক্ষণ</button></div>`, { wide: true });
+  $$('[data-pic]', m.el).forEach((b) => b.onclick = () => {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.onchange = async () => {
+      if (!inp.files[0]) return;
+      try {
+        const url = await imageFileToDataUrl(inp.files[0]);
+        const ed = m.el.querySelector(`.ed[data-f="${b.dataset.pic}"]`);
+        const missing = ed.querySelector('.img-missing');
+        const img = document.createElement('img');
+        img.src = url;
+        if (missing) missing.replaceWith(img); else ed.appendChild(img);
+      } catch (e) { toast(e.message, 'bad'); }
+    };
+    inp.click();
+  });
+  $('#edSave', m.el).onclick = async () => {
+    const val = (name) => cleanHtml((m.el.querySelector(`.ed[data-f="${name}"]`) || {}).innerHTML || '');
+    const next = { ...q, stem: val('stem'), opts: q.opts.map((_, i) => val('opt' + i)), expl: val('expl'), ans: +$('#edAns', m.el).value,
+      tags: $('#edTags', m.el).value.trim(), topic: $('#edTopic', m.el).value.trim() };
+    if (q.stim) next.stim = val('stim');
+    const plain = (h) => h.replace(/<(img|math)[\s\S]*?(<\/math>|>)/g, 'x').replace(/<[^>]+>/g, '').trim();
+    if (!plain(next.stem)) return toast('প্রশ্নের লেখা খালি রাখা যাবে না', 'bad');
+    if (next.opts.some((o) => !plain(o))) return toast('কোনো অপশন খালি রাখা যাবে না', 'bad');
+    if ([next.stem, next.stim || '', ...next.opts, next.expl].some((h) => h.includes('img-missing'))) return toast('যেখানে ছবি দেখা যাচ্ছে না, সেখানে ছবি দিন বা অংশটি মুছুন', 'bad');
+    const btn = $('#edSave', m.el);
+    btn.disabled = true;
+    try {
+      next.edited = Date.now();
+      await onSave(next);
+      m.close();
+    } catch (e) {
+      btn.disabled = false;
+      toast('সংরক্ষণ হয়নি: ' + e.message, 'bad');
+    }
+  };
+}
+
+// Saves a whole chapter bank again with its current settings.
+async function saveBank(key, qs, extra = {}) {
+  const meta = metas[key] || (await S.getAllChapterMeta())[key] || {};
+  const meta2 = await S.saveChapter(key, {
+    published: !!meta.published, topics: meta.topics || [], fileName: meta.fileName || '', title: meta.title || '', subject: meta.subject || '',
+    level: meta.level || '', track: meta.track || 'board', ver: meta.ver || 'bn', expected: meta.expected || null, ...extra,
+  }, qs);
+  metas[key] = meta2;
+  return meta2;
+}
 // ---------------- mistake reports ----------------
 const REPORT_TYPES = {
   answer: 'উত্তর ভুল', question: 'প্রশ্ন/অপশনে ভুল', expl: 'ব্যাখ্যায় ভুল', display: 'দেখাতে সমস্যা', other: 'অন্য',
@@ -807,7 +985,8 @@ async function renderReports(v) {
         <label class="field"><span>ছাত্রদের জন্য মন্তব্য (ঐচ্ছিক)</span><textarea data-note placeholder="যেমন: ধন্যবাদ, উত্তর ঠিক করা হয়েছে।"></textarea></label>
         <div class="row-end">
           ${live && role === 'owner' ? `<span class="small">সঠিক উত্তর:</span><select data-ans class="input" style="width:auto">${labels.map((l, i) => `<option value="${i}" ${q.ans === i ? 'selected' : ''}>(${l})</option>`).join('')}</select>
-          <button class="btn ok" data-fix>উত্তর বদলান ও সমাধান</button>` : ''}
+          <button class="btn ok" data-fix>উত্তর বদলান ও সমাধান</button>
+          <button class="btn" data-edq>✏️ প্রশ্ন এডিট</button>` : ''}
           <button class="btn ghost" data-ok>প্রশ্ন সঠিক ছিল</button></div>` : ''}
       </div>`);
       const close = async (status, extra = {}) => {
@@ -843,6 +1022,16 @@ async function renderReports(v) {
           toast('সংরক্ষণ হয়নি: ' + e.message, 'bad');
         }
       };
+      const edq = $('[data-edq]', el);
+      if (edq) edq.onclick = () => editQuestion(live, { title: 'রিপোর্ট অনুযায়ী প্রশ্ন সংশোধন', onSave: async (nq) => {
+        const qs = qCache[ckey];
+        const idx = qs.findIndex((x) => x.id === qid);
+        qs[idx] = nq;
+        await saveBank(ckey, qs);
+        await close('fixed', { newAns: nq.ans, edited: true });
+        toast('প্রশ্ন সংশোধন হয়েছে, রিপোর্ট বন্ধ হলো ✅', 'ok');
+        draw();
+      } });
       const ok = $('[data-ok]', el);
       if (ok) ok.onclick = async () => { await close('nochange'); toast('রিপোর্ট বন্ধ হলো', 'ok'); draw(); };
       box.appendChild(el);
@@ -851,6 +1040,59 @@ async function renderReports(v) {
   draw();
 }
 
+// ---------------- nearly-the-same questions ----------------
+// After a merge, questions that look almost like one already in the chapter wait here.
+async function renderDupes(v) {
+  v.innerHTML = '<div class="spinner"></div>';
+  let list = [];
+  try { list = await S.allDupes(); } catch (e) { v.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  let filter = 'open';
+  const draw = () => {
+    const rows = list.filter((d) => (filter === 'open' ? d.status === 'open' : d.status !== 'open'));
+    v.innerHTML = `<div class="tabs"><button data-f="open">রিভিউ বাকি (${toBn(list.filter((d) => d.status === 'open').length)})</button><button data-f="done">সমাধান হয়েছে</button></div>
+      <p class="muted small" style="margin:0 4px 10px">নতুন আপলোডের এই প্রশ্নগুলো অধ্যায়ের কোনো পুরনো প্রশ্নের প্রায় হুবহু। কোনটা থাকবে ঠিক করে দিন — দুই ক্ষেত্রেই বোর্ড/স্কুলের ট্যাগ জোড়া লাগবে।</p>
+      <div id="dList">${rows.length ? '' : '<div class="empty-state">কিছু নেই</div>'}</div>`;
+    $$('[data-f]', v).forEach((b) => { b.classList.toggle('on', b.dataset.f === filter); b.onclick = () => { filter = b.dataset.f; draw(); }; });
+    const box = $('#dList', v);
+    for (const d of rows) {
+      const loc = findChapter(cur, d.key);
+      const el = h(`<div class="card">
+        <div class="row-between"><b>${loc ? `${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : esc(d.subject || '')}</b><span class="chip warn">${toBn(d.score)}% মিল</span></div>
+        <div class="dup-grid">
+          <div><p class="small"><b>পুরনো (এখন অ্যাপে আছে)</b></p>${d.oldQ ? questionHtml(d.oldQ, { reveal: true }) : '<p class="muted">পুরনো প্রশ্নটি আর নেই</p>'}</div>
+          <div><p class="small"><b>নতুন (আপলোড থেকে)</b></p>${questionHtml(d.newQ, { reveal: true })}</div>
+        </div>
+        ${d.status === 'open' ? `<div class="row-end">
+          <button class="btn ghost" data-k="old">পুরনোটাই রাখুন</button>
+          <button class="btn" data-k="new">নতুনটা রাখুন</button>
+          <button class="btn ghost" data-k="both">দুটোই আলাদা প্রশ্ন — দুটোই রাখুন</button></div>`
+          : `<p class="small muted">সিদ্ধান্ত: ${d.decision === 'old' ? 'পুরনোটা রাখা হয়েছে' : d.decision === 'new' ? 'নতুনটা রাখা হয়েছে' : 'দুটোই রাখা হয়েছে'}${d.byName ? ` — ${esc(d.byName)}` : ''}</p>`}
+      </div>`);
+      $$('[data-k]', el).forEach((b) => b.onclick = async () => {
+        const k = b.dataset.k;
+        b.disabled = true;
+        try {
+          const qs = await S.getQuestions(d.key);
+          const idx = qs.findIndex((q) => q.id === d.oldId);
+          if (k === 'old' && idx >= 0) qs[idx] = { ...qs[idx], tags: mergeTags(qs[idx].tags, d.newQ.tags) };
+          else if (k === 'new' && idx >= 0) qs[idx] = { ...d.newQ, id: qs[idx].id, vid: qs[idx].vid, tags: mergeTags(qs[idx].tags, d.newQ.tags) }; // same id keeps students' progress
+          else if (k === 'both' || idx < 0) { if (!qs.some((q) => q.id === d.newQ.id)) qs.push(d.newQ); }
+          await saveBank(d.key, qs);
+          const patch = { status: 'done', decision: k, by: user.uid, byName: user.name || user.email || '' };
+          await S.updateDupe(d.id, patch);
+          Object.assign(d, patch);
+          toast('সিদ্ধান্ত সংরক্ষণ হয়েছে ✅', 'ok');
+          draw();
+        } catch (e) {
+          b.disabled = false;
+          toast('সংরক্ষণ হয়নি: ' + e.message, 'bad');
+        }
+      });
+      box.appendChild(el);
+    }
+  };
+  draw();
+}
 // ---------------- students ----------------
 async function renderStudents(v) {
   v.innerHTML = '<div class="spinner"></div>';

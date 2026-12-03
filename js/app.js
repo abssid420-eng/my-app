@@ -3,6 +3,7 @@ import { APP_NAME, TRACKS, GROUPS, VERSIONS, tracksFor, trackExam, bankKey, spli
 // exam rules of a standard (admin may override them in settings)
 const EXAM = (mode) => trackExam(mode, settings);
 import { chapterKey, findChapter } from './curriculum.js';
+import { sourceSummary, inSource } from './sources.js';
 import {
   installErrorNet, icon, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, stimLayout, openVideo,
@@ -614,6 +615,7 @@ async function renderChapter(key, section = '') {
   if (section === 'practice') box.innerHTML = practiceSection();
   else if (section === 'exam') box.innerHTML = examSection();
   bindSection();
+  if (section === 'practice') { fillSources(key); $('#sheetBtn').onclick = () => openSheet(key); }
 
   function practiceSection() {
     return `
@@ -629,6 +631,9 @@ async function renderChapter(key, section = '') {
         <button class="btn ghost" data-p="rand">এলোমেলো</button>
       </div>
     </div>
+    <div class="card sheet-card"><div><h3>প্র্যাকটিস শীট (PDF)</h3><p class="muted small">স্ক্রিনে বেশি সময় থাকতে না চাইলে: শীট নামিয়ে কাগজে প্র্যাকটিস করো, তারপর অ্যাপে এসে মডেল টেস্ট দাও।</p></div>
+      <button class="btn" id="sheetBtn">শীট নামাও</button></div>
+    <div id="srcBox"></div>
     ${meta.topics && meta.topics.length ? `<div class="card"><h3>টপিকভিত্তিক দক্ষতা</h3>
       <p class="muted small">কোন টপিকে তুমি কতটা পারো — লাল মানে আরও প্র্যাকটিস দরকার। টপিকে চাপ দিলে শুধু সেই টপিকের প্রশ্ন আসবে।</p>
       <div style="margin-top:8px">${meta.topics.map((t, i) => {
@@ -667,6 +672,22 @@ async function renderChapter(key, section = '') {
     $$('[data-ex]').forEach((b) => b.onclick = () => startExam(key, b.dataset.ex));
     $$('[data-go]').forEach((b) => b.onclick = () => go(`#/c/${b.dataset.go}/exam`));
   }
+}
+
+// Practice by source: a year's board questions, all board questions, or school/college questions.
+async function fillSources(key) {
+  const box = $('#srcBox');
+  if (!box) return;
+  let qs;
+  try { qs = await getQs(key); } catch { return; }
+  const sm = sourceSummary(qs);
+  if (!sm.years.length && !sm.school) return;
+  box.innerHTML = `<div class="card"><h3>উৎস অনুযায়ী প্র্যাকটিস</h3>
+    <p class="muted small">শুধু নির্দিষ্ট বছরের বোর্ড প্রশ্ন, অথবা শুধু স্কুল-কলেজের প্রশ্ন প্র্যাকটিস করো।</p>
+    <div class="srcchips">${sm.years.map(([y, n]) => `<button data-src="yr-${y}">${toBn(y)} <span>${toBn(n)}</span></button>`).join('')}
+      ${sm.board ? `<button data-src="board">সব বোর্ড <span>${toBn(sm.board)}</span></button>` : ''}
+      ${sm.school ? `<button data-src="school">স্কুল-কলেজ <span>${toBn(sm.school)}</span></button>` : ''}</div></div>`;
+  $$('[data-src]', box).forEach((b) => b.onclick = () => go(`#/practice/${key}/${b.dataset.src}`));
 }
 
 async function renderVideoSection(key, box) {
@@ -722,6 +743,10 @@ async function renderPractice(key, set) {
   else if (set === 'wrong') { list = all.filter((q) => c.w[q.id]); title = 'ভুল করা প্রশ্ন'; }
   else if (set === 'bm') { list = all.filter((q) => c.bm[q.id]); title = 'বুকমার্ক'; }
   else if (set === 'rand') { list = shuffle(stimUnits(all)).flat(); title = 'এলোমেলো'; }
+  else if (set === 'board' || set === 'school' || set.startsWith('yr-')) {
+    list = all.filter((q) => inSource(q, set));
+    title = set === 'board' ? 'সব বোর্ড প্রশ্ন' : set === 'school' ? 'স্কুল-কলেজের প্রশ্ন' : `${toBn(set.slice(3))} সালের বোর্ড প্রশ্ন`;
+  }
   else if (set.startsWith('topic-')) {
     const t = (index[key].topics || [])[+set.slice(6)];
     list = all.filter((q) => q.topic === t);
@@ -807,6 +832,89 @@ async function renderPractice(key, set) {
   draw();
 }
 
+// ---------------- practice sheet ----------------
+// A printable sheet of the chapter's questions (answer key at the end). The phone's
+// print dialog saves it as PDF ("Save as PDF").
+async function openSheet(key) {
+  const loc = findChapter(cur, key);
+  let all;
+  try { all = await getQs(key); } catch (e) { return toast('প্রশ্ন আনা যায়নি: ' + e.message, 'bad'); }
+  const sm = sourceSummary(all);
+  const m = modal(`<h2>প্র্যাকটিস শীট</h2>
+    <p class="muted small">${esc(loc.subject.name)} — ${esc(loc.chapter.name)} · ${toBn(all.length)}টি প্রশ্ন</p>
+    <label class="field"><span>কোন প্রশ্ন?</span><select id="shSet"><option value="all">সব প্রশ্ন</option>
+      ${sm.years.map(([y, n]) => `<option value="yr-${y}">${toBn(y)} সালের বোর্ড প্রশ্ন (${toBn(n)})</option>`).join('')}
+      ${sm.board ? `<option value="board">সব বোর্ড প্রশ্ন (${toBn(sm.board)})</option>` : ''}${sm.school ? `<option value="school">স্কুল-কলেজের প্রশ্ন (${toBn(sm.school)})</option>` : ''}</select></label>
+    <label class="check"><input type="checkbox" id="shKey" checked><span>শেষে উত্তরমালা দাও</span></label>
+    <label class="check"><input type="checkbox" id="shExpl"><span>উত্তরমালার সাথে ব্যাখ্যাও দাও</span></label>
+    <p class="muted small">পরের ধাপে প্রিন্ট উইন্ডো আসবে — সেখানে "Save as PDF" বাছলে PDF হয়ে যাবে।</p>
+    <div class="row-end"><button class="btn" id="shGo">শীট তৈরি করো</button></div>`);
+  $('#shGo', m.el).onclick = () => {
+    const set = $('#shSet', m.el).value;
+    const list = set === 'all' ? all : all.filter((q) => inSource(q, set));
+    const html = sheetHtml(loc, list, { key: $('#shKey', m.el).checked, expl: $('#shExpl', m.el).checked, setName: $('#shSet', m.el).selectedOptions[0].textContent });
+    m.close();
+    printHtml(html);
+  };
+}
+
+function sheetHtml(loc, list, opt) {
+  const lay = stimLayout(list);
+  const L = (q) => (q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS);
+  const d = new Date();
+  const qHtml = list.map((q, i) => `
+    ${q.stim && !lay[i].hideStim ? `<div class="sh-stim"><b>${lay[i].stimNote ? esc(lay[i].stimNote) : 'উদ্দীপক'}:</b><br>${q.stim}</div>` : ''}
+    <div class="sh-q"><div class="sh-stem"><b>${toBn(i + 1)}.</b> ${q.stem}${q.tags ? ` <span class="sh-tag">[${esc(q.tags)}]</span>` : ''}</div>
+      <div class="sh-opts">${q.opts.map((o, k) => `<div>(${L(q)[k]}) ${o}</div>`).join('')}</div></div>`).join('');
+  const keyHtml = opt.key ? `<div class="sh-key"><h2>উত্তরমালা</h2>
+    ${opt.expl ? list.map((q, i) => `<div class="sh-ex"><b>${toBn(i + 1)}. (${L(q)[q.ans]})</b> ${q.expl || ''}</div>`).join('')
+      : `<div class="sh-keygrid">${list.map((q, i) => `<span><b>${toBn(i + 1)}</b>. ${L(q)[q.ans]}</span>`).join('')}</div>`}</div>` : '';
+  return `<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>${esc(loc.chapter.name)} — প্র্যাকটিস শীট</title>
+  <style>
+    @page { size: A4; margin: 12mm; }
+    body { font-family: "Noto Sans Bengali", "Kalpurush", "Nirmala UI", sans-serif; color: #14213d; font-size: 11.5pt; line-height: 1.5; margin: 0; }
+    math { font-family: "Cambria Math", "STIX Two Math", math; } math mtd { padding: 0 .4em; }
+    .sh-head { display: flex; align-items: center; gap: 12px; border-bottom: 2.5px solid #062b58; padding-bottom: 8px; margin-bottom: 10px; }
+    .sh-head img { width: 54px; height: 54px; border-radius: 50%; }
+    .sh-head h1 { font-size: 17pt; margin: 0; color: #062b58; } .sh-head p { margin: 0; font-size: 9.5pt; color: #5f6b7a; }
+    .sh-cols { column-count: 2; column-gap: 9mm; column-rule: 1px solid #e4dccb; }
+    .sh-q { break-inside: avoid; margin-bottom: 10px; }
+    .sh-stim { break-inside: avoid; border-left: 3px solid #febf32; background: #fdf6e3; padding: 5px 8px; margin: 6px 0; font-size: 10.5pt; }
+    .sh-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; padding-left: 14px; }
+    .sh-tag { font-size: 8.5pt; color: #5f6b7a; }
+    .sh-key { break-before: page; } .sh-key h2 { color: #062b58; border-bottom: 2px solid #062b58; }
+    .sh-keygrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px 8px; font-size: 11pt; }
+    .sh-ex { margin-bottom: 8px; break-inside: avoid; font-size: 10.5pt; }
+    img { max-width: 100%; } table { border-collapse: collapse; } td { border: 1px solid #999; padding: 2px 6px; }
+    .sh-foot { margin-top: 12px; border-top: 1px solid #e4dccb; padding-top: 6px; font-size: 9pt; color: #5f6b7a; text-align: center; }
+  </style></head><body>
+  <div class="sh-head"><img src="${location.origin}${location.pathname.replace(/[^/]*$/, '')}icons/logo.png" alt="">
+    <div><h1>${esc(loc.subject.name)} — ${esc(loc.chapter.name)}</h1>
+    <p>Orbit Academy · প্র্যাকটিস শীট · ${esc(opt.setName)} · ${toBn(list.length)}টি প্রশ্ন · ${toBn(`${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`)} · নাম: ${esc(profile.name || '')}</p></div></div>
+  <div class="sh-cols">${qHtml}</div>${keyHtml}
+  <div class="sh-foot">শীট দেখে প্র্যাকটিস শেষ করে Orbit Academy অ্যাপে এসে মডেল টেস্ট দাও।</div>
+  </body></html>`;
+}
+
+// Print a full HTML page (falls back to an invisible frame when pop-ups are blocked).
+function printHtml(html) {
+  const w = window.open('', '_blank');
+  if (w) {
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+    w.onload = () => setTimeout(() => w.print(), 300);
+    setTimeout(() => { try { w.print(); } catch { /* already printing */ } }, 1500);
+    return;
+  }
+  const fr = document.createElement('iframe');
+  fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(fr);
+  fr.contentDocument.open();
+  fr.contentDocument.write(html);
+  fr.contentDocument.close();
+  setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 60000); }, 800);
+}
 // ---------------- tickets ----------------
 function openTicket(key, q, picked) {
   const fee = settings.videoFee ? `${toBn(settings.videoFee)} টাকা` : '';
@@ -1013,6 +1121,10 @@ function finishExam(key, mode, qs, state) {
   localStorage.removeItem('mcqpro_exam_' + user.uid);
   let score = 0;
   const seen = new Set();
+  // remember which questions came in model tests (for "আমাদের সাফল্য")
+  const ce = chProg(key);
+  ce.e = ce.e || {};
+  for (const q of qs) ce.e[q.id] = 1;
   qs.forEach((q, i) => {
     const p = state.picks[i];
     if (p === q.ans) score++;

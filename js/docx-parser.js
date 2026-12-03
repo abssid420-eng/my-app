@@ -17,6 +17,7 @@ const SYMBOL_MAP = {
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const toBnNum = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+const unesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&');
 
 const RE = {
   answer: /^[\s►▶•*]*(উত্তর|সঠিক উত্তর|Ans(?:wer)?|Correct\s+answer)\s*[:ঃ\-–]/i,
@@ -284,16 +285,9 @@ function paragraphBlock(p, ctx) {
   walkInline(p, ctx, raw, pFont);
   const toks = splitTextLabels(raw);
   let plain = plainOf(toks);
-  if (!isNum && RE.textNum.test(plain) && !RE.answer.test(plain)) {
-    isNum = true;
-    // strip the typed number from the first text token
-    for (const t of toks) {
-      if (t.t !== 'text') continue;
-      t.s = t.s.replace(RE.textNum, '');
-      break;
-    }
-    plain = plainOf(toks);
-  }
+  // a typed number like "১." is removed later, only if the line really starts a question
+  // (explanations also have numbered lines that must stay as they are)
+  if (!isNum && RE.textNum.test(plain) && !RE.answer.test(plain)) isNum = true;
   return { type: 'p', toks, plain, isNum, isBullet, numId: isNum ? numId || 'text' : null, startsTab: /^[\t ]*\t/.test(plain) || /^\s{3,}/.test(plain) };
 }
 
@@ -462,7 +456,9 @@ export function hashId(text) {
 const stripTags = (h) => h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 
 // ---------- main ----------
-export async function parseDocx(arrayBuffer, { onProgress } = {}) {
+// keepDom: also return the XML document, its blocks and the zip, plus each question's
+// place in the document (q.src, q.stimSrc) — used to update the original file later.
+export async function parseDocx(arrayBuffer, { onProgress, keepDom = false } = {}) {
   const JSZip = window.JSZip;
   if (!JSZip) throw new Error('JSZip লোড হয়নি। ইন্টারনেট সংযোগ দেখুন।');
   const zip = await JSZip.loadAsync(arrayBuffer);
@@ -480,16 +476,44 @@ export async function parseDocx(arrayBuffer, { onProgress } = {}) {
   const blocks = [];
   const collect = (node) => {
     for (const c of node.children) {
-      if (c.localName === 'p') blocks.push(paragraphBlock(c, ctx));
-      else if (c.localName === 'tbl') blocks.push(tableBlock(c, ctx));
+      if (c.localName === 'p') blocks.push({ ...paragraphBlock(c, ctx), el: c });
+      else if (c.localName === 'tbl') blocks.push({ ...tableBlock(c, ctx), el: c });
       else if (c.localName === 'sdt') { const sc = kid(c, 'sdtContent'); if (sc) collect(sc); }
     }
   };
   collect(body);
+  blocks.forEach((b, i) => { b.idx = i; });
 
   await resolveImages(zip, ctx.images, onProgress);
 
-  return buildQuestions(blocks);
+  const result = buildQuestions(blocks);
+  if (keepDom) Object.assign(result, { _doc: doc, _blocks: blocks, _zip: zip, _rels: ctx.rels });
+  else for (const q of result.questions) { delete q.src; delete q.stimSrc; }
+  return result;
+}
+
+// Where the "... উত্তর দাও:" intro ends in a line (index after the colon), or -1.
+function stimIntroEnd(plain) {
+  const m = plain.match(/উত্তর\s*দাও\s*[:ঃ।]?|\bquestions?\s*[:.]?(?=\s|$)|\banswer\b[^:]{0,80}:/i);
+  if (!m) return -1;
+  return m.index + m[0].length;
+}
+
+// The part of a paragraph after plain-text position `cut`, as its own block (null if empty).
+function blockAfter(b, cut) {
+  if (cut < 0 || cut >= b.plain.length) return null;
+  const toks = [];
+  let pos = 0;
+  for (const t of b.toks) {
+    const len = t.t === 'text' ? t.s.length : t.t === 'math' || t.t === 'img' || t.t === 'label' || t.t === 'tab' || t.t === 'br' ? 1 : 0;
+    if (pos + len <= cut) { pos += len; continue; }
+    if (t.t === 'text' && pos < cut) toks.push({ ...t, s: t.s.slice(cut - pos) });
+    else toks.push(t);
+    pos += len;
+  }
+  const plain = plainOf(toks);
+  if (!plain.trim()) return null;
+  return { type: 'p', toks, plain, isNum: false, isBullet: false, numId: null, kind: 'other' };
 }
 
 function classify(b) {
@@ -502,7 +526,8 @@ function classify(b) {
   if (RE.topic.test(trimmed)) return 'topic';
   const first = b.toks.find((t) => !(t.t === 'tab' || (t.t === 'text' && !t.s.trim())));
   if (first && first.t === 'label') return 'option';
-  if (RE.stimIntro.test(trimmed) && trimmed.length < 160) return 'stim';
+  // the intro sits at the start; the stem itself may follow on the same line
+  if (!b.isNum && RE.stimIntro.test(trimmed.slice(0, 160)) && stimIntroEnd(trimmed) >= 0) return 'stim';
   if (RE.tagOnly.test(trimmed)) return 'tag';
   if (b.isNum && !b.isBullet) return 'qstart';
   return 'other';
@@ -526,6 +551,7 @@ function buildQuestions(blocks) {
     const nq = { no: no || ++seq, topic, tags: [], stemBlocks: [...stemBlocks], opts: [], ans: -1, expl: [], stim: null, flags: new Set() };
     if (stim && stim.remaining > 0) {
       nq.stim = stim;
+      stim.qs = (stim.qs || 0) + 1;
       stim.remaining--;
       if (stim.remaining <= 0) stimOpen = false;
     }
@@ -545,13 +571,14 @@ function buildQuestions(blocks) {
     const stemParts = [];
     for (const b of cur.stemBlocks) {
       let h = blockHtml(b);
-      h = h.replace(/(\s|&nbsp;)*\[([^\[\]<>]{2,})\]\s*$/g, (m, sp, tag) => { cur.tags.push(tag.trim()); return ''; });
+      // "[tag]" at the line's end, bold/italic or not
+      h = h.replace(/(?:\s|&nbsp;)*(?:<(?:b|i|u|strong|em)>)*\[([^\[\]<>]{2,})\](?:<\/(?:b|i|u|strong|em)>)*\s*$/g, (m, tag) => { cur.tags.push(unesc(tag).trim()); return ''; });
       h = h.replace(/(\s|&nbsp;)+$/g, '');
       if (h.trim()) stemParts.push(h);
     }
     let stem = stemParts.join('<br>');
     // a board tag that wraps onto the next line
-    stem = stem.replace(/(?:\s|&nbsp;)*\[((?:[^\[\]<>]|<br>){2,})\]\s*$/, (m, tag) => { cur.tags.push(tag.replace(/<br>/g, ' ').trim()); return ''; })
+    stem = stem.replace(/(?:\s|&nbsp;)*\[((?:[^\[\]<>]|<br>){2,})\]\s*$/, (m, tag) => { cur.tags.push(unesc(tag.replace(/<br>/g, ' ')).trim()); return ''; })
       .replace(/(\s|&nbsp;|<br>)+$/g, '');
     const snippet = stripTags(stem).slice(0, 80) || stripTags(cur.opts.join(' ')).slice(0, 80);
     if (cur.opts.length !== 4) {
@@ -584,12 +611,21 @@ function buildQuestions(blocks) {
     if (hasBadImg) warn.push('কিছু ছবি (EMF/পুরনো সমীকরণ) দেখানো যাবে না');
     if (warn.length) item.warn = warn;
     if (cur.stim) item.grp = 'g' + cur.stim.id;
+    // where it sits in the document (from first stem line to last explanation line)
+    const idxs = [...cur.stemBlocks, ...cur.optBlocks, ...(cur.ansBlock ? [cur.ansBlock] : []), ...cur.expl].map((x) => x.idx).filter((n) => n !== undefined);
+    if (idxs.length) item.src = { from: Math.min(...idxs), to: Math.max(...idxs) };
+    if (cur.stim) item.stimSrc = { from: cur.stim.introIdx, to: Math.max(cur.stim.introIdx, ...cur.stim.blocks.map((x) => x.idx).filter((n) => n !== undefined)) };
     attempts.push({ no: cur.no, ok: true });
     questions.push(item);
   };
 
+  // a heading of the next part of the book (knowledge / comprehension / creative questions)
+  const PART_HEAD = /(knowledge|comprehension|creative|application|higher[- ]order)[- ]?based|topic[- ]wise|short questions?|জ্ঞানমূলক|অনুধাবনমূলক|সৃজনশীল প্রশ্ন|প্রয়োগমূলক|উচ্চতর দক্ষতা|টপিকভিত্তিক|অধ্যায়ভিত্তিক/i;
   const flushBufToExpl = () => {
-    if (q && phase === 'ans') q.expl.push(...buf);
+    if (q && phase === 'ans') {
+      const cut = buf.findIndex((x2) => x2.plain && x2.plain.trim().length < 90 && PART_HEAD.test(x2.plain));
+      q.expl.push(...(cut >= 0 ? buf.slice(0, cut) : buf));
+    }
     buf = [];
   };
 
@@ -638,6 +674,7 @@ function buildQuestions(blocks) {
   };
 
   let topicPending = false;
+  let emptyRun = 0;
   for (let bi = 0; bi < blocks.length; bi++) {
     const b = blocks[bi];
     const kind = b.kind;
@@ -648,8 +685,11 @@ function buildQuestions(blocks) {
       continue;
     }
     if (kind !== 'empty') topicPending = false;
+    emptyRun = kind === 'empty' ? emptyRun + 1 : 0;
     switch (kind) {
       case 'empty':
+        // a long gap after an explanation ends that question (what follows is another part)
+        if (emptyRun === 2 && q && phase === 'ans') { flushBufToExpl(); finalize(); }
         break;
       case 'section':
         flushBufToExpl();
@@ -669,11 +709,18 @@ function buildQuestions(blocks) {
         flushBufToExpl();
         finalize();
         buf = [];
-        stim = { id: ++stimSeq, blocks: [], tags: [], remaining: stimCount(b.plain) };
+        stim = { id: ++stimSeq, introIdx: b.idx, blocks: [], tags: [], remaining: stimCount(b.plain.slice(0, 200)) };
+        // "… উত্তর দাও: <the stem text>" on one line: keep the text after the colon
+        const rest = blockAfter(b, stimIntroEnd(b.plain));
+        if (rest) stim.blocks.push(rest);
         stimOpen = true;
         break;
       }
       case 'qstart':
+        if (b.numId === 'text') {
+          for (const t of b.toks) { if (t.t !== 'text') continue; t.s = t.s.replace(RE.textNum, ''); break; }
+          b.plain = plainOf(b.toks);
+        }
         if (phase === 'ans') flushBufToExpl();
         else if (stimOpen && stim && phase === 'idle') { stim.blocks.push(...buf); }
         buf = [];
@@ -715,6 +762,7 @@ function buildQuestions(blocks) {
       case 'answer': {
         if (q && phase === 'opts') {
           q.sawAnswer = true;
+          q.ansBlock = b;
           // normalise options to html, in label order
           const opts = q.opts;
           const order = opts.map((o) => o.ch);
@@ -754,7 +802,7 @@ function buildQuestions(blocks) {
         break;
       case 'tag':
         if (q && phase === 'stem') q.tags.push(b.plain.trim().replace(/^\[|\]$/g, '').trim());
-        else if (stimOpen && stim && phase === 'idle') stim.tags.push(b.plain.trim().replace(/^\[|\]$/g, '').trim());
+        else if (stimOpen && stim && phase === 'idle' && !stim.qs) stim.tags.push(b.plain.trim().replace(/^\[|\]$/g, '').trim());
         else buf.push(b);
         break;
       default: // other / table
