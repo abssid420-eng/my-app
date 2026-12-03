@@ -34,6 +34,18 @@ function splitParts(questions) {
   return parts;
 }
 
+// Bangladeshi mobile number -> 01XXXXXXXXX, or null if it isn't one.
+export function normalizePhone(input) {
+  let p = String(input || '').replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/[\s\-()]/g, '');
+  if (p.startsWith('+')) p = p.slice(1);
+  if (p.startsWith('880')) p = p.slice(2);
+  else if (p.startsWith('88')) p = p.slice(2);
+  return /^01[3-9]\d{8}$/.test(p) ? p : null;
+}
+export const looksLikePhone = (s) => /^[+০-৯0-9\s\-()]{10,}$/.test(String(s || '').trim());
+
+const PHONE_TAKEN = 'এই মোবাইল নম্বর অন্য একটি অ্যাকাউন্টে ব্যবহার হচ্ছে। অন্য নম্বর দাও, অথবা ওই অ্যাকাউন্টে লগইন করো।';
+
 // What students see about a chapter before opening it.
 function indexEntry(meta) {
   return { count: meta.count, topics: meta.topics || [], updatedAt: meta.updatedAt, videos: meta.videos || [], solveVids: meta.solveVids || 0 };
@@ -109,6 +121,19 @@ async function firebaseStore() {
     },
     async resetPassword(email) {
       try { await authM.sendPasswordResetEmail(auth, email); } catch (e) { throw friendlyAuthError(e); }
+    },
+    // phones/{01XXXXXXXXX} = { uid, email }: one number, one account
+    async emailForPhone(phone) {
+      const d = await getDoc(doc(db, 'phones', phone));
+      return d.exists() ? d.data().email : null;
+    },
+    async claimPhone(uid, phone, email, oldPhone) {
+      const ref = doc(db, 'phones', phone);
+      const d = await getDoc(ref);
+      if (d.exists() && d.data().uid !== uid) throw new Error(PHONE_TAKEN);
+      try { await setDoc(ref, { uid, email, at: now() }); } catch { throw new Error(PHONE_TAKEN); }
+      if (oldPhone && oldPhone !== phone) { try { await deleteDoc(doc(db, 'phones', oldPhone)); } catch { /* already gone */ } }
+      await setDoc(doc(db, 'users', uid), { phone }, { merge: true });
     },
     async signOut() { await authM.signOut(auth); },
     // Returns 'owner', 'teacher' or null.
@@ -323,6 +348,15 @@ async function localStore() {
     },
     async signInGoogle() { throw new Error('ডেমো মোডে Google লগইন নেই। Firebase সেটআপের পর চালু হবে।'); },
     async resetPassword() { throw new Error('ডেমো মোডে পাসওয়ার্ড রিসেট ইমেইল যায় না।'); },
+    async emailForPhone(phone) { const p = (await get('phones')) || {}; return p[phone] ? p[phone].email : null; },
+    async claimPhone(uid, phone, email, oldPhone) {
+      const p = (await get('phones')) || {};
+      if (p[phone] && p[phone].uid !== uid) throw new Error(PHONE_TAKEN);
+      p[phone] = { uid, email, at: now() };
+      if (oldPhone && oldPhone !== phone && p[oldPhone] && p[oldPhone].uid === uid) delete p[oldPhone];
+      await put('phones', p);
+      await s.saveProfile(uid, { phone });
+    },
     async signOut() { localStorage.removeItem('mcqpro_demo_session'); emit(); },
     async isAdmin(user) {
       if (!user) return null;

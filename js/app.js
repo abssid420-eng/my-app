@@ -1,4 +1,4 @@
-import { initStore } from './store.js';
+import { initStore, normalizePhone, looksLikePhone } from './store.js';
 import { APP_NAME, TRACKS, GROUPS, tracksFor, trackExam, bankKey, splitBank } from './config.js';
 // exam rules of a standard (admin may override them in settings)
 const EXAM = (mode) => trackExam(mode, settings);
@@ -52,7 +52,8 @@ $('#menuBtn').onclick = openMenu;
     }
     prog = normalizeProg(prog);
     touchStreak();
-    // first time: ask level, group and goal before anything else
+    // first time: a mobile number is required, then level, group and goal
+    if (!profile.phone) return renderPhoneStep();
     if (!profile.level || !profile.group || !profile.track) return renderOnboarding();
     route();
   });
@@ -226,6 +227,54 @@ async function setTrack(id) {
   await S.saveProfile(user.uid, { track: id });
 }
 
+// ---------------- mobile number ----------------
+// Login accepts an email or a mobile number; a number is looked up to its account's email.
+async function toEmail(input) {
+  if (!looksLikePhone(input)) return input;
+  const p = normalizePhone(input);
+  if (!p) throw new Error('মোবাইল নম্বরটি সঠিক নয়। 01XXXXXXXXX এভাবে লেখো।');
+  const em = await S.emailForPhone(p);
+  if (!em) throw new Error('এই মোবাইল নম্বরে কোনো অ্যাকাউন্ট নেই। ইমেইল দিয়ে লগইন করো বা নতুন অ্যাকাউন্ট খোলো।');
+  return em;
+}
+
+// Every account needs its own mobile number (one number = one account).
+function renderPhoneStep(fromProfile = false) {
+  setTop(fromProfile ? 'মোবাইল নম্বর' : 'মোবাইল নম্বর দাও', fromProfile);
+  $('#menuBtn').classList.toggle('hidden', !fromProfile);
+  root.innerHTML = `<div class="auth-box">
+    <div class="brand-hero"><img src="icons/logo.png" alt="" style="width:84px;height:84px">
+      <h1 style="font-size:22px;margin-top:8px">${fromProfile ? 'মোবাইল নম্বর বদলাও' : 'তোমার মোবাইল নম্বর'}</h1>
+      <p class="muted">${fromProfile ? 'নতুন নম্বর দিলে পুরনোটা দিয়ে আর লগইন করা যাবে না।' : 'এটা ছাড়া এগোনো যাবে না। পরে ইমেইলের বদলে এই নম্বর দিয়েও লগইন করতে পারবে।'}</p></div>
+    <div class="card">
+      <label class="field"><span>মোবাইল নম্বর</span><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(fromProfile ? profile.phone || '' : '')}"></label>
+      <p class="muted small">একটি নম্বর শুধু একটি অ্যাকাউন্টে ব্যবহার করা যায়।</p>
+      <button class="btn block big" id="phGo" style="margin-top:12px">${fromProfile ? 'সংরক্ষণ করো' : 'এগিয়ে যাও'}</button>
+      ${fromProfile ? '' : '<div class="row-end" style="margin-top:8px"><button class="linkbtn" id="phOut">অন্য অ্যাকাউন্টে লগইন করো</button></div>'}
+    </div></div>`;
+  const save = async () => {
+    const p = normalizePhone($('#ph').value);
+    if (!p) return toast('সঠিক মোবাইল নম্বর দাও, যেমন 01712345678', 'bad');
+    const btn = $('#phGo');
+    btn.disabled = true;
+    try {
+      await S.claimPhone(user.uid, p, user.email || profile.email || '', profile.phone);
+      profile.phone = p;
+      toast('মোবাইল নম্বর যুক্ত হয়েছে', 'ok');
+      $('#menuBtn').classList.remove('hidden');
+      if (fromProfile) go('#/profile');
+      else if (!profile.level || !profile.group || !profile.track) renderOnboarding();
+      else route();
+    } catch (e) {
+      btn.disabled = false;
+      toast(e.message, 'bad');
+    }
+  };
+  $('#phGo').onclick = save;
+  $('#ph').onkeydown = (e) => { if (e.key === 'Enter') save(); };
+  if ($('#phOut')) $('#phOut').onclick = () => S.signOut();
+}
+
 // ---------------- auth ----------------
 let pendingName = null;
 function renderAuth(mode = 'login') {
@@ -252,7 +301,7 @@ function renderAuth(mode = 'login') {
         <button data-m="signup" class="${mode === 'signup' ? 'on' : ''}">নতুন অ্যাকাউন্ট</button>
       </div>
       ${mode === 'signup' ? `<label class="field"><span>তোমার নাম</span><input id="nm" autocomplete="name"></label>` : ''}
-      <label class="field"><span>ইমেইল</span><input id="em" type="email" autocomplete="email" inputmode="email"></label>
+      <label class="field"><span>${mode === 'signup' ? 'ইমেইল' : 'ইমেইল অথবা মোবাইল নম্বর'}</span><input id="em" type="${mode === 'signup' ? 'email' : 'text'}" autocomplete="${mode === 'signup' ? 'email' : 'username'}" ${mode === 'signup' ? 'inputmode="email"' : ''} placeholder="${mode === 'signup' ? 'you@example.com' : 'ইমেইল বা 01XXXXXXXXX'}"></label>
       <label class="field"><span>পাসওয়ার্ড ${mode === 'signup' ? '(কমপক্ষে ৬ অক্ষর)' : ''}</span><input id="pw" type="password" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}"></label>
       <button class="btn block big" id="go">${mode === 'signup' ? 'অ্যাকাউন্ট খুলুন' : 'লগইন'}</button>
       ${mode === 'login' ? '<div class="row-end" style="margin-top:6px"><button class="linkbtn" id="forgot">পাসওয়ার্ড ভুলে গেছি</button></div>' : ''}
@@ -275,7 +324,7 @@ function renderAuth(mode = 'login') {
         const u = await S.signUp(nm, em, pw);
         await S.saveProfile(u.uid, { name: nm, email: em, createdAt: Date.now() });
       } else {
-        await S.signIn(em, pw);
+        await S.signIn(await toEmail(em), pw);
       }
     } catch (e) {
       toast(e.message, 'bad');
@@ -286,8 +335,8 @@ function renderAuth(mode = 'login') {
   $('#pw').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
   if ($('#forgot')) $('#forgot').onclick = async () => {
     const em = $('#em').value.trim();
-    if (!em) return toast('আগে ইমেইল লেখো', 'bad');
-    try { await S.resetPassword(em); toast('পাসওয়ার্ড রিসেটের লিংক ইমেইলে পাঠানো হয়েছে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
+    if (!em) return toast('আগে ইমেইল বা মোবাইল নম্বর লেখো', 'bad');
+    try { await S.resetPassword(await toEmail(em)); toast('পাসওয়ার্ড রিসেটের লিংক ইমেইলে পাঠানো হয়েছে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
   };
   if ($('#gg')) $('#gg').onclick = async () => { try { await S.signInGoogle(); } catch (e) { toast(e.message, 'bad'); } };
 }
@@ -1019,6 +1068,7 @@ function renderProfile() {
       <label class="field"><span>নাম</span><input id="pn" value="${esc(profile.name || '')}"></label>
       <label class="field"><span>প্রতিদিনের লক্ষ্য (কয়টি MCQ)</span><input id="pg" type="number" min="5" max="500" value="${esc(profile.goal || 30)}"></label>
       <p class="small muted">ইমেইল: ${esc(user.email || '')}</p>
+      <p class="small muted">মোবাইল: ${esc(profile.phone || '—')} <button class="linkbtn" id="pphone">বদলাও</button></p>
       <div class="row-end"><button class="btn" id="psave">সংরক্ষণ</button></div></div>
     <div class="card"><h2>আমার লক্ষ্য</h2>
       <p>${esc(cur.levels[profile.level].name)} · ${esc(GROUPS[profile.group] || '')} · ${esc(TRACKS[curTrack()].goal)}</p>
@@ -1037,6 +1087,7 @@ function renderProfile() {
     toast('সংরক্ষণ হয়েছে', 'ok');
   };
   $('#pgoal').onclick = () => renderOnboarding(true);
+  $('#pphone').onclick = () => renderPhoneStep(true);
   if ($('#inst')) $('#inst').onclick = () => { installEvt.prompt(); installEvt = null; };
 }
 

@@ -34,6 +34,16 @@ service cloud.firestore {
       }
     }
 
+    // mobile number -> account, for "log in with mobile number". One number, one account:
+    // only its owner can change or remove it. Single lookups only (no listing).
+    match /phones/{phone} {
+      allow get: if true;
+      allow list: if isStaff();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && phone.matches('^01[3-9][0-9]{8}$');
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isOwner());
+    }
+
     // each student owns their profile and progress
     match /users/{uid} {
       allow read: if isStaff() || (signedIn() && request.auth.uid == uid);

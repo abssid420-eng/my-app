@@ -726,15 +726,15 @@ async function renderStudents(v) {
   try { list = await S.listStudents(); } catch (e) { v.innerHTML = `<div class="card">ছাত্রদের তালিকা আনা যায়নি: ${esc(e.message)}</div>`; return; }
   list.sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0));
   const draw = (q = '') => {
-    const rows = list.filter((u) => !q || (u.name || '').includes(q) || (u.email || '').includes(q));
+    const rows = list.filter((u) => !q || (u.name || '').includes(q) || (u.email || '').includes(q) || (u.phone || '').includes(q));
     v.innerHTML = `<div class="card"><div class="row-between"><h2>👨‍🎓 ছাত্র (${toBn(list.length)})</h2>
-      <input class="input" id="sq" placeholder="🔍 নাম/ইমেইল" value="${esc(q)}" style="max-width:240px"></div>
-      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>নাম</th><th>লেভেল</th><th>উত্তর দিয়েছে</th><th>সঠিক %</th><th>টেস্ট</th><th>পাস অধ্যায়</th><th>শেষ সক্রিয়</th></tr></thead>
+      <input class="input" id="sq" placeholder="🔍 নাম/ইমেইল/মোবাইল" value="${esc(q)}" style="max-width:240px"></div>
+      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>নাম</th><th>মোবাইল</th><th>লেভেল</th><th>উত্তর দিয়েছে</th><th>সঠিক %</th><th>টেস্ট</th><th>পাস অধ্যায়</th><th>শেষ সক্রিয়</th></tr></thead>
       <tbody>${rows.map((u) => {
         const sm = u.summary || {};
         const acc = sm.answered ? Math.round((sm.correct / sm.answered) * 100) : 0;
         return `<tr><td><b>${esc(u.name || '—')}</b><br><span class="small muted">${esc(u.email || '')}</span></td>
-          <td>${esc((u.level || '').toUpperCase())}</td><td>${toBn(sm.answered || 0)}</td><td>${toBn(acc)}%</td>
+          <td>${esc(u.phone || '—')}</td><td>${esc((u.level || '').toUpperCase())}</td><td>${toBn(sm.answered || 0)}</td><td>${toBn(acc)}%</td>
           <td>${toBn(sm.tests || 0)}</td><td>${toBn(sm.passed || 0)}</td><td>${fmtDate(u.lastActive)}</td></tr>`;
       }).join('')}</tbody></table></div>
       ${rows.length ? '' : '<div class="empty-state">কোনো ছাত্র নেই</div>'}</div>`;
