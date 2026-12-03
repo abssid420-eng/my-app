@@ -4,6 +4,7 @@ import { APP_NAME, TRACKS, GROUPS, VERSIONS, tracksFor, trackExam, bankKey, spli
 const EXAM = (mode) => trackExam(mode, settings);
 import { chapterKey, findChapter } from './curriculum.js';
 import { sourceSummary, inSource } from './sources.js';
+import * as plus from './student-plus.js';
 import {
   installErrorNet, icon, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, stimLayout, openVideo,
@@ -21,6 +22,13 @@ let settings = {};
 let prog = null;
 let qCache = {};
 let installEvt = null;
+let plusReady = false;
+// what the wallet / campaign module may see and do
+const plusCtx = {
+  get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get prog() { return prog; },
+  get settings() { return settings; }, get cur() { return cur; }, get index() { return index; }, get root() { return root; },
+  go: (hsh) => go(hsh), route: () => route(), setTop: (t, b) => setTop(t, b), setLeave: (fn) => { leaveGuard = fn; },
+};
 
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -38,6 +46,7 @@ $('#menuBtn').onclick = openMenu;
   S.onAuth(async (u) => {
     user = u;
     $('#menuBtn').classList.toggle('hidden', !u);
+    plusReady = false;
     if (!u) { prog = null; profile = null; return renderAuth(); }
     root.innerHTML = '<div class="spinner"></div>';
     try {
@@ -117,6 +126,7 @@ function recordAnswer(key, q, picked) {
   const keys = Object.keys(prog.days).sort();
   while (keys.length > 120) delete prog.days[keys.shift()];
   prog.tot.a++;
+  plus.countAnswer();
   if (ok) {
     prog.tot.c++;
     c.s[q.id] = 1;
@@ -363,6 +373,9 @@ function openMenu() {
   const m = h(`<div class="menu">
     <div class="who" style="display:flex;gap:10px;align-items:center">${avatarHtml(40)}<div style="min-width:0"><b>${esc(profile.name || '')}</b><br><span class="muted small">${esc(profile.phone || user.email || '')}</span></div></div>
     <button data-a="home">হোম</button>
+    <button data-a="wallet">👛 ওয়ালেট ও সাবস্ক্রিপশন</button>
+    <button data-a="events">🎯 ক্যাম্পেইন ও ঘোষণা</button>
+    <button data-a="hall">🏆 সম্মাননা</button>
     <button data-a="tickets">আমার টিকেট</button>
     <button data-a="profile">আমার প্রোফাইল</button>
     <button data-a="theme">ডার্ক/লাইট মোড</button>
@@ -378,6 +391,7 @@ function openMenu() {
     document.removeEventListener('click', close);
     if (a.dataset.a === 'home') go('#/');
     if (a.dataset.a === 'tickets') go('#/tickets');
+    if (['wallet', 'events', 'hall'].includes(a.dataset.a)) go('#/' + a.dataset.a);
     if (a.dataset.a === 'profile') go('#/profile');
     if (a.dataset.a === 'theme') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
     if (a.dataset.a === 'install' && installEvt) { installEvt.prompt(); installEvt = null; }
@@ -392,15 +406,36 @@ function route() {
   document.body.classList.remove('landing');
   root.className = 'wrap';
   window.scrollTo(0, 0);
+  // wallet, campaigns and the WhatsApp number come once, after the first setup steps
+  if (!plusReady) {
+    root.innerHTML = '<div class="spinner"></div>';
+    plus.initPlus(plusCtx).catch((e) => console.warn('plus', e)).finally(() => {
+      plusReady = true;
+      if (plus.needWhatsApp()) plus.renderWhatsAppStep(); else route();
+    });
+    return;
+  }
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   const resumeExam = JSON.parse(localStorage.getItem('mcqpro_exam_' + user.uid) || 'null');
   if (resumeExam && parts[0] !== 'exam') { go(`#/exam/${resumeExam.key}/${resumeExam.mode}`); return; }
+  // free chapters / subscription: ask before a chapter opens
+  if ((parts[0] === 'c' || parts[0] === 'practice') && parts[1] && plusReady && !plus.access(parts[1]).ok) {
+    root.innerHTML = '<div class="spinner"></div>';
+    plus.guardChapter(parts[1]).then((ok) => { if (ok) route(); else if (history.length > 1) history.back(); else go('#/'); });
+    return;
+  }
   switch (parts[0]) {
     case 's': return renderSubject(parts[1], parts[2]);
     case 'c': return renderChapter(parts[1], parts[2] || '');
     case 'practice': return renderPractice(parts[1], parts[2] || 'all');
     case 'exam': return renderExam(parts[1], parts[2]);
     case 'tickets': return renderTickets();
+    case 'wallet': return plus.renderWallet();
+    case 'events': return plus.renderEvents();
+    case 'ev': return plus.renderEvent(parts[1]);
+    case 'evx': return plus.renderEventExam(parts[1]);
+    case 'hall': return plus.renderHall();
+    case 'whatsapp': return plus.renderWhatsAppStep(true);
     case 'profile': return renderProfile();
     default: return renderHome();
   }
@@ -466,6 +501,7 @@ function renderHome() {
         <div class="stat"><b>${toBn(summary().passed)}</b><span>অধ্যায় শেষ</span></div>
       </div>
     </div>
+    ${plus.homeTop()}
     ${trackBar()}
     ${settings.notice ? `<div class="card" style="background:var(--warn-soft)">${esc(settings.notice)}</div>` : ''}
     ${active.length ? `<div class="card"><h3>চলমান অধ্যায়</h3>${active.map((key) => chapterRow(key, true)).join('')}</div>` : ''}
@@ -481,6 +517,7 @@ function renderHome() {
         <span class="muted small">${toBn(chaps.length)}টি অধ্যায়</span>${progressBar(pct)}</button>`;
     }).join('')}</div>` : `<div class="card empty-state"><div class="big"></div>${esc(TRACKS[track].name)}-এ তোমার বিভাগের জন্য এখনো কোনো অধ্যায় যোগ হয়নি।<br>শিগগিরই আসছে!</div>`}`;
   bindTrackBar(() => renderHome());
+  plus.bindHomeTop();
   $$('[data-s]').forEach((b) => b.onclick = () => go(`#/s/${level}/${b.dataset.s}`));
   $$('[data-weak]').forEach((b) => b.onclick = () => go(`#/practice/${b.dataset.weak}/topic-${b.dataset.ti}`));
   bindChapterRows();
@@ -1329,6 +1366,7 @@ function renderProfile() {
         <div class="stat"><b>${toBn(studyDays)}</b><span>পড়ার দিন</span></div>
       </div></div>
 
+    ${plus.successHtml()}
     <div class="card"><h3>পড়ার ক্যালেন্ডার</h3>
       <p class="muted small">গত ১২ সপ্তাহ — রং যত গাঢ়, সেদিন তত বেশি প্রশ্ন।</p>${heatmap()}${last7()}</div>
 
@@ -1363,6 +1401,8 @@ function renderProfile() {
     <div class="card"><h3>অ্যাকাউন্ট ও সেটিংস</h3>
       <div class="set-row"><span>ইমেইল</span><b>${esc(user.email || '—')}</b></div>
       <div class="set-row"><span>মোবাইল</span><b>${esc(profile.phone || '—')} <button class="linkbtn" id="pphone">বদলাও</button></b></div>
+      <div class="set-row"><span>WhatsApp</span><b>${esc(profile.whatsapp || '—')} <button class="linkbtn" id="pwa">বদলাও</button></b></div>
+      <div class="set-row"><span>ওয়ালেট</span><b>${(() => { const w = plus.walletInfo(); return w ? '৳' + toBn(w.balance || 0) : '—'; })()} <button class="linkbtn" id="pwal">দেখো</button></b></div>
       <div class="set-row"><span>প্রতিদিনের লক্ষ্য</span><b>${toBn(profile.goal || 30)}টি MCQ</b></div>
       <div class="set-row"><span>আমার লক্ষ্য</span><b>${esc(TRACKS[track].goal)} <button class="linkbtn" id="pgoal">বদলাও</button></b></div>
       <div class="row-end">
@@ -1375,6 +1415,8 @@ function renderProfile() {
   $('#pedit').onclick = editProfile;
   $('#pgoal').onclick = () => renderOnboarding(true);
   $('#pphone').onclick = () => renderPhoneStep(true);
+  $('#pwa').onclick = () => go('#/whatsapp');
+  $('#pwal').onclick = () => go('#/wallet');
   $('#ptheme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   $('#pout').onclick = async () => { await saveNow(); await S.signOut(); location.hash = ''; };
   if ($('#inst')) $('#inst').onclick = () => { installEvt.prompt(); installEvt = null; };

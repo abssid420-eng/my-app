@@ -1,0 +1,472 @@
+// Student side: wallet & subscription, free chapters, campaigns (special exams, challenges),
+// announcements, "আমাদের সাফল্য", WhatsApp number and activity time for the admin dashboard.
+import { normalizePhone } from './store.js';
+import { KINDS, phase, eligibility, challengeProgress, rankResults, fmtCountdown, plans, freeLimit, paywallOn, chapterOf, DAY } from './campaigns.js';
+import { findChapter } from './curriculum.js';
+import { TRACKS, splitBank } from './config.js';
+import { $, $$, esc, toBn, toast, modal, confirmBox, fmtTime, fmtDate, questionHtml, explHtml, stimLayout, pickGrouped, progressBar } from './ui.js';
+
+let C = null; // context from app.js (getters)
+let wallet = null;
+let events = [];
+let news = [];
+let myResults = {};
+let myClaims = {};
+let success = {};
+
+export async function initPlus(ctx) {
+  C = ctx;
+  await refresh();
+  startActivity();
+}
+export async function refresh() {
+  const S = C.S;
+  const uid = C.user.uid;
+  const safe = (p, d) => p.catch(() => d);
+  [wallet, events, news, myResults, myClaims, success] = await Promise.all([
+    safe(S.getWallet(uid), null), safe(S.listEvents(), []), safe(S.listNews(), []),
+    safe(S.myEventResults(uid), {}), safe(S.myClaims(uid), {}), safe(S.getSuccess(), {}),
+  ]);
+  if (!wallet) { wallet = { balance: 0, planUntil: 0, free: [], joined: {}, unavailable: true }; }
+}
+const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
+const fmtDT = (t) => { const d = new Date(t); return `${fmtDate(t)} ${toBn(String(d.getHours()).padStart(2, '0'))}:${toBn(String(d.getMinutes()).padStart(2, '0'))}`; };
+const planActive = () => wallet && wallet.planUntil > Date.now();
+// events meant for this student (level / version / group)
+const mine = (ev) => {
+  const p = C.profile;
+  if (ev.level && ev.level !== p.level) return false;
+  if (ev.ver && ev.ver !== (p.ver === 'en' ? 'en' : 'bn')) return false;
+  if (ev.group && ev.group !== 'all' && ev.group !== p.group) return false;
+  return true;
+};
+
+// ---------------- activity (time spent, for the admin dashboard) ----------------
+let pend = { ms: 0, q: 0, x: 0, o: 1 };
+let lastTick = Date.now();
+let activityOn = false;
+function startActivity() {
+  if (activityOn) return;
+  activityOn = true;
+  setInterval(() => {
+    const t = Date.now();
+    if (document.visibilityState === 'visible') pend.ms += Math.min(t - lastTick, 60000);
+    lastTick = t;
+  }, 15000);
+  setInterval(flushActivity, 120000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { pend.ms += Math.min(Date.now() - lastTick, 60000); flushActivity(); }
+    lastTick = Date.now();
+  });
+  setTimeout(flushActivity, 5000);
+  window.addEventListener('pagehide', () => { flushActivity(); });
+}
+export function countAnswer() { pend.q++; }
+export function countExam() { pend.x++; }
+async function flushActivity() {
+  if (!C || !C.user) return;
+  // count the time since the last tick too
+  if (document.visibilityState === 'visible') { pend.ms += Math.min(Date.now() - lastTick, 60000); lastTick = Date.now(); }
+  const inc = pend;
+  if (!inc.ms && !inc.q && !inc.x && !inc.o) return;
+  pend = { ms: 0, q: 0, x: 0, o: 0 };
+  try { await C.S.logActivity(C.user.uid, inc, C.profile); } catch { /* the dashboard just misses a little */ }
+}
+
+// ---------------- WhatsApp number ----------------
+export const needWhatsApp = () => !C.profile.whatsapp;
+export function renderWhatsAppStep(fromProfile = false) {
+  const p = C.profile;
+  C.setTop('WhatsApp নম্বর', fromProfile);
+  C.root.innerHTML = `<div class="auth-box">
+    <div class="brand-hero"><img src="icons/logo.png" alt="" style="width:84px;height:84px">
+      <h1 style="font-size:22px;margin-top:8px">তোমার সক্রিয় WhatsApp নম্বর</h1>
+      <p class="muted">পরীক্ষার খবর, ক্যাম্পেইন, ফলাফল আর উপহারের খবর এই নম্বরে পাঠানো হবে। যে নম্বরে WhatsApp চালু আছে, সেটাই দাও।</p></div>
+    <div class="card">
+      <label class="check"><input type="checkbox" id="same" ${!p.whatsapp || p.whatsapp === p.phone ? 'checked' : ''}> মোবাইল নম্বরটাই (${esc(p.phone || '')}) আমার WhatsApp</label>
+      <label class="field" id="waBox"><span>WhatsApp নম্বর</span><input id="wa" type="tel" inputmode="tel" placeholder="01XXXXXXXXX" value="${esc(p.whatsapp && p.whatsapp !== p.phone ? p.whatsapp : '')}"></label>
+      <button class="btn block big" id="waGo" style="margin-top:12px">${fromProfile ? 'সংরক্ষণ করো' : 'এগিয়ে যাও'}</button>
+    </div></div>`;
+  const sync = () => { $('#waBox').style.display = $('#same').checked ? 'none' : ''; };
+  $('#same').onchange = sync;
+  sync();
+  $('#waGo').onclick = async () => {
+    const wa = $('#same').checked ? p.phone : normalizePhone($('#wa').value);
+    if (!wa) return toast('সঠিক WhatsApp নম্বর দাও, যেমন 01712345678', 'bad');
+    p.whatsapp = wa;
+    await C.S.saveProfile(C.user.uid, { whatsapp: wa });
+    toast('WhatsApp নম্বর যুক্ত হয়েছে', 'ok');
+    if (fromProfile) C.go('#/profile'); else C.route();
+  };
+}
+
+// ---------------- free chapters & subscription ----------------
+// Can this chapter be opened? A chapter in any standard or version counts once.
+export function access(key) {
+  const st = C.settings;
+  if (!paywallOn(st) || !wallet || wallet.unavailable) return { ok: true };
+  if (planActive()) return { ok: true };
+  const ck = chapterOf(key);
+  if (wallet.free.includes(ck)) return { ok: true, free: true };
+  const left = freeLimit(st) - wallet.free.length;
+  return { ok: false, left };
+}
+// Ask before using a free chapter, or show the plans. Resolves true when the chapter may open.
+export async function guardChapter(key) {
+  const a = access(key);
+  if (a.ok) return true;
+  const loc = findChapter(C.cur, key);
+  const name = loc ? loc.chapter.name : '';
+  if (a.left > 0) {
+    const used = freeLimit(C.settings) - a.left + 1;
+    const ok = await confirmBox(`<b>${esc(name)}</b> তোমার <b>ফ্রি অধ্যায় ${toBn(used)}/${toBn(freeLimit(C.settings))}</b> হিসেবে খুলবে।<br><span class="muted small">একবার খুললে এই অধ্যায়ের প্র্যাকটিস, মডেল টেস্ট — সব সবসময়ের জন্য ফ্রি থাকবে।</span>`, 'খুলে দাও', 'পরে');
+    if (!ok) return false;
+    try {
+      wallet = await C.S.spend(C.user.uid, { kind: 'free', ck: chapterOf(key), limit: freeLimit(C.settings) });
+      toast('অধ্যায় খুলে গেছে ', 'ok');
+      return true;
+    } catch (e) { toast(e.message, 'bad'); return false; }
+  }
+  showPlans(name);
+  return false;
+}
+export function showPlans(name = '') {
+  const ps = plans(C.settings);
+  const md = modal(`<h2>🔓 সব অধ্যায় খুলে ফেলো</h2>
+    <p class="muted">${name ? `<b>${esc(name)}</b> খুলতে সাবস্ক্রিপশন লাগবে। ` : ''}তোমার ${toBn(freeLimit(C.settings))}টি ফ্রি অধ্যায় শেষ। একটা প্ল্যান নিলে সব বিষয়ের সব অধ্যায় খোলা থাকবে।</p>
+    <div class="plan-grid">${ps.map((p) => `<div class="plan ${p.id === 'yearly' ? 'best' : ''}">${p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}
+      <h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div><p class="small muted">${esc(p.note)}</p>
+      <button class="btn block" data-plan="${p.id}">ওয়ালেট থেকে কিনুন</button></div>`).join('')}</div>
+    <div class="walletline">তোমার ওয়ালেটে আছে <b>${fmtTk(wallet.balance)}</b> <button class="linkbtn" id="toW">রিচার্জ করো →</button></div>`, { wide: true });
+  $$('[data-plan]', md.el).forEach((b) => b.onclick = async () => {
+    const p = ps.find((x) => x.id === b.dataset.plan);
+    if (wallet.balance < p.price) { toast(`ওয়ালেটে ${fmtTk(p.price - wallet.balance)} কম আছে। আগে রিচার্জ করো।`, 'bad'); md.close(); C.go('#/wallet'); return; }
+    if (!(await confirmBox(`<b>${p.name} প্ল্যান</b> — ${fmtTk(p.price)} ওয়ালেট থেকে কাটা হবে। নিশ্চিত?`, 'কিনুন', 'না'))) return;
+    try {
+      wallet = await C.S.spend(C.user.uid, { kind: 'plan', plan: p.id, price: p.price, days: p.days, note: `${p.name} সাবস্ক্রিপশন` });
+      md.close();
+      toast(`${p.name} প্ল্যান চালু! ${fmtDate(wallet.planUntil)} পর্যন্ত সব খোলা `, 'ok');
+      C.route();
+    } catch (e) { toast(e.message, 'bad'); }
+  });
+  $('#toW', md.el).onclick = () => { md.close(); C.go('#/wallet'); };
+}
+// little strip for the home page
+function walletStrip() {
+  if (!wallet || wallet.unavailable) return '';
+  const st = C.settings;
+  const sub = planActive() ? `<span class="chip ok">✔ ${wallet.plan === 'yearly' ? 'বাৎসরিক' : 'মাসিক'} প্ল্যান · ${fmtDate(wallet.planUntil)} পর্যন্ত</span>`
+    : paywallOn(st) ? `<span class="chip">ফ্রি অধ্যায় ${toBn(Math.max(0, freeLimit(st) - wallet.free.length))}/${toBn(freeLimit(st))} বাকি</span>` : '';
+  return `<button class="wallet-strip" id="wStrip"><span class="wico">👛</span><span class="grow"><b>${fmtTk(wallet.balance)}</b> <span class="muted small">ওয়ালেট</span></span>${sub}</button>`;
+}
+
+export async function renderWallet() {
+  C.setTop('আমার ওয়ালেট', true);
+  C.root.innerHTML = '<div class="spinner"></div>';
+  let tx = [];
+  let tops = [];
+  try { await refresh(); [tx, tops] = await Promise.all([C.S.myTx(C.user.uid).catch(() => []), C.S.myTopups(C.user.uid).catch(() => [])]); } catch { /* show what we have */ }
+  const st = C.settings;
+  const ps = plans(st);
+  const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইনে অংশগ্রহণ' };
+  C.root.innerHTML = `
+    <div class="hero wallet-hero"><div class="row-between"><div><p class="sub">ওয়ালেট ব্যালেন্স</p><h1 style="margin:2px 0">${fmtTk(wallet.balance)}</h1>
+      <p class="sub">${planActive() ? `✔ ${wallet.plan === 'yearly' ? 'বাৎসরিক' : 'মাসিক'} প্ল্যান চালু — ${fmtDate(wallet.planUntil)} পর্যন্ত (${toBn(Math.ceil((wallet.planUntil - Date.now()) / DAY))} দিন বাকি)` : paywallOn(st) ? `ফ্রি অধ্যায়: ${toBn(wallet.free.length)}/${toBn(freeLimit(st))} ব্যবহার হয়েছে` : 'এখন সব অধ্যায় ফ্রি'}</p></div>
+      <div class="wbig">👛</div></div></div>
+    ${wallet.unavailable ? '<div class="card" style="background:var(--warn-soft)">ওয়ালেট এখন লোড করা যাচ্ছে না। একটু পরে আবার দেখো।</div>' : ''}
+    ${paywallOn(st) ? `<div class="section-h"><h3>সাবস্ক্রিপশন</h3></div>
+    <div class="plan-grid">${ps.map((p) => `<div class="plan ${p.id === 'yearly' ? 'best' : ''}">${p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}<h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div>
+      <p class="small muted">${esc(p.note)}</p><button class="btn block" data-buy="${p.id}">${planActive() ? 'মেয়াদ বাড়াও' : 'কিনুন'}</button></div>`).join('')}</div>` : ''}
+    <div class="card"><h3>💳 রিচার্জ করো</h3>
+      <div class="payinfo">${st.payInfo || st.payNote ? esc(st.payInfo || st.payNote).replace(/\n/g, '<br>') : 'বিকাশ/নগদে টাকা পাঠানোর নম্বর শিগগিরই এখানে দেওয়া হবে। আপাতত টিকেট দিয়ে যোগাযোগ করো।'}</div>
+      <p class="muted small">টাকা পাঠিয়ে নিচের ফর্মে ট্রানজেকশন আইডি দাও। অ্যাডমিন যাচাই করে তোমার ওয়ালেটে টাকা যোগ করে দেবেন।</p>
+      <div class="form-row"><label class="field"><span>কত টাকা</span><input id="tAmt" type="number" min="10" inputmode="numeric" placeholder="৫০০"></label>
+        <label class="field"><span>মাধ্যম</span><select id="tWay"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option><option>অন্যান্য</option></select></label></div>
+      <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input id="tFrom" type="tel" inputmode="tel" placeholder="01XXXXXXXXX"></label>
+        <label class="field"><span>ট্রানজেকশন আইডি (TrxID)</span><input id="tTrx" placeholder="যেমন 9A7B6C5D4E"></label></div>
+      <button class="btn" id="tGo">রিচার্জের অনুরোধ পাঠাও</button>
+      ${tops.length ? `<div class="spacer"></div><h4>আমার অনুরোধ</h4>${tops.slice(0, 10).map((t) => `<div class="txrow"><span>${fmtTk(t.amount)} · ${esc(t.way || '')} · ${esc(t.trx || '')}</span><span class="chip ${t.status === 'done' ? 'ok' : t.status === 'rejected' ? 'bad' : 'warn'}">${t.status === 'done' ? '✔ যোগ হয়েছে' : t.status === 'rejected' ? '✖ বাতিল' : '⏳ যাচাই চলছে'}</span></div>`).join('')}` : ''}
+    </div>
+    <div class="card"><h3>লেনদেনের ইতিহাস</h3>${tx.length ? tx.map((t) => `<div class="txrow"><span><b>${esc(kindName[t.kind] || t.kind)}</b>${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}</span></span>
+      <span class="amt ${t.amount >= 0 ? 'in' : 'out'}">${t.amount >= 0 ? '+' : '−'}${fmtTk(Math.abs(t.amount))}</span></div>`).join('') : '<p class="muted">এখনো কোনো লেনদেন নেই।</p>'}</div>`;
+  $$('[data-buy]').forEach((b) => b.onclick = async () => {
+    const p = ps.find((x) => x.id === b.dataset.buy);
+    if (wallet.balance < p.price) return toast(`ওয়ালেটে ${fmtTk(p.price - wallet.balance)} কম আছে। আগে রিচার্জ করো।`, 'bad');
+    if (!(await confirmBox(`<b>${p.name} প্ল্যান</b> — ${fmtTk(p.price)} ওয়ালেট থেকে কাটা হবে। নিশ্চিত?`, 'কিনুন', 'না'))) return;
+    try { wallet = await C.S.spend(C.user.uid, { kind: 'plan', plan: p.id, price: p.price, days: p.days, note: `${p.name} সাবস্ক্রিপশন` }); toast('প্ল্যান চালু হয়েছে ', 'ok'); renderWallet(); }
+    catch (e) { toast(e.message, 'bad'); }
+  });
+  $('#tGo').onclick = async () => {
+    const amount = Math.round(+$('#tAmt').value);
+    const trx = $('#tTrx').value.trim();
+    const from = normalizePhone($('#tFrom').value);
+    if (!amount || amount < 10) return toast('টাকার পরিমাণ লেখো', 'bad');
+    if (!from) return toast('যে নম্বর থেকে পাঠিয়েছ সেটা লেখো', 'bad');
+    if (trx.length < 6) return toast('ট্রানজেকশন আইডি লেখো', 'bad');
+    try {
+      await C.S.requestTopup({ uid: C.user.uid, name: C.profile.name || '', phone: C.profile.phone || '', amount, way: $('#tWay').value, from, trx });
+      toast('অনুরোধ পাঠানো হয়েছে। যাচাই হলে ব্যালেন্স যোগ হবে।', 'ok');
+      renderWallet();
+    } catch (e) { toast(e.message, 'bad'); }
+  };
+}
+
+// ---------------- home: campaign banners & announcements ----------------
+export function homeTop() {
+  const t = Date.now();
+  const list = events.filter((e) => mine(e) && phase(e, t) !== 'over' && phase(e, t) !== 'soon').slice(0, 4);
+  const fresh = news.filter((n) => (!n.level || n.level === C.profile.level) && t - n.at < 14 * DAY).slice(0, 2);
+  const seen = JSON.parse(localStorage.getItem('orbit_news_seen') || '[]');
+  return `${walletStrip()}
+    ${list.length ? `<div class="banners">${list.map((e) => bannerHtml(e, t)).join('')}</div>` : ''}
+    ${fresh.filter((n) => !seen.includes(n.id)).map((n) => `<div class="newsbar" data-news="${esc(n.id)}"><span>📢</span><span class="grow"><b>${esc(n.title)}</b>${n.body ? `<br><span class="small">${esc(n.body).slice(0, 160)}</span>` : ''}</span><button class="linkbtn" data-nx="${esc(n.id)}">✕</button></div>`).join('')}`;
+}
+function bannerHtml(e, t) {
+  const ph = phase(e, t);
+  const k = KINDS[e.kind] || KINDS.exam;
+  const when = ph === 'upcoming' ? `শুরু হতে বাকি ${fmtCountdown(e.startAt - t)}` : ph === 'live' && e.kind !== 'notice' ? `চলছে · শেষ হতে ${fmtCountdown(e.endAt - t)}` : '';
+  return `<button class="banner k-${e.kind}" data-ev="${esc(e.id)}">
+    <span class="b-ico">${k.icon}</span><span class="b-body"><span class="b-kind">${esc(k.name)}${e.fee ? ` · ফি ${fmtTk(e.fee)}` : ' · ফ্রি'}</span>
+    <b>${esc(e.title)}</b>${e.gift ? `<span class="b-gift">🎁 ${esc(e.gift)}</span>` : ''}${when ? `<span class="b-when">⏳ ${when}</span>` : ''}</span></button>`;
+}
+export function bindHomeTop() {
+  if ($('#wStrip')) $('#wStrip').onclick = () => C.go('#/wallet');
+  $$('[data-ev]').forEach((b) => b.onclick = () => C.go(`#/ev/${b.dataset.ev}`));
+  $$('[data-nx]').forEach((b) => b.onclick = (e) => {
+    e.stopPropagation();
+    const seen = JSON.parse(localStorage.getItem('orbit_news_seen') || '[]');
+    seen.push(b.dataset.nx);
+    localStorage.setItem('orbit_news_seen', JSON.stringify(seen.slice(-50)));
+    b.closest('.newsbar').remove();
+  });
+  $$('[data-news]').forEach((b) => b.onclick = () => C.go('#/events'));
+}
+
+// ---------------- campaigns ----------------
+const chapName = (key) => { const l = findChapter(C.cur, key); return l ? `${l.subject.name} · ${l.chapter.name}` : key; };
+export async function renderEvents() {
+  C.setTop('ক্যাম্পেইন ও ঘোষণা', true);
+  C.root.innerHTML = '<div class="spinner"></div>';
+  await refresh();
+  const t = Date.now();
+  const list = events.filter(mine);
+  const groups = [['live', 'এখন চলছে'], ['upcoming', 'আসছে'], ['over', 'শেষ হয়েছে']];
+  C.root.innerHTML = `<button class="wallet-strip" id="hall"><span class="wico">🏆</span><span class="grow"><b>সম্মাননা</b> <span class="muted small">সব ক্যাম্পেইনের বিজয়ী ও উপহার</span></span><span>→</span></button>
+  ${groups.map(([ph, title]) => {
+    const l = list.filter((e) => phase(e, t) === ph || (ph === 'upcoming' && phase(e, t) === 'soon'));
+    return l.length ? `<div class="section-h"><h3>${title}</h3></div><div class="banners">${l.map((e) => bannerHtml(e, t)).join('')}</div>` : '';
+  }).join('') || '<div class="card empty-state">এখন কোনো ক্যাম্পেইন নেই। নতুন কিছু এলে এখানে আর হোম পেজে দেখাবে।</div>'}
+  ${news.length ? `<div class="section-h"><h3>📢 ঘোষণা</h3></div>${news.filter((n) => !n.level || n.level === C.profile.level).slice(0, 20).map((n) => `<div class="card"><b>${esc(n.title)}</b><span class="muted small"> · ${fmtDate(n.at)}</span>${n.body ? `<p>${esc(n.body).replace(/\n/g, '<br>')}</p>` : ''}${n.link ? `<a class="btn ghost small" href="${esc(n.link)}" target="_blank" rel="noopener">খুলে দেখো</a>` : ''}</div>`).join('')}` : ''}`;
+  $$('[data-ev]').forEach((b) => b.onclick = () => C.go(`#/ev/${b.dataset.ev}`));
+  $('#hall').onclick = () => C.go('#/hall');
+}
+
+export async function renderEvent(id) {
+  C.setTop('ক্যাম্পেইন', true);
+  C.root.innerHTML = '<div class="spinner"></div>';
+  await refresh();
+  const e = events.find((x) => x.id === id);
+  if (!e) { C.root.innerHTML = '<div class="card">ক্যাম্পেইনটি পাওয়া যায়নি।</div>'; return; }
+  const t = Date.now();
+  const ph = phase(e, t);
+  const k = KINDS[e.kind] || KINDS.exam;
+  const el = eligibility(e, C.prog, t);
+  const joined = !!(wallet && wallet.joined && wallet.joined[id]);
+  const res = myResults[id];
+  const claim = myClaims[id];
+  const isChallenge = ['practice', 'streak', 'mastery'].includes(e.kind);
+  const cp = isChallenge ? challengeProgress(e, C.prog) : null;
+  let board = [];
+  if (e.kind === 'exam' && (ph === 'over' || e.liveBoard)) { try { board = rankResults(await C.S.eventResults(id)); } catch { board = []; } }
+  const el2 = e.elig || {};
+  C.setTop(k.name, true);
+  C.root.innerHTML = `
+    <div class="hero ev-hero k-${e.kind}"><p class="sub">${k.icon} ${esc(k.name)}</p><h2 style="margin:4px 0">${esc(e.title)}</h2>
+      <p class="sub">${e.kind === 'notice' ? '' : `${fmtDT(e.startAt)} → ${fmtDT(e.endAt)}`}</p>
+      ${ph === 'upcoming' || ph === 'soon' ? `<div class="countdown" id="cd" data-to="${e.startAt}"></div>` : ph === 'live' && e.kind !== 'notice' ? `<div class="countdown live" id="cd" data-to="${e.endAt}"></div>` : ''}</div>
+    ${e.desc ? `<div class="card">${esc(e.desc).replace(/\n/g, '<br>')}</div>` : ''}
+    ${e.gift || (e.prizes && e.prizes.length) || e.reward ? `<div class="card gift-card"><h3>🎁 উপহার</h3>${e.gift ? `<p>${esc(e.gift)}</p>` : ''}
+      ${e.prizes && e.prizes.length ? `<div class="prizes">${e.prizes.map((p, i) => `<div><span class="medal">${['🥇', '🥈', '🥉'][i] || toBn(i + 1)}</span>${fmtTk(p)}</div>`).join('')}</div><p class="muted small">টাকা ওয়ালেটে যোগ হবে</p>` : ''}
+      ${e.reward ? `<p>চ্যালেঞ্জ পূরণ করলেই ওয়ালেটে <b>${fmtTk(e.reward)}</b></p>` : ''}</div>` : ''}
+    ${e.kind === 'exam' ? `<div class="card"><h3>পরীক্ষার তথ্য</h3><p>${toBn(e.count || e.qCount || 0)}টি প্রশ্ন · ${toBn(e.minutes || 0)} মিনিট · একবারই দেওয়া যাবে</p>
+      ${(el2.chapters || []).length ? `<p class="muted small">সিলেবাস: ${el2.chapters.map((c) => esc(chapName(c))).join(', ')}</p>` : ''}</div>` : ''}
+    ${(el2.chapters || []).length && el2.minScore && e.kind === 'exam' ? `<div class="card"><h3>✅ যোগ্যতা</h3>
+      <p class="muted small">প্রতিটি অধ্যায়ের মডেল টেস্টে ${toBn(el2.minScore)} বা বেশি পেতে হবে${el2.withinDays ? ` — গত ${toBn(el2.withinDays)} দিনের মধ্যে` : ''}।</p>
+      ${el.rows.map((r) => `<div class="elig ${r.ok ? 'ok' : ''}"><span>${r.ok ? '✔' : '○'}</span><span class="grow">${esc(chapName(r.key))}</span>
+        <span class="small">${r.best ? `সেরা ${toBn(r.best)}` : r.bestEver ? `<span class="muted">আগে ${toBn(r.bestEver)} (সময়ের বাইরে)</span>` : '<span class="muted">টেস্ট দাওনি</span>'}</span>
+        ${!r.ok && C.index[r.key] ? `<button class="btn ghost small" data-go="${esc(r.key)}">টেস্ট দাও</button>` : ''}</div>`).join('')}
+      ${el.ok ? '<p class="ok-text"><b>তুমি যোগ্য! </b></p>' : `<p class="muted small">যোগ্য হতে বাকি ${toBn(el.rows.filter((r) => !r.ok).length)}টি অধ্যায়।</p>`}</div>` : ''}
+    ${cp ? `<div class="card"><h3>তোমার অগ্রগতি</h3><div class="big-num">${toBn(Math.min(cp.done, cp.goal))}<span>/${toBn(cp.goal)} ${cp.unit}</span></div>${progressBar(cp.goal ? (cp.done / cp.goal) * 100 : 0, cp.done >= cp.goal ? 'ok' : '')}</div>` : ''}
+    <div id="act"></div>
+    ${board.some((r) => r.gift || r.prize) ? `<div class="card winners"><h3>🎉 বিজয়ী ও উপহার</h3>${board.filter((r) => r.gift || r.prize).map((r) => `<div class="win ${r.uid === C.user.uid ? 'me' : ''}"><span class="medal">${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : toBn(r.rank)}</span>
+      <span class="grow"><b>${esc(r.name || 'ছাত্র')}</b><br><span class="small">${toBn(r.score)}/${toBn(r.total)} · ${fmtTime((r.ms || 0) / 1000)}</span></span>
+      <span class="gift">🎁 ${[r.prize ? fmtTk(r.prize) : '', esc(r.gift || '')].filter(Boolean).join(' + ')}</span></div>`).join('')}</div>` : ''}
+    ${board.length ? `<div class="card"><h3>🏆 মেধাতালিকা</h3><div class="board">${board.slice(0, 50).map((r) => `<div class="brow ${r.uid === C.user.uid ? 'me' : ''}"><span class="rk">${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : toBn(r.rank)}</span><span class="grow">${esc(r.name || 'ছাত্র')}${r.gift || r.prize ? ' 🎁' : ''}</span><b>${toBn(r.score)}/${toBn(r.total)}</b><span class="muted small">${fmtTime((r.ms || 0) / 1000)}</span></div>`).join('')}</div>
+      ${(() => { const me = board.find((r) => r.uid === C.user.uid); return me ? `<p>তোমার অবস্থান: <b>${toBn(me.rank)}</b> / ${toBn(board.length)}</p>` : ''; })()}</div>` : ''}`;
+  // the action area
+  const act = $('#act');
+  const btn = (txt, idAttr, cls = '') => `<button class="btn block big ${cls}" id="${idAttr}">${txt}</button>`;
+  if (e.kind === 'exam') {
+    if (res) act.innerHTML = `<div class="card"><h3>তোমার ফল</h3><div class="big-num">${toBn(res.score)}<span>/${toBn(res.total)}</span></div><p class="muted small">সময় লেগেছে ${fmtTime((res.ms || 0) / 1000)}${ph === 'over' ? '' : ' · মেধাতালিকা পরীক্ষা শেষ হলে প্রকাশ হবে'}</p>${ph === 'over' ? btn('উত্তর ও ব্যাখ্যা দেখো', 'rev', 'ghost') : ''}</div>`;
+    else if (ph === 'over') act.innerHTML = '<div class="card muted">পরীক্ষাটি শেষ হয়ে গেছে।</div>';
+    else if (!el.ok && (el2.chapters || []).length && el2.minScore) act.innerHTML = '<div class="card muted">যোগ্যতা পূরণ হলে এখানে অংশ নেওয়ার বোতাম আসবে।</div>';
+    else if (!joined) act.innerHTML = btn(e.fee ? `অংশ নাও — ${fmtTk(e.fee)} ওয়ালেট থেকে` : 'অংশ নাও (ফ্রি)', 'join');
+    else if (ph === 'live') act.innerHTML = btn('📝 পরীক্ষা শুরু করো', 'start', 'ok');
+    else act.innerHTML = `<div class="card ok-soft">✔ তুমি নিবন্ধিত। ${fmtDT(e.startAt)}-এ এখানে এসে পরীক্ষা দেবে।</div>`;
+  } else if (isChallenge) {
+    if (claim) act.innerHTML = `<div class="card">${claim.status === 'done' ? '🎉 পুরস্কার ওয়ালেটে যোগ হয়েছে!' : claim.status === 'rejected' ? `দাবিটি গ্রহণ করা হয়নি${claim.note ? `: ${esc(claim.note)}` : ''}` : '⏳ তোমার পুরস্কারের দাবি যাচাই চলছে'}</div>`;
+    else if (!joined && ph !== 'over') act.innerHTML = btn(e.fee ? `চ্যালেঞ্জে যোগ দাও — ${fmtTk(e.fee)}` : 'চ্যালেঞ্জে যোগ দাও (ফ্রি)', 'join');
+    else if (joined && cp.done >= cp.goal) act.innerHTML = btn('🎁 পুরস্কার দাবি করো', 'claim', 'ok');
+    else if (joined) act.innerHTML = `<div class="card ok-soft">✔ তুমি যোগ দিয়েছ। লক্ষ্য পূরণ হলে এখানে পুরস্কার দাবি করতে পারবে।</div>`;
+  } else if (e.link) act.innerHTML = `<a class="btn block big" href="${esc(e.link)}" target="_blank" rel="noopener">বিস্তারিত দেখো</a>`;
+
+  $$('[data-go]').forEach((b) => b.onclick = () => C.go(`#/c/${b.dataset.go}/exam`));
+  if ($('#join')) $('#join').onclick = async () => {
+    if (e.fee && wallet.balance < e.fee) { toast(`ওয়ালেটে ${fmtTk(e.fee - wallet.balance)} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
+    if (e.fee && !(await confirmBox(`${fmtTk(e.fee)} ওয়ালেট থেকে কাটা হবে। অংশ নেবে?`, 'হ্যাঁ', 'না'))) return;
+    try { wallet = await C.S.spend(C.user.uid, { kind: 'join', ev: id, price: e.fee || 0, note: e.title }); toast('তুমি নিবন্ধিত হয়েছ ', 'ok'); renderEvent(id); }
+    catch (er) { toast(er.message, 'bad'); }
+  };
+  if ($('#claim')) $('#claim').onclick = async () => {
+    try { await C.S.createClaim(id, C.user.uid, { name: C.profile.name || '', phone: C.profile.phone || '', done: cp.done, goal: cp.goal, reward: e.reward || 0, title: e.title }); toast('দাবি পাঠানো হয়েছে ', 'ok'); renderEvent(id); }
+    catch (er) { toast(er.message, 'bad'); }
+  };
+  if ($('#start')) $('#start').onclick = () => C.go(`#/evx/${id}`);
+  if ($('#rev')) $('#rev').onclick = () => reviewEventExam(e);
+  const cd = $('#cd');
+  if (cd) {
+    const tick = () => { if (!document.body.contains(cd)) return clearInterval(iv); const left = +cd.dataset.to - Date.now(); cd.textContent = left > 0 ? `⏳ ${fmtCountdown(left)}` : 'এখনই!'; if (left <= 0) { clearInterval(iv); setTimeout(() => renderEvent(id), 1500); } };
+    const iv = setInterval(tick, 20000);
+    tick();
+  }
+}
+
+// ---------------- hall of fame: winners of every finished campaign ----------------
+export async function renderHall() {
+  C.setTop('সম্মাননা — বিজয়ীরা', true);
+  C.root.innerHTML = '<div class="spinner"></div>';
+  await refresh();
+  const done = events.filter((e) => mine(e) && (e.winners || []).length).sort((a, b) => b.endAt - a.endAt);
+  // students who won most often
+  const count = new Map();
+  for (const e of done) for (const w of e.winners) { const k = w.uid || w.name; const c = count.get(k) || { name: w.name, n: 0, tk: 0 }; c.n++; c.tk += w.prize || 0; count.set(k, c); }
+  const stars = [...count.values()].sort((a, b) => b.n - a.n || b.tk - a.tk).slice(0, 5);
+  C.root.innerHTML = done.length ? `
+    ${stars.length > 1 ? `<div class="card"><h3>⭐ সবচেয়ে বেশিবার বিজয়ী</h3>${stars.map((s, i) => `<div class="brow"><span class="rk">${toBn(i + 1)}</span><span class="grow">${esc(s.name)}</span><b>${toBn(s.n)} বার</b>${s.tk ? `<span class="small">${fmtTk(s.tk)}</span>` : ''}</div>`).join('')}</div>` : ''}
+    ${done.map((e) => `<div class="card winners"><h3>${(KINDS[e.kind] || KINDS.exam).icon} ${esc(e.title)}</h3><p class="muted small">${fmtDate(e.endAt)} · অংশ নিয়েছে ${toBn(e.participants || 0)} জন</p>
+      ${e.winners.map((w) => `<div class="win ${w.uid === C.user.uid ? 'me' : ''}"><span class="medal">${w.rank && w.rank <= 3 ? ['🥇', '🥈', '🥉'][w.rank - 1] : w.rank ? toBn(w.rank) : '🎁'}</span>
+        <span class="grow"><b>${esc(w.name)}</b>${w.score != null ? `<br><span class="small">${toBn(w.score)}/${toBn(w.total)}</span>` : ''}</span>
+        <span class="gift">🎁 ${[w.prize ? fmtTk(w.prize) : '', esc(w.gift || '')].filter(Boolean).join(' + ')}</span></div>`).join('')}
+      <button class="linkbtn" data-ev="${esc(e.id)}">পুরো মেধাতালিকা →</button></div>`).join('')}`
+    : '<div class="card empty-state">এখনো কোনো ক্যাম্পেইনের বিজয়ী ঘোষণা হয়নি। পরের পরীক্ষায় তুমিই হতে পারো প্রথম! </div>';
+  $$('[data-ev]').forEach((b) => b.onclick = () => C.go(`#/ev/${b.dataset.ev}`));
+}
+
+// ---------------- the special exam itself ----------------
+const evKey = (id) => `orbit_ev_${C.user.uid}_${id}`;
+export async function renderEventExam(id) {
+  C.root.innerHTML = '<div class="spinner"></div>';
+  await refresh();
+  const e = events.find((x) => x.id === id);
+  if (!e || myResults[id]) return C.go(`#/ev/${id}`);
+  if (phase(e) !== 'live' || !(wallet.joined || {})[id]) { toast('এখন এই পরীক্ষা দেওয়া যাবে না', 'bad'); return C.go(`#/ev/${id}`); }
+  let all;
+  try { all = await C.S.getEventQuestions(id); } catch (er) { C.root.innerHTML = `<div class="card">প্রশ্ন আনা যায়নি: ${esc(er.message)}</div>`; return; }
+  if (!all.length) { C.root.innerHTML = '<div class="card">প্রশ্ন এখনো দেওয়া হয়নি।</div>'; return; }
+  let state = JSON.parse(localStorage.getItem(evKey(id)) || 'null');
+  if (!state) {
+    const n = Math.min(e.count || all.length, all.length);
+    const pick = e.shuffle === false ? all.slice(0, n) : pickGrouped(all, n);
+    // time: the exam length, but never past the campaign's end
+    state = { qids: pick.map((q) => q.id), picks: Array(pick.length).fill(-1), start: Date.now(), end: Math.min(Date.now() + (e.minutes || 25) * 60000, e.endAt) };
+    localStorage.setItem(evKey(id), JSON.stringify(state));
+  }
+  const byId = new Map(all.map((q) => [q.id, q]));
+  const qs = state.qids.map((q) => byId.get(q)).filter(Boolean);
+  C.setTop(e.title, false);
+  const persist = () => localStorage.setItem(evKey(id), JSON.stringify(state));
+  const answeredN = () => state.picks.filter((p) => p >= 0).length;
+  const lay = stimLayout(qs);
+  C.root.innerHTML = `<div class="runbar"><span class="timer" id="tm">--:--</span><span class="small grow"><b id="an">${toBn(answeredN())}</b>/${toBn(qs.length)} উত্তর</span></div>
+    <p class="muted small" style="margin:0 4px 10px">${esc(e.title)} · একবারই জমা দেওয়া যাবে।</p>
+    ${qs.map((q, i) => `<div id="eq${i}">${questionHtml(q, { number: i + 1, picked: state.picks[i], ...lay[i] })}</div>`).join('')}
+    <div style="height:70px"></div><div class="bottombar"><button class="btn ok big" id="submit">✅ জমা দাও</button></div>`;
+  qs.forEach((q, i) => {
+    const box = $(`#eq${i}`);
+    box.addEventListener('click', (ev) => {
+      const b = ev.target.closest('.opt');
+      if (!b) return;
+      state.picks[i] = +b.dataset.opt;
+      persist();
+      $$('.opt', box).forEach((o) => o.classList.toggle('picked', +o.dataset.opt === state.picks[i]));
+      $('#an').textContent = toBn(answeredN());
+    });
+  });
+  let done = false;
+  const timer = setInterval(() => {
+    const el = $('#tm');
+    if (!el) return clearInterval(timer);
+    const left = (state.end - Date.now()) / 1000;
+    el.textContent = fmtTime(left);
+    el.classList.toggle('low', left < 60);
+    if (left <= 0) { clearInterval(timer); submit(true); }
+  }, 500);
+  C.setLeave(() => clearInterval(timer));
+  const submit = async (auto) => {
+    if (done) return;
+    if (!auto) {
+      const left = qs.length - answeredN();
+      if (!(await confirmBox(left ? `${toBn(left)}টি প্রশ্নের উত্তর দাওনি। তবুও জমা দেবে?` : 'উত্তর জমা দেবে?', 'জমা দাও', 'না'))) return;
+    }
+    done = true;
+    clearInterval(timer);
+    C.setLeave(null);
+    const score = qs.reduce((a, q, i) => a + (state.picks[i] === q.ans ? 1 : 0), 0);
+    const ms = Math.min(Date.now(), state.end) - state.start;
+    try {
+      await C.S.submitEventResult(id, C.user.uid, { name: C.profile.name || '', score, total: qs.length, ms, picks: state.picks, qids: state.qids });
+      localStorage.removeItem(evKey(id));
+      countExam();
+      toast('জমা হয়েছে ', 'ok');
+    } catch (er) { done = false; toast('জমা দেওয়া যায়নি, আবার চেষ্টা করো: ' + er.message, 'bad'); return; }
+    C.go(`#/ev/${id}`);
+  };
+  $('#submit').onclick = () => submit(false);
+}
+async function reviewEventExam(e) {
+  const r = myResults[e.id];
+  let all = [];
+  try { all = await C.S.getEventQuestions(e.id); } catch { return toast('প্রশ্ন আনা যায়নি', 'bad'); }
+  const byId = new Map(all.map((q) => [q.id, q]));
+  const qs = (r.qids || []).map((x) => byId.get(x)).filter(Boolean);
+  const lay = stimLayout(qs);
+  modal(`<h2>${esc(e.title)} — উত্তর</h2>${qs.map((q, i) => questionHtml(q, { number: i + 1, picked: r.picks[i], reveal: true, showExpl: true, ...lay[i] })).join('')}`, { wide: true });
+}
+
+// ---------------- "আমাদের সাফল্য" on the profile ----------------
+export function successHtml() {
+  const items = Object.entries(success || {}).map(([id, v]) => ({ id, ...v }))
+    .filter((x) => (!x.level || x.level === C.profile.level) && (!x.ver || x.ver === (C.profile.ver === 'en' ? 'en' : 'bn')))
+    .sort((a, b) => (b.at || 0) - (a.at || 0));
+  if (!items.length) return '';
+  return `<div class="card success-card"><h3>🏆 আমাদের সাফল্য</h3>
+    ${items.map((x) => {
+      // how many of this exam's questions this student had practised or met in a model test
+      let practiced = 0;
+      let examed = 0;
+      for (const [key, ids] of Object.entries(x.qids || {})) {
+        const c = C.prog.ch[key];
+        if (!c) continue;
+        for (const qid of ids) {
+          if ((c.s && c.s[qid]) || (c.w && c.w[qid])) practiced++;
+          if (c.e && c.e[qid]) examed++;
+        }
+      }
+      return `<div class="succ"><div class="pct-ring" style="--p:${x.pct || 0}"><b>${toBn(x.pct || 0)}%</b></div>
+        <div class="grow"><b>${esc(x.title)}</b><p class="small">${esc(x.subjectName || '')} — মোট ${toBn(x.total)}টি প্রশ্নের <b>${toBn(x.matched)}টি</b> আমাদের প্রশ্নব্যাংকে আগে থেকেই ছিল।</p>
+        ${practiced || examed ? `<p class="small me-line">তুমি এর <b>${toBn(practiced)}টি</b> আগেই প্র্যাকটিস করেছিলে${examed ? `, <b>${toBn(examed)}টি</b> মডেল টেস্টে পেয়েছিলে` : ''}। </p>` : ''}</div></div>`;
+    }).join('')}</div>`;
+}
+export const walletInfo = () => wallet;
+export const trackName = (id) => (TRACKS[id] || {}).name || id;
+export { splitBank };

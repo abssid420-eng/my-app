@@ -85,6 +85,41 @@ function friendlyAuthError(e) {
   return err;
 }
 
+// ---------------- wallet, the same rules for both stores ----------------
+export const DAY = 86400000;
+export const blankWallet = () => ({ balance: 0, planUntil: 0, plan: '', free: [], joined: {}, lastJoin: '', updatedAt: 0 });
+const cleanWallet = (w) => ({ ...blankWallet(), ...(w || {}), free: [...((w && w.free) || [])], joined: { ...((w && w.joined) || {}) } });
+const NO_MONEY = 'ওয়ালেটে যথেষ্ট টাকা নেই। আগে রিচার্জ করো।';
+// What a student's own action does to the wallet: { w, tx } (tx = null when no money moves).
+// op: { kind: 'free', ck, limit } | { kind: 'plan', plan, price, days, note } | { kind: 'join', ev, price, note }
+function applySpend(old, op, t) {
+  const w = cleanWallet(old);
+  if (op.kind === 'free') {
+    if (w.free.includes(op.ck)) return { w, tx: null, same: true };
+    if (w.free.length >= op.limit) throw new Error('ফ্রি অধ্যায় শেষ। সাবস্ক্রিপশন নাও।');
+    w.free.push(op.ck);
+    w.updatedAt = t;
+    return { w, tx: null };
+  }
+  if (op.kind === 'join' && w.joined[op.ev]) return { w, tx: null, same: true };
+  const price = Math.max(0, Math.round(op.price || 0));
+  if (price > w.balance) throw new Error(NO_MONEY);
+  w.balance -= price;
+  if (op.kind === 'plan') { w.planUntil = Math.max(w.planUntil || 0, t) + op.days * DAY; w.plan = op.plan; }
+  if (op.kind === 'join') { w.joined[op.ev] = t; w.lastJoin = op.ev; }
+  w.updatedAt = t;
+  return { w, tx: price || op.kind === 'join' ? { amount: -price, kind: op.kind, note: op.note || '', ref: op.ev || op.plan || '', balance: w.balance } : null };
+}
+// Money the owner adds or takes back (recharge, prize, refund, correction).
+function applyCredit(old, amount, t) {
+  const w = cleanWallet(old);
+  const a = Math.round(amount);
+  if (w.balance + a < 0) throw new Error('ব্যালেন্স শূন্যের নিচে যাবে না।');
+  w.balance += a;
+  w.updatedAt = t;
+  return w;
+}
+
 // ---------------- Firebase ----------------
 async function firebaseStore() {
   const [appM, authM, fsM] = await Promise.all([
@@ -376,9 +411,161 @@ async function firebaseStore() {
       }
       return { buf: b64ToBuf(b64), name: meta.data().name || '' };
     },
+
+    // ----- wallet: balance, subscription, free chapters, joined campaigns -----
+    async getWallet(uid) {
+      try { const d = await getDoc(doc(db, 'wallets', uid)); return cleanWallet(d.exists() ? d.data() : null); }
+      catch (e) { const w = blankWallet(); w.unavailable = true; return w; }
+    },
+    async spend(uid, op) {
+      const ref = doc(db, 'wallets', uid);
+      const r = await fsM.runTransaction(db, async (t) => {
+        const d = await t.get(ref);
+        const out = applySpend(d.exists() ? d.data() : null, op, now());
+        if (!out.same) t.set(ref, out.w);
+        return out;
+      });
+      if (r.tx) await addDoc(collection(db, 'walletTx'), { uid, ...r.tx, at: now() });
+      return r.w;
+    },
+    async credit(uid, amount, kind, note, by) {
+      const ref = doc(db, 'wallets', uid);
+      const w = await fsM.runTransaction(db, async (t) => {
+        const d = await t.get(ref);
+        const nw = applyCredit(d.exists() ? d.data() : null, amount, now());
+        t.set(ref, nw);
+        return nw;
+      });
+      await addDoc(collection(db, 'walletTx'), { uid, amount: Math.round(amount), kind, note: note || '', by: by || '', balance: w.balance, at: now() });
+      return w;
+    },
+    async allWallets() {
+      const snap = await getDocs(collection(db, 'wallets'));
+      const out = {};
+      snap.forEach((d) => { out[d.id] = cleanWallet(d.data()); });
+      return out;
+    },
+    async myTx(uid) {
+      const snap = await getDocs(query(collection(db, 'walletTx'), where('uid', '==', uid)));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out.sort((a, b) => b.at - a.at);
+    },
+    async allTx() {
+      const snap = await getDocs(collection(db, 'walletTx'));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out.sort((a, b) => b.at - a.at);
+    },
+    // "I sent money by bKash/Nagad, please recharge": the owner checks and approves
+    async requestTopup(t) { const r = await addDoc(collection(db, 'topups'), { ...t, status: 'open', at: now() }); return r.id; },
+    async myTopups(uid) {
+      const snap = await getDocs(query(collection(db, 'topups'), where('uid', '==', uid)));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out.sort((a, b) => b.at - a.at);
+    },
+    async allTopups() {
+      const snap = await getDocs(collection(db, 'topups'));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out.sort((a, b) => b.at - a.at);
+    },
+    async updateTopup(id, patch) { await updateDoc(doc(db, 'topups', id), { ...patch, updatedAt: now() }); },
+
+    // ----- campaigns (special exams, challenges) -----
+    async listEvents(all = false) {
+      const q = all ? collection(db, 'events') : query(collection(db, 'events'), where('published', '==', true));
+      const snap = await getDocs(q);
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out.sort((a, b) => (a.startAt || 0) - (b.startAt || 0));
+    },
+    async saveEvent(id, data) {
+      if (id) { await setDoc(doc(db, 'events', id), { ...data, updatedAt: now() }, { merge: true }); return id; }
+      const r = await addDoc(collection(db, 'events'), { ...data, createdAt: now(), updatedAt: now() });
+      return r.id;
+    },
+    async deleteEvent(id) {
+      const d = await getDoc(doc(db, 'events', id));
+      const n = d.exists() ? d.data().parts || 0 : 0;
+      for (let i = 0; i < n; i++) await deleteDoc(doc(db, 'events', id, 'parts', String(i)));
+      await deleteDoc(doc(db, 'events', id));
+    },
+    async saveEventQuestions(id, questions) {
+      const parts = splitParts(questions);
+      const old = await getDoc(doc(db, 'events', id));
+      const oldN = old.exists() ? old.data().parts || 0 : 0;
+      for (let i = 0; i < parts.length; i++) await setDoc(doc(db, 'events', id, 'parts', String(i)), { json: JSON.stringify(parts[i]) });
+      for (let i = parts.length; i < oldN; i++) await deleteDoc(doc(db, 'events', id, 'parts', String(i)));
+      await setDoc(doc(db, 'events', id), { parts: parts.length, qCount: questions.length, updatedAt: now() }, { merge: true });
+    },
+    async getEventQuestions(id) {
+      const d = await getDoc(doc(db, 'events', id));
+      const n = d.exists() ? d.data().parts || 0 : 0;
+      const all = [];
+      for (let i = 0; i < n; i++) { const p = await getDoc(doc(db, 'events', id, 'parts', String(i))); if (p.exists()) all.push(...JSON.parse(p.data().json)); }
+      return all;
+    },
+    async submitEventResult(ev, uid, data) { await setDoc(doc(db, 'eventResults', ev + '_' + uid), { ...data, ev, uid, at: now() }); },
+    async eventResults(ev) {
+      const snap = await getDocs(query(collection(db, 'eventResults'), where('ev', '==', ev)));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out;
+    },
+    async myEventResults(uid) {
+      const snap = await getDocs(query(collection(db, 'eventResults'), where('uid', '==', uid)));
+      const out = {};
+      snap.forEach((d) => { out[d.data().ev] = d.data(); });
+      return out;
+    },
+    async updateEventResult(id, patch) { await updateDoc(doc(db, 'eventResults', id), patch); },
+    // a student's "I finished this challenge, my prize please"
+    async createClaim(ev, uid, data) { await setDoc(doc(db, 'claims', ev + '_' + uid), { ...data, ev, uid, status: 'open', at: now() }); },
+    async myClaims(uid) {
+      const snap = await getDocs(query(collection(db, 'claims'), where('uid', '==', uid)));
+      const out = {};
+      snap.forEach((d) => { out[d.data().ev] = { id: d.id, ...d.data() }; });
+      return out;
+    },
+    async allClaims() {
+      const snap = await getDocs(collection(db, 'claims'));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out.sort((a, b) => b.at - a.at);
+    },
+    async updateClaim(id, patch) { await updateDoc(doc(db, 'claims', id), { ...patch, updatedAt: now() }); },
+
+    // ----- announcements to students -----
+    async listNews() {
+      const snap = await getDocs(collection(db, 'news'));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out.sort((a, b) => b.at - a.at);
+    },
+    async postNews(item) { const r = await addDoc(collection(db, 'news'), { ...item, at: now() }); return r.id; },
+    async deleteNews(id) { await deleteDoc(doc(db, 'news', id)); },
+
+    // ----- daily activity (for the admin dashboard): daily/{YYYY-MM-DD}.users.{uid} -----
+    async logActivity(uid, inc, info) {
+      const day = dayOf(now());
+      await setDoc(doc(db, 'daily', day), { users: { [uid]: {
+        ms: fsM.increment(inc.ms || 0), q: fsM.increment(inc.q || 0), x: fsM.increment(inc.x || 0), o: fsM.increment(inc.o || 0),
+        n: info.name || '', lv: info.level || '', g: info.group || '', last: now(),
+      } } }, { merge: true });
+    },
+    async getDaily(days) {
+      const out = {};
+      await Promise.all(days.map(async (d) => {
+        try { const s2 = await getDoc(doc(db, 'daily', d)); out[d] = s2.exists() ? s2.data().users || {} : {}; } catch { out[d] = {}; }
+      }));
+      return out;
+    },
   };
   return s;
 }
+const dayOf = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 // ---------------- Local demo ----------------
 function idb() {
@@ -529,7 +716,7 @@ async function localStore() {
 
     async createTicket(t) {
       const list = (await get('tickets')) || [];
-      const id = 't' + now().toString(36);
+      const id = 't' + now().toString(36) + Math.random().toString(36).slice(2, 6);
       list.push({ id, ...t, status: 'open', createdAt: now(), updatedAt: now() });
       await put('tickets', list);
       return id;
@@ -545,7 +732,7 @@ async function localStore() {
 
     async createReport(r) {
       const list = (await get('reports')) || [];
-      const id = 'r' + now().toString(36);
+      const id = 'r' + now().toString(36) + Math.random().toString(36).slice(2, 6);
       list.push({ id, ...r, status: 'open', createdAt: now(), updatedAt: now() });
       await put('reports', list);
       return id;
@@ -581,7 +768,7 @@ async function localStore() {
     },
     async saveExam(id, data) {
       const all = (await get('exams')) || {};
-      const eid = id || 'x' + now().toString(36);
+      const eid = id || 'x' + now().toString(36) + Math.random().toString(36).slice(2, 6);
       all[eid] = { ...(all[eid] || { createdAt: now() }), ...data, updatedAt: now() };
       await put('exams', all);
       return eid;
@@ -596,6 +783,73 @@ async function localStore() {
     async saveOriginal(key, buf, name) { await put('orig:' + key, { buf: buf.slice(0), name: name || '' }); },
     async getOriginal(key) { return (await get('orig:' + key)) || null; },
     async hasOriginal(key) { return !!(await get('orig:' + key)); },
+
+    async getWallet(uid) { return cleanWallet(await get('wallet:' + uid)); },
+    async spend(uid, op) {
+      const r = applySpend(await get('wallet:' + uid), op, now());
+      if (!r.same) await put('wallet:' + uid, r.w);
+      if (r.tx) { const tx = (await get('walletTx')) || []; tx.push({ id: 'w' + now().toString(36) + Math.random().toString(36).slice(2, 5), uid, ...r.tx, at: now() }); await put('walletTx', tx); }
+      return r.w;
+    },
+    async credit(uid, amount, kind, note, by) {
+      const w = applyCredit(await get('wallet:' + uid), amount, now());
+      await put('wallet:' + uid, w);
+      const tx = (await get('walletTx')) || [];
+      tx.push({ id: 'w' + now().toString(36) + Math.random().toString(36).slice(2, 5), uid, amount: Math.round(amount), kind, note: note || '', by: by || '', balance: w.balance, at: now() });
+      await put('walletTx', tx);
+      return w;
+    },
+    async allWallets() {
+      const out = {};
+      for (const u of Object.values(users())) { const w = await get('wallet:' + u.uid); if (w) out[u.uid] = cleanWallet(w); }
+      return out;
+    },
+    async myTx(uid) { return ((await get('walletTx')) || []).filter((t) => t.uid === uid).sort((a, b) => b.at - a.at); },
+    async allTx() { return ((await get('walletTx')) || []).sort((a, b) => b.at - a.at); },
+    async requestTopup(t) { const l = (await get('topups')) || []; const id = 'p' + now().toString(36) + Math.random().toString(36).slice(2, 6); l.push({ id, ...t, status: 'open', at: now() }); await put('topups', l); return id; },
+    async myTopups(uid) { return ((await get('topups')) || []).filter((t) => t.uid === uid).sort((a, b) => b.at - a.at); },
+    async allTopups() { return ((await get('topups')) || []).sort((a, b) => b.at - a.at); },
+    async updateTopup(id, patch) { const l = (await get('topups')) || []; const t = l.find((x) => x.id === id); if (t) Object.assign(t, patch, { updatedAt: now() }); await put('topups', l); },
+
+    async listEvents(all = false) {
+      const ev = Object.entries((await get('events')) || {}).map(([id, v]) => ({ id, ...v }));
+      return ev.filter((e) => all || e.published).sort((a, b) => (a.startAt || 0) - (b.startAt || 0));
+    },
+    async saveEvent(id, data) {
+      const ev = (await get('events')) || {};
+      const eid = id || 'c' + now().toString(36) + Math.random().toString(36).slice(2, 6);
+      ev[eid] = { ...(ev[eid] || { createdAt: now() }), ...data, updatedAt: now() };
+      await put('events', ev);
+      return eid;
+    },
+    async deleteEvent(id) { const ev = (await get('events')) || {}; delete ev[id]; await put('events', ev); await del('evq:' + id); },
+    async saveEventQuestions(id, questions) {
+      await put('evq:' + id, questions);
+      const ev = (await get('events')) || {};
+      if (ev[id]) { ev[id] = { ...ev[id], parts: 1, qCount: questions.length, updatedAt: now() }; await put('events', ev); }
+    },
+    async getEventQuestions(id) { return (await get('evq:' + id)) || []; },
+    async submitEventResult(ev, uid, data) { const r = (await get('evres')) || {}; r[ev + '_' + uid] = { ...data, ev, uid, at: now() }; await put('evres', r); },
+    async eventResults(ev) { return Object.entries((await get('evres')) || {}).map(([id, v]) => ({ id, ...v })).filter((r) => r.ev === ev); },
+    async myEventResults(uid) { const out = {}; for (const r of Object.values((await get('evres')) || {})) if (r.uid === uid) out[r.ev] = r; return out; },
+    async updateEventResult(id, patch) { const r = (await get('evres')) || {}; if (r[id]) Object.assign(r[id], patch); await put('evres', r); },
+    async createClaim(ev, uid, data) { const c = (await get('claims')) || {}; c[ev + '_' + uid] = { ...data, ev, uid, status: 'open', at: now() }; await put('claims', c); },
+    async myClaims(uid) { const out = {}; for (const [id, c] of Object.entries((await get('claims')) || {})) if (c.uid === uid) out[c.ev] = { id, ...c }; return out; },
+    async allClaims() { return Object.entries((await get('claims')) || {}).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.at - a.at); },
+    async updateClaim(id, patch) { const c = (await get('claims')) || {}; if (c[id]) Object.assign(c[id], patch, { updatedAt: now() }); await put('claims', c); },
+
+    async listNews() { return ((await get('news')) || []).sort((a, b) => b.at - a.at); },
+    async postNews(item) { const n = (await get('news')) || []; const id = 'n' + now().toString(36) + Math.random().toString(36).slice(2, 6); n.push({ id, ...item, at: now() }); await put('news', n); return id; },
+    async deleteNews(id) { await put('news', ((await get('news')) || []).filter((x) => x.id !== id)); },
+
+    async logActivity(uid, inc, info) {
+      const day = dayOf(now());
+      const d = (await get('daily:' + day)) || {};
+      const u = d[uid] || { ms: 0, q: 0, x: 0, o: 0 };
+      d[uid] = { ...u, ms: u.ms + (inc.ms || 0), q: u.q + (inc.q || 0), x: u.x + (inc.x || 0), o: (u.o || 0) + (inc.o || 0), n: info.name || '', lv: info.level || '', g: info.group || '', last: now() };
+      await put('daily:' + day, d);
+    },
+    async getDaily(days) { const out = {}; for (const d of days) out[d] = (await get('daily:' + d)) || {}; return out; },
   };
   return s;
 }

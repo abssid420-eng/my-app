@@ -6,6 +6,20 @@ service cloud.firestore {
     function staffDoc() { return get(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function isStaff() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function isOwner() { return isStaff() && staffDoc().data.role != 'teacher'; }
+    function nowMs() { return request.time.toMillis(); }
+
+    // ----- app settings used by the money rules -----
+    function appCfg() {
+      return exists(/databases/$(database)/documents/config/app) ? get(/databases/$(database)/documents/config/app).data : {};
+    }
+    function paywallOn() { return appCfg().get('paywall', true) != false; }
+    function freeLimit() { return appCfg().get('freeChapters', 3); }
+    function monthlyPrice() { return appCfg().get('prices', {}).get('monthly', 500); }
+    function yearlyPrice() {
+      return appCfg().get('prices', {}).get('yearly', 0) > 0 ? appCfg().get('prices', {}).get('yearly', 0) : monthlyPrice() * 6;
+    }
+    function walletPath(uid) { return /databases/$(database)/documents/wallets/$(uid); }
+    function myWallet() { return get(walletPath(request.auth.uid)).data; }
 
     // who is owner / teacher (the first owner is added by hand in the console)
     match /admins/{uid} {
@@ -15,27 +29,38 @@ service cloud.firestore {
     }
 
     // subject/chapter list and app settings: everyone reads, owner writes
-    match /config/{doc} {
+    match /config/{d} {
       allow read: if true;
       allow write: if isOwner();
     }
-    match /index/{doc} {
+    match /index/{d} {
       allow read: if true;
-      allow write: if isOwner();
+      allow write: if isStaff();
     }
 
-    // questions: students read published chapters only
+    // questions: students read published chapters; with payments on, only free chapters
+    // (up to the free limit, any standard) or with an active subscription
+    function canStudy(key) {
+      return !paywallOn() || (exists(walletPath(request.auth.uid)) &&
+        (myWallet().planUntil > nowMs() || key.split('[.]')[0] in myWallet().free));
+    }
     match /chapters/{key} {
       allow read: if isStaff() || (signedIn() && resource.data.published == true);
-      allow write: if isOwner();
+      allow write: if isStaff();
       match /parts/{part} {
-        allow read: if isStaff() || (signedIn() && get(/databases/$(database)/documents/chapters/$(key)).data.published == true);
-        allow write: if isOwner();
+        allow read: if isStaff() || (signedIn() && get(/databases/$(database)/documents/chapters/$(key)).data.published == true && canStudy(key));
+        allow write: if isStaff();
       }
     }
+    // each chapter's original Word file (kept so downloads keep its own format)
+    match /originals/{key} {
+      allow read, write: if isStaff();
+      match /chunks/{i} { allow read, write: if isStaff(); }
+    }
+    // nearly-the-same questions waiting for a teacher
+    match /dupes/{id} { allow read, write: if isStaff(); }
 
-    // mobile number -> account, for "log in with mobile number". One number, one account:
-    // only its owner can change or remove it. Single lookups only (no listing).
+    // mobile number -> account, for "log in with mobile number". One number, one account.
     match /phones/{phone} {
       allow get: if true;
       allow list: if isStaff();
@@ -52,6 +77,113 @@ service cloud.firestore {
     match /progress/{uid} {
       allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
       allow write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // ----- wallet: only the owner adds money; a student can only spend it -----
+    function planOk(o, n, spent) {
+      let base = o.planUntil > nowMs() ? o.planUntil : nowMs();
+      let slack = 86400000;
+      return (n.plan == 'monthly' && spent == monthlyPrice() && n.planUntil <= base + 30 * 86400000 + slack)
+        || (n.plan == 'yearly' && spent == yearlyPrice() && n.planUntil <= base + 365 * 86400000 + slack);
+    }
+    function joinOk(o, n, spent) {
+      let d = n.joined.diff(o.joined);
+      let ev = get(/databases/$(database)/documents/events/$(n.lastJoin)).data;
+      return d.addedKeys() == [n.lastJoin].toSet() && d.removedKeys().size() == 0 && d.changedKeys().size() == 0
+        && ev.get('published', false) == true && spent == ev.get('fee', 0);
+    }
+    function studentWalletOk(o, n) {
+      let spent = o.balance - n.balance;
+      let ch = n.diff(o).affectedKeys();
+      return ch.hasOnly(['balance', 'planUntil', 'plan', 'free', 'joined', 'lastJoin', 'updatedAt'])
+        && n.balance is number && n.balance >= 0 && spent >= 0
+        && n.free is list && n.free.hasAll(o.free) && n.free.size() <= freeLimit()
+        && (!ch.hasAny(['planUntil', 'plan']) || planOk(o, n, spent))
+        && (!ch.hasAny(['joined', 'lastJoin']) || joinOk(o, n, spent))
+        && (ch.hasAny(['planUntil', 'plan', 'joined', 'lastJoin']) || spent == 0);
+    }
+    match /wallets/{uid} {
+      allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
+      allow create: if isOwner() || (signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['balance', 'planUntil', 'plan', 'free', 'joined', 'lastJoin', 'updatedAt'])
+        && request.resource.data.balance == 0 && request.resource.data.planUntil == 0
+        && request.resource.data.free.size() <= freeLimit()
+        && (request.resource.data.joined.size() == 0 || (request.resource.data.joined.keys().hasOnly([request.resource.data.lastJoin])
+          && get(/databases/$(database)/documents/events/$(request.resource.data.lastJoin)).data.get('fee', 0) == 0)));
+      allow update: if isOwner() || (signedIn() && request.auth.uid == uid && studentWalletOk(resource.data, request.resource.data));
+      allow delete: if isOwner();
+    }
+    // money history: the owner writes recharges/prizes; a student logs only their own spending
+    match /walletTx/{id} {
+      allow read: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isOwner() || (signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.amount <= 0 && request.resource.data.kind in ['plan', 'join']);
+      allow update, delete: if isOwner();
+    }
+    // "I sent money by bKash, please recharge"
+    match /topups/{id} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open';
+      allow read: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isOwner();
+    }
+
+    // ----- campaigns -----
+    function evStarted(id) {
+      let e = get(/databases/$(database)/documents/events/$(id)).data;
+      return e.published == true && nowMs() >= e.startAt;
+    }
+    function evOpen(id) {
+      let e = get(/databases/$(database)/documents/events/$(id)).data;
+      return e.published == true && nowMs() >= e.startAt && nowMs() <= e.endAt + 15 * 60000;
+    }
+    function joinedEv(id) { return exists(walletPath(request.auth.uid)) && myWallet().joined.keys().hasAny([id]); }
+    match /events/{id} {
+      allow read: if isStaff() || (signedIn() && resource.data.published == true);
+      allow write: if isOwner();
+      // the special exam's own questions: only for students who joined, once it has started
+      match /parts/{p} {
+        allow read: if isStaff() || (signedIn() && evStarted(id) && joinedEv(id));
+        allow write: if isOwner();
+      }
+    }
+    match /eventResults/{rid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && rid == request.resource.data.ev + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'score', 'total', 'ms', 'picks', 'qids', 'ev', 'uid', 'at'])
+        && request.resource.data.score <= request.resource.data.total
+        && evOpen(request.resource.data.ev) && joinedEv(request.resource.data.ev);
+      allow update, delete: if isOwner();
+    }
+    match /claims/{cid} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && cid == request.resource.data.ev + '_' + request.auth.uid && request.resource.data.status == 'open'
+        && request.resource.data.reward == get(/databases/$(database)/documents/events/$(request.resource.data.ev)).data.get('reward', 0);
+      allow read: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isOwner();
+    }
+    match /news/{id} {
+      allow read: if signedIn();
+      allow write: if isOwner();
+    }
+
+    // ----- real exams checked against our banks; the published summary everyone sees -----
+    match /exams/{id} {
+      allow read: if isStaff();
+      allow write: if isOwner();
+    }
+    match /success/{d} {
+      allow read: if signedIn();
+      allow write: if isOwner();
+    }
+
+    // ----- daily activity for the dashboard: each student adds only to their own line -----
+    match /daily/{day} {
+      allow read: if isStaff();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['users'])
+        && request.resource.data.users.keys().hasOnly([request.auth.uid]);
+      allow update: if signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['users'])
+        && request.resource.data.users.diff(resource.data.users).affectedKeys().hasOnly([request.auth.uid]);
     }
 
     // support tickets: student creates and reads own; teachers answer

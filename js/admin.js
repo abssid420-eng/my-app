@@ -3,6 +3,7 @@ import { parseDocx, imageFileToDataUrl, MISSING_IMG } from './docx-parser.js';
 import { buildDocx } from './docx-writer.js';
 import { patchDocx } from './docx-patch.js';
 import { mergeQuestions, mergeTags } from './similar.js';
+import * as plus from './admin-plus.js';
 // fields of a question that can hold pictures
 const Q_FIELDS = ['stim', 'stem', 'opts', 'expl'];
 const missingCount = (q) => Q_FIELDS.reduce((n, f) => n + [].concat(q[f] || []).join('').split(MISSING_IMG).length - 1, 0);
@@ -56,8 +57,13 @@ $('#outBtn').onclick = async () => { await S.signOut(); };
     root.innerHTML = '<div class="spinner"></div>';
     role = await S.isAdmin(u);
     if (!role) return renderNotAdmin();
-    if (role === 'teacher') tab = 'tickets';
+    tab = role === 'teacher' ? 'dash' : localStorage.getItem('orbit_admin_tab') || 'dash';
     await loadData();
+    plus.setPlusCtx({
+      get S() { return S; }, get user() { return user; }, get role() { return role; }, get cur() { return cur; }, get metas() { return metas; },
+      adminName: () => user.name || (user.email || '').split('@')[0] || 'অ্যাডমিন',
+      goTab: (t) => { tab = t; render(); },
+    });
     render();
   });
 })();
@@ -110,7 +116,11 @@ function render() {
   const owner = role === 'owner';
   root.innerHTML = `
     <div class="tabs">
+      <button data-t="dash">📊 ড্যাশবোর্ড</button>
       ${owner ? '<button data-t="chapters">📚 অধ্যায় ও আপলোড</button>' : ''}
+      ${owner ? '<button data-t="money">💰 ওয়ালেট ও রিচার্জ</button>' : ''}
+      ${owner ? '<button data-t="campaigns">🎯 ক্যাম্পেইন</button>' : ''}
+      ${owner ? '<button data-t="success">🏆 সাফল্য</button>' : ''}
       <button data-t="tickets">🎫 টিকেট</button>
       <button data-t="reports">⚑ ভুলের রিপোর্ট</button>
       <button data-t="dupes">🔁 মিল রিভিউ</button>
@@ -118,13 +128,18 @@ function render() {
       ${owner ? '<button data-t="settings">⚙️ সেটিংস ও শিক্ষক</button>' : ''}
     </div>
     <div id="view"></div>`;
-  if (!owner && (tab === 'chapters' || tab === 'settings')) tab = 'tickets';
+  if (!owner && ['chapters', 'settings', 'money', 'campaigns', 'success'].includes(tab)) tab = 'dash';
+  localStorage.setItem('orbit_admin_tab', tab);
   $$('.tabs button', root).forEach((b) => {
     b.classList.toggle('on', b.dataset.t === tab);
     b.onclick = () => { tab = b.dataset.t; render(); };
   });
   const v = $('#view');
-  if (tab === 'chapters') renderChapters(v);
+  if (tab === 'dash') plus.renderDashboard(v);
+  else if (tab === 'money') plus.renderMoney(v);
+  else if (tab === 'campaigns') plus.renderCampaigns(v);
+  else if (tab === 'success') plus.renderSuccess(v);
+  else if (tab === 'chapters') renderChapters(v);
   else if (tab === 'tickets') renderTickets(v);
   else if (tab === 'reports') renderReports(v);
   else if (tab === 'dupes') renderDupes(v);
@@ -1097,21 +1112,23 @@ async function renderDupes(v) {
 async function renderStudents(v) {
   v.innerHTML = '<div class="spinner"></div>';
   let list = [];
-  try { list = await S.listStudents(); } catch (e) { v.innerHTML = `<div class="card">ছাত্রদের তালিকা আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  let wallets = {};
+  try { list = await S.listStudents(); wallets = await S.allWallets().catch(() => ({})); } catch (e) { v.innerHTML = `<div class="card">ছাত্রদের তালিকা আনা যায়নি: ${esc(e.message)}</div>`; return; }
   list.sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0));
   const draw = (q = '') => {
     const rows = list.filter((u) => !q || (u.name || '').includes(q) || (u.email || '').includes(q) || (u.phone || '').includes(q));
     v.innerHTML = `<div class="card"><div class="row-between"><h2>👨‍🎓 ছাত্র (${toBn(list.length)})</h2>
-      <input class="input" id="sq" placeholder="🔍 নাম/ইমেইল/মোবাইল" value="${esc(q)}" style="max-width:240px"></div>
-      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>নাম</th><th>মোবাইল</th><th>লেভেল</th><th>উত্তর দিয়েছে</th><th>সঠিক %</th><th>টেস্ট</th><th>পাস অধ্যায়</th><th>শেষ সক্রিয়</th></tr></thead>
+      <span class="row"><input class="input" id="sq" placeholder="🔍 নাম/ইমেইল/মোবাইল" value="${esc(q)}" style="max-width:240px"><button class="btn small ghost" id="sAll">📣 সবাইকে মেসেজ</button></span></div>
+      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>নাম</th><th>মোবাইল</th><th>WhatsApp</th><th>ওয়ালেট</th><th>লেভেল</th><th>উত্তর দিয়েছে</th><th>সঠিক %</th><th>টেস্ট</th><th>পাস অধ্যায়</th><th>শেষ সক্রিয়</th></tr></thead>
       <tbody>${rows.map((u) => {
         const sm = u.summary || {};
         const acc = sm.answered ? Math.round((sm.correct / sm.answered) * 100) : 0;
         return `<tr><td><b>${esc(u.name || '—')}</b><br><span class="small muted">${esc(u.email || '')}</span></td>
-          <td>${esc(u.phone || '—')}</td><td>${esc((u.level || '').toUpperCase())}</td><td>${toBn(sm.answered || 0)}</td><td>${toBn(acc)}%</td>
+          <td>${esc(u.phone || '—')}</td><td>${u.whatsapp ? `<a href="https://wa.me/88${esc(u.whatsapp)}" target="_blank" rel="noopener">${esc(u.whatsapp)}</a>` : '—'}</td><td>${plus.walletCell(wallets[u.uid])}</td><td>${esc((u.level || '').toUpperCase())}</td><td>${toBn(sm.answered || 0)}</td><td>${toBn(acc)}%</td>
           <td>${toBn(sm.tests || 0)}</td><td>${toBn(sm.passed || 0)}</td><td>${fmtDate(u.lastActive)}</td></tr>`;
       }).join('')}</tbody></table></div>
       ${rows.length ? '' : '<div class="empty-state">কোনো ছাত্র নেই</div>'}</div>`;
+    $('#sAll').onclick = () => plus.shareModal('Orbit Academy', 'প্রিয় {নাম}, ');
     $('#sq').oninput = (e) => { const val = e.target.value; draw(val); const i = $('#sq'); i.focus(); i.setSelectionRange(val.length, val.length); };
   };
   draw();
