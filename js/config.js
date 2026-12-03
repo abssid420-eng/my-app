@@ -8,25 +8,51 @@ export const firebaseConfig = null;
 export const APP_NAME = 'Orbit Academy';
 export const APP_TAGLINE = 'MCQ Pro · SSC ও HSC';
 
-export const EXAM_MODES = {
+// Question standards. Each chapter can have a separate MCQ bank per standard, and a
+// student works in one standard at a time (never mixed).
+// groups: null = every group; otherwise only those groups see it.
+export const TRACKS = {
   board: {
-    id: 'board',
-    name: 'বোর্ড মডেল টেস্ট',
-    questions: 25,
-    minutes: 25,
-    pass: 23, // 25-এ 23 হলে অধ্যায় শেষ (90%+)
-    target: 24, // পরের টার্গেট 24/25
-    levels: ['ssc', 'hsc'],
+    id: 'board', name: 'বোর্ড স্ট্যান্ডার্ড', short: 'বোর্ড', icon: '', goal: 'HSC/SSC বোর্ড পরীক্ষা',
+    levels: ['ssc', 'hsc'], groups: null,
+    exam: { questions: 25, minutes: 25, pass: 23, target: 24 }, // 25-এ 23 (90%+), পরের টার্গেট 24
   },
   medical: {
-    id: 'medical',
-    name: 'মেডিকেল মডেল টেস্ট',
-    questions: 100,
-    minutes: 60,
-    pass: 90,
-    target: 95,
-    levels: ['hsc'],
+    id: 'medical', name: 'মেডিকেল ভর্তি স্ট্যান্ডার্ড', short: 'মেডিকেল', icon: '', goal: 'মেডিকেল ভর্তি পরীক্ষা',
+    levels: ['hsc'], groups: ['science'],
+    exam: { questions: 100, minutes: 60, pass: 90, target: 95 },
   },
+  varsity: {
+    id: 'varsity', name: 'বিশ্ববিদ্যালয় ভর্তি স্ট্যান্ডার্ড', short: 'বিশ্ববিদ্যালয়', icon: '', goal: 'বিশ্ববিদ্যালয় ভর্তি পরীক্ষা',
+    levels: ['hsc'], groups: null,
+    exam: { questions: 50, minutes: 50, pass: 45, target: 48 },
+  },
+  engineering: {
+    id: 'engineering', name: 'ইঞ্জিনিয়ারিং ভর্তি স্ট্যান্ডার্ড', short: 'ইঞ্জিনিয়ারিং', icon: '', goal: 'ইঞ্জিনিয়ারিং ভর্তি পরীক্ষা',
+    levels: ['hsc'], groups: ['science'],
+    exam: { questions: 50, minutes: 60, pass: 45, target: 48 },
+  },
+};
+
+export const tracksFor = (level, group) =>
+  Object.values(TRACKS).filter((t) => t.levels.includes(level) && (!group || !t.groups || t.groups.includes(group)));
+
+// Exam rules of a standard; the admin can change them in settings (settings.trackRules).
+export function trackExam(trackId, settings = {}) {
+  const t = TRACKS[trackId] || TRACKS.board;
+  const custom = (settings.trackRules || {})[t.id] || {};
+  const e = { ...t.exam };
+  for (const k of ['questions', 'minutes', 'pass', 'target']) if (Number(custom[k]) > 0) e[k] = Number(custom[k]);
+  e.pass = Math.min(e.pass, e.questions);
+  e.target = Math.min(Math.max(e.target, e.pass), e.questions);
+  return { ...e, id: t.id, name: `${t.short} মডেল টেস্ট` };
+}
+
+// A chapter's MCQ bank for one standard. Board keeps the plain chapter key.
+export const bankKey = (chKey, track) => (track && track !== 'board' ? `${chKey}.${track}` : chKey);
+export const splitBank = (key) => {
+  const [ck, track] = String(key).split('.');
+  return { ck, track: track || 'board' };
 };
 
 export const GROUPS = {

@@ -1,7 +1,7 @@
 import { initStore } from './store.js';
 import { parseDocx } from './docx-parser.js';
 import { chapterKey, nextChapterId, findChapter } from './curriculum.js';
-import { GROUPS } from './config.js';
+import { GROUPS, TRACKS, tracksFor, trackExam, bankKey } from './config.js';
 import { $, $$, h, esc, toBn, toast, modal, confirmBox, questionHtml, LABELS, fmtDate, setTheme, initTheme, explHtml } from './ui.js';
 
 initTheme();
@@ -12,6 +12,12 @@ let role = null; // 'owner' | 'teacher'
 let cur = null; // curriculum
 let metas = {}; // chapter meta by key
 let level = localStorage.getItem('mcqpro_admin_level') || 'ssc';
+let track = localStorage.getItem('mcqpro_admin_track') || 'board';
+// key of a chapter's MCQ bank in the standard being edited
+const bk = (s, c) => bankKey(chapterKey(level, s.id, c.id), track);
+const levelTracks = () => tracksFor(level);
+// subjects that belong to the standard (medical/engineering: science + common)
+const subjectInTrack = (s) => { const t = TRACKS[track]; return !t.groups || s.group === 'common' || t.groups.includes(s.group); };
 let tab = 'chapters';
 let search = '';
 
@@ -109,9 +115,11 @@ function render() {
 function renderChapters(v) {
   const lv = cur.levels[level];
   let totalQ = 0, pub = 0, uploaded = 0, totalCh = 0;
+  if (!levelTracks().some((t) => t.id === track)) track = 'board';
   for (const s of lv.subjects) for (const c of s.chapters) {
+    if (!subjectInTrack(s)) continue;
     totalCh++;
-    const m = metas[chapterKey(level, s.id, c.id)];
+    const m = metas[bk(s, c)];
     if (m && m.count) { uploaded++; totalQ += m.count; if (m.published) pub++; }
   }
   v.innerHTML = `
@@ -122,6 +130,9 @@ function renderChapters(v) {
         </div>
         <input class="input" id="srch" placeholder="🔍 বিষয়/অধ্যায় খুঁজুন" value="${esc(search)}" style="max-width:260px">
       </div>
+      ${levelTracks().length > 1 ? `<div class="spacer"></div>
+      <p class="small muted" style="margin-bottom:6px">কোন স্ট্যান্ডার্ডের প্রশ্ন আপলোড/দেখবেন? প্রতিটি স্ট্যান্ডার্ডের প্রশ্ন আলাদা থাকে, ছাত্ররা যেটা বাছবে শুধু সেটাই পাবে।</p>
+      <div class="tabs" style="margin:0">${levelTracks().map((t) => `<button data-tr="${t.id}" class="${t.id === track ? 'on' : ''}">${t.icon} ${esc(t.short)}</button>`).join('')}</div>` : ''}
       <div class="spacer"></div>
       <div class="stats">
         <div class="stat"><b>${toBn(totalCh)}</b><span>মোট অধ্যায়</span></div>
@@ -134,6 +145,7 @@ function renderChapters(v) {
     <div id="subjList"></div>
     <button class="btn ghost" id="addSubj">➕ নতুন বিষয় যোগ করুন</button>`;
   $$('[data-lv]', v).forEach((b) => b.onclick = () => { level = b.dataset.lv; localStorage.setItem('mcqpro_admin_level', level); render(); });
+  $$('[data-tr]', v).forEach((b) => b.onclick = () => { track = b.dataset.tr; localStorage.setItem('mcqpro_admin_track', track); render(); });
   $('#srch').oninput = (e) => { search = e.target.value; drawSubjects(); };
   $('#addSubj').onclick = addSubject;
   drawSubjects();
@@ -146,9 +158,10 @@ function drawSubjects() {
   const open = new Set(JSON.parse(sessionStorage.getItem('mcqpro_open') || '[]'));
   list.innerHTML = '';
   for (const s of lv.subjects) {
+    if (!subjectInTrack(s)) continue;
     const chaps = s.chapters.filter((c) => !q || s.name.includes(q) || c.name.includes(q));
     if (!chaps.length) continue;
-    const withQ = s.chapters.filter((c) => (metas[chapterKey(level, s.id, c.id)] || {}).count).length;
+    const withQ = s.chapters.filter((c) => (metas[bk(s, c)] || {}).count).length;
     const d = h(`<details class="adm-subj" ${open.has(s.id) || q ? 'open' : ''}>
       <summary><span>${esc(s.name)} <span class="chip gray">${esc(GROUPS[s.group] || '')}</span></span>
         <span class="chip ${withQ ? 'ok' : 'gray'}">${toBn(withQ)}/${toBn(s.chapters.length)} অধ্যায়ে প্রশ্ন</span></summary>
@@ -165,7 +178,7 @@ function drawSubjects() {
     });
     const box = $('.chs', d);
     for (const c of chaps) {
-      const key = chapterKey(level, s.id, c.id);
+      const key = bk(s, c);
       const m = metas[key];
       let status = '<span class="chip gray">খালি — ছাত্ররা দেখবে না</span>';
       if (m && m.count) status = m.published ? `<span class="chip ok">প্রকাশিত · ${toBn(m.count)} প্রশ্ন</span>` : `<span class="chip warn">লুকানো · ${toBn(m.count)} প্রশ্ন</span>`;
@@ -231,7 +244,7 @@ async function renameSubject(s) {
   drawSubjects();
 }
 async function deleteSubject(s) {
-  const has = s.chapters.some((c) => (metas[chapterKey(level, s.id, c.id)] || {}).count);
+  const has = s.chapters.some((c) => levelTracks().some((t) => (metas[bankKey(chapterKey(level, s.id, c.id), t.id)] || {}).count));
   if (has) return toast('এই বিষয়ে প্রশ্ন আছে। আগে অধ্যায়গুলোর প্রশ্ন মুছুন।', 'bad');
   if (!(await confirmBox(`"${esc(s.name)}" বিষয়টি তালিকা থেকে মুছে ফেলবেন?`))) return;
   const lv = cur.levels[level];
@@ -320,7 +333,7 @@ function pickAndUpload(s, c, key) {
 function askExpected(fileName, s, c) {
   return new Promise((resolve) => {
     const m = modal(`<h2>📄 ${esc(fileName)}</h2>
-      <p class="muted small">${esc(s.name)} — ${esc(c.name)}</p>
+      <p class="muted small">${esc(s.name)} — ${esc(c.name)} · <b>${TRACKS[track].icon} ${esc(TRACKS[track].name)}</b></p>
       <label class="field" style="margin-top:12px"><span>এই ফাইলে মোট কয়টি MCQ আছে?</span>
         <input id="expN" type="number" min="1" inputmode="numeric" placeholder="যেমন 50"></label>
       <p class="muted small">সংখ্যাটা দিলে সিস্টেম মিলিয়ে দেখবে সবগুলো পড়া গেছে কি না। কোনোটা না পারলে কোনটা ও কেন, তা জানাবে।</p>
@@ -376,7 +389,7 @@ function previewUpload(s, c, key, fileName, res, expected = 0) {
   const qs = res.questions.map((q) => ({ ...q }));
   const removed = new Set();
   let onlyFlag = false;
-  const m = modal(`<h2>প্রিভিউ: ${esc(s.name)} — ${esc(c.name)}</h2>
+  const m = modal(`<h2>প্রিভিউ: ${esc(s.name)} — ${esc(c.name)} <span class="chip">${TRACKS[track].icon} ${esc(TRACKS[track].short)}</span></h2>
     <p class="muted small">${esc(fileName)}</p>
     ${checkCard(res, expected)}
     <div class="stats" style="margin:10px 0">
@@ -473,6 +486,7 @@ function previewUpload(s, c, key, fileName, res, expected = 0) {
         title: c.name,
         subject: s.name,
         level,
+        track: TRACKS[track] ? track : 'board',
         expected: expected || null,
       }, final);
       metas[key] = meta;
@@ -549,7 +563,7 @@ async function viewQuestions(s, c, key) {
   });
   $('#vqSave', m.el).onclick = async () => {
     if (!dirty) return;
-    const meta2 = await S.saveChapter(key, { published: meta.published, topics: meta.topics || [], fileName: meta.fileName || '', title: c.name, subject: s.name, level, expected: meta.expected || null }, qs);
+    const meta2 = await S.saveChapter(key, { published: meta.published, topics: meta.topics || [], fileName: meta.fileName || '', title: c.name, subject: s.name, level, track, expected: meta.expected || null }, qs);
     metas[key] = meta2;
     toast('সংরক্ষণ হয়েছে', 'ok');
     m.close();
@@ -617,7 +631,7 @@ async function videoManager(s, c, key) {
     try {
       const meta2 = await S.saveChapter(key, {
         published: !!meta.published, topics: meta.topics || [], fileName: meta.fileName || '', title: c.name, subject: s.name,
-        level, expected: meta.expected || null, videos: clean.map((v) => ({ title: v.title.trim(), url: v.url })),
+        level, track, expected: meta.expected || null, videos: clean.map((v) => ({ title: v.title.trim(), url: v.url })),
       }, qs);
       metas[key] = meta2;
       toast(`সংরক্ষণ হয়েছে: ${toBn(clean.length)}টি ওভারভিউ, ${toBn(map.size)}টি MCQ সমাধান ভিডিও`, 'ok');
@@ -739,6 +753,13 @@ async function renderSettings(v) {
       <label class="field"><span>যোগাযোগ (ফোন/ফেসবুক পেজ)</span><input id="contact" value="${esc(cfg.contact || '')}"></label>
       <label class="field"><span>ছাত্রদের হোমে ঘোষণা (ঐচ্ছিক)</span><textarea id="notice">${esc(cfg.notice || '')}</textarea></label>
       <div class="row-end"><button class="btn" id="saveCfg">সংরক্ষণ</button></div></div>
+    <div class="card"><h2>⏱️ মডেল টেস্টের নিয়ম (স্ট্যান্ডার্ড অনুযায়ী)</h2>
+      <p class="muted small">অধ্যায়ে প্রশ্ন কম থাকলে যেগুলো আছে সেগুলোই এলোমেলো করে পুরো সংখ্যা বানানো হয়। "পাস" পেলে অধ্যায় শেষ ধরা হয়, তার আগে ওই বিষয়ের অন্য অধ্যায়ের টেস্ট লক থাকে।</p>
+      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>স্ট্যান্ডার্ড</th><th>প্রশ্ন</th><th>মিনিট</th><th>পাস</th><th>পরের টার্গেট</th></tr></thead><tbody>
+      ${Object.values(TRACKS).map((t) => { const e = trackExam(t.id, cfg); return `<tr><td>${t.icon} ${esc(t.short)}</td>
+        ${['questions', 'minutes', 'pass', 'target'].map((k) => `<td><input class="input" type="number" min="1" data-rule="${t.id}.${k}" value="${e[k]}" style="width:80px;padding:6px 8px"></td>`).join('')}</tr>`; }).join('')}
+      </tbody></table></div>
+      <div class="row-end"><button class="btn" data-savecfg>সংরক্ষণ</button></div></div>
     <div class="card"><h2>👩‍🏫 শিক্ষক</h2>
       <p class="muted small">শিক্ষকরা শুধু টিকেট ও ছাত্রদের তালিকা দেখতে পারবেন, প্রশ্ন বদলাতে পারবেন না। শিক্ষককে প্রথমে <b>admin.html</b>-এ নিজের অ্যাকাউন্ট খুলে লগইন করতে বলুন; সেখানে তাঁর UID দেখাবে, সেটা এখানে বসান।</p>
       <div id="tchList" style="margin:10px 0"></div>
@@ -749,6 +770,7 @@ async function renderSettings(v) {
       <p>মোড: <b>${S.mode === 'firebase' ? 'Firebase (অনলাইন)' : 'ডেমো (শুধু এই ব্রাউজার)'}</b></p>
       <p class="small muted">আপনার UID: <span class="code">${esc(user.uid)}</span></p>
       <p class="small muted">ছাত্রদের অ্যাপ: <a href="./" target="_blank">খুলুন</a></p></div>`;
+  $$('[data-savecfg]').forEach((b) => b.onclick = () => $('#saveCfg').click());
   const drawTeachers = async () => {
     const list = (await S.listStaff()).filter((x) => x.role === 'teacher');
     $('#tchList').innerHTML = list.length ? list.map((x) => `<div class="hist"><span><b>${esc(x.name || '')}</b> <span class="small muted code">${esc(x.uid)}</span></span>
@@ -776,6 +798,14 @@ async function renderSettings(v) {
       payNote: $('#payNote').value.trim(),
       contact: $('#contact').value.trim(),
       notice: $('#notice').value.trim(),
+      trackRules: (() => {
+        const r = {};
+        $$('[data-rule]').forEach((inp) => {
+          const [tid, k] = inp.dataset.rule.split('.');
+          (r[tid] = r[tid] || {})[k] = Number(inp.value) || 0;
+        });
+        return r;
+      })(),
     });
     toast('সংরক্ষণ হয়েছে', 'ok');
   };

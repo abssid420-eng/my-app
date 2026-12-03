@@ -180,7 +180,7 @@ export function nextChapterId(subject) {
 }
 
 export function findChapter(cur, key) {
-  const [level, subjectId, chapterId] = key.split('_');
+  const [level, subjectId, chapterId] = String(key).split('.')[0].split('_');
   const lv = cur.levels[level];
   if (!lv) return null;
   const subject = lv.subjects.find((s) => s.id === subjectId);

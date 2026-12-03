@@ -136,7 +136,7 @@ export function questionHtml(q, { number, picked = -1, reveal = false, showExpl 
     return `<button class="${cls}" data-opt="${i}"><span class="lab">${LABELS[i]}</span><span class="otext">${o}</span></button>`;
   }).join('');
   return `<div class="q" data-qid="${esc(q.id)}">
-    ${q.stim && !hideStim ? `<div class="stim"><div class="stim-h">📄 ${stimNote || 'উদ্দীপক'}</div>${q.stim}</div>` : ''}
+    ${q.stim && !hideStim ? `<div class="stim"><div class="stim-h">${stimNote || 'উদ্দীপক'}</div>${q.stim}</div>` : ''}
     <div class="qhead">${number ? `<span class="qno">${toBn(number)}.</span>` : ''}<div class="stem">${q.stem}</div></div>
     ${q.tags ? `<div class="qtag">[${esc(q.tags)}]</div>` : ''}
     <div class="opts">${optsHtml}</div>
@@ -149,6 +149,18 @@ export function explHtml(q, picked) {
   const head = picked < 0 ? '' : ok ? '<div class="verdict ok">✅ সঠিক উত্তর</div>' : `<div class="verdict bad">❌ ভুল হয়েছে। সঠিক উত্তর: (${LABELS[q.ans]})</div>`;
   return `<div class="expl">${head}${q.expl ? `<div class="expl-h">ব্যাখ্যা / সমাধান</div><div class="expl-b">${q.expl}</div>` : ''}</div>`;
 }
+
+// Simple line icons (instead of emoji), drawn to match the logo's plain style.
+const ICON_PATHS = {
+  video: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/>',
+  practice: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  exam: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/>',
+  book: '<path d="M4 5c3-1.5 5.5-1.5 8 0v14c-2.5-1.5-5-1.5-8 0z"/><path d="M12 5c2.5-1.5 5-1.5 8 0v14c-3-1.5-5.5-1.5-8 0"/>',
+  bulb: '<path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  chart: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M3 20h18"/>',
+  cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
+};
+export const icon = (name, cls = 'ico-line') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
 
 // ---------- video ----------
 // YouTube and Google Drive links play inside the app; other links open in a new tab.
@@ -180,10 +192,10 @@ export function embedUrl(url) {
 export function openVideo(url, title = 'ভিডিও') {
   const src = embedUrl(url);
   const safe = /^https?:\/\//i.test(url || '') ? url : '';
-  modal(`<h2>🎬 ${esc(title)}</h2>
+  modal(`<h2>${esc(title)}</h2>
     ${src ? `<div class="video-box"><iframe src="${esc(src)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
       : `<p class="muted">ভিডিওটি নতুন ট্যাবে খুলবে।</p>`}
-    ${safe ? `<div class="row-end"><a class="btn ghost small" href="${esc(safe)}" target="_blank" rel="noopener">↗️ নতুন ট্যাবে খুলুন</a></div>` : ''}`, { wide: true });
+    ${safe ? `<div class="row-end"><a class="btn ghost small" href="${esc(safe)}" target="_blank" rel="noopener">নতুন ট্যাবে খুলুন</a></div>` : ''}`, { wide: true });
 }
 
 export function progressBar(pct, extraCls = '') {
