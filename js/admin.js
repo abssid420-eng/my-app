@@ -1,7 +1,7 @@
 import { initStore } from './store.js';
 import { parseDocx } from './docx-parser.js';
 import { chapterKey, nextChapterId, findChapter } from './curriculum.js';
-import { GROUPS, TRACKS, tracksFor, trackExam, bankKey } from './config.js';
+import { GROUPS, TRACKS, VERSIONS, tracksFor, trackExam, bankKey } from './config.js';
 import { $, $$, h, esc, toBn, toast, modal, confirmBox, questionHtml, LABELS, fmtDate, setTheme, initTheme, explHtml } from './ui.js';
 
 initTheme();
@@ -13,8 +13,9 @@ let cur = null; // curriculum
 let metas = {}; // chapter meta by key
 let level = localStorage.getItem('mcqpro_admin_level') || 'ssc';
 let track = localStorage.getItem('mcqpro_admin_track') || 'board';
+let ver = localStorage.getItem('mcqpro_admin_ver') === 'en' ? 'en' : 'bn';
 // key of a chapter's MCQ bank in the standard being edited
-const bk = (s, c) => bankKey(chapterKey(level, s.id, c.id), track);
+const bk = (s, c) => bankKey(chapterKey(level, s.id, c.id), track, ver);
 const levelTracks = () => tracksFor(level);
 // subjects that belong to the standard (medical/engineering: science + common)
 const subjectInTrack = (s) => { const t = TRACKS[track]; return !t.groups || s.group === 'common' || t.groups.includes(s.group); };
@@ -130,6 +131,9 @@ function renderChapters(v) {
         </div>
         <input class="input" id="srch" placeholder="🔍 বিষয়/অধ্যায় খুঁজুন" value="${esc(search)}" style="max-width:260px">
       </div>
+      <div class="spacer"></div>
+      <p class="small muted" style="margin-bottom:6px">কোন ভার্সনের প্রশ্ন? বাংলা ও English ভার্সনের প্রশ্ন আলাদা থাকে; ছাত্র যে ভার্সন বাছে শুধু সেটাই পায়।</p>
+      <div class="tabs" style="margin:0 0 4px">${Object.values(VERSIONS).map((x) => `<button data-ver="${x.id}" class="${x.id === ver ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>
       ${levelTracks().length > 1 ? `<div class="spacer"></div>
       <p class="small muted" style="margin-bottom:6px">কোন স্ট্যান্ডার্ডের প্রশ্ন আপলোড/দেখবেন? প্রতিটি স্ট্যান্ডার্ডের প্রশ্ন আলাদা থাকে, ছাত্ররা যেটা বাছবে শুধু সেটাই পাবে।</p>
       <div class="tabs" style="margin:0">${levelTracks().map((t) => `<button data-tr="${t.id}" class="${t.id === track ? 'on' : ''}">${t.icon} ${esc(t.short)}</button>`).join('')}</div>` : ''}
@@ -145,6 +149,7 @@ function renderChapters(v) {
     <div id="subjList"></div>
     <button class="btn ghost" id="addSubj">➕ নতুন বিষয় যোগ করুন</button>`;
   $$('[data-lv]', v).forEach((b) => b.onclick = () => { level = b.dataset.lv; localStorage.setItem('mcqpro_admin_level', level); render(); });
+  $$('[data-ver]', v).forEach((b) => b.onclick = () => { ver = b.dataset.ver; localStorage.setItem('mcqpro_admin_ver', ver); render(); });
   $$('[data-tr]', v).forEach((b) => b.onclick = () => { track = b.dataset.tr; localStorage.setItem('mcqpro_admin_track', track); render(); });
   $('#srch').oninput = (e) => { search = e.target.value; drawSubjects(); };
   $('#addSubj').onclick = addSubject;
@@ -244,7 +249,7 @@ async function renameSubject(s) {
   drawSubjects();
 }
 async function deleteSubject(s) {
-  const has = s.chapters.some((c) => levelTracks().some((t) => (metas[bankKey(chapterKey(level, s.id, c.id), t.id)] || {}).count));
+  const has = s.chapters.some((c) => levelTracks().some((t) => ['bn', 'en'].some((vv) => (metas[bankKey(chapterKey(level, s.id, c.id), t.id, vv)] || {}).count)));
   if (has) return toast('এই বিষয়ে প্রশ্ন আছে। আগে অধ্যায়গুলোর প্রশ্ন মুছুন।', 'bad');
   if (!(await confirmBox(`"${esc(s.name)}" বিষয়টি তালিকা থেকে মুছে ফেলবেন?`))) return;
   const lv = cur.levels[level];
@@ -333,7 +338,7 @@ function pickAndUpload(s, c, key) {
 function askExpected(fileName, s, c) {
   return new Promise((resolve) => {
     const m = modal(`<h2>📄 ${esc(fileName)}</h2>
-      <p class="muted small">${esc(s.name)} — ${esc(c.name)} · <b>${TRACKS[track].icon} ${esc(TRACKS[track].name)}</b></p>
+      <p class="muted small">${esc(s.name)} — ${esc(c.name)} · <b>${esc(VERSIONS[ver].name)} · ${esc(TRACKS[track].name)}</b></p>
       <label class="field" style="margin-top:12px"><span>এই ফাইলে মোট কয়টি MCQ আছে?</span>
         <input id="expN" type="number" min="1" inputmode="numeric" placeholder="যেমন 50"></label>
       <p class="muted small">সংখ্যাটা দিলে সিস্টেম মিলিয়ে দেখবে সবগুলো পড়া গেছে কি না। কোনোটা না পারলে কোনটা ও কেন, তা জানাবে।</p>
@@ -386,10 +391,11 @@ function checkCard(res, expected) {
 
 function previewUpload(s, c, key, fileName, res, expected = 0) {
   const existing = metas[key];
-  const qs = res.questions.map((q) => ({ ...q }));
+  // English Version questions show a b c d instead of ক খ গ ঘ
+  const qs = res.questions.map((q) => (ver === 'en' ? { ...q, lang: 'en' } : { ...q }));
   const removed = new Set();
   let onlyFlag = false;
-  const m = modal(`<h2>প্রিভিউ: ${esc(s.name)} — ${esc(c.name)} <span class="chip">${TRACKS[track].icon} ${esc(TRACKS[track].short)}</span></h2>
+  const m = modal(`<h2>প্রিভিউ: ${esc(s.name)} — ${esc(c.name)} <span class="chip">${esc(VERSIONS[ver].short)} · ${esc(TRACKS[track].short)}</span></h2>
     <p class="muted small">${esc(fileName)}</p>
     ${checkCard(res, expected)}
     <div class="stats" style="margin:10px 0">
@@ -424,7 +430,7 @@ function previewUpload(s, c, key, fileName, res, expected = 0) {
         <span>সঠিক উত্তর:</span>
         <select data-i="${i}" class="input" style="width:auto;padding:4px 8px">
           <option value="-1" ${q.ans < 0 ? 'selected' : ''}>— বাছুন —</option>
-          ${LABELS.map((l, k) => `<option value="${k}" ${q.ans === k ? 'selected' : ''}>${l}</option>`).join('')}
+          ${(q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS).map((l, k) => `<option value="${k}" ${q.ans === k ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
         ${(q.warn || []).map((w) => `<span class="chip warn">${esc(w)}</span>`).join('')}
         <span style="flex:1"></span>
@@ -487,6 +493,7 @@ function previewUpload(s, c, key, fileName, res, expected = 0) {
         subject: s.name,
         level,
         track: TRACKS[track] ? track : 'board',
+        ver,
         expected: expected || null,
       }, final);
       metas[key] = meta;
@@ -519,7 +526,7 @@ async function viewQuestions(s, c, key) {
       if (q.topic) qd.insertAdjacentHTML('afterbegin', `<div class="small muted">টপিক: ${esc(q.topic)}</div>`);
       if (q.expl) qd.insertAdjacentHTML('beforeend', `<div class="expl"><div class="expl-h">ব্যাখ্যা</div><div class="expl-b">${q.expl}</div></div>`);
       qd.insertAdjacentHTML('beforeend', `<div class="pv-bar"><span>সঠিক উত্তর:</span>
-        <select data-i="${i}" class="input" style="width:auto;padding:4px 8px">${LABELS.map((l, k) => `<option value="${k}" ${q.ans === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        <select data-i="${i}" class="input" style="width:auto;padding:4px 8px">${(q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS).map((l, k) => `<option value="${k}" ${q.ans === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <span class="small muted">${q.no ? `Word নং ${toBn(q.no)}` : ''}</span><span style="flex:1"></span>
         <button class="btn small bad" data-rm="${i}">🗑️ মুছুন</button></div>
         <div class="pv-bar"><span>🎬 সমাধান ভিডিও:</span><input class="input" data-v="${i}" value="${esc(q.vid || '')}" placeholder="https://youtu.be/...?t=60" style="flex:1;min-width:200px;padding:6px 10px"></div>`);
@@ -563,7 +570,7 @@ async function viewQuestions(s, c, key) {
   });
   $('#vqSave', m.el).onclick = async () => {
     if (!dirty) return;
-    const meta2 = await S.saveChapter(key, { published: meta.published, topics: meta.topics || [], fileName: meta.fileName || '', title: c.name, subject: s.name, level, track, expected: meta.expected || null }, qs);
+    const meta2 = await S.saveChapter(key, { published: meta.published, topics: meta.topics || [], fileName: meta.fileName || '', title: c.name, subject: s.name, level, track, ver, expected: meta.expected || null }, qs);
     metas[key] = meta2;
     toast('সংরক্ষণ হয়েছে', 'ok');
     m.close();
@@ -631,7 +638,7 @@ async function videoManager(s, c, key) {
     try {
       const meta2 = await S.saveChapter(key, {
         published: !!meta.published, topics: meta.topics || [], fileName: meta.fileName || '', title: c.name, subject: s.name,
-        level, track, expected: meta.expected || null, videos: clean.map((v) => ({ title: v.title.trim(), url: v.url })),
+        level, track, ver, expected: meta.expected || null, videos: clean.map((v) => ({ title: v.title.trim(), url: v.url })),
       }, qs);
       metas[key] = meta2;
       toast(`সংরক্ষণ হয়েছে: ${toBn(clean.length)}টি ওভারভিউ, ${toBn(map.size)}টি MCQ সমাধান ভিডিও`, 'ok');

@@ -8,7 +8,7 @@ import { ommlToMathML } from './omml.js';
 
 const LABELS = ['ক', 'খ', 'গ', 'ঘ'];
 const OBJ_MAP = { K: 'ক', L: 'খ', M: 'গ', N: 'ঘ' };
-const LATIN_MAP = { a: 'ক', b: 'খ', c: 'গ', d: 'ঘ', A: 'ক', B: 'খ', C: 'গ', D: 'ঘ' };
+const LATIN_MAP = { a: 'ক', b: 'খ', c: 'গ', d: 'ঘ', A: 'ক', B: 'খ', C: 'গ', D: 'ঘ', 'ⓐ': 'ক', 'ⓑ': 'খ', 'ⓒ': 'গ', 'ⓓ': 'ঘ', 'Ⓐ': 'ক', 'Ⓑ': 'খ', 'Ⓒ': 'গ', 'Ⓓ': 'ঘ' };
 const SYMBOL_MAP = {
   F0B4: '×', F0B8: '÷', F0AE: '→', F0AC: '←', F0AB: '↔', F0DE: '⇒', F0DB: '⇔', F0B1: '±', F0B0: '°', F0A3: '≤', F0B3: '≥',
   F0B9: '≠', F0BB: '≈', F070: 'π', F061: 'α', F062: 'β', F067: 'γ', F064: 'δ', F071: 'θ', F06D: 'μ', F06C: 'λ', F077: 'ω',
@@ -19,11 +19,12 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 const toBnNum = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 
 const RE = {
-  answer: /^[\s►▶•*]*(উত্তর|সঠিক উত্তর|Ans(?:wer)?)\s*[:ঃ\-–]/i,
-  expl: /^[\s►▶•*]*(ব্যাখ্যা|সমাধান|Explanation)\s*[:ঃ\-–]/i,
+  answer: /^[\s►▶•*]*(উত্তর|সঠিক উত্তর|Ans(?:wer)?|Correct\s+answer)\s*[:ঃ\-–]/i,
+  expl: /^[\s►▶•*]*(ব্যাখ্যা|সমাধান|Explanation|Solution|Explain|Exp)\s*[:ঃ\-–]/i,
   topic: /^\s*(?:Type|Topic|টাইপ|টপিক)\s*[-–—]?\s*[0-9০-৯]+\s*[:：ঃ]\s*(.*?)\s*$/i,
   tagOnly: /^\s*\[[^\[\]]{2,}\]\s*$/,
-  stimIntro: /(উদ্দীপক|অনুচ্ছেদ|তথ্যের|চিত্রের|চিত্রটি|নিচের.*পড়).*(উত্তর\s*দাও)/,
+  stimIntro: /(উদ্দীপক|অনুচ্ছেদ|তথ্যের|চিত্রের|চিত্রটি|নিচের.*পড়).*(উত্তর\s*দাও)|\b(read|observe|study|look\s+at|see|consider)\b.*\banswer\b.*\bquestions?\b|\banswer\s+the\s+(following|next)\b.*\bquestions?\b/i,
+  correctLineEn: /which\s+(one\s+)?of\s+the\s+following\s+is\s+correct/i,
   statement: /^\s*\(?(?:i|ii|iii|iv|v)\s*[\.\)]\s*/,
   correctLine: /নিচের\s*কোনটি\s*সঠিক/,
   textNum: /^\s*[০-৯0-9]{1,3}\s*[.।)]\s+/,
@@ -232,13 +233,13 @@ function splitTextLabels(toks) {
       else atStart = false;
       continue;
     }
-    const parts = t.s.split(/(\s{2,}|\t)(?=\(?[কখগঘ]\s*[\)\.]\s)/);
+    const parts = t.s.split(/(\s{2,}|\t)(?=\(?[কখগঘ]\s*[\)\.]\s|[ⓐ-ⓓⒶ-Ⓓ])/);
     for (const part of parts) {
       if (!part) continue;
       if (/^(\s{2,}|\t)$/.test(part)) { out.push({ t: 'tab' }); atStart = true; continue; }
       let s = part;
       if (atStart) {
-        const m = s.match(/^\s*\(?([কখগঘ])\s*[\)\.]\s*/) || s.match(/^\s*\(([a-dA-D])\)\s*/) || s.match(/^\s*([a-d])\)\s*/);
+        const m = s.match(/^\s*\(?([কখগঘ])\s*[\)\.]\s*/) || s.match(/^\s*([ⓐ-ⓓⒶ-Ⓓ])\s*/) || s.match(/^\s*\(([a-dA-D])\)\s*/) || s.match(/^\s*([a-d])\)\s*/);
         if (m) {
           out.push({ t: 'label', ch: LABELS.includes(m[1]) ? m[1] : LATIN_MAP[m[1]] });
           s = s.slice(m[0].length);
@@ -589,7 +590,7 @@ function buildQuestions(blocks) {
     while (k >= 0) {
       const b = buf[k];
       const c = b.kind;
-      if (c === 'tag' || c === 'empty' || (b.type === 'p' && (RE.statement.test(b.plain.trim()) || RE.correctLine.test(b.plain)))) { k--; continue; }
+      if (c === 'tag' || c === 'empty' || (b.type === 'p' && (RE.statement.test(b.plain.trim()) || RE.correctLine.test(b.plain) || RE.correctLineEn.test(b.plain)))) { k--; continue; }
       break;
     }
     if (k < 0) return null;
@@ -716,7 +717,7 @@ function buildQuestions(blocks) {
           if (afterIdx >= 0) ans = LABELS.indexOf(b.toks[afterIdx].ch);
           if (ans < 0) {
             const txt = b.plain.replace(RE.answer, '').trim();
-            const m = txt.match(/^\(?([কখগঘ])(?=[\s\)\.।:]|$)/) || txt.match(/^\(?([a-dA-D])(?=[\s\)\.:]|$)/);
+            const m = txt.match(/^\(?([কখগঘ])(?=[\s\)\.।:]|$)/) || txt.match(/^([ⓐ-ⓓⒶ-Ⓓ])/) || txt.match(/^\(?([a-dA-D])(?=[\s\)\.:]|$)/);
             if (m) ans = LABELS.indexOf(LABELS.includes(m[1]) ? m[1] : LATIN_MAP[m[1]]);
             if (ans < 0 && txt) {
               const t2 = txt.replace(/\s+/g, ' ');
@@ -800,6 +801,10 @@ function stimCount(text) {
   if (m) return Math.min(6, Math.max(1, +m[2] - +m[1] + 1));
   m = t.match(/((?:\d+\s*(?:,|ও|এবং)\s*)*\d+)\s*(?:নং|নম্বর)/);
   if (m) return Math.min(6, (m[1].match(/\d+/g) || []).length || 1);
+  m = t.match(/questions?\s+(?:no\.?\s*)?(\d+)\s*(?:and|&|to|-|–)\s*(\d+)/i);
+  if (m) return Math.min(6, Math.max(1, +m[2] - +m[1] + 1));
+  if (/\b(three)\b/i.test(t)) return 3;
+  if (/\b(two|both)\b/i.test(t)) return 2;
   if (/তিনটি|তিনটির|3টি/.test(t)) return 3;
   if (/চারটি|চারটির|4টি/.test(t)) return 4;
   if (/দুটি|দুইটি|দুটির|2টি|2 টি/.test(t)) return 2;
@@ -807,7 +812,7 @@ function stimCount(text) {
   return 2;
 }
 
-const EXPL_PREFIX = /^((?:\s|<(?:b|i|strong|span|sup|sub)[^>]*>)*)(ব্যাখ্যা|সমাধান|Explanation)\s*[:ঃ\-–]\s*((?:<\/(?:b|i|strong|span|sup|sub)>)*)\s*/i;
+const EXPL_PREFIX = /^((?:\s|<(?:b|i|strong|span|sup|sub)[^>]*>)*)(ব্যাখ্যা|সমাধান|Explanation|Solution|Explain|Exp)\s*[:ঃ\-–]\s*((?:<\/(?:b|i|strong|span|sup|sub)>)*)\s*/i;
 
 function blockHasBadImage(b) {
   if (!b) return false;

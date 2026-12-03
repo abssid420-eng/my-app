@@ -4,6 +4,9 @@ export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel
 
 export const toBn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 export const LABELS = ['ক', 'খ', 'গ', 'ঘ'];
+export const LABELS_EN = ['a', 'b', 'c', 'd'];
+// option letters: English Version questions use a b c d
+export const labelsFor = (q) => (q && q.lang === 'en' ? LABELS_EN : LABELS);
 
 export function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -133,7 +136,7 @@ export function questionHtml(q, { number, picked = -1, reveal = false, showExpl 
       if (i === q.ans) cls += ' correct';
       else if (i === picked) cls += ' wrong';
     } else if (i === picked) cls += ' picked';
-    return `<button class="${cls}" data-opt="${i}"><span class="lab">${LABELS[i]}</span><span class="otext">${o}</span></button>`;
+    return `<button class="${cls}" data-opt="${i}"><span class="lab">${labelsFor(q)[i]}</span><span class="otext">${o}</span></button>`;
   }).join('');
   return `<div class="q" data-qid="${esc(q.id)}">
     ${q.stim && !hideStim ? `<div class="stim"><div class="stim-h">${stimNote || 'উদ্দীপক'}</div>${q.stim}</div>` : ''}
@@ -146,7 +149,7 @@ export function questionHtml(q, { number, picked = -1, reveal = false, showExpl 
 
 export function explHtml(q, picked) {
   const ok = picked === q.ans;
-  const head = picked < 0 ? '' : ok ? '<div class="verdict ok">✅ সঠিক উত্তর</div>' : `<div class="verdict bad">❌ ভুল হয়েছে। সঠিক উত্তর: (${LABELS[q.ans]})</div>`;
+  const head = picked < 0 ? '' : ok ? '<div class="verdict ok">✅ সঠিক উত্তর</div>' : `<div class="verdict bad">❌ ভুল হয়েছে। সঠিক উত্তর: (${labelsFor(q)[q.ans]})</div>`;
   return `<div class="expl">${head}${q.expl ? `<div class="expl-h">ব্যাখ্যা / সমাধান</div><div class="expl-b">${q.expl}</div>` : ''}</div>`;
 }
 

@@ -55,11 +55,22 @@ export function trackExam(trackId, settings = {}) {
   return { ...e, id: t.id, name: `${t.short} মডেল টেস্ট` };
 }
 
-// A chapter's MCQ bank for one standard. Board keeps the plain chapter key.
-export const bankKey = (chKey, track) => (track && track !== 'board' ? `${chKey}.${track}` : chKey);
+// Bangla medium and English Version have separate MCQ banks.
+export const VERSIONS = {
+  bn: { id: 'bn', name: 'বাংলা ভার্সন', short: 'বাংলা' },
+  en: { id: 'en', name: 'English Version', short: 'English' },
+};
+
+// A chapter's MCQ bank for one standard and version.
+// Bangla board keeps the plain chapter key; e.g. hsc_physics1_c01.medical, hsc_physics1_c01.board.en
+export const bankKey = (chKey, track, ver) => {
+  const t = track || 'board';
+  if (ver === 'en') return `${chKey}.${t}.en`;
+  return t !== 'board' ? `${chKey}.${t}` : chKey;
+};
 export const splitBank = (key) => {
-  const [ck, track] = String(key).split('.');
-  return { ck, track: track || 'board' };
+  const [ck, track, ver] = String(key).split('.');
+  return { ck, track: track || 'board', ver: ver === 'en' ? 'en' : 'bn' };
 };
 
 export const GROUPS = {

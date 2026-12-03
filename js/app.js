@@ -1,5 +1,5 @@
 import { initStore, normalizePhone, looksLikePhone } from './store.js';
-import { APP_NAME, TRACKS, GROUPS, tracksFor, trackExam, bankKey, splitBank } from './config.js';
+import { APP_NAME, TRACKS, GROUPS, VERSIONS, tracksFor, trackExam, bankKey, splitBank } from './config.js';
 // exam rules of a standard (admin may override them in settings)
 const EXAM = (mode) => trackExam(mode, settings);
 import { chapterKey, findChapter } from './curriculum.js';
@@ -54,7 +54,7 @@ $('#menuBtn').onclick = openMenu;
     touchStreak();
     // first time: a mobile number is required, then level, group and goal
     if (!profile.phone) return renderPhoneStep();
-    if (!profile.level || !profile.group || !profile.track) return renderOnboarding();
+    if (!profile.ver || !profile.level || !profile.group || !profile.track) return renderOnboarding();
     route();
   });
 })();
@@ -159,7 +159,9 @@ const isPassed = (key) => {
   return !!(c && c.ex && Object.values(c.ex).some((x) => x.passed));
 };
 // one active chapter per subject and standard
-const lockKeyOf = (key) => { const { ck, track } = splitBank(key); return ck.split('_').slice(0, 2).join('_') + '.' + track; };
+const lockKeyOf = (key) => { const { ck, track, ver } = splitBank(key); return ck.split('_').slice(0, 2).join('_') + '.' + track + '.' + ver; };
+// Bangla or English Version: chosen once, decides which MCQ banks the student sees
+const curVer = () => (profile.ver === 'en' ? 'en' : 'bn');
 function lockedBy(key) {
   const active = prog.locks[lockKeyOf(key)];
   if (!active || active === key || isPassed(active) || !index[active]) return null;
@@ -176,18 +178,21 @@ async function getQs(key) {
 function renderOnboarding(fromProfile = false) {
   setTop(fromProfile ? 'আমার লক্ষ্য' : 'শুরু করার আগে', fromProfile);
   $('#menuBtn').classList.toggle('hidden', !fromProfile);
-  const st = { level: profile.level || '', group: profile.group || '', track: profile.track || '' };
+  const st = { ver: profile.ver || '', level: profile.level || '', group: profile.group || '', track: profile.track || '' };
   const draw = () => {
     const goals = st.level === 'hsc' ? tracksFor('hsc', st.group) : [];
-    const step = !st.level ? 1 : !st.group ? 2 : st.level === 'hsc' && !st.track ? 3 : 4;
+    const step = !st.ver ? 0 : !st.level ? 1 : !st.group ? 2 : st.level === 'hsc' && !st.track ? 3 : 4;
     root.innerHTML = `<div class="auth-box" style="max-width:560px">
       <div class="brand-hero"><img src="icons/logo.png" alt="" style="width:84px;height:84px">
         <h1 style="font-size:22px;margin-top:8px">${fromProfile ? 'তোমার লক্ষ্য বদলাও' : `স্বাগতম, ${esc(profile.name || '')}! `}</h1>
-        <p class="muted">তিনটা ছোট প্রশ্ন — তোমার জন্য ঠিক প্রশ্নগুলোই দেখাব</p></div>
-      ${progressBar(((step - 1) / 3) * 100)}<div class="spacer"></div>
-      <div class="card"><h3>১. তুমি কোন পরীক্ষার্থী?</h3><div class="choose" style="grid-template-columns:1fr 1fr;margin:8px 0 0">
+        <p class="muted">কয়েকটা ছোট প্রশ্ন — তোমার জন্য ঠিক প্রশ্নগুলোই দেখাব</p></div>
+      ${progressBar((step / 4) * 100)}<div class="spacer"></div>
+      <div class="card"><h3>তুমি কোন ভার্সনে পড়ো? <span class="muted small">Which version do you study in?</span></h3><div class="choose" style="grid-template-columns:1fr 1fr;margin:8px 0 0">
+        ${Object.values(VERSIONS).map((v) => `<button data-ver="${v.id}" class="${st.ver === v.id ? 'on' : ''}"><span class="t">${esc(v.name)}</span>
+          <span class="d">${v.id === 'bn' ? 'বাংলা মাধ্যমের প্রশ্ন' : 'Questions in English'}</span></button>`).join('')}</div></div>
+      ${st.ver ? `<div class="card"><h3>১. তুমি কোন পরীক্ষার্থী?</h3><div class="choose" style="grid-template-columns:1fr 1fr;margin:8px 0 0">
         ${Object.entries(cur.levels).map(([k, l]) => `<button data-lv="${k}" class="${st.level === k ? 'on' : ''}"><span class="t">${esc(l.name)}</span>
-          <span class="d">${k === 'ssc' ? 'নবম-দশম শ্রেণি' : 'একাদশ-দ্বাদশ ও ভর্তি প্রস্তুতি'}</span></button>`).join('')}</div></div>
+          <span class="d">${k === 'ssc' ? 'নবম-দশম শ্রেণি' : 'একাদশ-দ্বাদশ ও ভর্তি প্রস্তুতি'}</span></button>`).join('')}</div></div>` : ''}
       ${st.level ? `<div class="card"><h3>২. তোমার বিভাগ</h3><div class="choose" style="margin:8px 0 0">
         ${['science', 'humanities', 'business'].map((g) => `<button data-gr="${g}" class="${st.group === g ? 'on' : ''}"><span class="t">${{ science: '', humanities: '', business: '' }[g]} ${GROUPS[g]}</span></button>`).join('')}</div></div>` : ''}
       ${st.level === 'hsc' && st.group ? `<div class="card"><h3>৩. তোমার লক্ষ্য কী?</h3>
@@ -197,6 +202,7 @@ function renderOnboarding(fromProfile = false) {
           <span class="d">${t.id === 'board' ? 'HSC পরীক্ষার প্রস্তুতি' : `${esc(t.short)} ভর্তি পরীক্ষার মানের প্রশ্ন`}</span></button>`).join('')}</div></div>` : ''}
       <button class="btn block big" id="obGo" ${step < 4 ? 'disabled' : ''}>${fromProfile ? 'সংরক্ষণ করো' : 'শুরু করি '}</button>
     </div>`;
+    $$('[data-ver]').forEach((b) => b.onclick = () => { st.ver = b.dataset.ver; draw(); });
     $$('[data-lv]').forEach((b) => b.onclick = () => { st.level = b.dataset.lv; st.track = st.level === 'ssc' ? 'board' : ''; draw(); });
     $$('[data-gr]').forEach((b) => b.onclick = () => {
       st.group = b.dataset.gr;
@@ -208,7 +214,7 @@ function renderOnboarding(fromProfile = false) {
     $('#obGo').onclick = async () => {
       if (st.level === 'ssc') st.track = 'board';
       Object.assign(profile, st);
-      await S.saveProfile(user.uid, { level: st.level, group: st.group, track: st.track });
+      await S.saveProfile(user.uid, { ver: st.ver, level: st.level, group: st.group, track: st.track });
       $('#menuBtn').classList.remove('hidden');
       toast('ঠিক আছে! তোমার জন্য সাজানো হলো ', 'ok');
       if (fromProfile) go('#/'); else route();
@@ -263,7 +269,7 @@ function renderPhoneStep(fromProfile = false) {
       toast('মোবাইল নম্বর যুক্ত হয়েছে', 'ok');
       $('#menuBtn').classList.remove('hidden');
       if (fromProfile) go('#/profile');
-      else if (!profile.level || !profile.group || !profile.track) renderOnboarding();
+      else if (!profile.ver || !profile.level || !profile.group || !profile.track) renderOnboarding();
       else route();
     } catch (e) {
       btn.disabled = false;
@@ -405,7 +411,7 @@ function levelSubjects(level, track) {
   if (!lv) return [];
   return lv.subjects
     .filter(subjectVisible)
-    .map((s) => ({ s, chaps: s.chapters.filter((c) => index[bankKey(chapterKey(level, s.id, c.id), track)]) }))
+    .map((s) => ({ s, chaps: s.chapters.filter((c) => index[bankKey(chapterKey(level, s.id, c.id), track, curVer())]) }))
     .filter((x) => x.chaps.length);
 }
 const SUBJ_ICONS = { physics: '⚛️', chemistry: '🧪', biology: '🧬', math: '➗', hmath: '📐', ict: '💻', bangla: '📖', english: '🔤', science: '', history: '🏛️', geography: '🌍', economics: '💹', civics: '⚖️', accounting: '🧾', finance: '🏦', business: '', management: '', marketing: '🏭', islam: '☪️', hindu: '🕉️', agri: '🌾', bgs: '🇧🇩', sociology: '👥', logic: '🧠', statistics: '', ihistory: '🕌' };
@@ -438,7 +444,7 @@ function renderHome() {
   const todayN = prog.days[today()] || 0;
   const goal = profile.goal || 30;
   const streak = prog.streak.last === today() || isYesterday(prog.streak.last) ? prog.streak.n : 0;
-  const active = Object.entries(prog.locks).filter(([lk, key]) => lk.startsWith(level + '_') && lk.endsWith('.' + track) && index[key] && !isPassed(key)).map(([, key]) => key);
+  const active = Object.entries(prog.locks).filter(([lk, key]) => lk.startsWith(level + '_') && lk.endsWith('.' + track + '.' + curVer()) && index[key] && !isPassed(key)).map(([, key]) => key);
   const weak = weakSpots(level, track);
 
   const hour = new Date().getHours();
@@ -446,7 +452,7 @@ function renderHome() {
   root.innerHTML = `
     <div class="hero">
       <div class="row-between"><div><h2>${greet}, ${esc(profile.name || '')} </h2>
-        <p class="sub">${esc(cur.levels[level].name)} · ${esc(GROUPS[profile.group] || '')} · ${TRACKS[track].icon} ${esc(TRACKS[track].short)}</p></div>
+        <p class="sub">${esc(cur.levels[level].name)} · ${esc(VERSIONS[curVer()].short)} · ${esc(GROUPS[profile.group] || '')} · ${esc(TRACKS[track].short)}</p></div>
         <div class="goal-ring" style="--p:${Math.min(100, (todayN / goal) * 100)}"><div><b>${toBn(todayN)}</b><span>/${toBn(goal)}</span></div></div></div>
       <p class="sub" style="margin-top:6px">${todayN >= goal ? 'আজকের লক্ষ্য পূরণ! দারুণ!' : `আজকের লক্ষ্য: ${toBn(goal)}টি MCQ — আর ${toBn(goal - todayN)}টি বাকি`}</p>
       <div class="spacer"></div>
@@ -465,7 +471,7 @@ function renderHome() {
         <span class="body"><span class="nm">${esc(w.topic)}</span><span class="meta"><span>${esc(w.subject)} · ${esc(w.chapter)}</span></span></span></button>`).join('')}</div>` : ''}
     <div class="section-h"><h3>বিষয়সমূহ</h3><span class="muted small">${esc(TRACKS[track].name)}</span></div>
     ${subs.length ? `<div class="grid">${subs.map(({ s, chaps }, si) => {
-      const pct = chaps.reduce((a, c) => a + chapterPct(bankKey(chapterKey(level, s.id, c.id), track)), 0) / chaps.length;
+      const pct = chaps.reduce((a, c) => a + chapterPct(bankKey(chapterKey(level, s.id, c.id), track, curVer())), 0) / chaps.length;
       const hue = [170, 200, 30, 150, 220, 340, 190, 120][si % 8];
       return `<button class="subj" data-s="${esc(s.id)}" style="--h:${hue}"><span class="ico">${esc(monogram(s.name))}</span>
         <span class="pct">${toBn(Math.round(pct))}%</span><span class="nm">${esc(s.name)}</span>
@@ -481,8 +487,8 @@ function renderHome() {
 function weakSpots(level, track) {
   const out = [];
   for (const [key, c] of Object.entries(prog.ch)) {
-    const { ck, track: tr } = splitBank(key);
-    if (tr !== track || !ck.startsWith(level + '_') || !index[key] || !c.tp) continue;
+    const { ck, track: tr, ver: vr } = splitBank(key);
+    if (tr !== track || vr !== curVer() || !ck.startsWith(level + '_') || !index[key] || !c.tp) continue;
     const loc = findChapter(cur, key);
     if (!loc || !subjectVisible(loc.subject)) continue;
     const topics = index[key].topics || [];
@@ -531,14 +537,14 @@ function renderSubject(level, sid) {
   setTop(s.name, true);
   const track = curTrack();
   const rules = EXAM(track);
-  const chaps = s.chapters.filter((c) => index[bankKey(chapterKey(level, s.id, c.id), track)]);
-  const active = prog.locks[`${level}_${sid}.${track}`];
+  const chaps = s.chapters.filter((c) => index[bankKey(chapterKey(level, s.id, c.id), track, curVer())]);
+  const active = prog.locks[`${level}_${sid}.${track}.${curVer()}`];
   const activeLoc = active && index[active] && !isPassed(active) ? findChapter(cur, active) : null;
   root.innerHTML = `
     ${trackBar()}
     ${activeLoc ? `<div class="lock-note">🔒 তুমি এখন <b>${esc(activeLoc.chapter.name)}</b> অধ্যায়ের মডেল টেস্ট দিচ্ছ। ${toBn(rules.questions)}-এ ${toBn(rules.pass)} না পাওয়া পর্যন্ত এই বিষয়ের অন্য অধ্যায়ের মডেল টেস্ট বন্ধ থাকবে। প্র্যাকটিস সবসময় খোলা।</div>` : ''}
     <div class="card"><h2>${esc(s.name)}</h2><p class="muted small">${TRACKS[track].icon} ${esc(TRACKS[track].name)} · ${toBn(chaps.length)}টি অধ্যায় · যেকোনো অধ্যায় বেছে নাও</p></div>
-    ${chaps.length ? chaps.map((c) => chapterRow(bankKey(chapterKey(level, s.id, c.id), track))).join('') : '<div class="card empty-state">এই স্ট্যান্ডার্ডে এই বিষয়ের অধ্যায় এখনো আসেনি।</div>'}`;
+    ${chaps.length ? chaps.map((c) => chapterRow(bankKey(chapterKey(level, s.id, c.id), track, curVer()))).join('') : '<div class="card empty-state">এই স্ট্যান্ডার্ডে এই বিষয়ের অধ্যায় এখনো আসেনি।</div>'}`;
   bindTrackBar(() => renderSubject(level, sid));
   bindChapterRows();
 }
@@ -548,13 +554,14 @@ async function renderChapter(key, section = '') {
   if (!loc || !index[key] || loc.level !== profile.level || !subjectVisible(loc.subject)) return go('#/');
   const { ck, track } = splitBank(key);
   // the URL's standard must be the one the student works in
+  if (splitBank(key).ver !== curVer()) return go('#/');
   if (track !== curTrack()) {
-    const mine = bankKey(ck, curTrack());
+    const mine = bankKey(ck, curTrack(), curVer());
     if (index[mine]) return go(`#/c/${mine}${section ? '/' + section : ''}`);
     await setTrack(track);
   }
   const rules = EXAM(track);
-  const banks = tracksFor(profile.level, profile.group).filter((t) => index[bankKey(ck, t.id)]).map((t) => t.id);
+  const banks = tracksFor(profile.level, profile.group).filter((t) => index[bankKey(ck, t.id, curVer())]).map((t) => t.id);
   setTop(loc.chapter.name, true);
   const vids = (index[key].videos || []).length + (index[key].solveVids || 0);
   const meta = index[key];
@@ -599,7 +606,7 @@ async function renderChapter(key, section = '') {
     renderChapter(key, b.dataset.sec);
     setTimeout(() => { const s = $('#secBox'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
   });
-  bindTrackBar((tr) => go(`#/c/${bankKey(ck, tr)}${section ? '/' + section : ''}`));
+  bindTrackBar((tr) => go(`#/c/${bankKey(ck, tr, curVer())}${section ? '/' + section : ''}`));
   const box = $('#secBox');
   if (section === 'video') return renderVideoSection(key, box);
   if (section === 'practice') box.innerHTML = practiceSection();
@@ -1071,8 +1078,8 @@ function renderProfile() {
       <p class="small muted">মোবাইল: ${esc(profile.phone || '—')} <button class="linkbtn" id="pphone">বদলাও</button></p>
       <div class="row-end"><button class="btn" id="psave">সংরক্ষণ</button></div></div>
     <div class="card"><h2>আমার লক্ষ্য</h2>
-      <p>${esc(cur.levels[profile.level].name)} · ${esc(GROUPS[profile.group] || '')} · ${esc(TRACKS[curTrack()].goal)}</p>
-      <p class="small muted">লেভেল, বিভাগ বা পরীক্ষার লক্ষ্য বদলালে সেই অনুযায়ী প্রশ্ন আসবে। আগের অগ্রগতি মুছে যাবে না।</p>
+      <p>${esc(VERSIONS[curVer()].name)} · ${esc(cur.levels[profile.level].name)} · ${esc(GROUPS[profile.group] || '')} · ${esc(TRACKS[curTrack()].goal)}</p>
+      <p class="small muted">ভার্সন, লেভেল, বিভাগ বা পরীক্ষার লক্ষ্য বদলালে সেই অনুযায়ী প্রশ্ন আসবে। আগের অগ্রগতি মুছে যাবে না।</p>
       <div class="row-end"><button class="btn ghost" id="pgoal">লক্ষ্য বদলাও</button></div></div>
     <div class="card"><h2>সারসংক্ষেপ</h2>
       <p>মোট উত্তর: <b>${toBn(prog.tot.a)}</b> · সঠিক: <b>${toBn(prog.tot.c)}</b> · মডেল টেস্ট: <b>${toBn(prog.tot.t)}</b></p>
