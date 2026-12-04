@@ -937,3 +937,23 @@ h2 svg.i, h3 svg.i { color: var(--brand); margin-right: 2px; }
 .tbl tr.click:hover td { background: var(--brand-soft); }
 .sd-head { display: flex; gap: 14px; align-items: center; }
 .sd-av { width: 58px; height: 58px; border-radius: 50%; background: var(--accent); color: var(--brand-deep); display: grid; place-items: center; font-size: 24px; font-weight: 800; flex: none; }
+
+/* wallet: my subscription stands out */
+.sub-card { background: var(--card); border: 1.5px solid var(--line); border-radius: 20px; padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow); }
+.sub-card.on { border: 2px solid var(--ok); background: linear-gradient(180deg, color-mix(in srgb, var(--ok) 9%, var(--card)), var(--card) 70%); }
+.sub-top { display: flex; align-items: center; gap: 12px; }
+.sub-ico { width: 50px; height: 50px; border-radius: 16px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-deep); flex: none; }
+.sub-card.on .sub-ico { background: var(--ok); color: #fff; }
+.sub-ico svg { width: 28px; height: 28px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sub-k { display: block; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.sub-top b { font-size: 19px; }
+.sub-badge { background: var(--ok); color: #fff; border-radius: 999px; padding: 3px 12px; font-weight: 800; font-size: 13px; }
+.sub-badge.off { background: var(--brand-soft); color: var(--brand-deep); }
+.sub-days { margin: 14px 0 8px; font-size: 14px; color: var(--muted); }
+.sub-days b { font-size: 30px; color: var(--text); margin-right: 4px; }
+.sub-days span { display: block; font-size: 13px; margin-top: 2px; }
+.sub-warn { margin-top: 10px; color: var(--warn); font-size: 13.5px; font-weight: 600; }
+.plan.current { border-color: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent); }
+.plan .ribbon.mine { background: var(--ok); color: #fff; }
+.wallet-hero .row-between { flex-wrap: nowrap; }
+.wallet-hero .wbig svg { width: 40px; height: 40px; }

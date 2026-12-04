@@ -90,6 +90,10 @@ export const DAY = 86400000;
 export const blankWallet = () => ({ balance: 0, planUntil: 0, plan: '', free: [], joined: {}, lastJoin: '', updatedAt: 0 });
 const cleanWallet = (w) => ({ ...blankWallet(), ...(w || {}), free: [...((w && w.free) || [])], joined: { ...((w && w.joined) || {}) } });
 const NO_MONEY = 'ওয়ালেটে যথেষ্ট টাকা নেই। আগে রিচার্জ করো।';
+const ALREADY_PAID = 'এটার টাকা আগেই যোগ হয়ে গেছে — আবার যোগ করা হয়নি।';
+let creditQueue = Promise.resolve(); // demo store: credits run one after another
+// an id from a bKash/Nagad TrxID, so the same payment can never be added twice
+export const trxKey = (trx) => String(trx || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 // What a student's own action does to the wallet: { w, tx } (tx = null when no money moves).
 // op: { kind: 'free', ck, limit } | { kind: 'plan', plan, price, days, note } | { kind: 'join', ev, price, note }
 function applySpend(old, op, t) {
@@ -428,16 +432,30 @@ async function firebaseStore() {
       if (r.tx) await addDoc(collection(db, 'walletTx'), { uid, ...r.tx, at: now() });
       return r.w;
     },
-    async credit(uid, amount, kind, note, by) {
-      const ref = doc(db, 'wallets', uid);
-      const w = await fsM.runTransaction(db, async (t) => {
-        const d = await t.get(ref);
+    // Money in, exactly once: the history entry has a fixed id (e.g. the bKash TrxID), and the
+    // wallet, the history and the request it settles change together in one transaction.
+    // A second try with the same id, or on a request that is no longer open, changes nothing.
+    async credit(uid, amount, kind, note, by, { txId, mark } = {}) {
+      const id = txId || 'man_' + now().toString(36) + Math.random().toString(36).slice(2, 8);
+      const txRef = doc(db, 'walletTx', id);
+      const wRef = doc(db, 'wallets', uid);
+      const mRef = mark ? doc(db, mark.col, mark.id) : null;
+      return fsM.runTransaction(db, async (t) => {
+        const had = await t.get(txRef);
+        if (had.exists()) throw new Error(ALREADY_PAID);
+        if (mRef) {
+          const m = await t.get(mRef);
+          if (!m.exists()) throw new Error('অনুরোধটি আর নেই।');
+          if (mark.open && m.data().status !== 'open') throw new Error(ALREADY_PAID);
+          if (mark.flag && m.data()[mark.flag]) throw new Error(ALREADY_PAID);
+        }
+        const d = await t.get(wRef);
         const nw = applyCredit(d.exists() ? d.data() : null, amount, now());
-        t.set(ref, nw);
+        t.set(wRef, nw);
+        t.set(txRef, { uid, amount: Math.round(amount), kind, note: note || '', by: by || '', balance: nw.balance, at: now() });
+        if (mRef) t.update(mRef, { ...mark.patch, updatedAt: now() });
         return nw;
       });
-      await addDoc(collection(db, 'walletTx'), { uid, amount: Math.round(amount), kind, note: note || '', by: by || '', balance: w.balance, at: now() });
-      return w;
     },
     async allWallets() {
       const snap = await getDocs(collection(db, 'wallets'));
@@ -820,13 +838,31 @@ async function localStore() {
       if (r.tx) { const tx = (await get('walletTx')) || []; tx.push({ id: 'w' + now().toString(36) + Math.random().toString(36).slice(2, 5), uid, ...r.tx, at: now() }); await put('walletTx', tx); }
       return r.w;
     },
-    async credit(uid, amount, kind, note, by) {
-      const w = applyCredit(await get('wallet:' + uid), amount, now());
-      await put('wallet:' + uid, w);
-      const tx = (await get('walletTx')) || [];
-      tx.push({ id: 'w' + now().toString(36) + Math.random().toString(36).slice(2, 5), uid, amount: Math.round(amount), kind, note: note || '', by: by || '', balance: w.balance, at: now() });
-      await put('walletTx', tx);
-      return w;
+    async credit(uid, amount, kind, note, by, { txId, mark } = {}) {
+      // one at a time, and never twice for the same id
+      const run = async () => {
+        const id = txId || 'man_' + now().toString(36) + Math.random().toString(36).slice(2, 8);
+        const tx = (await get('walletTx')) || [];
+        if (tx.some((x) => x.id === id)) throw new Error(ALREADY_PAID);
+        let marked = null;
+        if (mark) {
+          const col = mark.col === 'eventResults' ? 'evres' : mark.col;
+          const all = (await get(col)) || (mark.col === 'topups' ? [] : {});
+          const m = Array.isArray(all) ? all.find((x) => x.id === mark.id) : all[mark.id];
+          if (!m) throw new Error('অনুরোধটি আর নেই।');
+          if (mark.open && m.status !== 'open') throw new Error(ALREADY_PAID);
+          if (mark.flag && m[mark.flag]) throw new Error(ALREADY_PAID);
+          marked = { col, all, m };
+        }
+        const w = applyCredit(await get('wallet:' + uid), amount, now());
+        await put('wallet:' + uid, w);
+        tx.push({ id, uid, amount: Math.round(amount), kind, note: note || '', by: by || '', balance: w.balance, at: now() });
+        await put('walletTx', tx);
+        if (marked) { Object.assign(marked.m, mark.patch, { updatedAt: now() }); await put(marked.col, marked.all); }
+        return w;
+      };
+      const p = (creditQueue = creditQueue.then(run, run));
+      return p;
     },
     async allWallets() {
       const out = {};

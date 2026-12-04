@@ -49,6 +49,16 @@ export function modal(html, { wide = false, onClose } = {}) {
   return { el: $('.modal', wrap), close };
 }
 
+// A button that works once at a time: while its job runs it is disabled and extra taps are ignored.
+export function once(btn, fn) {
+  return async (e) => {
+    if (!btn || btn.dataset.busy) return;
+    btn.dataset.busy = '1';
+    btn.disabled = true;
+    try { await fn(e); } finally { delete btn.dataset.busy; if (document.body.contains(btn)) btn.disabled = false; }
+  };
+}
+
 export function confirmBox(text, okText = 'হ্যাঁ', cancelText = 'না') {
   return new Promise((resolve) => {
     const m = modal(`<p class="confirm-text">${text}</p><div class="row-end">

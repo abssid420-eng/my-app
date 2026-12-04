@@ -8,7 +8,8 @@ const chName = (key) => { const l = findChapter(C.cur, key); return l ? `${l.sub
 const noImg = (h) => (h || '').replace(/<img[^>]*>/g, '🖼');
 import { TRACKS, VERSIONS, GROUPS, tracksFor, trackExam, bankKey } from './config.js';
 import { KINDS, phase, rankResults, plans, freeLimit, paywallOn, DAY, dayKey } from './campaigns.js';
-import { $, $$, esc, toBn, toast, modal, confirmBox, questionHtml, fmtDate, fmtTime, ic, rankBadge } from './ui.js';
+import { $, $$, esc, toBn, toast, modal, confirmBox, questionHtml, fmtDate, fmtTime, ic, rankBadge, once } from './ui.js';
+import { trxKey } from './store.js';
 
 let C = null; // { S, user, role, cur, metas, adminName }
 export const setPlusCtx = (ctx) => { C = ctx; };
@@ -241,18 +242,31 @@ export async function renderMoney(v) {
       <label class="field"><span>রিচার্জের নির্দেশনা (ছাত্রদের ওয়ালেট পেজে দেখাবে)</span><textarea id="pinfo" placeholder="বিকাশ (পার্সোনাল): 01XXXXXXXXX — Send Money করে নিচে TrxID দাও">${esc(cfg.payInfo || cfg.payNote || '')}</textarea></label>
       <div class="row-end"><button class="btn" id="psave">সংরক্ষণ</button></div></div>`;
   // pending top-ups
-  $$('[data-tok]', v).forEach((b) => b.onclick = async () => {
+  // one request = one credit; the TrxID is the key, so the same payment can never be added twice
+  const lockRow = (id) => $$(`[data-tok="${id}"], [data-tno="${id}"]`, v).forEach((x) => { x.disabled = true; });
+  $$('[data-tok]', v).forEach((b) => b.onclick = once(b, async () => {
     const t = tops.find((x) => x.id === b.dataset.tok);
-    if (!(await confirmBox(`${esc(t.name)}-এর ওয়ালেটে ${fmtTk(t.amount)} যোগ হবে। TrxID <b>${esc(t.trx)}</b> মিলিয়েছেন?`, 'হ্যাঁ, যোগ করুন'))) return;
-    try { await S().credit(t.uid, t.amount, 'recharge', `${t.way} ${t.trx}`, C.adminName()); await S().updateTopup(t.id, { status: 'done', by: C.adminName() }); toast('যোগ হয়েছে', 'ok'); renderMoney(v); }
-    catch (e) { toast(e.message, 'bad'); }
-  });
-  $$('[data-tno]', v).forEach((b) => b.onclick = async () => {
+    lockRow(t.id);
+    // also older entries, written before the TrxID became the key (their note ends with the TrxID)
+    const k = trxKey(t.trx);
+    const sameTrx = k && tx.find((x) => x.id === 'topup_' + k || (x.kind === 'recharge' && x.amount > 0 && trxKey(x.note).endsWith(k)));
+    if (sameTrx) { toast(`এই TrxID (${t.trx}) দিয়ে ${fmtDT(sameTrx.at)}-এ আগেই টাকা যোগ হয়েছে। দরকার হলে অনুরোধটি বাতিল করুন।`, 'bad'); renderMoney(v); return; }
+    if (!(await confirmBox(`${esc(t.name)}-এর ওয়ালেটে ${fmtTk(t.amount)} যোগ হবে। TrxID <b>${esc(t.trx)}</b> মিলিয়েছেন?`, 'হ্যাঁ, যোগ করুন'))) { renderMoney(v); return; }
+    try {
+      await S().credit(t.uid, t.amount, 'recharge', `${t.way} ${t.trx}`, C.adminName(), {
+        txId: 'topup_' + (trxKey(t.trx) || t.id), mark: { col: 'topups', id: t.id, open: true, patch: { status: 'done', by: C.adminName() } },
+      });
+      toast('যোগ হয়েছে', 'ok');
+    } catch (e) { toast(e.message, 'bad'); }
+    renderMoney(v);
+  }));
+  $$('[data-tno]', v).forEach((b) => b.onclick = once(b, async () => {
     const note = prompt('বাতিলের কারণ (ছাত্র দেখবে):', 'TrxID মেলেনি');
     if (note === null) return;
+    lockRow(b.dataset.tno);
     await S().updateTopup(b.dataset.tno, { status: 'rejected', note, by: C.adminName() });
     renderMoney(v);
-  });
+  }));
   // manual recharge
   $('#rq').oninput = () => {
     const q = $('#rq').value.trim().toLowerCase();
@@ -261,16 +275,18 @@ export async function renderMoney(v) {
     $('#ru').onchange();
   };
   $('#ru').onchange = () => { const w = wallets[$('#ru').value]; $('#rinfo').textContent = $('#ru').value ? `বর্তমান ব্যালেন্স: ৳${toBn((w || {}).balance || 0)}${w && w.planUntil > now ? ` · প্ল্যান ${fmtDate(w.planUntil)} পর্যন্ত` : ''}` : ''; };
-  $('#rgo').onclick = async () => {
+  // this form's one-time id: a double tap or a retry of the same entry can't add money twice
+  const formId = 'man_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  $('#rgo').onclick = once($('#rgo'), async () => {
     const uid = $('#ru').value;
     const amt = Math.round(+$('#ra').value);
     if (!uid) return toast('ছাত্র বাছাই করুন', 'bad');
     if (!amt) return toast('পরিমাণ লিখুন', 'bad');
     const u = byUid.get(uid) || {};
     if (!(await confirmBox(`${esc(u.name || '')}-এর ওয়ালেটে ${amt > 0 ? 'যোগ' : 'কাটা'} হবে ${fmtTk(Math.abs(amt))}। নিশ্চিত?`, 'হ্যাঁ'))) return;
-    try { await S().credit(uid, amt, $('#rk').value, $('#rn').value.trim(), C.adminName()); toast('সম্পন্ন হয়েছে', 'ok'); renderMoney(v); }
+    try { await S().credit(uid, amt, $('#rk').value, $('#rn').value.trim(), C.adminName(), { txId: formId }); toast('সম্পন্ন হয়েছে', 'ok'); renderMoney(v); }
     catch (e) { toast(e.message, 'bad'); }
-  };
+  });
   // history
   const rows = () => tx.filter((x) => txFilter === 'all' || x.kind === txFilter);
   const drawTx = () => {
@@ -547,22 +563,31 @@ async function eventResults(e, done) {
     <div class="row-end" style="margin-top:10px"><button class="btn ghost" id="rCsv">${ic('download')} CSV</button><button class="btn" id="rGo">${ic('gift')} পুরস্কার দিন ও বিজয়ী ঘোষণা করুন</button></div>` : '<p class="muted">এখনো কেউ পরীক্ষা দেয়নি।</p>'}`, { wide: true });
   if (!res.length) return;
   $('#rCsv', md.el).onclick = () => download(`orbit-${e.id}-results.csv`, [['rank', 'name', 'phone', 'score', 'total', 'seconds']].concat(res.map((r) => [r.rank, r.name, r.phone, r.score, r.total, Math.round((r.ms || 0) / 1000)])).map((l) => l.map(csvCell).join(',')).join('\n'));
-  $('#rGo', md.el).onclick = async () => {
+  $('#rGo', md.el).onclick = once($('#rGo', md.el), async () => {
     const win = res.map((r, i) => ({ r, prize: Math.max(0, Math.round(+$(`[data-pz="${i}"]`, md.el).value || 0)), gift: $(`[data-gf="${i}"]`, md.el).value.trim() })).filter((x) => x.prize || x.gift);
     if (!win.length) return toast('কাউকে নগদ বা উপহার দিন', 'bad');
     const cash = win.filter((x) => x.prize && !x.r.prizeGiven).reduce((a, x) => a + x.prize, 0);
     if (!(await confirmBox(`${toBn(win.length)} জন বিজয়ী ঘোষণা হবে${cash ? `, মোট ${fmtTk(cash)} ওয়ালেটে যোগ হবে` : ''}। নিশ্চিত?`, 'হ্যাঁ'))) return;
     try {
       for (const x of win) {
-        if (x.prize && !x.r.prizeGiven) await S().credit(x.r.uid, x.prize, 'reward', `${e.title} — ${toBn(x.r.rank)} নং`, C.adminName());
-        await S().updateEventResult(x.r.id, { prize: x.prize, gift: x.gift, prizeGiven: !!x.prize || !!x.r.prizeGiven });
+        // each result's prize goes in once, together with its "given" mark; a repeat is skipped
+        if (x.prize && !x.r.prizeGiven) {
+          try {
+            await S().credit(x.r.uid, x.prize, 'reward', `${e.title} — ${toBn(x.r.rank)} নং`, C.adminName(), {
+              txId: 'prize_' + x.r.id, mark: { col: 'eventResults', id: x.r.id, flag: 'prizeGiven', patch: { prize: x.prize, gift: x.gift, prizeGiven: true } },
+            });
+            x.r.prizeGiven = true;
+            continue;
+          } catch (er) { if (!/আগেই/.test(er.message)) throw er; x.r.prizeGiven = true; }
+        }
+        await S().updateEventResult(x.r.id, { prize: x.prize, gift: x.gift, prizeGiven: !!x.r.prizeGiven });
       }
       await S().saveEvent(e.id, { awarded: true, participants: res.length, winners: win.map((x) => ({ uid: x.r.uid, name: x.r.name || '', rank: x.r.rank, score: x.r.score, total: x.r.total, prize: x.prize, gift: x.gift })) });
       toast('বিজয়ী ঘোষণা হয়েছে ', 'ok');
       md.close();
       done();
     } catch (er) { toast(er.message, 'bad'); }
-  };
+  });
 }
 
 async function renderClaims(cv) {
@@ -573,21 +598,25 @@ async function renderClaims(cv) {
   cv.innerHTML = `<div class="card"><h2>${ic('gift')} পুরস্কারের দাবি (${toBn(open.length)})</h2><p class="muted small">ছাত্র চ্যালেঞ্জ পূরণ করে দাবি করেছে। দরকার হলে "ছাত্র" ট্যাবে তার অগ্রগতি দেখে অনুমোদন দিন।</p>
     ${list.length ? list.map((c) => `<div class="txrow"><span><b>${esc(c.name || '—')}</b> · ${esc(c.phone || '')}<br><span class="small">${esc(c.title || '')} · ${toBn(c.done)}/${toBn(c.goal)} · পুরস্কার ${fmtTk(c.reward)} · ${fmtDT(c.at)}</span></span>
       ${c.status === 'open' ? `<span class="row"><button class="btn small ok" data-cok="${esc(c.id)}">${ic('check')} দিন</button><button class="btn small ghost" data-cno="${esc(c.id)}">বাতিল</button></span>` : `<span class="chip ${c.status === 'done' ? 'ok' : 'bad'}">${c.status === 'done' ? 'দেওয়া হয়েছে' : 'বাতিল'}</span>`}</div>`).join('') : '<p class="muted">কোনো দাবি নেই।</p>'}</div>`;
-  $$('[data-cok]', cv).forEach((b) => b.onclick = async () => {
+  const lockClaim = (id) => $$(`[data-cok="${id}"], [data-cno="${id}"]`, cv).forEach((x) => { x.disabled = true; });
+  $$('[data-cok]', cv).forEach((b) => b.onclick = once(b, async () => {
     const c = list.find((x) => x.id === b.dataset.cok);
+    lockClaim(c.id);
     try {
-      if (c.reward) await S().credit(c.uid, c.reward, 'reward', c.title || 'চ্যালেঞ্জ', C.adminName());
-      await S().updateClaim(c.id, { status: 'done', by: C.adminName() });
+      // the reward and "done" go together, once per claim
+      if (c.reward) await S().credit(c.uid, c.reward, 'reward', c.title || 'চ্যালেঞ্জ', C.adminName(), { txId: 'claim_' + c.id, mark: { col: 'claims', id: c.id, open: true, patch: { status: 'done', by: C.adminName() } } });
+      else await S().updateClaim(c.id, { status: 'done', by: C.adminName() });
       toast('পুরস্কার দেওয়া হয়েছে', 'ok');
-      renderClaims(cv);
     } catch (e) { toast(e.message, 'bad'); }
-  });
-  $$('[data-cno]', cv).forEach((b) => b.onclick = async () => {
+    renderClaims(cv);
+  }));
+  $$('[data-cno]', cv).forEach((b) => b.onclick = once(b, async () => {
     const note = prompt('কারণ (ছাত্র দেখবে):', '');
     if (note === null) return;
+    lockClaim(b.dataset.cno);
     await S().updateClaim(b.dataset.cno, { status: 'rejected', note, by: C.adminName() });
     renderClaims(cv);
-  });
+  }));
 }
 
 async function renderNews(cv) {

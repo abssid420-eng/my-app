@@ -1,10 +1,10 @@
 // Student side: wallet & subscription, free chapters, campaigns (special exams, challenges),
 // announcements, "আমাদের সাফল্য", WhatsApp number and activity time for the admin dashboard.
-import { normalizePhone } from './store.js';
+import { normalizePhone, trxKey } from './store.js';
 import { KINDS, phase, eligibility, challengeProgress, rankResults, fmtCountdown, plans, freeLimit, paywallOn, chapterOf, DAY } from './campaigns.js';
 import { findChapter } from './curriculum.js';
 import { TRACKS, splitBank } from './config.js';
-import { $, $$, esc, toBn, toast, modal, confirmBox, fmtTime, fmtDate, questionHtml, explHtml, stimLayout, pickGrouped, progressBar, ic, icon, rankBadge } from './ui.js';
+import { $, $$, esc, toBn, toast, modal, confirmBox, fmtTime, fmtDate, questionHtml, explHtml, stimLayout, pickGrouped, progressBar, ic, icon, rankBadge, once } from './ui.js';
 
 let C = null; // context from app.js (getters)
 let wallet = null;
@@ -138,7 +138,7 @@ export function showPlans(name = '') {
       <h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div><p class="small muted">${esc(p.note)}</p>
       <button class="btn block" data-plan="${p.id}">ওয়ালেট থেকে কিনুন</button></div>`).join('')}</div>
     <div class="walletline">তোমার ওয়ালেটে আছে <b>${fmtTk(wallet.balance)}</b> <button class="linkbtn" id="toW">রিচার্জ করো →</button></div>`, { wide: true });
-  $$('[data-plan]', md.el).forEach((b) => b.onclick = async () => {
+  $$('[data-plan]', md.el).forEach((b) => b.onclick = once(b, async () => {
     const p = ps.find((x) => x.id === b.dataset.plan);
     if (wallet.balance < p.price) { toast(`ওয়ালেটে ${fmtTk(p.price - wallet.balance)} কম আছে। আগে রিচার্জ করো।`, 'bad'); md.close(); C.go('#/wallet'); return; }
     if (!(await confirmBox(`<b>${p.name} প্ল্যান</b> — ${fmtTk(p.price)} ওয়ালেট থেকে কাটা হবে। নিশ্চিত?`, 'কিনুন', 'না'))) return;
@@ -148,7 +148,7 @@ export function showPlans(name = '') {
       toast(`${p.name} প্ল্যান চালু! ${fmtDate(wallet.planUntil)} পর্যন্ত সব খোলা `, 'ok');
       C.route();
     } catch (e) { toast(e.message, 'bad'); }
-  });
+  }));
   $('#toW', md.el).onclick = () => { md.close(); C.go('#/wallet'); };
 }
 // little strip for the home page
@@ -169,14 +169,32 @@ export async function renderWallet() {
   const st = C.settings;
   const ps = plans(st);
   const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইনে অংশগ্রহণ' };
+  const active = planActive();
+  const daysLeft = active ? Math.ceil((wallet.planUntil - Date.now()) / DAY) : 0;
+  const curPlan = ps.find((p) => p.id === wallet.plan) || ps[0];
+  const leftPct = active ? Math.min(100, (daysLeft / curPlan.days) * 100) : 0;
+  const freeNames = (wallet.free || []).map((ck) => { const k = Object.keys(C.index).find((x) => splitBank(x).ck === ck) || ck; const l = findChapter(C.cur, k); return l ? l.chapter.name : ''; }).filter(Boolean);
+  const openTops = tops.filter((t) => t.status === 'open');
   C.root.innerHTML = `
     <div class="hero wallet-hero"><div class="row-between"><div><p class="sub">ওয়ালেট ব্যালেন্স</p><h1 style="margin:2px 0">${fmtTk(wallet.balance)}</h1>
-      <p class="sub">${planActive() ? `✔ ${wallet.plan === 'yearly' ? 'বাৎসরিক' : 'মাসিক'} প্ল্যান চালু — ${fmtDate(wallet.planUntil)} পর্যন্ত (${toBn(Math.ceil((wallet.planUntil - Date.now()) / DAY))} দিন বাকি)` : paywallOn(st) ? `ফ্রি অধ্যায়: ${toBn(wallet.free.length)}/${toBn(freeLimit(st))} ব্যবহার হয়েছে` : 'এখন সব অধ্যায় ফ্রি'}</p></div>
+      <p class="sub">${openTops.length ? `${ic('clock')} ${toBn(openTops.length)}টি রিচার্জ অনুরোধ যাচাই চলছে` : 'রিচার্জ করে সাবস্ক্রিপশন বা ক্যাম্পেইনে ব্যবহার করো'}</p></div>
       <div class="wbig">${icon('wallet')}</div></div></div>
     ${wallet.unavailable ? '<div class="card" style="background:var(--warn-soft)">ওয়ালেট এখন লোড করা যাচ্ছে না। একটু পরে আবার দেখো।</div>' : ''}
-    ${paywallOn(st) ? `<div class="section-h"><h3>সাবস্ক্রিপশন</h3></div>
-    <div class="plan-grid">${ps.map((p) => `<div class="plan ${p.id === 'yearly' ? 'best' : ''}">${p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}<h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div>
-      <p class="small muted">${esc(p.note)}</p><button class="btn block" data-buy="${p.id}">${planActive() ? 'মেয়াদ বাড়াও' : 'কিনুন'}</button></div>`).join('')}</div>` : ''}
+    ${!paywallOn(st) ? `<div class="sub-card on"><div class="sub-top"><span class="sub-ico">${icon('unlock')}</span><div class="grow"><span class="sub-k">এখন</span><b>সব অধ্যায় ফ্রি</b></div></div></div>`
+      : active ? `<div class="sub-card on">
+        <div class="sub-top"><span class="sub-ico">${icon('checkCircle')}</span>
+          <div class="grow"><span class="sub-k">আমার সাবস্ক্রিপশন</span><b>${esc(curPlan.name)} প্ল্যান</b></div><span class="sub-badge">চালু</span></div>
+        <div class="sub-days"><b>${toBn(daysLeft)}</b> দিন বাকি<span>${fmtDate(wallet.planUntil)} পর্যন্ত সব অধ্যায় খোলা</span></div>
+        ${progressBar(leftPct, daysLeft <= 5 ? '' : 'ok')}
+        ${daysLeft <= 5 ? `<p class="sub-warn">${ic('alert')} মেয়াদ শেষ হয়ে আসছে — নিচ থেকে বাড়িয়ে নাও, বাকি দিনগুলো হারাবে না।</p>` : ''}</div>`
+      : `<div class="sub-card">
+        <div class="sub-top"><span class="sub-ico">${icon('lock')}</span>
+          <div class="grow"><span class="sub-k">আমার সাবস্ক্রিপশন</span><b>এখনো নেওয়া হয়নি</b></div><span class="sub-badge off">ফ্রি</span></div>
+        <div class="sub-days"><b>${toBn(wallet.free.length)}/${toBn(freeLimit(st))}</b> ফ্রি অধ্যায় ব্যবহার হয়েছে<span>${freeNames.length ? esc(freeNames.join(' · ')) : 'যেকোনো অধ্যায় খুললে সেটা ফ্রি অধ্যায় হিসেবে খুলবে'}</span></div>
+        ${progressBar((wallet.free.length / Math.max(1, freeLimit(st))) * 100)}</div>`}
+    ${paywallOn(st) ? `<div class="section-h"><h3>${active ? 'মেয়াদ বাড়াও' : 'প্ল্যান বেছে নাও'}</h3></div><p class="muted small" style="margin:-4px 2px 10px">${active ? 'এখন কিনলে বর্তমান মেয়াদ শেষ হওয়ার পর থেকে যোগ হবে — একদিনও নষ্ট হবে না।' : 'একটা প্ল্যান নিলে সব বিষয়ের সব অধ্যায় খুলে যাবে।'}</p>
+    <div class="plan-grid">${ps.map((p) => { const mine = active && p.id === wallet.plan; return `<div class="plan ${p.id === 'yearly' ? 'best' : ''} ${mine ? 'current' : ''}">${mine ? '<span class="ribbon mine">তোমার প্ল্যান</span>' : p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}<h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div>
+      <p class="small muted">${esc(p.note)}</p><button class="btn block ${mine ? '' : 'ghost'}" data-buy="${p.id}">${active ? `+${toBn(p.days)} দিন বাড়াও` : 'কিনুন'}</button></div>`; }).join('')}</div>` : ''}
     <div class="card"><h3>${ic('card')} রিচার্জ করো</h3>
       <div class="payinfo">${st.payInfo || st.payNote ? esc(st.payInfo || st.payNote).replace(/\n/g, '<br>') : 'বিকাশ/নগদে টাকা পাঠানোর নম্বর শিগগিরই এখানে দেওয়া হবে। আপাতত টিকেট দিয়ে যোগাযোগ করো।'}</div>
       <p class="muted small">টাকা পাঠিয়ে নিচের ফর্মে ট্রানজেকশন আইডি দাও। অ্যাডমিন যাচাই করে তোমার ওয়ালেটে টাকা যোগ করে দেবেন।</p>
@@ -184,31 +202,38 @@ export async function renderWallet() {
         <label class="field"><span>মাধ্যম</span><select id="tWay"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option><option>অন্যান্য</option></select></label></div>
       <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input id="tFrom" type="tel" inputmode="tel" placeholder="01XXXXXXXXX"></label>
         <label class="field"><span>ট্রানজেকশন আইডি (TrxID)</span><input id="tTrx" placeholder="যেমন 9A7B6C5D4E"></label></div>
-      <button class="btn" id="tGo">রিচার্জের অনুরোধ পাঠাও</button>
-      ${tops.length ? `<div class="spacer"></div><h4>আমার অনুরোধ</h4>${tops.slice(0, 10).map((t) => `<div class="txrow"><span>${fmtTk(t.amount)} · ${esc(t.way || '')} · ${esc(t.trx || '')}</span><span class="chip ${t.status === 'done' ? 'ok' : t.status === 'rejected' ? 'bad' : 'warn'}">${t.status === 'done' ? 'যোগ হয়েছে' : t.status === 'rejected' ? 'বাতিল' : 'যাচাই চলছে'}</span></div>`).join('')}` : ''}
+      <button class="btn" id="tGo">${ic('send')} রিচার্জের অনুরোধ পাঠাও</button>
     </div>
-    <div class="card"><h3>লেনদেনের ইতিহাস</h3>${tx.length ? tx.map((t) => `<div class="txrow"><span><b>${esc(kindName[t.kind] || t.kind)}</b>${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}</span></span>
+    ${tops.length ? `<div class="card"><h3>${ic('clock')} আমার রিচার্জ অনুরোধ</h3>${tops.slice(0, 10).map((t) => `<div class="txrow"><span><b>${fmtTk(t.amount)}</b> · ${esc(t.way || '')} · <span class="code">${esc(t.trx || '')}</span><br><span class="muted small">${fmtDT(t.at)}${t.status === 'rejected' && t.note ? ` · ${esc(t.note)}` : ''}</span></span><span class="chip ${t.status === 'done' ? 'ok' : t.status === 'rejected' ? 'bad' : 'warn'}">${t.status === 'done' ? 'যোগ হয়েছে' : t.status === 'rejected' ? 'বাতিল' : 'যাচাই চলছে'}</span></div>`).join('')}</div>` : ''}
+    <div class="card"><h3>${ic('list')} লেনদেনের ইতিহাস</h3>${tx.length ? tx.map((t) => `<div class="txrow"><span><b>${esc(kindName[t.kind] || t.kind)}</b>${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}</span></span>
       <span class="amt ${t.amount >= 0 ? 'in' : 'out'}">${t.amount >= 0 ? '+' : '−'}${fmtTk(Math.abs(t.amount))}</span></div>`).join('') : '<p class="muted">এখনো কোনো লেনদেন নেই।</p>'}</div>`;
-  $$('[data-buy]').forEach((b) => b.onclick = async () => {
+  // every money button works once at a time (a double tap can't buy twice)
+  const allBuy = () => $$('[data-buy]');
+  $$('[data-buy]').forEach((b) => b.onclick = once(b, async () => {
     const p = ps.find((x) => x.id === b.dataset.buy);
     if (wallet.balance < p.price) return toast(`ওয়ালেটে ${fmtTk(p.price - wallet.balance)} কম আছে। আগে রিচার্জ করো।`, 'bad');
-    if (!(await confirmBox(`<b>${p.name} প্ল্যান</b> — ${fmtTk(p.price)} ওয়ালেট থেকে কাটা হবে। নিশ্চিত?`, 'কিনুন', 'না'))) return;
-    try { wallet = await C.S.spend(C.user.uid, { kind: 'plan', plan: p.id, price: p.price, days: p.days, note: `${p.name} সাবস্ক্রিপশন` }); toast('প্ল্যান চালু হয়েছে ', 'ok'); renderWallet(); }
+    allBuy().forEach((x) => { x.disabled = true; });
+    const ok = await confirmBox(`<b>${p.name} প্ল্যান</b> — ${fmtTk(p.price)} ওয়ালেট থেকে কাটা হবে${active ? `, মেয়াদ ${fmtDate(wallet.planUntil)}-এর পর আরও ${toBn(p.days)} দিন বাড়বে` : ''}। নিশ্চিত?`, 'কিনুন', 'না');
+    if (!ok) { allBuy().forEach((x) => { x.disabled = false; }); return; }
+    try { wallet = await C.S.spend(C.user.uid, { kind: 'plan', plan: p.id, price: p.price, days: p.days, note: `${p.name} সাবস্ক্রিপশন` }); toast('প্ল্যান চালু হয়েছে', 'ok'); }
     catch (e) { toast(e.message, 'bad'); }
-  });
-  $('#tGo').onclick = async () => {
+    renderWallet();
+  }));
+  $('#tGo').onclick = once($('#tGo'), async () => {
     const amount = Math.round(+$('#tAmt').value);
     const trx = $('#tTrx').value.trim();
     const from = normalizePhone($('#tFrom').value);
     if (!amount || amount < 10) return toast('টাকার পরিমাণ লেখো', 'bad');
     if (!from) return toast('যে নম্বর থেকে পাঠিয়েছ সেটা লেখো', 'bad');
     if (trx.length < 6) return toast('ট্রানজেকশন আইডি লেখো', 'bad');
+    // the same payment can be sent only once
+    if (tops.some((t) => t.status !== 'rejected' && trxKey(t.trx) === trxKey(trx))) return toast('এই ট্রানজেকশন আইডি দিয়ে আগেই অনুরোধ পাঠানো হয়েছে।', 'bad');
     try {
       await C.S.requestTopup({ uid: C.user.uid, name: C.profile.name || '', phone: C.profile.phone || '', amount, way: $('#tWay').value, from, trx });
       toast('অনুরোধ পাঠানো হয়েছে। যাচাই হলে ব্যালেন্স যোগ হবে।', 'ok');
       renderWallet();
     } catch (e) { toast(e.message, 'bad'); }
-  };
+  });
 }
 
 // ---------------- home: campaign banners & announcements ----------------
@@ -326,16 +351,16 @@ export async function renderEvent(id) {
   } else if (e.link) act.innerHTML = `<a class="btn block big" href="${esc(e.link)}" target="_blank" rel="noopener">বিস্তারিত দেখো</a>`;
 
   $$('[data-go]').forEach((b) => b.onclick = () => C.go(`#/c/${b.dataset.go}/exam`));
-  if ($('#join')) $('#join').onclick = async () => {
+  if ($('#join')) $('#join').onclick = once($('#join'), async () => {
     if (e.fee && wallet.balance < e.fee) { toast(`ওয়ালেটে ${fmtTk(e.fee - wallet.balance)} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
     if (e.fee && !(await confirmBox(`${fmtTk(e.fee)} ওয়ালেট থেকে কাটা হবে। অংশ নেবে?`, 'হ্যাঁ', 'না'))) return;
-    try { wallet = await C.S.spend(C.user.uid, { kind: 'join', ev: id, price: e.fee || 0, note: e.title }); toast('তুমি নিবন্ধিত হয়েছ ', 'ok'); renderEvent(id); }
+    try { wallet = await C.S.spend(C.user.uid, { kind: 'join', ev: id, price: e.fee || 0, note: e.title }); toast('তুমি নিবন্ধিত হয়েছ', 'ok'); renderEvent(id); }
     catch (er) { toast(er.message, 'bad'); }
-  };
-  if ($('#claim')) $('#claim').onclick = async () => {
-    try { await C.S.createClaim(id, C.user.uid, { name: C.profile.name || '', phone: C.profile.phone || '', done: cp.done, goal: cp.goal, reward: e.reward || 0, title: e.title }); toast('দাবি পাঠানো হয়েছে ', 'ok'); renderEvent(id); }
+  });
+  if ($('#claim')) $('#claim').onclick = once($('#claim'), async () => {
+    try { await C.S.createClaim(id, C.user.uid, { name: C.profile.name || '', phone: C.profile.phone || '', done: cp.done, goal: cp.goal, reward: e.reward || 0, title: e.title }); toast('দাবি পাঠানো হয়েছে', 'ok'); renderEvent(id); }
     catch (er) { toast(er.message, 'bad'); }
-  };
+  });
   if ($('#start')) $('#start').onclick = () => C.go(`#/evx/${id}`);
   if ($('#rev')) $('#rev').onclick = () => reviewEventExam(e);
   const cd = $('#cd');
