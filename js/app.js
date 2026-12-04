@@ -895,53 +895,104 @@ async function openSheet(key) {
   };
 }
 
+// The sheet follows our Word files: Kalpurush for Bangla, Cambria Math for equations, two columns
+// with a line between, half-inch margins, "Type-N: topic" bars, bold stems, small right-aligned
+// board tags, circled ক খ গ ঘ (two options a line when they fit) and "❑ উদ্দীপকের আলোকে…" stems.
 function sheetHtml(loc, list, opt) {
-  const lay = stimLayout(list);
+  const en = list.some((q) => q.lang === 'en');
   const L = (q) => (q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS);
+  const base = location.origin + location.pathname.replace(/[^/]*$/, '');
   const d = new Date();
-  const qHtml = list.map((q, i) => `
-    ${q.stim && !lay[i].hideStim ? `<div class="sh-stim"><b>${lay[i].stimNote ? esc(lay[i].stimNote) : 'উদ্দীপক'}:</b><br>${q.stim}</div>` : ''}
-    <div class="sh-q"><div class="sh-stem"><b>${toBn(i + 1)}.</b> ${q.stem}${q.tags ? ` <span class="sh-tag">[${esc(q.tags)}]</span>` : ''}</div>
-      <div class="sh-opts">${q.opts.map((o, k) => `<div>(${L(q)[k]}) ${o}</div>`).join('')}</div></div>`).join('');
-  const keyHtml = opt.key ? `<div class="sh-key"><h2>উত্তরমালা</h2>
-    ${opt.expl ? list.map((q, i) => `<div class="sh-ex"><b>${toBn(i + 1)}. (${L(q)[q.ans]})</b> ${q.expl || ''}</div>`).join('')
-      : `<div class="sh-keygrid">${list.map((q, i) => `<span><b>${toBn(i + 1)}</b>. ${L(q)[q.ans]}</span>`).join('')}</div>`}</div>` : '';
-  return `<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>${esc(loc.chapter.name)} — প্র্যাকটিস শীট</title>
+  const plain = (h) => (h || '').replace(/<math[\s\S]*?<\/math>/g, 'MMMMMM').replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ');
+  const shortOpts = (q) => q.opts.every((o) => !/<table|<img|<br>|<mtable/.test(o) && plain(o).length <= 20);
+  const bnCount = { 1: 'নিচের প্রশ্নটির', 2: 'নিচের প্রশ্ন দুটির', 3: 'নিচের প্রশ্ন তিনটির', 4: 'নিচের প্রশ্ন চারটির' };
+  const enCount = { 1: 'the following question', 2: 'the following two questions', 3: 'the following three questions', 4: 'the following four questions' };
+  // topics in the order they come, like the Word file
+  let html = '';
+  let lastTopic = null;
+  let typeNo = 0;
+  list.forEach((q, i) => {
+    if ((q.topic || '') !== lastTopic) {
+      lastTopic = q.topic || '';
+      if (lastTopic) { typeNo++; html += `<div class="sh-type">Type-${typeNo}: ${esc(lastTopic)}</div>`; }
+    }
+    const first = q.stim && !(i > 0 && list[i - 1].grp && list[i - 1].grp === q.grp);
+    let n = 1;
+    while (q.grp && list[i + n] && list[i + n].grp === q.grp) n++;
+    if (first) {
+      const intro = en ? `Read the stem and answer ${enCount[n] || `the following ${n} questions`}:` : `উদ্দীপকের আলোকে ${bnCount[n] || `নিচের ${toBn(n)}টি প্রশ্নের`} উত্তর দাও:`;
+      // the stem and its first question never part (a column or page break goes before them)
+      html += `<div class="sh-grp"><div class="sh-stim"><div class="sh-intro">❑&nbsp;&nbsp;${intro}</div>${q.stim}</div>`;
+    }
+    html += `<div class="sh-q"><div class="sh-stem"><span class="sh-no">${en ? i + 1 : toBn(i + 1)}.</span><span class="sh-st">${q.stem}${q.tags ? `<span class="sh-tag">[${esc(q.tags)}]</span>` : ''}</span></div>
+      <div class="sh-opts ${shortOpts(q) ? 'two' : ''}">${q.opts.map((o, k) => `<div><span class="sh-lab">${L(q)[k]}</span><span>${o}</span></div>`).join('')}</div></div>`;
+    if (first) html += '</div>';
+  });
+  const keyHtml = opt.key ? `<div class="sh-key"><div class="sh-type">${en ? 'Answer key' : 'উত্তরমালা'}</div>
+    ${opt.expl ? `<div class="sh-cols">${list.map((q, i) => `<div class="sh-ex"><b>${en ? i + 1 : toBn(i + 1)}. ${en ? 'Ans:' : 'উত্তর:'}</b> <span class="sh-lab">${L(q)[q.ans]}</span> ${q.opts[q.ans] || ''}${q.expl ? `<div><b>${en ? 'Exp:' : 'ব্যাখ্যা:'}</b> ${q.expl}</div>` : ''}</div>`).join('')}</div>`
+      : `<div class="sh-keygrid">${list.map((q, i) => `<span><b>${en ? i + 1 : toBn(i + 1)}.</b> <span class="sh-lab">${L(q)[q.ans]}</span></span>`).join('')}</div>`}</div>` : '';
+  return `<!DOCTYPE html><html lang="${en ? 'en' : 'bn'}"><head><meta charset="UTF-8"><title>${esc(loc.chapter.name)} — প্র্যাকটিস শীট</title>
   <style>
-    @page { size: A4; margin: 12mm; }
-    body { font-family: "Noto Sans Bengali", "Kalpurush", "Nirmala UI", sans-serif; color: #14213d; font-size: 11.5pt; line-height: 1.5; margin: 0; }
-    math { font-family: "Cambria Math", "STIX Two Math", math; } math mtd { padding: 0 .4em; }
-    .sh-head { display: flex; align-items: center; gap: 12px; border-bottom: 2.5px solid #062b58; padding-bottom: 8px; margin-bottom: 10px; }
-    .sh-head img { width: 54px; height: 54px; border-radius: 50%; }
-    .sh-head h1 { font-size: 17pt; margin: 0; color: #062b58; } .sh-head p { margin: 0; font-size: 9.5pt; color: #5f6b7a; }
-    .sh-cols { column-count: 2; column-gap: 9mm; column-rule: 1px solid #e4dccb; }
-    .sh-q { break-inside: avoid; margin-bottom: 10px; }
-    .sh-stim { break-inside: avoid; border-left: 3px solid #febf32; background: #fdf6e3; padding: 5px 8px; margin: 6px 0; font-size: 10.5pt; }
-    .sh-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; padding-left: 14px; }
-    .sh-tag { font-size: 8.5pt; color: #5f6b7a; }
-    .sh-key { break-before: page; } .sh-key h2 { color: #062b58; border-bottom: 2px solid #062b58; }
-    .sh-keygrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px 8px; font-size: 11pt; }
-    .sh-ex { margin-bottom: 8px; break-inside: avoid; font-size: 10.5pt; }
-    img { max-width: 100%; } table { border-collapse: collapse; } td { border: 1px solid #999; padding: 2px 6px; }
-    .sh-foot { margin-top: 12px; border-top: 1px solid #e4dccb; padding-top: 6px; font-size: 9pt; color: #5f6b7a; text-align: center; }
+    @font-face { font-family: "Kalpurush"; src: local("Kalpurush"), url("${base}fonts/kalpurush.ttf") format("truetype"); font-display: block; }
+    @page { size: A4; margin: 12.7mm 12.7mm 14mm; @bottom-center { content: "Page " counter(page); font: bold 9pt Cambria, "Times New Roman", serif; color: #fff; background: #000; width: 100%; height: 5mm; margin-top: 4mm; vertical-align: middle; } }
+    html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { font-family: "Kalpurush", "Times New Roman", serif; color: #000; font-size: 12pt; line-height: 1.32; margin: 0; }
+    /* Kalpurush has no bold face; Word thickens it, so do we */
+    b, strong, .sh-stem, .sh-intro, .sh-type, .sh-head h1 { font-weight: bold; -webkit-text-stroke: .35px currentColor; }
+    .sh-tag, .sh-lab, math { -webkit-text-stroke: 0; }
+    .sh-stem, .sh-stim, .sh-ex { text-align-last: left; }
+    /* equations: Cambria Math like Word; matrix rows keep their own space */
+    math { font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math; font-size: 1em; line-height: normal; }
+    math mtable { line-height: normal; vertical-align: middle; }
+    math mtd { padding: .18em .45em; line-height: normal; }
+    math mfrac { padding: 0 .1em; }
+    .sh-head { display: flex; align-items: center; gap: 10px; border: 2px solid #000; padding: 6px 10px; margin-bottom: 8px; }
+    .sh-head img { width: 46px; height: 46px; border-radius: 50%; }
+    .sh-head h1 { font-size: 15pt; margin: 0; } .sh-head p { margin: 0; font-size: 9pt; }
+    .sh-cols { column-count: 2; column-gap: 3.7mm; column-rule: 1px solid #000; }
+    .sh-type { background: #000; color: #fff; font-weight: bold; font-size: 14pt; text-align: center; padding: 1px 6px; margin: 6px 0 4px; break-after: avoid; break-inside: avoid; }
+    .sh-q { break-inside: avoid; margin: 0 0 6px; }
+    .sh-stem { display: flex; gap: 6px; font-weight: bold; text-align: justify; }
+    .sh-no { min-width: 1.6em; flex: none; }
+    .sh-st { flex: 1; }
+    .sh-tag { float: right; font-weight: normal; font-size: 9pt; margin-left: 6px; white-space: normal; }
+    .sh-stim { break-inside: avoid; margin: 6px 0 2px; text-align: justify; }
+    .sh-grp { break-inside: avoid; }
+    .sh-intro { font-weight: bold; margin-bottom: 3px; }
+    .sh-opts { padding-left: 1.6em; }
+    .sh-opts > div { display: flex; gap: 5px; align-items: baseline; margin: 1px 0; }
+    .sh-opts.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 8px; }
+    .sh-lab { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1.25em; height: 1.25em; border: 1.2px solid #000; border-radius: 50%; font-size: .8em; line-height: 1; font-weight: normal; }
+    .sh-key { break-before: page; }
+    .sh-keygrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px 8px; margin-top: 6px; }
+    .sh-ex { margin-bottom: 6px; break-inside: avoid; text-align: justify; }
+    img { max-width: 100%; } table { border-collapse: collapse; margin: 3px 0; } td, th { border: 1px solid #000; padding: 1px 6px; }
+    .sh-foot { margin-top: 10px; border-top: 1px solid #000; padding-top: 4px; font-size: 9pt; text-align: center; }
   </style></head><body>
-  <div class="sh-head"><img src="${location.origin}${location.pathname.replace(/[^/]*$/, '')}icons/logo.png" alt="">
+  <div class="sh-head"><img src="${base}icons/logo.png" alt="">
     <div><h1>${esc(loc.subject.name)} — ${esc(loc.chapter.name)}</h1>
     <p>Orbit Academy · প্র্যাকটিস শীট · ${esc(opt.setName)} · ${toBn(list.length)}টি প্রশ্ন · ${toBn(`${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`)} · নাম: ${esc(profile.name || '')}</p></div></div>
-  <div class="sh-cols">${qHtml}</div>${keyHtml}
+  <div class="sh-cols">${html}</div>${keyHtml}
   <div class="sh-foot">শীট দেখে প্র্যাকটিস শেষ করে Orbit Academy অ্যাপে এসে মডেল টেস্ট দাও।</div>
   </body></html>`;
 }
 
 // Print a full HTML page (falls back to an invisible frame when pop-ups are blocked).
+// It prints once, after the fonts (Kalpurush) and pictures have loaded, so the PDF looks like the Word file.
+async function whenReady(win) {
+  const d = win.document;
+  const imgs = Array.from(d.images).filter((im) => !im.complete).map((im) => new Promise((r) => { im.onload = r; im.onerror = r; }));
+  const fonts = d.fonts ? Promise.all([d.fonts.load('12pt Kalpurush', 'অআক'), d.fonts.ready]) : Promise.resolve();
+  await Promise.race([Promise.all([fonts, ...imgs]), new Promise((r) => setTimeout(r, 8000))]);
+  await new Promise((r) => setTimeout(r, 250));
+}
 function printHtml(html) {
   const w = window.open('', '_blank');
   if (w) {
     w.document.open();
     w.document.write(html);
     w.document.close();
-    w.onload = () => setTimeout(() => w.print(), 300);
-    setTimeout(() => { try { w.print(); } catch { /* already printing */ } }, 1500);
+    whenReady(w).then(() => { w.focus(); w.print(); });
     return;
   }
   const fr = document.createElement('iframe');
@@ -950,7 +1001,7 @@ function printHtml(html) {
   fr.contentDocument.open();
   fr.contentDocument.write(html);
   fr.contentDocument.close();
-  setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 60000); }, 800);
+  whenReady(fr.contentWindow).then(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 60000); });
 }
 // ---------------- tickets ----------------
 function openTicket(key, q, picked) {
