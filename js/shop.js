@@ -6,6 +6,7 @@ import { normalizePhone } from './store.js';
 
 let C = null;
 export const setShopCtx = (ctx) => { C = ctx; };
+export const shopCtx = () => C;
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const DAY = 86400000;
 const dk = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -89,65 +90,7 @@ export async function renderCourse(id) {
   });
 }
 
-// ---------------- books & study materials ----------------
-const TYPES = { book: 'বই', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', other: 'অন্যান্য' };
-export async function renderShop() {
-  C.setTop('বই ও ম্যাটেরিয়াল', true);
-  C.root.innerHTML = '<div class="spinner"></div>';
-  let list = [];
-  try { list = await C.S.list('products', 'published', true); } catch (e) { C.root.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
-  list = list.filter((p) => !p.level || p.level === C.profile.level);
-  C.root.innerHTML = `<button class="mine-row" id="myOrders">${ic('book')}<span class="grow">আমার অর্ডার</span>${ic('next')}</button>
-    ${list.length ? `<div class="prod-grid">${list.map((p) => `<button class="prod" data-p="${esc(p.id)}">
-      <span class="prod-img" style="${p.image ? `background-image:url('${esc(p.image)}')` : ''}">${p.image ? '' : icon('book')}</span>
-      <span class="prod-body"><span class="muted small">${esc(TYPES[p.type] || '')}</span><b>${esc(p.title)}</b>
-      <span class="course-foot"><b class="price-tag">${fmtTk(p.price)}</b>${p.stock === 0 ? '<span class="chip bad">স্টক নেই</span>' : ''}</span></span></button>`).join('')}</div>`
-      : `<div class="card empty-state"><div class="big">${icon('book')}</div>শিগগিরই বই ও ম্যাটেরিয়াল আসছে!</div>`}`;
-  $('#myOrders').onclick = () => C.go('#/orders');
-  $$('[data-p]').forEach((b) => b.onclick = () => orderProduct(list.find((x) => x.id === b.dataset.p)));
-}
-function orderProduct(p) {
-  const fee = Number((C.settings || {}).deliveryFee ?? 60);
-  const prof = C.profile;
-  const last = JSON.parse(localStorage.getItem('orbit_addr') || '{}');
-  const md = modal(`<div class="prod-head">${p.image ? `<img src="${esc(p.image)}" alt="">` : `<span class="prod-img">${icon('book')}</span>`}<div><span class="muted small">${esc(TYPES[p.type] || '')}</span><h2 style="margin:0">${esc(p.title)}</h2><b class="price-tag">${fmtTk(p.price)}</b></div></div>
-    ${p.desc ? `<p class="muted small" style="margin:8px 0">${esc(p.desc).replace(/\n/g, '<br>')}</p>` : ''}
-    <div class="form-row"><label class="field"><span>কয়টি</span><input id="oq" type="number" min="1" max="20" value="1"></label>
-      <label class="field"><span>পেমেন্ট</span><select id="op"><option value="wallet">ওয়ালেট থেকে</option><option value="cod">ক্যাশ অন ডেলিভারি</option></select></label></div>
-    <label class="field"><span>নাম</span><input id="on" value="${esc(last.name || prof.name || '')}"></label>
-    <label class="field"><span>মোবাইল</span><input id="oph" type="tel" value="${esc(last.phone || prof.phone || '')}"></label>
-    <div class="form-row"><label class="field"><span>জেলা</span><input id="od" value="${esc(last.district || '')}"></label><span></span></div>
-    <label class="field"><span>পূর্ণ ঠিকানা</span><textarea id="oa" rows="2">${esc(last.address || '')}</textarea></label>
-    <div class="order-sum" id="osum"></div>
-    <div class="row-end"><button class="btn big" id="oGo" ${p.stock === 0 ? 'disabled' : ''}>${ic('check')} অর্ডার করো</button></div>`, { wide: false });
-  const sum = () => { const q = Math.max(1, Math.min(20, Math.round(+$('#oq', md.el).value || 1))); $('#osum', md.el).innerHTML = `<span>${toBn(q)} × ${fmtTk(p.price)}</span><span>ডেলিভারি ${fmtTk(fee)}</span><b>মোট ${fmtTk(q * p.price + fee)}</b>`; return q; };
-  $('#oq', md.el).oninput = sum;
-  sum();
-  $('#oGo', md.el).onclick = once($('#oGo', md.el), async () => {
-    const qty = sum();
-    const name = $('#on', md.el).value.trim();
-    const phone = normalizePhone($('#oph', md.el).value);
-    const district = $('#od', md.el).value.trim();
-    const address = $('#oa', md.el).value.trim();
-    if (!name || !phone || !district || address.length < 8) return toast('নাম, সঠিক মোবাইল, জেলা ও পূর্ণ ঠিকানা দাও', 'bad');
-    localStorage.setItem('orbit_addr', JSON.stringify({ name, phone, district, address }));
-    const payment = $('#op', md.el).value;
-    const total = qty * p.price + fee;
-    const id = C.S.newId('orders');
-    const data = { uid: C.user.uid, name, phone, district, address, productId: p.id, title: p.title, qty, price: p.price, delivery: fee, total, payment, status: 'new' };
-    try {
-      if (payment === 'wallet') {
-        const w = C.wallet();
-        if (!w || w.balance < total) { toast(`ওয়ালেটে ${fmtTk(total - ((w && w.balance) || 0))} কম আছে। রিচার্জ করো বা ক্যাশ অন ডেলিভারি নাও।`, 'bad'); return; }
-        await C.S.purchase({ uid: C.user.uid, ref: 'order_' + id, price: total, note: `অর্ডার: ${p.title} × ${qty}`, create: [{ col: 'orders', id, data }] });
-        await C.refreshWallet();
-      } else await C.S.createWithLocks({ create: [{ col: 'orders', id, data }] });
-      md.close();
-      toast('অর্ডার হয়েছে! অবস্থা "আমার অর্ডার"-এ দেখবে।', 'ok');
-      C.go('#/orders');
-    } catch (e) { buyError(e); }
-  });
-}
+// books & study materials: see bookshop.js
 const ORDER_STEPS = [['new', 'অর্ডার নেওয়া হয়েছে'], ['packed', 'প্যাক হচ্ছে'], ['shipped', 'পাঠানো হয়েছে'], ['delivered', 'পৌঁছেছে']];
 export async function renderOrders() {
   C.setTop('আমার অর্ডার', true);
@@ -155,7 +98,8 @@ export async function renderOrders() {
   const list = (await C.S.list('orders', 'uid', C.user.uid).catch(() => [])).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   C.root.innerHTML = list.length ? list.map((o) => {
     const step = ORDER_STEPS.findIndex(([k]) => k === o.status);
-    return `<div class="card order"><div class="row-between"><b>${esc(o.title)} × ${toBn(o.qty)}</b><b>${fmtTk(o.total)}</b></div>
+    const items = Array.isArray(o.items) && o.items.length ? o.items : [{ title: o.title, qty: o.qty }];
+    return `<div class="card order"><div class="row-between"><div>${items.map((it) => `<b>${esc(it.title)}</b> × ${toBn(it.qty)}`).join('<br>')}</div><b>${fmtTk(o.total)}</b></div>
       <p class="muted small">${fmtDate(o.createdAt)} · ${o.payment === 'wallet' ? 'ওয়ালেটে পরিশোধিত' : 'ক্যাশ অন ডেলিভারি'} · ${esc(o.district || '')}</p>
       ${o.status === 'cancelled' ? `<p class="bad-text">${ic('xCircle')} বাতিল${o.refunded ? ' — টাকা ওয়ালেটে ফেরত এসেছে' : ''}${o.note ? ` · ${esc(o.note)}` : ''}</p>`
         : `<div class="steps">${ORDER_STEPS.map(([, n], i) => `<span class="${i <= step ? 'on' : ''}"><i></i>${n}</span>`).join('')}</div>`}

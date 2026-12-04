@@ -207,6 +207,9 @@ const ICON_PATHS = {
   back: '<path d="M15 5l-7 7 7 7"/>',
   next: '<path d="M9 5l7 7-7 7"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  cart: '<path d="M3 4h2.5l2.2 10.5a1.5 1.5 0 0 0 1.5 1.2h8.3a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
+  minus: '<path d="M5 12h14"/>',
+  truck: '<path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3.5V16h-7"/><circle cx="7" cy="17.5" r="1.7"/><circle cx="17.5" cy="17.5" r="1.7"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   coffee: '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M8 3.5c0 1 1 1 1 2s-1 1-1 2M12 3.5c0 1 1 1 1 2s-1 1-1 2"/>',
   bank: '<path d="M3 10h18L12 4z"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
@@ -335,5 +338,28 @@ export function installErrorNet(getStore, getUser, page) {
   window.addEventListener('unhandledrejection', (e) => {
     const r = e.reason;
     report(r && r.message ? r.message : r, r && r.stack);
+  });
+}
+// A picture from the computer, made small enough to keep in the database: at most maxW pixels wide,
+// JPEG, quality lowered step by step until it is under maxBytes.
+export function compressImage(file, maxW = 1000, maxBytes = 250000) {
+  return new Promise((resolve, reject) => {
+    if (!file || !/^image\//.test(file.type)) return reject(new Error('ছবির ফাইল দিন (JPG/PNG)'));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = Math.min(maxW, img.naturalWidth), h = Math.round(img.naturalHeight * w / img.naturalWidth);
+      const cv = document.createElement('canvas');
+      for (let round = 0; round < 6; round++) {
+        cv.width = w; cv.height = h;
+        const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+        for (const q of [0.85, 0.75, 0.65, 0.55]) { const d = cv.toDataURL('image/jpeg', q); if (d.length * 0.75 <= maxBytes) return resolve(d); }
+        w = Math.round(w * 0.8); h = Math.round(h * 0.8);
+      }
+      reject(new Error('ছবিটা অনেক বড় — ছোট ছবি দিন'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ছবিটা খোলা গেল না')); };
+    img.src = url;
   });
 }

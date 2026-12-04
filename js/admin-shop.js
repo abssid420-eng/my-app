@@ -2,6 +2,7 @@
 // time, bookings, monthly tuition requests, refunds and earnings).
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, once, fmtDate } from './ui.js';
 import { WEEK, DURS, durName, hhmm, subjList } from './shop.js';
+import * as books from './admin-books.js';
 
 let C = null; // { S, user, role, adminName, cur }
 export const setShopAdminCtx = (ctx) => { C = ctx; };
@@ -56,6 +57,15 @@ async function editCourse(c, done) {
 const TYPES = { book: 'বই', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', other: 'অন্যান্য' };
 const OSTAT = { new: 'নতুন', packed: 'প্যাক হচ্ছে', shipped: 'পাঠানো হয়েছে', delivered: 'পৌঁছেছে', cancelled: 'বাতিল' };
 let shopSub = 'orders';
+// stock goes down once, when the owner first moves an order forward (packed / sent / delivered)
+async function takeStock(o) {
+  if (o.stockTaken) return;
+  for (const it of books.itemsOf(o)) {
+    const p = await S().getOne('products', it.id).catch(() => null);
+    if (p && p.stock >= 0) await S().setOne('products', p.id, { stock: Math.max(0, p.stock - (it.qty || 0)) });
+  }
+  await S().setOne('orders', o.id, { stockTaken: true });
+}
 
 // ----- Steadfast courier (portal.packzy.com). The keys live in secrets/courier, which only the
 // owner can read. Each order goes once: its own id is the invoice, and Steadfast refuses a repeat.
@@ -85,6 +95,7 @@ async function sendToSteadfast(k, o) {
   });
   const c = j.consignment || {};
   if (!c.consignment_id) throw new Error(j.message || 'Steadfast কনসাইনমেন্ট দেয়নি');
+  await takeStock(fresh);
   await S().setOne('orders', fresh.id, { courier: 'steadfast', cid: c.consignment_id, tracking: c.tracking_code || '', courierStatus: c.status || 'pending', status: 'shipped' });
   S().notify(fresh.uid, 'অর্ডার কুরিয়ারে পাঠানো হয়েছে', `${fresh.title} · Steadfast ট্র্যাকিং ${c.tracking_code || ''}`, '#/orders');
 }
@@ -120,18 +131,7 @@ export async function renderShopAdmin(v) {
   $$('[data-ss]', v).forEach((b) => b.onclick = () => { shopSub = b.dataset.ss; renderShopAdmin(v); });
   const sv = $('#sv', v);
   sv.innerHTML = '<div class="spinner"></div>';
-  if (shopSub === 'products') {
-    const [list, cfg] = await Promise.all([S().list('products').catch(() => []), S().getAppSettings()]);
-    sv.innerHTML = `<div class="card"><div class="row-between"><div class="row"><label class="field" style="margin:0"><span>ডেলিভারি চার্জ (৳)</span><input id="dFee" type="number" min="0" value="${cfg.deliveryFee ?? 60}" style="max-width:120px"></label><button class="btn small ghost" id="dSave">সংরক্ষণ</button></div>
-      <button class="btn" id="pNew">${ic('plus')} নতুন পণ্য</button></div></div>
-      ${list.length ? list.map((p) => `<div class="card"><div class="row-between"><div><b>${esc(p.title)}</b> ${p.published ? '<span class="chip ok">প্রকাশিত</span>' : '<span class="chip">খসড়া</span>'}
-        <br><span class="small muted">${esc(TYPES[p.type] || '')} · ${fmtTk(p.price)} · স্টক ${p.stock === -1 || p.stock == null ? 'অসীম' : toBn(p.stock)}</span></div>
-        <button class="btn small ghost" data-pe="${esc(p.id)}">${ic('edit')} এডিট</button></div></div>`).join('') : '<div class="card empty-state">এখনো কোনো পণ্য নেই।</div>'}`;
-    $('#dSave', sv).onclick = once($('#dSave', sv), async () => { await S().saveAppSettings({ deliveryFee: Math.max(0, Math.round(+$('#dFee', sv).value || 0)) }); toast('সংরক্ষণ হয়েছে', 'ok'); });
-    $('#pNew', sv).onclick = () => editProduct(null, () => renderShopAdmin(v));
-    $$('[data-pe]', sv).forEach((b) => b.onclick = () => editProduct(list.find((x) => x.id === b.dataset.pe), () => renderShopAdmin(v)));
-    return;
-  }
+  if (shopSub === 'products') return books.renderProducts(sv, C, () => renderShopAdmin(v));
   const [list0, cour] = await Promise.all([S().list('orders').catch(() => []), S().getOne('secrets', 'courier').catch(() => null)]);
   const list = list0.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const open = list.filter((o) => !['delivered', 'cancelled'].includes(o.status));
@@ -142,7 +142,7 @@ export async function renderShopAdmin(v) {
       <span class="small muted">${sf ? `এক ক্লিকে অর্ডার কুরিয়ারে যায় — ক্যাশ অন ডেলিভারিতে কুরিয়ার টাকা তুলবে, ওয়ালেটে দেওয়া অর্ডারে ৳০। ট্র্যাকিং লিংক ছাত্র নিজে পায়।` : 'Steadfast মার্চেন্ট প্যানেল → API থেকে API Key ও Secret Key এনে বসান (না পেলে Steadfast সাপোর্টের কাছে চাইবেন)।'}</span></div>
       <span class="row">${sf && toSend.length ? `<button class="btn" id="sfAll">${ic('send')} সব নতুন (${toBn(toSend.length)}) কুরিয়ারে পাঠান</button>` : ''}${sf && onWay.length ? `<button class="btn ghost" id="sfSync">${ic('refresh')} অবস্থা আনুন (${toBn(onWay.length)})</button>` : ''}<button class="btn small ghost" id="sfSet">${ic('sliders')} ${sf ? 'সেটিংস' : 'যুক্ত করুন'}</button></span></div></div>
     <p class="muted small" style="margin:0 2px 10px">চলমান ${toBn(open.length)}টি · মোট ${toBn(list.length)}টি। ওয়ালেটে পরিশোধিত অর্ডার বাতিল করলে টাকা নিজে থেকে একবার ফেরত যায়।</p>
-    ${list.length ? list.map((o) => `<div class="card order"><div class="row-between"><div><b>${esc(o.title)} × ${toBn(o.qty)}</b> · ${fmtTk(o.total)} <span class="chip ${o.payment === 'wallet' ? 'ok' : 'warn'}">${o.payment === 'wallet' ? 'ওয়ালেটে পরিশোধিত' : 'ক্যাশ অন ডেলিভারি'}</span>
+    ${list.length ? list.map((o) => `<div class="card order"><div class="row-between"><div>${books.itemsOf(o).map((it) => `<b>${esc(it.title)}</b> × ${toBn(it.qty)}`).join('<br>')}<br>মোট <b>${fmtTk(o.total)}</b> <span class="chip ${o.payment === 'wallet' ? 'ok' : 'warn'}">${o.payment === 'wallet' ? 'ওয়ালেটে পরিশোধিত' : 'ক্যাশ অন ডেলিভারি'}</span>
       <br><span class="small">${esc(o.name)} · ${esc(o.phone)} · ${esc(o.district)}<br>${esc(o.address)}</span><br><span class="small muted">${fmtDate(o.createdAt)}${o.refunded ? ' · টাকা ফেরত দেওয়া হয়েছে' : ''}</span>
       ${o.cid ? `<br><span class="small">${ic('send')} Steadfast · কনসাইনমেন্ট ${esc(String(o.cid))} · <a href="${esc(trackUrl(o.tracking))}" target="_blank" rel="noopener">ট্র্যাক ${esc(o.tracking || '')}</a>${o.courierStatus ? ` · ${esc(SF_NAME[o.courierStatus] || o.courierStatus)}` : ''}</span>` : ''}</div>
       <span class="row">${sf && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-sf="${esc(o.id)}">${ic('send')} কুরিয়ারে</button>` : ''}<select class="input" data-os="${esc(o.id)}" style="width:auto" ${o.status === 'cancelled' ? 'disabled' : ''}>${Object.entries(OSTAT).map(([k, n]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
@@ -179,6 +179,7 @@ export async function renderShopAdmin(v) {
         S().notify(o.uid, 'অর্ডার বাতিল হয়েছে', `${o.title}${note ? ' — ' + note : ''}${back ? ` · ${fmtTk(o.total)} ওয়ালেটে ফেরত এসেছে` : ''}`, '#/orders');
       } else {
         await S().setOne('orders', o.id, { status: st });
+        if (st !== 'new') await takeStock(o);
         S().notify(o.uid, `অর্ডার: ${OSTAT[st]}`, `${o.title} × ${toBn(o.qty)}`, '#/orders');
       }
       toast('অবস্থা বদলানো হয়েছে', 'ok');
@@ -186,27 +187,6 @@ export async function renderShopAdmin(v) {
     renderShopAdmin(v);
   });
 }
-function editProduct(p, done) {
-  const md = modal(`<h2>${p ? 'পণ্য এডিট' : 'নতুন পণ্য'}</h2>
-    <label class="field"><span>নাম</span><input id="qT" value="${esc(p ? p.title : '')}"></label>
-    <div class="form-row"><label class="field"><span>ধরন</span><select id="qY">${Object.entries(TYPES).map(([k, n]) => `<option value="${k}" ${p && p.type === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <label class="field"><span>লেভেল</span><select id="qL">${levelOpts(p ? p.level : '')}</select></label></div>
-    <div class="form-row"><label class="field"><span>দাম (৳)</span><input id="qP" type="number" min="1" value="${p ? p.price : ''}"></label>
-      <label class="field"><span>স্টক (খালি = অসীম)</span><input id="qS" type="number" min="0" value="${p && p.stock >= 0 ? p.stock : ''}"></label></div>
-    <label class="field"><span>ছবির লিংক (ঐচ্ছিক)</span><input id="qI" value="${esc(p ? p.image || '' : '')}" placeholder="https://..."></label>
-    <label class="field"><span>বর্ণনা</span><textarea id="qD" rows="3">${esc(p ? p.desc || '' : '')}</textarea></label>
-    <label class="check"><input type="checkbox" id="qPub" ${p && p.published ? 'checked' : ''}> ছাত্রদের জন্য প্রকাশ করুন</label>
-    <div class="row-end"><button class="btn" id="qGo">${ic('check')} সংরক্ষণ</button></div>`);
-  $('#qGo', md.el).onclick = once($('#qGo', md.el), async () => {
-    const title = $('#qT', md.el).value.trim();
-    const price = Math.round(+$('#qP', md.el).value || 0);
-    if (!title || price < 1) return toast('নাম ও দাম দিন', 'bad');
-    const s = $('#qS', md.el).value.trim();
-    await S().setOne('products', p ? p.id : S().newId('products'), { title, type: $('#qY', md.el).value, level: $('#qL', md.el).value, price, stock: s === '' ? -1 : Math.max(0, Math.round(+s)), image: $('#qI', md.el).value.trim(), desc: $('#qD', md.el).value.trim(), published: $('#qPub', md.el).checked });
-    toast('সংরক্ষণ হয়েছে', 'ok'); md.close(); done();
-  });
-}
-
 // =================== live classes: money ===================
 // A class counts as earned once it is over (marked done, or its day has passed) or, for monthly
 // tuition, once the teacher accepts it. The academy keeps a share (setting "tutorCut", 20% unless
@@ -446,4 +426,60 @@ export async function renderMyEarnings(v) {
       toast('অনুরোধ পাঠানো হয়েছে', 'ok'); md.close(); renderMyEarnings(v);
     });
   };
+}
+
+// =================== a teacher's own dashboard ===================
+export async function renderTeacherDash(v) {
+  v.innerHTML = '<div class="spinner"></div>';
+  const me = C.user.uid;
+  const [t, bookings, wds, cfg, tickets] = await Promise.all([S().getOne('tutors', me).catch(() => null), S().list('bookings', 'tid', me).catch(() => []), S().list('withdrawals', 'tid', me).catch(() => []), S().getAppSettings(), S().allTickets().catch(() => [])]);
+  const cut = cutOf(cfg);
+  const m = tutorMoney(bookings, wds, cut);
+  const now = new Date();
+  const today = dk(Date.now());
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const share = (b) => Math.floor((b.price || 0) * (100 - cut) / 100);
+  const month = today.slice(0, 7);
+  const monthNet = m.earned.filter((b) => (b.date || '').slice(0, 7) === month).reduce((a, b) => a + share(b), 0);
+  // what happens on a given day: one-time classes on that date + accepted tuition on that weekday
+  const dayList = (d) => { const wd = new Date(d + 'T12:00:00').getDay();
+    return [...bookings.filter((b) => b.type === 'session' && ['confirmed', 'done'].includes(b.status) && b.date === d).map((b) => ({ b, at: b.start })),
+      ...bookings.filter((b) => b.type === 'tuition' && b.status === 'accepted' && (b.days || []).includes(wd)).map((b) => ({ b, at: b.time }))].sort((a, b) => a.at - b.at); };
+  const todays = dayList(today);
+  const upcoming = [];
+  for (let k = 0; k < 8 && upcoming.length < 1; k++) { const d = dk(Date.now() + k * 86400000); for (const x of dayList(d)) if (x.b.status !== 'done' && (k > 0 || x.at + (x.b.dur || 60) > nowMin)) { upcoming.push({ ...x, d, k }); break; } }
+  const next = upcoming[0];
+  const week = Array.from({ length: 7 }, (_, k) => { const d = dk(Date.now() + k * 86400000); return { d, n: dayList(d).length }; });
+  const wkMax = Math.max(1, ...week.map((x) => x.n));
+  const reqs = bookings.filter((b) => b.status === 'pending');
+  const students = new Set(bookings.filter((b) => !['declined', 'cancelled'].includes(b.status)).map((b) => b.uid)).size;
+  const openTk = tickets.filter((x) => x.status === 'open' && (!x.assignedTo || x.assignedTo === me)).length;
+  const checks = [['বিষয়', subjList(t || {}).length], ['দাম', t && (Object.keys(t.prices || {}).length || Object.keys(t.monthly || {}).length)], ['ফাঁকা সময়', t && Object.values(t.avail || {}).some((w) => w.length)], ['ক্লাসের লিংক', t && t.meet], ['ছবি', t && t.photo], ['পরিচয়', t && t.bio], ['চালু', t && t.active]];
+  const done = checks.filter(([, ok]) => ok).length;
+  const hr = now.getHours();
+  const hello = hr < 12 ? 'শুভ সকাল' : hr < 17 ? 'শুভ দুপুর' : 'শুভ সন্ধ্যা';
+  let countdown = '';
+  if (next) { const mins = next.k * 1440 + next.at - nowMin; countdown = mins <= 0 ? 'এখন চলছে' : mins < 60 ? `${toBn(mins)} মিনিট পরে` : mins < 1440 ? `${toBn(Math.floor(mins / 60))} ঘণ্টা ${toBn(mins % 60)} মিনিট পরে` : `${toBn(next.k)} দিন পরে`; }
+  const canJoin = next && next.k === 0 && next.at - nowMin <= 10;
+  v.innerHTML = `<div class="t-hero"><div><span>${hello},</span><h2>${esc((t && t.name) || C.user.name || 'শিক্ষক')}</h2><span class="small">${WEEK[now.getDay()]}বার ${fmtDate(Date.now())} · ${t && t.active ? 'প্রোফাইল চালু — ছাত্ররা বুক করতে পারছে' : 'প্রোফাইল বন্ধ — ছাত্ররা আপনাকে দেখছে না'}</span></div>
+      <div class="t-bal"><span>তোলা যাবে</span><b>${fmtTk(m.available)}</b><button class="btn small gold" data-go="myearn">${ic('bank')} আয় ও টাকা তোলা</button></div></div>
+    ${done < checks.length ? `<div class="card t-setup"><div class="row-between"><b>${ic('sparkle')} প্রোফাইল ${toBn(Math.round(done / checks.length * 100))}% সম্পূর্ণ</b><button class="btn small" data-go="mytutor">ঠিক করুন</button></div>
+      <div class="bar"><i style="width:${Math.round(done / checks.length * 100)}%"></i></div><div class="t-checks">${checks.map(([n, ok]) => `<span class="${ok ? 'ok' : ''}">${ic(ok ? 'check' : 'close')} ${n}</span>`).join('')}</div></div>` : ''}
+    <div class="card t-next">${next ? `<div class="row-between"><div><span class="small muted">পরের ক্লাস · ${countdown}</span><h3 style="margin:2px 0">${esc(next.b.sname)}</h3><span class="small">${next.k ? `${WEEK[new Date(next.d + 'T12:00:00').getDay()]}বার · ` : 'আজ · '}${hhmm(next.at)} · ${durName(next.b.dur || 60)} · ${next.b.type === 'tuition' ? 'মাসিক টিউশন' : 'একবারের ক্লাস'}${next.b.sphone ? ` · ${esc(next.b.sphone)}` : ''}</span></div>
+      ${(t && t.meet) || next.b.meet ? `<a class="btn ${canJoin ? '' : 'ghost'}" href="${esc(next.b.meet || t.meet)}" target="_blank" rel="noopener">${ic('video')} ${canJoin ? 'ক্লাস শুরু করুন' : 'লিংক'}</a>` : `<button class="btn ghost small" data-go="mytutor">লিংক দিন</button>`}</div>`
+      : `<div class="row-between"><span class="muted">সামনের ৭ দিনে কোনো ক্লাস নেই।</span><button class="btn small ghost" data-go="mytutor">ফাঁকা সময় দিন</button></div>`}</div>
+    <div class="t-kpis">
+      <button data-go="myclasses"><b>${toBn(todays.length)}</b><span>আজকের ক্লাস</span></button>
+      <button data-go="myclasses"><b>${toBn(week.reduce((a, x) => a + x.n, 0))}</b><span>৭ দিনে ক্লাস</span></button>
+      <button data-go="myclasses" class="${reqs.length ? 'warn' : ''}"><b>${toBn(reqs.length)}</b><span>নতুন অনুরোধ</span></button>
+      <button data-go="myearn"><b>${fmtTk(monthNet)}</b><span>এই মাসের আয়</span></button>
+      <button data-go="myearn"><b>${fmtTk(m.upcoming)}</b><span>সামনে আসবে</span></button>
+      <button data-go="tickets" class="${openTk ? 'warn' : ''}"><b>${toBn(openTk)}</b><span>খোলা টিকেট</span></button>
+      <button data-go="myclasses"><b>${toBn(students)}</b><span>মোট ছাত্র</span></button>
+      <button data-go="myclasses"><b>${toBn(m.earned.length)}</b><span>শেষ হওয়া ক্লাস</span></button></div>
+    <div class="t-cols"><div class="card"><h3>${ic('clock')} আজকের সময়সূচি</h3>${todays.length ? `<div class="t-line">${todays.map(({ b, at }) => { const end = at + (b.dur || 60); const st = end <= nowMin ? 'past' : at <= nowMin ? 'now' : ''; return `<div class="t-slot ${st}"><b>${hhmm(at)}</b><span><b>${esc(b.sname)}</b><br><span class="small muted">${durName(b.dur || 60)} · ${b.type === 'tuition' ? 'টিউশন' : 'একবারের'}${st === 'now' ? ' · এখন চলছে' : ''}</span></span></div>`; }).join('')}</div>` : '<p class="muted">আজ কোনো ক্লাস নেই।</p>'}</div>
+      <div class="card"><h3>${ic('calendar')} সামনের ৭ দিন</h3><div class="t-week">${week.map(({ d, n }) => { const dt = new Date(d + 'T12:00:00'); return `<div class="${d === today ? 'today' : ''}"><span class="small">${toBn(n)}</span><i style="height:${Math.max(4, Math.round(n / wkMax * 80))}px"></i><b>${WEEK[dt.getDay()]}</b><span class="small muted">${toBn(dt.getDate())}</span></div>`; }).join('')}</div></div></div>
+    ${reqs.length ? `<div class="card" style="background:var(--warn-soft)"><div class="row-between"><b>${ic('alert')} ${toBn(reqs.length)}টি টিউশনের অনুরোধ উত্তরের অপেক্ষায়</b><button class="btn small" data-go="myclasses">দেখুন</button></div><p class="small muted" style="margin:6px 0 0">${reqs.slice(0, 3).map((b) => `${esc(b.sname)} — ${(b.days || []).map((i) => WEEK[i]).join(', ')} ${hhmm(b.time)}`).join(' · ')}</p></div>` : ''}
+    <div class="t-quick"><button data-go="myclasses">${ic('calendar')} আমার ক্লাস</button><button data-go="myclasses">${ic('coffee')} বিরতি নিন</button><button data-go="mytutor">${ic('user')} প্রোফাইল ও দাম</button><button data-go="myearn">${ic('wallet')} আয়</button><button data-go="notifs">${ic('bell')} নোটিফিকেশন</button><button data-go="tickets">${ic('ticket')} টিকেট</button></div>`;
+  $$('[data-go]', v).forEach((b) => b.onclick = () => C.goTab(b.dataset.go));
 }

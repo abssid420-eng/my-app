@@ -812,7 +812,7 @@ export async function toBin(kind, title, payload) {
   try { await S().toTrash(kind, title, payload, C.adminName()); return true; }
   catch (e) { toast('রিসাইকেল বিনে রাখা গেল না, তাই মোছা হয়নি: ' + e.message, 'bad'); return false; }
 }
-const BIN_KINDS = { bank: '📚 অধ্যায়ের প্রশ্ন', questions: '❓ মুছে ফেলা প্রশ্ন', chapter: '📑 তালিকার অধ্যায়', subject: '📘 বিষয়', event: '🎯 ক্যাম্পেইন', exam: '🏆 এক্সাম ম্যাচ', news: '📢 ঘোষণা' };
+const BIN_KINDS = { bank: '📚 অধ্যায়ের প্রশ্ন', questions: '❓ মুছে ফেলা প্রশ্ন', chapter: '📑 তালিকার অধ্যায়', subject: '📘 বিষয়', event: '🎯 ক্যাম্পেইন', exam: '🏆 এক্সাম ম্যাচ', news: '📢 ঘোষণা', product: '📗 বই/পণ্য' };
 
 export async function renderTrash(v) {
   v.innerHTML = '<div class="spinner"></div>';
@@ -892,6 +892,12 @@ async function restore(kind, p) {
     const { id, at, ...data } = p.news;
     await s.postNews(data);
     return 'ঘোষণা ফিরে এসেছে';
+  }
+  if (kind === 'product') {
+    const { id, ...data } = p.product;
+    await s.setOne('products', id, { ...data, published: false }, false);
+    for (const pg of p.pages || []) await s.setOne('productPages', pg.id, { pid: id, i: pg.i, img: pg.img }, false);
+    return 'বই/পণ্য ফিরে এসেছে (খসড়া হিসেবে — দেখে প্রকাশ করুন)';
   }
   throw new Error('অজানা ধরন');
 }

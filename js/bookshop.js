@@ -1,0 +1,227 @@
+// Student side of the bookshop: a store front with search, categories and sorting; a page for each
+// book with "look inside" pages, details, price and discount; a cart and one checkout for up to
+// four different books (paid from the wallet, or cash on delivery).
+import { $, $$, esc, toBn, toast, ic, icon, once } from './ui.js';
+import { normalizePhone } from './store.js';
+import { shopCtx } from './shop.js';
+
+const C = () => shopCtx();
+const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
+const TYPES = { book: 'বই', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', other: 'অন্যান্য' };
+const offPct = (p) => (p.mrp > p.price ? Math.round((p.mrp - p.price) / p.mrp * 100) : 0);
+const coverOf = (p) => p.cover || p.image || '';
+const MAX_ITEMS = 4; // different books in one order (the database checks each one's price)
+let cache = null; // products, kept while moving between shop pages
+let state = { q: '', type: '', subj: '', sort: 'pop' };
+
+async function products(force) {
+  if (!cache || force) {
+    const all = await C().S.list('products', 'published', true);
+    cache = all.filter((p) => !p.level || p.level === C().profile.level || !C().profile.level);
+  }
+  return cache;
+}
+
+// ---------------- cart ----------------
+const cartKey = () => 'orbit_cart_' + C().user.uid;
+export const getCart = () => { try { return JSON.parse(localStorage.getItem(cartKey()) || '[]'); } catch { return []; } };
+const setCart = (c) => { localStorage.setItem(cartKey(), JSON.stringify(c)); drawFab(); };
+const cartCount = () => getCart().reduce((a, x) => a + x.qty, 0);
+function addToCart(p, qty = 1) {
+  const c = getCart();
+  const it = c.find((x) => x.id === p.id);
+  if (!it && c.length >= MAX_ITEMS) { toast(`একটা অর্ডারে সর্বোচ্চ ${toBn(MAX_ITEMS)} রকম বই — আগে এগুলো অর্ডার করো`, 'bad'); return false; }
+  const max = p.stock >= 0 ? p.stock : 20;
+  if (it) it.qty = Math.min(max, Math.min(20, it.qty + qty)); else c.push({ id: p.id, qty: Math.min(max, qty) });
+  setCart(c);
+  return true;
+}
+function drawFab() {
+  let f = $('#cartFab');
+  const n = cartCount();
+  const onShop = /^#\/(shop|book)/.test(location.hash);
+  if (!n || !onShop) { if (f) f.remove(); return; }
+  if (!f) { f = document.createElement('button'); f.id = 'cartFab'; f.className = 'cart-fab'; f.onclick = () => C().go('#/cart'); document.body.appendChild(f); }
+  f.innerHTML = `${ic('cart')}<span>কার্ট</span><b>${toBn(n)}</b>`;
+}
+window.addEventListener('hashchange', () => setTimeout(drawFab, 0));
+
+// ---------------- a book card ----------------
+const card = (p) => { const off = offPct(p); return `<button class="bk-card" data-b="${esc(p.id)}">${off ? `<span class="bk-off">${toBn(off)}%<br>ছাড়</span>` : ''}
+  <span class="bk-cover" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}${p.previewCount || p.previewPdf ? '<span class="bk-peek">একটু পড়ে দেখুন</span>' : ''}</span>
+  <span class="bk-info"><b class="bk-title">${esc(p.title)}</b><span class="bk-author">${esc(p.author || TYPES[p.type] || '')}</span>
+  <span class="bk-price">${off ? `<s>${fmtTk(p.mrp)}</s> ` : ''}<b>${fmtTk(p.price)}</b></span>${p.stock === 0 ? '<span class="bk-out">স্টক শেষ</span>' : ''}</span></button>`; };
+
+// ---------------- store front ----------------
+export async function renderShop() {
+  C().setTop('বই ও ম্যাটেরিয়াল', true);
+  C().root.innerHTML = '<div class="spinner"></div>';
+  let list;
+  try { list = await products(true); } catch (e) { C().root.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  const subjects = [...new Set(list.map((p) => p.subject).filter(Boolean))];
+  const types = Object.keys(TYPES).filter((t) => list.some((p) => p.type === t));
+  C().root.innerHTML = `<div class="shop-top"><label class="shop-search">${ic('search')}<input id="sq" placeholder="বই, লেখক বা বিষয় খোঁজো" value="${esc(state.q)}"></label>
+      <button class="btn ghost" id="toOrders">${ic('truck')} <span class="hide-sm">আমার অর্ডার</span></button></div>
+    ${types.length > 1 ? `<div class="pills days subj-pills"><button data-ty="" class="${state.type ? '' : 'on'}">সব</button>${types.map((t) => `<button data-ty="${t}" class="${state.type === t ? 'on' : ''}">${TYPES[t]}</button>`).join('')}</div>` : ''}
+    <div class="row-between" style="margin:8px 2px">${subjects.length > 1 ? `<select class="input" id="ssj" style="width:auto"><option value="">সব বিষয়</option>${subjects.map((x) => `<option ${state.subj === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : '<span></span>'}
+      <select class="input" id="sso" style="width:auto">${[['pop', 'জনপ্রিয়'], ['new', 'নতুন আগে'], ['low', 'দাম: কম থেকে বেশি'], ['high', 'দাম: বেশি থেকে কম'], ['off', 'সবচেয়ে বেশি ছাড়']].map(([k, n]) => `<option value="${k}" ${state.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <div id="shopBody"></div>`;
+  const draw = () => {
+    const q = state.q.trim().toLowerCase();
+    let shown = list.filter((p) => (!state.type || p.type === state.type) && (!state.subj || p.subject === state.subj)
+      && (!q || `${p.title} ${p.author || ''} ${p.subject || ''} ${p.publisher || ''}`.toLowerCase().includes(q)));
+    const by = { pop: (a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0), new: (a, b) => (b.createdAt || 0) - (a.createdAt || 0), low: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, off: (a, b) => offPct(b) - offPct(a) };
+    shown = shown.sort(by[state.sort]);
+    const feat = !q && !state.type && !state.subj ? list.filter((p) => p.featured) : [];
+    $('#shopBody').innerHTML = (feat.length ? `<div class="section-h"><h3>${ic('star')} বিশেষ ও বেস্টসেলার</h3></div><div class="bk-row-scroll">${feat.map(card).join('')}</div><div class="section-h"><h3>সব বই ও ম্যাটেরিয়াল</h3></div>` : '')
+      + (shown.length ? `<div class="bk-grid">${shown.map(card).join('')}</div>` : `<div class="card empty-state"><div class="big">${icon('book')}</div>${list.length ? 'কিছু মেলেনি — অন্যভাবে খোঁজো।' : 'শিগগিরই বই ও ম্যাটেরিয়াল আসছে!'}</div>`);
+    $$('[data-b]').forEach((b) => b.onclick = () => C().go('#/book/' + b.dataset.b));
+  };
+  $('#sq').oninput = (e) => { state.q = e.target.value; draw(); };
+  $$('[data-ty]').forEach((b) => b.onclick = () => { state.type = b.dataset.ty; $$('[data-ty]').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
+  if ($('#ssj')) $('#ssj').onchange = (e) => { state.subj = e.target.value; draw(); };
+  $('#sso').onchange = (e) => { state.sort = e.target.value; draw(); };
+  $('#toOrders').onclick = () => C().go('#/orders');
+  draw();
+  drawFab();
+}
+
+// ---------------- one book ----------------
+export async function renderBook(id) {
+  C().setTop('বই', true);
+  C().root.innerHTML = '<div class="spinner"></div>';
+  const list = await products().catch(() => []);
+  const p = list.find((x) => x.id === id) || await C().S.getOne('products', id).catch(() => null);
+  if (!p || !p.published) { C().root.innerHTML = '<div class="card">বইটা পাওয়া যায়নি।</div>'; return; }
+  C().setTop(TYPES[p.type] || 'বই', true);
+  const off = offPct(p);
+  const fee = Number((C().settings || {}).deliveryFee ?? 60);
+  const related = list.filter((x) => x.id !== p.id && ((p.subject && x.subject === p.subject) || x.type === p.type)).slice(0, 8);
+  const spec = [['নাম', p.title], ['লেখক', p.author], ['প্রকাশনী', p.publisher], ['সংস্করণ', p.edition], ['পৃষ্ঠা', p.pages ? toBn(p.pages) : ''], ['ISBN', p.isbn], ['ভাষা', p.language], ['বাঁধাই', p.type === 'book' ? p.binding : ''], ['লেভেল', p.level ? p.level.toUpperCase() : ''], ['বিষয়', p.subject]].filter(([, x]) => x);
+  const hasPeek = p.previewCount || p.previewPdf;
+  let qty = 1;
+  C().root.innerHTML = `<div class="bk-page">
+    <div class="bk-gallery"><div class="bk-big" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}${off ? `<span class="bk-off big">${toBn(off)}%<br>ছাড়</span>` : ''}</div>
+      ${hasPeek ? `<button class="btn block ghost peek-btn" id="peek">${ic('eye')} একটু পড়ে দেখুন${p.previewCount ? ` (${toBn(p.previewCount)} পৃষ্ঠা)` : ''}</button>` : ''}</div>
+    <div class="bk-main">
+      <h1 class="bk-h">${esc(p.title)}</h1>
+      ${p.author ? `<p class="bk-by">লেখক: <b>${esc(p.author)}</b></p>` : ''}
+      <p class="small muted">${[TYPES[p.type], p.publisher, p.edition].filter(Boolean).map(esc).join(' · ')}</p>
+      <div class="bk-pricebox"><div><b class="bk-now">${fmtTk(p.price)}</b>${off ? ` <s class="muted">${fmtTk(p.mrp)}</s><br><span class="off-chip">${toBn(off)}% ছাড়</span> <span class="small ok-text">${fmtTk(p.mrp - p.price)} সাশ্রয়</span>` : ''}</div>
+        <span class="small ${p.stock === 0 ? 'bad-text' : 'ok-text'}">${p.stock === 0 ? `${ic('xCircle')} স্টক শেষ` : p.stock > 0 && p.stock <= 5 ? `${ic('alert')} মাত্র ${toBn(p.stock)}টি বাকি` : `${ic('check')} স্টকে আছে`}</span></div>
+      ${p.stock === 0 ? '' : `<div class="bk-buy"><div class="qty"><button id="qm" aria-label="কমাও">${ic('minus')}</button><b id="qv">১</b><button id="qp" aria-label="বাড়াও">${ic('plus')}</button></div>
+        <button class="btn ghost big grow" id="addC">${ic('cart')} কার্টে যোগ করো</button><button class="btn big grow" id="buyNow">এখনই কিনুন</button></div>`}
+      <div class="bk-perks"><span>${ic('truck')} সারাদেশে ডেলিভারি ${fmtTk(fee)}</span><span>${ic('wallet')} ওয়ালেট বা ক্যাশ অন ডেলিভারি</span><span>${ic('send')} কুরিয়ারে ট্র্যাকিং</span></div>
+    </div></div>
+    ${p.desc ? `<div class="card"><h3>সারসংক্ষেপ</h3><p style="white-space:pre-line;margin:0">${esc(p.desc)}</p></div>` : ''}
+    ${(p.highlights || []).length ? `<div class="card"><h3>যা থাকছে</h3><ul class="bk-hl">${p.highlights.map((h) => `<li>${ic('check')} ${esc(h)}</li>`).join('')}</ul></div>` : ''}
+    <div class="card"><h3>বইয়ের তথ্য</h3><table class="spec">${spec.map(([k, x]) => `<tr><th>${k}</th><td>${esc(String(x))}</td></tr>`).join('')}</table></div>
+    ${related.length ? `<div class="section-h"><h3>এগুলোও দেখতে পারো</h3></div><div class="bk-row-scroll">${related.map(card).join('')}</div>` : ''}`;
+  if ($('#peek')) $('#peek').onclick = () => openReader(p);
+  const setQ = (n) => { const max = p.stock >= 0 ? p.stock : 20; qty = Math.max(1, Math.min(max, Math.min(20, n))); $('#qv').textContent = toBn(qty); };
+  if ($('#qm')) { $('#qm').onclick = () => setQ(qty - 1); $('#qp').onclick = () => setQ(qty + 1); }
+  if ($('#addC')) $('#addC').onclick = () => { if (addToCart(p, qty)) toast('কার্টে যোগ হয়েছে', 'ok'); };
+  if ($('#buyNow')) $('#buyNow').onclick = () => { if (addToCart(p, qty) || getCart().some((x) => x.id === p.id)) C().go('#/cart'); };
+  $$('[data-b]').forEach((b) => b.onclick = () => C().go('#/book/' + b.dataset.b));
+  drawFab();
+}
+
+// ---------------- "look inside" reader ----------------
+async function openReader(p) {
+  if (!p.previewCount && p.previewPdf) { window.open(p.previewPdf, '_blank', 'noopener'); return; }
+  const ov = document.createElement('div');
+  ov.className = 'reader';
+  ov.innerHTML = `<div class="rd-top"><b>${esc(p.title)}</b><span id="rdN"></span><button id="rdZ" aria-label="বড় করো">${ic('search')}</button><button id="rdX" aria-label="বন্ধ">${ic('close')}</button></div>
+    <div class="rd-stage" id="rdS"><div class="spinner"></div></div>
+    <button class="rd-nav prev" id="rdP" aria-label="আগের পাতা">‹</button><button class="rd-nav next" id="rdF" aria-label="পরের পাতা">›</button>
+    <div class="rd-thumbs" id="rdT"></div>`;
+  document.body.appendChild(ov);
+  document.body.style.overflow = 'hidden';
+  const close = () => { ov.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', key); };
+  const key = (e) => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') go(i + 1); if (e.key === 'ArrowLeft') go(i - 1); };
+  document.addEventListener('keydown', key);
+  $('#rdX', ov).onclick = close;
+  let pages = [];
+  try { pages = (await C().S.list('productPages', 'pid', p.id)).sort((a, b) => a.i - b.i); } catch (e) { $('#rdS', ov).innerHTML = `<p style="color:#fff">খোলা গেল না: ${esc(e.message)}</p>`; return; }
+  let i = 0, zoom = false;
+  const total = pages.length + 1; // the last "page" invites to buy
+  const go = (n) => {
+    i = Math.max(0, Math.min(total - 1, n));
+    $('#rdN', ov).textContent = i < pages.length ? `পৃষ্ঠা ${toBn(i + 1)} / ${toBn(pages.length)}` : 'শেষ';
+    $('#rdS', ov).classList.toggle('zoom', zoom);
+    $('#rdS', ov).innerHTML = i < pages.length ? `<img src="${esc(pages[i].img)}" alt="পৃষ্ঠা ${i + 1}">`
+      : `<div class="rd-end">${icon('book')}<h2>পুরো বইটা পড়তে চাও?</h2><p>${esc(p.title)} — ${fmtTk(p.price)}</p><button class="btn big gold" id="rdBuy">${ic('cart')} কার্টে যোগ করো</button><button class="btn ghost" id="rdAgain">আবার প্রথম থেকে</button></div>`;
+    $('#rdP', ov).disabled = i === 0; $('#rdF', ov).disabled = i === total - 1;
+    $$('.rd-thumbs button', ov).forEach((b, k) => b.classList.toggle('on', k === i));
+    if ($('#rdBuy', ov)) $('#rdBuy', ov).onclick = () => { if (addToCart(p, 1)) { toast('কার্টে যোগ হয়েছে', 'ok'); close(); } };
+    if ($('#rdAgain', ov)) $('#rdAgain', ov).onclick = () => go(0);
+  };
+  $('#rdT', ov).innerHTML = pages.map((pg, k) => `<button data-k="${k}"><img src="${esc(pg.img)}" alt=""></button>`).join('');
+  $$('.rd-thumbs button', ov).forEach((b) => b.onclick = () => go(+b.dataset.k));
+  $('#rdP', ov).onclick = () => go(i - 1);
+  $('#rdF', ov).onclick = () => go(i + 1);
+  $('#rdZ', ov).onclick = () => { zoom = !zoom; go(i); };
+  let x0 = null;
+  const st = $('#rdS', ov);
+  st.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  st.addEventListener('touchend', (e) => { if (x0 == null || zoom) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1)); x0 = null; });
+  go(0);
+}
+
+// ---------------- cart & checkout ----------------
+export async function renderCart() {
+  C().setTop('আমার কার্ট', true);
+  C().root.innerHTML = '<div class="spinner"></div>';
+  const list = await products(true).catch(() => []);
+  const fee = Number((C().settings || {}).deliveryFee ?? 60);
+  // drop what is no longer sold, keep counts within stock
+  const cart = getCart().map((x) => ({ ...x, p: list.find((p) => p.id === x.id) })).filter((x) => x.p && x.p.stock !== 0)
+    .map((x) => ({ ...x, qty: Math.max(1, Math.min(x.p.stock >= 0 ? x.p.stock : 20, x.qty)) }));
+  setCart(cart.map(({ id, qty }) => ({ id, qty })));
+  if (!cart.length) { C().root.innerHTML = `<div class="card empty-state"><div class="big">${icon('cart')}</div>কার্ট খালি।<div class="spacer"></div><button class="btn" id="toShop">বই দেখো</button></div>`; $('#toShop').onclick = () => C().go('#/shop'); return; }
+  const prof = C().profile;
+  const last = JSON.parse(localStorage.getItem('orbit_addr') || '{}');
+  C().root.innerHTML = `<div class="cart-list">${cart.map((x) => `<div class="cart-row" data-id="${esc(x.id)}"><span class="bk-thumb" style="${coverOf(x.p) ? `background-image:url('${esc(coverOf(x.p))}')` : ''}">${coverOf(x.p) ? '' : icon('book')}</span>
+      <div class="grow"><b>${esc(x.p.title)}</b><span class="small muted">${esc(x.p.author || TYPES[x.p.type] || '')}</span><span>${fmtTk(x.p.price)}${offPct(x.p) ? ` <s class="small muted">${fmtTk(x.p.mrp)}</s>` : ''}</span></div>
+      <div class="qty small"><button data-m="${esc(x.id)}">${ic('minus')}</button><b>${toBn(x.qty)}</b><button data-p="${esc(x.id)}">${ic('plus')}</button></div>
+      <button class="linkbtn" data-x="${esc(x.id)}" aria-label="সরাও">${ic('trash')}</button></div>`).join('')}</div>
+    <div class="card"><h3>${ic('truck')} কোথায় পাঠাব?</h3>
+      <div class="form-row"><label class="field"><span>নাম</span><input id="on" value="${esc(last.name || prof.name || '')}"></label><label class="field"><span>মোবাইল</span><input id="oph" type="tel" value="${esc(last.phone || prof.phone || '')}"></label></div>
+      <label class="field"><span>জেলা</span><input id="od" value="${esc(last.district || '')}"></label>
+      <label class="field"><span>পূর্ণ ঠিকানা (বাড়ি, রোড, এলাকা, থানা)</span><textarea id="oa" rows="2">${esc(last.address || '')}</textarea></label>
+      <div class="pay-pick"><label><input type="radio" name="pay" value="wallet" checked><span>${ic('wallet')} ওয়ালেট থেকে<small>ব্যালেন্স ${fmtTk((C().wallet() || {}).balance || 0)}</small></span></label><label><input type="radio" name="pay" value="cod"><span>${ic('truck')} ক্যাশ অন ডেলিভারি<small>বই হাতে পেয়ে টাকা দাও</small></span></label></div></div>
+    <div class="card order-sum" id="osum"></div>
+    <button class="btn block big" id="oGo">${ic('check')} অর্ডার নিশ্চিত করো</button>`;
+  const sub = cart.reduce((a, x) => a + x.p.price * x.qty, 0);
+  const save = cart.reduce((a, x) => a + Math.max(0, (x.p.mrp || 0) - x.p.price) * x.qty, 0);
+  $('#osum').innerHTML = `<div><span>${toBn(cart.reduce((a, x) => a + x.qty, 0))}টি বই</span><span>${fmtTk(sub)}</span></div>${save ? `<div class="ok-text"><span>মোট সাশ্রয়</span><span>${fmtTk(save)}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${fmtTk(fee)}</span></div><div><span>সর্বমোট</span><span>${fmtTk(sub + fee)}</span></div>`;
+  const change = (id, d) => { const c = getCart(); const it = c.find((x) => x.id === id); const p = list.find((x) => x.id === id); it.qty = Math.max(1, Math.min(p.stock >= 0 ? p.stock : 20, Math.min(20, it.qty + d))); setCart(c); renderCart(); };
+  $$('[data-m]').forEach((b) => b.onclick = () => change(b.dataset.m, -1));
+  $$('[data-p]').forEach((b) => b.onclick = () => change(b.dataset.p, 1));
+  $$('[data-x]').forEach((b) => b.onclick = () => { setCart(getCart().filter((x) => x.id !== b.dataset.x)); renderCart(); });
+  $('#oGo').onclick = once($('#oGo'), async () => {
+    const name = $('#on').value.trim();
+    const phone = normalizePhone($('#oph').value);
+    const district = $('#od').value.trim();
+    const address = $('#oa').value.trim();
+    if (!name || !phone || !district || address.length < 8) return toast('নাম, সঠিক মোবাইল, জেলা ও পূর্ণ ঠিকানা দাও', 'bad');
+    localStorage.setItem('orbit_addr', JSON.stringify({ name, phone, district, address }));
+    const payment = $('input[name=pay]:checked').value;
+    const total = sub + fee;
+    const items = cart.map((x) => ({ id: x.id, title: x.p.title, qty: x.qty, price: x.p.price }));
+    const title = items.length > 1 ? `${items[0].title} + আরও ${toBn(items.length - 1)}টি` : items[0].title;
+    const id = C().S.newId('orders');
+    const data = { uid: C().user.uid, name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, status: 'new' };
+    try {
+      if (payment === 'wallet') {
+        const w = C().wallet();
+        if (!w || w.balance < total) { toast(`ওয়ালেটে ${fmtTk(total - ((w && w.balance) || 0))} কম আছে। রিচার্জ করো বা ক্যাশ অন ডেলিভারি নাও।`, 'bad'); return; }
+        await C().S.purchase({ uid: C().user.uid, ref: 'order_' + id, price: total, note: `অর্ডার: ${title}`, create: [{ col: 'orders', id, data }] });
+        await C().refreshWallet();
+      } else await C().S.createWithLocks({ create: [{ col: 'orders', id, data }] });
+      setCart([]);
+      toast('অর্ডার হয়েছে! অবস্থা "আমার অর্ডার"-এ দেখবে।', 'ok');
+      C().go('#/orders');
+    } catch (e) { toast(e.message, 'bad'); }
+  });
+}
