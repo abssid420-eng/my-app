@@ -79,6 +79,29 @@ export function shuffle(arr) {
   return a;
 }
 
+// ---------- option order in model tests ----------
+// Options may be moved around only when no option depends on the others' places:
+// not "i ও ii / i, ii ও iii" sets (kept in their usual order), not "ক ও খ উভয়",
+// "সবগুলো", "কোনোটিই নয়", "উপরের সবগুলো", "all/none of the above", "both a and b".
+const optText = (h) => (h || '').replace(/<math[\s\S]*?<\/math>/g, ' M ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+const RELATIVE = /সবগুলো|সবকয়টি|সবকটি|সবগুলোই|উপরের|উপরোক্ত|কোনোটিই|কোনটিই|কোনোটি নয়|কোনটি নয়|উভয়|দুটোই|দুটিই|all of|none of|both|neither|above/i;
+const LETTER_REF = /(^|[\s(])[কখগঘ]\s*(ও|,|এবং|\))|(^|[\s(])[a-d]\s*(and|&|,)\s*[a-d]\b/i;
+const ROMAN_SET = /^\(?\s*(i{1,3}|iv)\s*\)?(\s*(,|ও|and|&|এবং)\s*\(?\s*(i{1,3}|iv)\s*\)?)+$/i;
+export function canShuffle(q) {
+  if (!q || !Array.isArray(q.opts) || q.opts.length !== 4 || q.ans < 0) return false;
+  const t = q.opts.map(optText);
+  if (t.some((x) => RELATIVE.test(x) || LETTER_REF.test(x))) return false;
+  if (t.filter((x) => ROMAN_SET.test(x) || /^(i{1,3}|iv)$/i.test(x)).length >= 2) return false;
+  return true;
+}
+// a random order for each question of a test ([0,1,2,3] when it must stay as it is)
+export const optionOrder = (q) => (canShuffle(q) ? shuffle([0, 1, 2, 3]) : [0, 1, 2, 3]);
+// the question as shown: options in the given order, the answer moved with them
+export function permuteOpts(q, perm) {
+  if (!perm || perm.length !== 4 || perm.every((k, i) => k === i)) return q;
+  return { ...q, opts: perm.map((k) => q.opts[k]), ans: perm.indexOf(q.ans), perm, orig: q };
+}
+
 export function fmtTime(sec) {
   sec = Math.max(0, Math.round(sec));
   const m = Math.floor(sec / 60);

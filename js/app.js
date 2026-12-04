@@ -7,7 +7,7 @@ import { sourceSummary, inSource } from './sources.js';
 import * as plus from './student-plus.js';
 import * as study from './study.js';
 import {
-  installErrorNet, icon, ic, rankBadge, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
+  installErrorNet, icon, ic, rankBadge, optionOrder, permuteOpts, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, stimLayout, openVideo,
 } from './ui.js';
 
@@ -723,7 +723,7 @@ async function renderChapter(key, section = '') {
       <p class="muted small">ভুল করলে লাল দাগ আর নিচে সমাধান দেখাবে। না বুঝলে টিকেট দাও।</p>
       <div class="spacer"></div>
       <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">
-        <button class="btn" data-p="all">সব প্রশ্ন${c.pos ? ' (চালিয়ে যাও)' : ''}</button>
+        <button class="btn" data-p="all">সব প্রশ্ন${(c.pp && c.pp.all) || c.pos ? ' (চালিয়ে যাও)' : ''}</button>
         <button class="btn ghost" data-p="unsolved">না-করাগুলো</button>
         <button class="btn ghost" data-p="wrong" ${wrongN ? '' : 'disabled'}>${ic('xCircle')} ভুলগুলো (${toBn(wrongN)})</button>
         <button class="btn ghost" data-p="bm" ${bmN ? '' : 'disabled'}>${ic('bookmark')} বুকমার্ক (${toBn(bmN)})</button>
@@ -828,8 +828,21 @@ function histHtml(key) {
 }
 
 // ---------------- practice ----------------
-async function renderPractice(key, set) {
-  const loc = findChapter(cur, key);
+// Back in a practice set: carry on where they stopped, or start again? (closing the box keeps the place)
+function askResume(at, total, title) {
+  return new Promise((resolve) => {
+    let done = false;
+    const md = modal(`<div class="resume"><div class="resume-ico">${icon('bookmark')}</div>
+      <h2>আগের জায়গা থেকে শুরু করবে?</h2>
+      <p class="muted">"${esc(title)}"-এ তুমি <b>${toBn(at + 1)} নম্বর প্রশ্নে</b> থেমেছিলে (মোট ${toBn(total)}টি)।</p>
+      ${progressBar((at / total) * 100)}
+      <div class="resume-btns"><button class="btn big" data-r="1">${ic('play')} যেখানে থেমেছিলাম, সেখান থেকে</button>
+        <button class="btn ghost big" data-r="0">${ic('refresh')} শুরু থেকে আবার</button></div></div>`, { onClose: () => { if (!done) resolve(true); } });
+    $$('[data-r]', md.el).forEach((b) => b.onclick = () => { done = true; resolve(b.dataset.r === '1'); md.close(); });
+  });
+}
+
+async function renderPractice(key, set) {  const loc = findChapter(cur, key);
   if (!loc || !index[key]) return go('#/');
   setTop('প্র্যাকটিস', true);
   root.innerHTML = '<div class="spinner"></div>';
@@ -857,8 +870,17 @@ async function renderPractice(key, set) {
     $('#bk').onclick = () => go(`#/c/${key}`);
     return;
   }
-  let i = set === 'all' && c.pos && c.pos < list.length ? c.pos : 0;
-  let sessA = 0, sessC = 0;
+  // where the student stopped in this set (by question, so it survives new questions being added)
+  c.pp = c.pp || {};
+  if (c.pos && !c.pp.all && all[c.pos]) c.pp.all = all[c.pos].id;
+  delete c.pos;
+  const remember = set !== 'rand';
+  const at = remember && c.pp[set] ? list.findIndex((x) => x.id === c.pp[set]) : -1;
+  let i = 0;
+  if (at > 0) {
+    const resume = await askResume(at, list.length, title);
+    if (resume) i = at; else { delete c.pp[set]; saveSoon(); }
+  }  let sessA = 0, sessC = 0;
   const answered = {};
 
   const draw = () => {
@@ -891,7 +913,7 @@ async function renderPractice(key, set) {
       const ok = recordAnswer(key, q, p);
       c.pa++; if (ok) c.pc++;
       sessA++; if (ok) sessC++;
-      if (set === 'all') c.pos = i;
+      if (remember) c.pp[set] = q.id;
       saveSoon();
       if (navigator.vibrate) navigator.vibrate(ok ? 20 : [40, 40, 40]);
       draw();
@@ -909,11 +931,11 @@ async function renderPractice(key, set) {
     $('#next').onclick = () => {
       if (i < list.length - 1) {
         i++;
-        if (set === 'all') { c.pos = i; saveSoon(); }
+        if (remember) { c.pp[set] = list[i].id; saveSoon(); }
         draw();
         window.scrollTo(0, 0);
       } else {
-        if (set === 'all') { c.pos = 0; saveSoon(); }
+        if (remember) { delete c.pp[set]; saveSoon(); }
         finishPractice();
       }
     };
@@ -1066,7 +1088,11 @@ function printHtml(html) {
   whenReady(fr.contentWindow).then(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.remove(), 60000); });
 }
 // ---------------- tickets ----------------
+// a test may show options in its own order: reports and tickets always go in the question's real order
+const realPick = (q, i) => (q && q.perm && i >= 0 ? q.perm[i] : i);
 function openTicket(key, q, picked) {
+  picked = realPick(q, picked);
+  q = q.orig || q;
   const fee = settings.videoFee ? `${toBn(settings.videoFee)} টাকা` : '';
   const m = modal(`<h2>শিক্ষককে জিজ্ঞেস করো</h2>
     <p class="muted small">তোমার সাপোর্ট টিকেট আমাদের শিক্ষকদের কাছে যাবে, তাঁরা বুঝিয়ে দেবেন। উত্তর মেনুর "আমার টিকেট"-এ দেখতে পাবে।</p>
@@ -1104,7 +1130,8 @@ const REPORT_TYPES = {
   display: 'সমীকরণ/ছবি/টেবিল ঠিকমতো দেখা যাচ্ছে না',
   other: 'অন্য কিছু',
 };
-function openReport(key, q, picked) {
+function openReport(key, shown, picked) {
+  const q = shown.orig || shown;
   const labels = q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS;
   const m = modal(`<h2>${ic('alert')} প্রশ্নে ভুল আছে?</h2>
     <p class="muted small">তোমার রিপোর্ট আমাদের শিক্ষকরা দেখে যাচাই করবেন। ভুল হলে ঠিক করে দেওয়া হবে, আর তুমি "আমার টিকেট"-এ ফলাফল দেখতে পাবে। ধন্যবাদ!</p>
@@ -1124,8 +1151,8 @@ function openReport(key, q, picked) {
     try {
       await S.createReport({
         uid: user.uid, name: profile.name || '', email: user.email || '', phone: profile.phone || '',
-        chapterKey: key, qid: q.id, type, detail, picked: picked ?? -1,
-        suggested: type === 'answer' ? +$('#rAns', m.el).value : -1,
+        chapterKey: key, qid: q.id, type, detail, picked: realPick(shown, picked ?? -1),
+        suggested: type === 'answer' ? realPick(shown, +$('#rAns', m.el).value) : -1,
         question: { id: q.id, no: q.no || null, stem: q.stem, opts: q.opts, ans: q.ans, expl: q.expl || '', stim: q.stim || '', tags: q.tags || '', lang: q.lang || '' },
       });
       m.close();
@@ -1182,7 +1209,8 @@ async function startExam(key, mode) {
   const c = chProg(key);
   if (!c.t0) c.t0 = Date.now();
   saveNow();
-  const state = { key, mode, qids: pick.map((q) => q.id), picks: Array(pick.length).fill(-1), start: Date.now(), end: Date.now() + m.minutes * 60000 };
+  // every test shows the options in a new order (kept for the whole test, also after a reload)
+  const state = { key, mode, qids: pick.map((q) => q.id), perms: pick.map(optionOrder), picks: Array(pick.length).fill(-1), start: Date.now(), end: Date.now() + m.minutes * 60000 };
   localStorage.setItem('mcqpro_exam_' + user.uid, JSON.stringify(state));
   go(`#/exam/${key}/${mode}`);
 }
@@ -1198,7 +1226,7 @@ async function renderExam(key, mode) {
   let all;
   try { all = await getQs(key); } catch (e) { root.innerHTML = `<div class="card">প্রশ্ন আনা যায়নি: ${esc(e.message)}</div>`; return; }
   const byId = new Map(all.map((q) => [q.id, q]));
-  const qs = state.qids.map((id) => byId.get(id)).filter(Boolean);
+  const qs = state.qids.map((id) => byId.get(id)).filter(Boolean).map((q, i) => permuteOpts(q, (state.perms || [])[i]));
   if (qs.length !== state.qids.length) {
     localStorage.removeItem(stKey);
     toast('প্রশ্ন আপডেট হয়েছে, নতুন করে টেস্ট শুরু করো', 'bad');

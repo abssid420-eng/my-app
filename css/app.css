@@ -957,3 +957,9 @@ h2 svg.i, h3 svg.i { color: var(--brand); margin-right: 2px; }
 .plan .ribbon.mine { background: var(--ok); color: #fff; }
 .wallet-hero .row-between { flex-wrap: nowrap; }
 .wallet-hero .wbig svg { width: 40px; height: 40px; }
+.resume { text-align: center; }
+.resume-ico { width: 60px; height: 60px; margin: 0 auto 8px; border-radius: 18px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
+.resume-ico svg { width: 32px; height: 32px; stroke: currentColor; fill: none; stroke-width: 2; }
+.resume h2 { padding-right: 0; }
+.resume .pbar { margin: 12px 0; }
+.resume-btns { display: grid; gap: 8px; margin-top: 8px; }

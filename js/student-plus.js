@@ -4,7 +4,7 @@ import { normalizePhone, trxKey } from './store.js';
 import { KINDS, phase, eligibility, challengeProgress, rankResults, fmtCountdown, plans, freeLimit, paywallOn, chapterOf, DAY } from './campaigns.js';
 import { findChapter } from './curriculum.js';
 import { TRACKS, splitBank } from './config.js';
-import { $, $$, esc, toBn, toast, modal, confirmBox, fmtTime, fmtDate, questionHtml, explHtml, stimLayout, pickGrouped, progressBar, ic, icon, rankBadge, once } from './ui.js';
+import { $, $$, esc, toBn, toast, modal, confirmBox, fmtTime, fmtDate, questionHtml, explHtml, stimLayout, pickGrouped, progressBar, ic, icon, rankBadge, once, optionOrder, permuteOpts } from './ui.js';
 
 let C = null; // context from app.js (getters)
 let wallet = null;
@@ -408,11 +408,11 @@ export async function renderEventExam(id) {
     const n = Math.min(e.count || all.length, all.length);
     const pick = e.shuffle === false ? all.slice(0, n) : pickGrouped(all, n);
     // time: the exam length, but never past the campaign's end
-    state = { qids: pick.map((q) => q.id), picks: Array(pick.length).fill(-1), start: Date.now(), end: Math.min(Date.now() + (e.minutes || 25) * 60000, e.endAt) };
+    state = { qids: pick.map((q) => q.id), perms: pick.map(optionOrder), picks: Array(pick.length).fill(-1), start: Date.now(), end: Math.min(Date.now() + (e.minutes || 25) * 60000, e.endAt) };
     localStorage.setItem(evKey(id), JSON.stringify(state));
   }
   const byId = new Map(all.map((q) => [q.id, q]));
-  const qs = state.qids.map((q) => byId.get(q)).filter(Boolean);
+  const qs = state.qids.map((q) => byId.get(q)).filter(Boolean).map((q, i) => permuteOpts(q, (state.perms || [])[i]));
   C.setTop(e.title, false);
   const persist = () => localStorage.setItem(evKey(id), JSON.stringify(state));
   const answeredN = () => state.picks.filter((p) => p >= 0).length;
@@ -454,7 +454,7 @@ export async function renderEventExam(id) {
     const score = qs.reduce((a, q, i) => a + (state.picks[i] === q.ans ? 1 : 0), 0);
     const ms = Math.min(Date.now(), state.end) - state.start;
     try {
-      await C.S.submitEventResult(id, C.user.uid, { name: C.profile.name || '', score, total: qs.length, ms, picks: state.picks, qids: state.qids });
+      await C.S.submitEventResult(id, C.user.uid, { name: C.profile.name || '', score, total: qs.length, ms, picks: state.picks.map((p, i) => (qs[i] && qs[i].perm && p >= 0 ? qs[i].perm[p] : p)), qids: state.qids });
       localStorage.removeItem(evKey(id));
       countExam();
       toast('জমা হয়েছে ', 'ok');
