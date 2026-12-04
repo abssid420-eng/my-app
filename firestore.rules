@@ -6,6 +6,9 @@ service cloud.firestore {
     function staffDoc() { return get(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function isStaff() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     function isOwner() { return isStaff() && staffDoc().data.role != 'teacher'; }
+    // a staff member's allowed parts (chosen by the owner); staff added before this keep the old set
+    function can(p) { return isOwner() || (isStaff() && p in staffDoc().data.get('perms', ['tickets', 'reports', 'students', 'dupes', 'tutor'])); }
+    function canMoney() { return can('money') || can('shop') || can('tutoring') || can('campaigns'); }
     function nowMs() { return request.time.toMillis(); }
 
     // ----- app settings used by the money rules -----
@@ -35,7 +38,7 @@ service cloud.firestore {
     }
     match /index/{d} {
       allow read: if true;
-      allow write: if isStaff();
+      allow write: if can('chapters') || can('dupes');
     }
 
     // questions: students read published chapters; with payments on, only free chapters
@@ -46,23 +49,24 @@ service cloud.firestore {
     }
     match /chapters/{key} {
       allow read: if isStaff() || (signedIn() && resource.data.published == true);
-      allow write: if isStaff();
+      allow write: if can('chapters') || can('dupes');
       match /parts/{part} {
         allow read: if isStaff() || (signedIn() && get(/databases/$(database)/documents/chapters/$(key)).data.published == true && canStudy(key));
-        allow write: if isStaff();
+        allow write: if can('chapters') || can('dupes');
       }
     }
     // each chapter's original Word file (kept so downloads keep its own format)
     match /originals/{key} {
-      allow read, write: if isStaff();
-      match /chunks/{i} { allow read, write: if isStaff(); }
+      allow read: if isStaff();
+      allow write: if can('chapters');
+      match /chunks/{i} { allow read: if isStaff(); allow write: if can('chapters'); }
     }
     // nearly-the-same questions waiting for a teacher
     match /dupes/{id} { allow read, write: if isStaff(); }
     // recycle bin: deleted things wait 30 days; only the owner sees or restores them
     match /trash/{id} {
-      allow read, write: if isOwner();
-      match /parts/{i} { allow read, write: if isOwner(); }
+      allow read, write: if isStaff();
+      match /parts/{i} { allow read, write: if isStaff(); }
     }
 
     // mobile number -> account, for "log in with mobile number". One number, one account.
@@ -106,7 +110,7 @@ service cloud.firestore {
       let id = ref.split('_')[1];
       let d = n.paid.diff(o.get('paid', {}));
       return d.addedKeys() == [ref].toSet() && d.removedKeys().size() == 0 && d.changedKeys().size() == 0 && (
-        (kind == 'course' && get(/databases/$(database)/documents/courses/$(id)).data.published == true
+        (kind == 'course' && get(/databases/$(database)/documents/courses/$(id)).data.published == true && get(/databases/$(database)/documents/courses/$(id)).data.get('demo', false) == false
           && spent == get(/databases/$(database)/documents/courses/$(id)).data.price)
         || (kind == 'order' && docAfter('orders', id).uid == request.auth.uid && docAfter('orders', id).payment == 'wallet' && docAfter('orders', id).total == spent)
         || (kind == 'booking' && docAfter('bookings', id).uid == request.auth.uid && docAfter('bookings', id).price == spent));
@@ -125,20 +129,20 @@ service cloud.firestore {
     }
     match /wallets/{uid} {
       allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
-      allow create: if isOwner() || (signedIn() && request.auth.uid == uid
+      allow create: if canMoney() || (signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['balance', 'planUntil', 'plan', 'free', 'joined', 'lastJoin', 'paid', 'lastPaid', 'updatedAt'])
         && request.resource.data.get('paid', {}).size() == 0
         && request.resource.data.balance == 0 && request.resource.data.planUntil == 0
         && request.resource.data.free.size() <= freeLimit()
         && (request.resource.data.joined.size() == 0 || (request.resource.data.joined.keys().hasOnly([request.resource.data.lastJoin])
           && get(/databases/$(database)/documents/events/$(request.resource.data.lastJoin)).data.get('fee', 0) == 0)));
-      allow update: if isOwner() || (signedIn() && request.auth.uid == uid && studentWalletOk(resource.data, request.resource.data));
+      allow update: if canMoney() || (signedIn() && request.auth.uid == uid && studentWalletOk(resource.data, request.resource.data));
       allow delete: if isOwner();
     }
     // money history: the owner writes recharges/prizes; a student logs only their own spending
     match /walletTx/{id} {
       allow read: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if isOwner() || (signedIn() && request.resource.data.uid == request.auth.uid
+      allow create: if canMoney() || (signedIn() && request.resource.data.uid == request.auth.uid
         && request.resource.data.amount <= 0 && request.resource.data.kind in ['plan', 'join', 'pay']);
       allow update, delete: if isOwner();
     }
@@ -146,7 +150,7 @@ service cloud.firestore {
     match /topups/{id} {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open';
       allow read: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow update, delete: if isOwner();
+      allow update, delete: if can('money');
     }
 
     // ----- campaigns -----
@@ -161,11 +165,11 @@ service cloud.firestore {
     function joinedEv(id) { return exists(walletPath(request.auth.uid)) && myWallet().joined.keys().hasAny([id]); }
     match /events/{id} {
       allow read: if isStaff() || (signedIn() && resource.data.published == true);
-      allow write: if isOwner();
+      allow write: if can('campaigns');
       // the special exam's own questions: only for students who joined, once it has started
       match /parts/{p} {
         allow read: if isStaff() || (signedIn() && evStarted(id) && joinedEv(id));
-        allow write: if isOwner();
+        allow write: if can('campaigns');
       }
     }
     match /eventResults/{rid} {
@@ -175,28 +179,28 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name', 'score', 'total', 'ms', 'picks', 'qids', 'ev', 'uid', 'at'])
         && request.resource.data.score <= request.resource.data.total
         && evOpen(request.resource.data.ev) && joinedEv(request.resource.data.ev);
-      allow update, delete: if isOwner();
+      allow update, delete: if can('campaigns');
     }
     match /claims/{cid} {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
         && cid == request.resource.data.ev + '_' + request.auth.uid && request.resource.data.status == 'open'
         && request.resource.data.reward == get(/databases/$(database)/documents/events/$(request.resource.data.ev)).data.get('reward', 0);
       allow read: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow update, delete: if isOwner();
+      allow update, delete: if can('campaigns');
     }
     match /news/{id} {
       allow read: if signedIn();
-      allow write: if isOwner();
+      allow write: if can('campaigns');
     }
 
     // ----- real exams checked against our banks; the published summary everyone sees -----
     match /exams/{id} {
       allow read: if isStaff();
-      allow write: if isOwner();
+      allow write: if can('success');
     }
     match /success/{d} {
       allow read: if signedIn();
-      allow write: if isOwner();
+      allow write: if can('success');
     }
 
     // ----- daily activity for the dashboard: each student adds only to their own line -----
@@ -239,60 +243,60 @@ service cloud.firestore {
     // ----- courses: published ones are listed; lessons open only after buying -----
     match /courses/{id} {
       allow read: if isStaff() || (signedIn() && resource.data.published == true);
-      allow write: if isOwner();
+      allow write: if can('courses');
     }
     match /courseContent/{id} {
       allow read: if isStaff() || (signedIn() && exists(walletPath(request.auth.uid)) && myWallet().get('paid', {}).keys().hasAny(['course_' + id]));
-      allow write: if isOwner();
+      allow write: if can('courses');
     }
 
     // courier API keys: only the owner
-    match /secrets/{id} { allow read, write: if isOwner(); }
+    match /secrets/{id} { allow read, write: if can('shop'); }
 
     // ----- books & study materials, and orders -----
     match /products/{id} {
       allow read: if isStaff() || (signedIn() && resource.data.published == true);
-      allow write: if isOwner();
+      allow write: if can('shop');
     }
     // "look inside" pages of a book
     match /productPages/{id} {
       allow read: if signedIn();
-      allow write: if isOwner();
+      allow write: if can('shop');
     }
     // an order holds 1-4 different books; each price must be the book's real price
     function prod(pid) { return get(/databases/$(database)/documents/products/$(pid)).data; }
     function itemOk(items, k) {
       return k >= items.size() || (items[k].qty is int && items[k].qty >= 1 && items[k].qty <= 20
-        && prod(items[k].id).published == true && items[k].price == prod(items[k].id).price);
+        && prod(items[k].id).published == true && prod(items[k].id).get('demo', false) == false && items[k].price == prod(items[k].id).price);
     }
     function lineSum(items, k) { return k < items.size() ? items[k].price * items[k].qty : 0; }
     match /orders/{id} {
-      allow read: if isOwner() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow read: if can('shop') || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'new'
         && request.resource.data.items is list && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 4
         && itemOk(request.resource.data.items, 0) && itemOk(request.resource.data.items, 1) && itemOk(request.resource.data.items, 2) && itemOk(request.resource.data.items, 3)
         && request.resource.data.total == lineSum(request.resource.data.items, 0) + lineSum(request.resource.data.items, 1) + lineSum(request.resource.data.items, 2) + lineSum(request.resource.data.items, 3) + appCfg().get('deliveryFee', 60)
         && (request.resource.data.payment == 'cod'
           || (request.resource.data.payment == 'wallet' && getAfter(walletPath(request.auth.uid)).data.get('paid', {}).keys().hasAny(['order_' + id])));
-      allow update, delete: if isOwner();
+      allow update, delete: if can('shop');
     }
 
     // ----- live teachers: profile, bookings, time locks, withdrawals -----
     match /tutors/{id} {
       allow read: if signedIn();
-      allow write: if isOwner() || (isStaff() && request.auth.uid == id);
+      allow write: if can('tutoring') || (isStaff() && request.auth.uid == id);
     }
     function bookingPriceOk(b) {
       let t = get(/databases/$(database)/documents/tutors/$(b.tid)).data;
-      return t.active == true && (
+      return t.active == true && t.get('demo', false) == false && (
         (b.type == 'session' && b.status == 'confirmed' && b.price == t.get('prices', {}).get(string(b.dur), -1))
         || (b.type == 'tuition' && b.status == 'pending' && b.price == t.get('monthly', {}).get(string(b.nDays), -1)));
     }
     match /bookings/{id} {
-      allow read: if isOwner() || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.tid == request.auth.uid));
+      allow read: if can('tutoring') || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.tid == request.auth.uid));
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid && bookingPriceOk(request.resource.data)
         && getAfter(walletPath(request.auth.uid)).data.get('paid', {}).keys().hasAny(['booking_' + id]);
-      allow update: if isOwner() || (isStaff() && resource.data.tid == request.auth.uid
+      allow update: if can('tutoring') || (isStaff() && resource.data.tid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'note', 'updatedAt'])
         && request.resource.data.status in ['accepted', 'declined', 'cancelled', 'done']);
       allow delete: if isOwner();
@@ -304,13 +308,13 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
         && id == request.resource.data.tid + '_' + request.resource.data.date + '_' + string(request.resource.data.min)
         && (request.resource.data.get('brk', false) == false || request.resource.data.tid == request.auth.uid);
-      allow delete: if isOwner() || (isStaff() && resource.data.tid == request.auth.uid);
+      allow delete: if can('tutoring') || (isStaff() && resource.data.tid == request.auth.uid);
     }
     match /withdrawals/{id} {
-      allow read: if isOwner() || (isStaff() && resource.data.tid == request.auth.uid);
+      allow read: if can('tutoring') || (isStaff() && resource.data.tid == request.auth.uid);
       allow create: if isStaff() && request.resource.data.tid == request.auth.uid && request.resource.data.status == 'open'
         && request.resource.data.amount is int && request.resource.data.amount >= 100;
-      allow update, delete: if isOwner();
+      allow update, delete: if can('tutoring');
     }
 
     // app error log: anyone may add a short entry, only the owner reads or clears it

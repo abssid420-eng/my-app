@@ -30,7 +30,7 @@ let plusReady = false;
 // what the wallet / campaign module may see and do
 // what the shop module may see and do
 shop.setShopCtx({
-  get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get root() { return root; }, get settings() { return settings; },
+  get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get root() { return root; }, get settings() { return settings; }, get staff() { return staffUser; },
   go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), wallet: () => plus.walletInfo(), refreshWallet: () => plus.refresh(),
 });
 // what the study module may see and do
@@ -83,6 +83,7 @@ notes.bellBadge($('#bellBtn'), 0);
     root.innerHTML = '<div class="spinner"></div>';
     await startSessionGuard(u);
     if (!user) return;
+    staffUser = !!(await S.isAdmin(u).catch(() => null)); // staff also see sample items (marked নমুনা)
     notes.startNotes(S, u.uid, { onChange: (n) => notes.bellBadge($('#bellBtn'), n), open: (link) => go(link && link.startsWith('#') ? link : '#/notifs') });
     try {
       [profile, prog, cur, index, settings] = await Promise.all([
@@ -112,6 +113,7 @@ window.addEventListener('hashchange', () => { if (user) route(); });
 // another device logs in, the id there changes and this device logs itself out (stops sharing one
 // paid account among many people).
 let unwatchSession = null;
+let staffUser = false;
 let guardUid = null;
 let kickedOut = false;
 const deviceName = () => { const a = navigator.userAgent; return /iPhone|iPad/.test(a) ? 'iPhone/iPad' : /Android/.test(a) ? 'Android ফোন' : /Windows/.test(a) ? 'Windows কম্পিউটার' : /Mac/.test(a) ? 'Mac' : 'অন্য ডিভাইস'; };
@@ -1185,6 +1187,10 @@ function openTicket(key, q, picked) {
         question: { id: q.id, stem: q.stem, opts: q.opts, ans: q.ans, expl: q.expl || '', stim: q.stim || '', tags: q.tags || '' },
         picked, message: msg, wantsVideo: vid.checked,
       });
+      // tell the teachers who look after this subject
+      const loc = findChapter(cur, key);
+      const subj = loc ? String(loc.subject.name).replace(/\s*(১ম|২য়)\s*পত্র\s*$/, '').trim() : '';
+      for (const tid of ((settings && settings.ticketRoutes) || {})[subj] || []) S.notify(tid, 'নতুন টিকেট', `${profile.name || 'একজন ছাত্র'} · ${subj}${loc ? ' · ' + loc.chapter.name : ''}`, 'tickets');
       m.close();
       toast('টিকেট পাঠানো হয়েছে ✅', 'ok');
     } catch (e) {

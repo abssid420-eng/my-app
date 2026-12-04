@@ -6,6 +6,7 @@ import { mergeQuestions, mergeTags } from './similar.js';
 import * as plus from './admin-plus.js';
 import * as shopA from './admin-shop.js';
 import * as notes from './notes.js';
+import * as staffM from './admin-staff.js';
 // fields of a question that can hold pictures
 const Q_FIELDS = ['stim', 'stem', 'opts', 'expl'];
 const missingCount = (q) => Q_FIELDS.reduce((n, f) => n + [].concat(q[f] || []).join('').split(MISSING_IMG).length - 1, 0);
@@ -27,7 +28,10 @@ const root = $('#root');
 installErrorNet(() => S, () => user, 'admin');
 let S; // store
 let user = null;
-let role = null; // 'owner' | 'teacher'
+let role = null; // 'owner' | 'teacher' (any staff member)
+let myStaff = null; // the staff member's own record: perms, ticketSubjects
+const can = (p) => role === 'owner' || staffM.permsOf(myStaff).includes(p);
+const tabOk = (t) => role === 'owner' || (!staffM.OWNER_ONLY.includes(t) && (!staffM.TAB_PERM[t] || can(staffM.TAB_PERM[t])));
 let cur = null; // curriculum
 let metas = {}; // chapter meta by key
 let level = localStorage.getItem('mcqpro_admin_level') || 'ssc';
@@ -62,6 +66,7 @@ $('#outBtn').onclick = async () => { await S.signOut(); };
     root.innerHTML = '<div class="spinner"></div>';
     role = await S.isAdmin(u);
     if (!role) return renderNotAdmin();
+    myStaff = role === 'teacher' ? await S.getStaff(u.uid).catch(() => null) : null;
     tab = role === 'teacher' ? 'dash' : localStorage.getItem('orbit_admin_tab') || 'dash';
     await loadData();
     plus.setPlusCtx({
@@ -74,7 +79,7 @@ $('#outBtn').onclick = async () => { await S.signOut(); };
     $('#bellBtn').classList.remove('hidden');
     $('#bellBtn').onclick = () => { tab = 'notifs'; render(); };
     notes.startNotes(S, user.uid, { onChange: (n) => { notes.bellBadge($('#bellBtn'), n); badges.notifs = n; if ($('#side') && !$('#side').classList.contains('hidden')) drawSide(); }, open: (link) => { tab = link && !link.startsWith('#') ? link : 'notifs'; render(); } });
-    shopA.setShopAdminCtx({ get S() { return S; }, get user() { return user; }, get role() { return role; }, get cur() { return cur; }, goTab: (t) => { tab = t; render(); }, adminName: () => user.name || (user.email || '').split('@')[0] || 'অ্যাডমিন' });
+    shopA.setShopAdminCtx({ get S() { return S; }, get user() { return user; }, get role() { return role; }, get cur() { return cur; }, get perms() { return role === 'owner' ? null : staffM.permsOf(myStaff); }, goTab: (t) => { tab = t; render(); }, adminName: () => user.name || (user.email || '').split('@')[0] || 'অ্যাডমিন' });
     render();
   });
 })();
@@ -149,6 +154,7 @@ const NAV = [
     ['myearn', 'wallet', 'আমার আয়', 'ব্যালেন্স, কোন ক্লাস থেকে কত, টাকা তোলা'],
   ]],
   ['সিস্টেম', [    ['settings', 'sliders', 'সেটিংস ও শিক্ষক', 'পরীক্ষার নিয়ম, শিক্ষক, এরর লগ', true],
+    ['staff', 'users', 'স্টাফ ও শিক্ষক', 'অ্যাকাউন্ট খোলা, কে কী সামলাবেন, কোন বিষয়ের টিকেট কার কাছে', true],
     ['trash', 'trash', 'রিসাইকেল বিন', 'মুছে ফেলা জিনিস ৩০ দিন এখানে থাকে', true],
   ]],
 ];
@@ -159,9 +165,9 @@ async function loadBadges() {
   badgeAt = Date.now();
   const open = (l) => l.filter((x) => x.status === 'open').length;
   const safe = (p) => p.catch(() => []);
-  const [t, r, d, tp, cl, od, bk, mb] = await Promise.all([safe(S.allTickets()), safe(S.allReports()), safe(S.allDupes()), role === 'owner' ? safe(S.allTopups()) : [], role === 'owner' ? safe(S.allClaims()) : [], role === 'owner' ? safe(S.list('orders')) : [], role === 'owner' ? safe(S.list('bookings')) : [], safe(S.list('bookings', 'tid', user.uid))]);
+  const [t, r, d, tp, cl, od, bk, mb] = await Promise.all([safe(S.allTickets()), safe(S.allReports()), safe(S.allDupes()), can('money') ? safe(S.allTopups()) : [], can('campaigns') ? safe(S.allClaims()) : [], can('shop') ? safe(S.list('orders')) : [], can('tutoring') ? safe(S.list('bookings')) : [], safe(S.list('bookings', 'tid', user.uid))]);
   badges = { tickets: open(t), reports: open(r), dupes: open(d), money: open(tp), campaigns: open(cl), shop: od.filter((o) => o.status === 'new').length, tutoring: bk.filter((b) => ['declined', 'cancelled'].includes(b.status) && b.price > 0 && !b.refunded).length, myclasses: mb.filter((b) => b.status === 'pending').length };
-  if (role === 'owner') badges.tutoring += (await safe(S.list('withdrawals', 'status', 'open'))).length;
+  if (can('tutoring')) badges.tutoring += (await safe(S.list('withdrawals', 'status', 'open'))).length;
   badges.notifs = notes.unread();
 }
 function drawSide() {
@@ -169,7 +175,7 @@ function drawSide() {
   const owner = role === 'owner';
   side.classList.remove('hidden');
   side.innerHTML = NAV.map(([g, items]) => {
-    const vis = items.filter((it) => owner || !it[4]);
+    const vis = items.filter((it) => tabOk(it[0]));
     return vis.length ? `<div class="side-g">${g}</div>${vis.map(([id, e, l]) => `<button data-t="${id}" class="${id === tab ? 'on' : ''}"><span class="e">${ic(e)}</span><span class="l">${l}</span>${badges[id] ? `<span class="badge-n">${toBn(badges[id])}</span>` : ''}</button>`).join('')}` : '';
   }).join('');
   $$('button', side).forEach((b) => b.onclick = () => { tab = b.dataset.t; closeSide(); render(); });
@@ -187,7 +193,7 @@ $('#sideBtn').onclick = () => {
 
 function render() {
   const owner = role === 'owner';
-  if (!owner && ['chapters', 'settings', 'money', 'campaigns', 'success', 'trash', 'courses', 'shop', 'tutoring'].includes(tab)) tab = 'dash';
+  if (!tabOk(tab)) tab = 'dash';
   if (!NAV.some(([, items]) => items.some((it) => it[0] === tab))) tab = 'dash';
   localStorage.setItem('orbit_admin_tab', tab);
   const it = NAV.flatMap(([, items]) => items).find((x) => x[0] === tab);
@@ -209,6 +215,7 @@ function render() {
   else if (tab === 'myclasses') shopA.renderMyClasses(v);
   else if (tab === 'myearn') shopA.renderMyEarnings(v);
   else if (tab === 'notifs') notes.renderNotes(v);
+  else if (tab === 'staff') staffM.renderStaff(v, { S, user, cur });
   else if (tab === 'chapters') renderChapters(v);
   else if (tab === 'tickets') renderTickets(v);
   else if (tab === 'reports') renderReports(v);
@@ -867,10 +874,14 @@ async function renderTickets(v) {
   const me = staff.find((x) => x.uid === user.uid);
   const myName = (me && me.name) || user.name || (user.email || '').split('@')[0];
   let filter = role === 'teacher' ? 'mine' : 'open';
+  // mine = given to me, or not yet taken and of a subject I look after
+  const mySubj = (myStaff && myStaff.ticketSubjects) || [];
+  const subjOf = (t) => { const loc = findChapter(cur, t.chapterKey || ''); return loc ? staffM.baseSubject(loc.subject.name) : ''; };
+  const isMine = (t) => t.status === 'open' && (t.assignedTo === user.uid || (!t.assignedTo && mySubj.includes(subjOf(t))));
   const draw = () => {
-    const list = tickets.filter((t) => filter === 'all' || (filter === 'mine' ? t.assignedTo === user.uid && t.status === 'open' : t.status === filter));
+    const list = tickets.filter((t) => filter === 'all' || (filter === 'mine' ? isMine(t) : t.status === filter));
     v.innerHTML = `<div class="tabs">
-      <button data-f="mine">${ic('user')} আমার (${toBn(tickets.filter((t) => t.assignedTo === user.uid && t.status === 'open').length)})</button>
+      <button data-f="mine">${ic('user')} আমার (${toBn(tickets.filter(isMine).length)})</button>
       <button data-f="open">খোলা (${toBn(tickets.filter((t) => t.status === 'open').length)})</button>
       <button data-f="answered">উত্তর দেওয়া</button>
       <button data-f="closed">বন্ধ</button>
@@ -1082,7 +1093,7 @@ async function renderReports(v) {
         ${rs.some((r) => r.status === 'open') ? `
         <label class="field"><span>ছাত্রদের জন্য মন্তব্য (ঐচ্ছিক)</span><textarea data-note placeholder="যেমন: ধন্যবাদ, উত্তর ঠিক করা হয়েছে।"></textarea></label>
         <div class="row-end">
-          ${live && role === 'owner' ? `<span class="small">সঠিক উত্তর:</span><select data-ans class="input" style="width:auto">${labels.map((l, i) => `<option value="${i}" ${q.ans === i ? 'selected' : ''}>(${l})</option>`).join('')}</select>
+          ${live && can('chapters') ? `<span class="small">সঠিক উত্তর:</span><select data-ans class="input" style="width:auto">${labels.map((l, i) => `<option value="${i}" ${q.ans === i ? 'selected' : ''}>(${l})</option>`).join('')}</select>
           <button class="btn ok" data-fix>উত্তর বদলান ও সমাধান</button>
           <button class="btn" data-edq>${ic('edit')} প্রশ্ন এডিট</button>` : ''}
           <button class="btn ghost" data-ok>প্রশ্ন সঠিক ছিল</button></div>` : ''}
@@ -1236,12 +1247,7 @@ async function renderSettings(v) {
         ${['questions', 'minutes', 'pass', 'target'].map((k) => `<td><input class="input" type="number" min="1" data-rule="${t.id}.${k}" value="${e[k]}" style="width:80px;padding:6px 8px"></td>`).join('')}</tr>`; }).join('')}
       </tbody></table></div>
       <div class="row-end"><button class="btn" data-savecfg>সংরক্ষণ</button></div></div>
-    <div class="card"><h2>${ic('users')} শিক্ষক</h2>
-      <p class="muted small">শিক্ষকরা শুধু টিকেট ও ছাত্রদের তালিকা দেখতে পারবেন, প্রশ্ন বদলাতে পারবেন না। শিক্ষককে প্রথমে <b>admin.html</b>-এ নিজের অ্যাকাউন্ট খুলে লগইন করতে বলুন; সেখানে তাঁর UID দেখাবে, সেটা এখানে বসান।</p>
-      <div id="tchList" style="margin:10px 0"></div>
-      <div class="row"><input class="input" id="tName" placeholder="শিক্ষকের নাম" style="flex:1;min-width:160px">
-        <input class="input" id="tUid" placeholder="শিক্ষকের UID" style="flex:2;min-width:200px">
-        <button class="btn" id="tAdd">${ic('plus')} যোগ করুন</button></div></div>
+    <div class="card"><div class="row-between"><div><h2>${ic('users')} স্টাফ ও শিক্ষক</h2><p class="muted small">অ্যাকাউন্ট খোলা, কে কোন অংশ সামলাবেন, কোন বিষয়ের টিকেট কার কাছে যাবে — এখন আলাদা পাতায়।</p></div><button class="btn" id="toStaff">খুলুন ${ic('next')}</button></div></div>
     <div class="card"><h2>${ic('alert')} এরর লগ</h2><p class="muted small">অ্যাপে কোনো অপ্রত্যাশিত সমস্যা হলে এখানে জমা হয়, যাতে আমরা দ্রুত ঠিক করতে পারি। খালি থাকাই ভালো।</p><div id="errList" class="small" style="margin-top:8px"></div></div>
     <div class="card"><h2>ℹ️ সিস্টেম</h2>
       <p>মোড: <b>${S.mode === 'firebase' ? 'Firebase (অনলাইন)' : 'ডেমো (শুধু এই ব্রাউজার)'}</b></p>
@@ -1256,27 +1262,7 @@ async function renderSettings(v) {
     if ($('#errClear')) $('#errClear').onclick = async () => { await S.clearErrors(errs.map((e) => e.id)); drawErrors(); };
   };
   drawErrors();
-  const drawTeachers = async () => {
-    const list = (await S.listStaff()).filter((x) => x.role === 'teacher');
-    $('#tchList').innerHTML = list.length ? list.map((x) => `<div class="hist"><span><b>${esc(x.name || '')}</b> <span class="small muted code">${esc(x.uid)}</span></span>
-      <button class="btn small bad" data-rmt="${esc(x.uid)}">সরান</button></div>`).join('') : '<p class="muted small">এখনো কোনো শিক্ষক যোগ করা হয়নি।</p>';
-    $$('[data-rmt]').forEach((b) => b.onclick = async () => {
-      if (!(await confirmBox('এই শিক্ষককে সরাবেন? তিনি আর অ্যাডমিন প্যানেলে ঢুকতে পারবেন না।', 'সরান'))) return;
-      await S.removeTeacher(b.dataset.rmt);
-      drawTeachers();
-    });
-  };
-  drawTeachers();
-  $('#tAdd').onclick = async () => {
-    const name = $('#tName').value.trim();
-    const uid = $('#tUid').value.trim();
-    if (!name || !/^[\w-]{6,}$/.test(uid)) return toast('নাম ও সঠিক UID দিন', 'bad');
-    if (uid === user.uid) return toast('এটা আপনার নিজের UID', 'bad');
-    await S.addTeacher(uid, name);
-    $('#tName').value = ''; $('#tUid').value = '';
-    toast(`${name} শিক্ষক হিসেবে যোগ হয়েছেন`, 'ok');
-    drawTeachers();
-  };
+  $('#toStaff').onclick = () => { tab = 'staff'; render(); };
   $('#saveCfg').onclick = async () => {
     await S.saveAppSettings({
       videoFee: Number($('#fee').value) || 0,

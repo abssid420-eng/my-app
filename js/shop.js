@@ -17,47 +17,95 @@ export const durName = (m) => (m < 60 ? `${toBn(m)} মিনিট` : m % 60 ? 
 const owns = (ref) => { const w = C.wallet(); return !!(w && w.paid && w.paid[ref]); };
 const buyError = (e) => toast(e.message, 'bad');
 
+// sample items (demo: true) are only for the owner/teachers to see how things look; never sold
+export const visible = (x) => !x.demo || !!C.staff;
+export const demoTag = (x) => (x.demo ? '<span class="demo-tag">নমুনা</span>' : '');
+const levelOk = (x) => !x.level || !C.profile.level || x.level === C.profile.level;
+const offOf = (x) => (x.mrp > x.price ? Math.round((x.mrp - x.price) / x.mrp * 100) : 0);
+
+// a course card (used in the hub and the course list)
+export const courseCard = (c) => { const off = offOf(c); return `<button class="course" data-c="${esc(c.id)}">
+  <span class="course-cover" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.cover ? '' : icon('video')}<span class="play">${icon('play')}</span>${c.level ? `<span class="lvl">${esc(c.level.toUpperCase())}</span>` : ''}${demoTag(c)}</span>
+  <span class="course-body"><b>${esc(c.title)}</b><span class="muted small">${esc(c.teacher || '')}</span>
+  <span class="course-meta">${ic('video')} ${toBn(c.lessonsCount || 0)} লেসন${c.hours ? ` · ${ic('clock')} ${toBn(c.hours)} ঘণ্টা` : ''}</span>
+  <span class="course-foot">${owns('course_' + c.id) ? `<span class="chip ok">${ic('check')} কেনা হয়েছে</span>` : `<span><b class="price-tag">${c.price ? fmtTk(c.price) : 'ফ্রি'}</b>${off ? ` <s class="small muted">${fmtTk(c.mrp)}</s>` : ''}</span>${off ? `<span class="off-chip">${toBn(off)}%</span>` : ''}`}</span></span></button>`; };
+const tutorMini = (t) => `<button class="tutor-mini" data-tu="${esc(t.id)}"><span class="tutor-av" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}</span>
+  <b>${esc(t.name || 'শিক্ষক')}</b><span class="small muted">${esc(subjList(t).slice(0, 2).join(' · '))}</span>${demoTag(t)}</button>`;
+const bookMini = (p) => { const off = offOf(p); return `<button class="bk-card" data-bk="${esc(p.id)}">${off ? `<span class="bk-off">${toBn(off)}%<br>ছাড়</span>` : ''}
+  <span class="bk-cover" style="${p.cover || p.image ? `background-image:url('${esc(p.cover || p.image)}')` : ''}">${p.cover || p.image ? '' : icon('book')}${demoTag(p)}</span>
+  <span class="bk-info"><b class="bk-title">${esc(p.title)}</b><span class="bk-price">${off ? `<s>${fmtTk(p.mrp)}</s> ` : ''}<b>${fmtTk(p.price)}</b></span></span></button>`; };
+
 // ---------------- the hub ----------------
 export async function renderLearn() {
   C.setTop('শিখো', false);
   C.root.innerHTML = '<div class="spinner"></div>';
   const uid = C.user.uid;
   const safe = (p) => p.catch(() => []);
-  const [courses, bookings, orders] = await Promise.all([safe(C.S.list('courses', 'published', true)), safe(C.S.list('bookings', 'uid', uid)), safe(C.S.list('orders', 'uid', uid))]);
+  const [courses0, bookings, orders, tutors0, prods0] = await Promise.all([safe(C.S.list('courses', 'published', true)), safe(C.S.list('bookings', 'uid', uid)), safe(C.S.list('orders', 'uid', uid)), safe(C.S.list('tutors', 'active', true)), safe(C.S.list('products', 'published', true))]);
+  const courses = courses0.filter(visible).filter(levelOk).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const tutors = tutors0.filter(visible).filter((t) => !t.levels || !t.levels.length || !C.profile.level || t.levels.includes(C.profile.level));
+  const prods = prods0.filter(visible).filter(levelOk).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
   const mineCourses = courses.filter((c) => owns('course_' + c.id));
   const upcoming = bookings.filter((b) => ['confirmed', 'accepted'].includes(b.status) && (b.type === 'tuition' || b.date >= dk(Date.now()))).length;
   const openOrders = orders.filter((o) => !['delivered', 'cancelled'].includes(o.status)).length;
-  const tile = (h, ic2, t, d, n) => `<button class="hub" data-go="${h}"><span class="hub-ico">${icon(ic2)}</span><b>${t}</b><span>${d}</span>${n ? `<em>${toBn(n)}</em>` : ''}</button>`;
+  const tile = (h, ic2, t, d, cls) => `<button class="hub ${cls}" data-go="${h}"><span class="hub-ico">${icon(ic2)}</span><b>${t}</b><span>${d}</span></button>`;
+  const row = (title, more, html) => (html ? `<div class="section-h row-between"><h3>${title}</h3>${more ? `<button class="linkbtn" data-go="${more}">সব দেখো ${ic('next')}</button>` : ''}</div><div class="h-scroll">${html}</div>` : '');
   C.root.innerHTML = `
-    <section class="learn-hero"><h2>কী শিখবে আজ?</h2><p>লাইভ শিক্ষকের কাছে পড়ো, কোর্স করো, বই ও ম্যাটেরিয়াল অর্ডার করো।</p></section>
-    <div class="hub-grid">
-      ${tile('#/tutors', 'users', 'লাইভ শিক্ষক', 'Meet/Zoom-এ সরাসরি পড়ো')}
-      ${tile('#/courses', 'video', 'কোর্স', `${toBn(courses.length)}টি কোর্স`)}
-      ${tile('#/shop', 'book', 'বই ও ম্যাটেরিয়াল', 'ঘরে বসে অর্ডার')}
-      ${tile('#/events', 'flag', 'ক্যাম্পেইন', 'পরীক্ষা, চ্যালেঞ্জ, উপহার')}
+    <section class="learn-hero2"><div><span class="small">${esc(C.profile.level ? C.profile.level.toUpperCase() + ' শিক্ষার্থী' : 'শিক্ষার্থী')}</span><h2>আজ কী শিখবে, ${esc((C.profile.name || '').split(' ')[0] || 'বন্ধু')}?</h2>
+      <label class="hero-search">${ic('search')}<input id="lq" placeholder="কোর্স, বই বা শিক্ষক খোঁজো"></label></div></section>
+    <div id="lqRes"></div>
+    <div class="hub-grid4">
+      ${tile('#/tutors', 'users', 'লাইভ শিক্ষক', `${toBn(tutors.length)} জন শিক্ষক`, 'c1')}
+      ${tile('#/courses', 'video', 'কোর্স', `${toBn(courses.length)}টি কোর্স`, 'c2')}
+      ${tile('#/shop', 'book', 'বই ও এক্সেসরিজ', `${toBn(prods.length)}টি পণ্য`, 'c3')}
+      ${tile('#/events', 'flag', 'ক্যাম্পেইন', 'পরীক্ষা ও উপহার', 'c4')}
     </div>
+    ${upcoming || openOrders || mineCourses.length ? `<div class="mine-chips">${upcoming ? `<button data-go="#/classes">${ic('calendar')} ${toBn(upcoming)}টি ক্লাস সামনে</button>` : ''}${mineCourses.length ? `<button data-go="#/courses/mine">${ic('video')} আমার ${toBn(mineCourses.length)}টি কোর্স</button>` : ''}${openOrders ? `<button data-go="#/orders">${ic('truck')} ${toBn(openOrders)}টি অর্ডার পথে</button>` : ''}</div>` : ''}
+    ${row(`${ic('video')} জনপ্রিয় কোর্স`, '#/courses', courses.slice(0, 8).map(courseCard).join(''))}
+    ${row(`${ic('users')} লাইভ শিক্ষক`, '#/tutors', tutors.slice(0, 10).map(tutorMini).join(''))}
+    ${row(`${ic('book')} বই ও এক্সেসরিজ`, '#/shop', prods.slice(0, 10).map(bookMini).join(''))}
     <div class="section-h"><h3>আমার</h3></div>
     <div class="mine-list">
       <button class="mine-row" data-go="#/classes">${ic('calendar')}<span class="grow">আমার লাইভ ক্লাস</span>${upcoming ? `<span class="chip ok">${toBn(upcoming)}টি সামনে</span>` : ''}${ic('next')}</button>
       <button class="mine-row" data-go="#/courses/mine">${ic('video')}<span class="grow">আমার কোর্স</span>${mineCourses.length ? `<span class="chip">${toBn(mineCourses.length)}টি</span>` : ''}${ic('next')}</button>
-      <button class="mine-row" data-go="#/orders">${ic('book')}<span class="grow">আমার অর্ডার</span>${openOrders ? `<span class="chip warn">${toBn(openOrders)}টি চলছে</span>` : ''}${ic('next')}</button>
+      <button class="mine-row" data-go="#/orders">${ic('truck')}<span class="grow">আমার অর্ডার</span>${openOrders ? `<span class="chip warn">${toBn(openOrders)}টি চলছে</span>` : ''}${ic('next')}</button>
       <button class="mine-row" data-go="#/hall">${ic('trophy')}<span class="grow">সম্মাননা — বিজয়ীরা</span>${ic('next')}</button>
     </div>`;
-  $$('[data-go]').forEach((b) => b.onclick = () => C.go(b.dataset.go));
+  const wire = (el) => {
+    $$('[data-go]', el).forEach((b) => b.onclick = () => C.go(b.dataset.go));
+    $$('[data-c]', el).forEach((b) => b.onclick = () => C.go('#/course/' + b.dataset.c));
+    $$('[data-tu]', el).forEach((b) => b.onclick = () => C.go('#/tutor/' + b.dataset.tu));
+    $$('[data-bk]', el).forEach((b) => b.onclick = () => C.go('#/book/' + b.dataset.bk));
+  };
+  wire(C.root);
+  $('#lq').oninput = (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    const box = $('#lqRes');
+    if (!q) { box.innerHTML = ''; return; }
+    const has = (...xs) => xs.join(' ').toLowerCase().includes(q);
+    const rc = courses.filter((c) => has(c.title, c.teacher || '', c.subject || '')).slice(0, 6);
+    const rt = tutors.filter((t) => has(t.name || '', subjList(t).join(' '))).slice(0, 6);
+    const rp = prods.filter((p) => has(p.title, p.author || '', p.subject || '')).slice(0, 6);
+    box.innerHTML = rc.length + rt.length + rp.length ? `<div class="card search-res">${rc.length ? `<p class="small muted">কোর্স</p><div class="h-scroll">${rc.map(courseCard).join('')}</div>` : ''}${rt.length ? `<p class="small muted">শিক্ষক</p><div class="h-scroll">${rt.map(tutorMini).join('')}</div>` : ''}${rp.length ? `<p class="small muted">বই ও এক্সেসরিজ</p><div class="h-scroll">${rp.map(bookMini).join('')}</div>` : ''}</div>` : '<div class="card muted">কিছু মেলেনি।</div>';
+    wire(box);
+  };
 }
 
 // ---------------- courses ----------------
+let cSubj = '';
 export async function renderCourses(onlyMine) {
   C.setTop(onlyMine ? 'আমার কোর্স' : 'কোর্স', true);
   C.root.innerHTML = '<div class="spinner"></div>';
   let list = [];
   try { list = await C.S.list('courses', 'published', true); } catch (e) { C.root.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
-  list = list.filter((c) => !c.level || c.level === C.profile.level).filter((c) => !onlyMine || owns('course_' + c.id)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  C.root.innerHTML = list.length ? `<div class="course-grid">${list.map((c) => `<button class="course" data-c="${esc(c.id)}">
-      <span class="course-cover" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.cover ? '' : icon('video')}</span>
-      <span class="course-body"><b>${esc(c.title)}</b><span class="muted small">${esc(c.teacher || '')}${c.teacher ? ' · ' : ''}${toBn(c.lessonsCount || 0)}টি লেসন</span>
-      <span class="course-foot">${owns('course_' + c.id) ? `<span class="chip ok">${ic('check')} কেনা হয়েছে</span>` : `<b class="price-tag">${c.price ? fmtTk(c.price) : 'ফ্রি'}</b>`}</span></span></button>`).join('')}</div>`
-    : `<div class="card empty-state"><div class="big">${icon('video')}</div>${onlyMine ? 'এখনো কোনো কোর্স কেনোনি।' : 'শিগগিরই নতুন কোর্স আসছে!'}</div>`;
+  list = list.filter(visible).filter(levelOk).filter((c) => !onlyMine || owns('course_' + c.id)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const subs = [...new Set(list.map((c) => c.subject).filter(Boolean))];
+  if (cSubj && !subs.includes(cSubj)) cSubj = '';
+  const shown = cSubj ? list.filter((c) => c.subject === cSubj) : list;
+  C.root.innerHTML = (subs.length > 1 ? `<div class="pills days subj-pills" style="margin-bottom:10px"><button data-cs="" class="${cSubj ? '' : 'on'}">সব বিষয়</button>${subs.map((x) => `<button data-cs="${esc(x)}" class="${cSubj === x ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>` : '')
+    + (shown.length ? `<div class="course-grid">${shown.map(courseCard).join('')}</div>`
+      : `<div class="card empty-state"><div class="big">${icon('video')}</div>${onlyMine ? 'এখনো কোনো কোর্স কেনোনি।' : 'শিগগিরই নতুন কোর্স আসছে!'}</div>`);
+  $$('[data-cs]').forEach((b) => b.onclick = () => { cSubj = b.dataset.cs; renderCourses(onlyMine); });
   $$('[data-c]').forEach((b) => b.onclick = () => C.go(`#/course/${b.dataset.c}`));
 }
 
@@ -65,21 +113,25 @@ export async function renderCourse(id) {
   C.setTop('কোর্স', true);
   C.root.innerHTML = '<div class="spinner"></div>';
   const c = await C.S.getOne('courses', id).catch(() => null);
-  if (!c || !c.published) { C.root.innerHTML = '<div class="card">কোর্সটি পাওয়া যায়নি।</div>'; return; }
+  if (!c || !c.published || !visible(c)) { C.root.innerHTML = '<div class="card">কোর্সটি পাওয়া যায়নি।</div>'; return; }
   const ref = 'course_' + id;
   const mine = owns(ref);
   let content = null;
   if (mine) content = await C.S.getOne('courseContent', id).catch(() => null);
   const lessons = (content && content.lessons) || (c.outline || []).map((t) => ({ title: t }));
+  const off = offOf(c);
   C.root.innerHTML = `
-    <section class="course-hero" style="${c.cover ? `background-image:linear-gradient(180deg,rgba(6,43,88,.35),rgba(6,43,88,.95)),url('${esc(c.cover)}')` : ''}">
-      <span class="chip">${esc(c.subject || 'কোর্স')}</span><h2>${esc(c.title)}</h2>
-      <p>${esc(c.teacher || '')}${c.teacher ? ' · ' : ''}${toBn(lessons.length)}টি লেসন</p></section>
-    ${c.desc ? `<div class="card">${esc(c.desc).replace(/\n/g, '<br>')}</div>` : ''}
-    <div class="card"><h3>${ic('list')} লেসনগুলো</h3>
+    <section class="course-hero2"><div class="ch-cover" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.cover ? '' : icon('video')}</div>
+      <div class="ch-info"><span class="row">${c.level ? `<span class="chip">${esc(c.level.toUpperCase())}</span>` : ''}${c.subject ? `<span class="chip">${esc(c.subject)}</span>` : ''}${demoTag(c)}</span>
+        <h2>${esc(c.title)}</h2><p>${c.teacher ? `${ic('user')} ${esc(c.teacher)}` : ''}</p>
+        <p class="ch-stats"><span>${ic('video')} ${toBn(lessons.length)} লেসন</span>${c.hours ? `<span>${ic('clock')} ${toBn(c.hours)} ঘণ্টা</span>` : ''}<span>${ic('refresh')} যতবার খুশি দেখো</span></p></div></section>
+    ${(c.highlights || []).length ? `<div class="card"><h3>${ic('sparkle')} এই কোর্সে যা শিখবে</h3><ul class="bk-hl two">${c.highlights.map((h) => `<li>${ic('check')} ${esc(h)}</li>`).join('')}</ul></div>` : ''}
+    ${c.desc ? `<div class="card"><h3>কোর্স সম্পর্কে</h3><p style="white-space:pre-line;margin:0">${esc(c.desc)}</p></div>` : ''}
+    <div class="card"><h3>${ic('list')} কোর্সের লেসন (${toBn(lessons.length)})</h3>
       ${lessons.map((l, i) => `<div class="lesson ${mine ? 'open' : ''}"><span class="no">${toBn(i + 1)}</span><span class="grow">${esc(l.title || '')}</span>
         ${mine && l.video ? `<button class="btn small" data-v="${i}">${ic('play')} দেখো</button>` : ''}${mine && l.pdf ? `<a class="btn small ghost" href="${esc(l.pdf)}" target="_blank" rel="noopener">${ic('file')} PDF</a>` : ''}${mine ? '' : ic('lock')}</div>`).join('') || '<p class="muted">লেসনের তালিকা শিগগিরই।</p>'}</div>
-    ${mine ? '' : `<div class="buybar"><div class="grow"><span class="muted small">দাম</span><b>${c.price ? fmtTk(c.price) : 'ফ্রি'}</b></div><button class="btn big" id="buy">${ic('unlock')} ${c.price ? 'ওয়ালেট থেকে কিনুন' : 'ফ্রি শুরু করো'}</button></div>`}`;
+    ${mine ? '' : c.demo ? `<div class="buybar"><div class="grow"><b>${c.price ? fmtTk(c.price) : 'ফ্রি'}</b><span class="small muted">নমুনা কোর্স — শুধু দেখার জন্য, কেনা যাবে না</span></div></div>`
+      : `<div class="buybar"><div class="grow"><span class="muted small">দাম${off ? ` · <s>${fmtTk(c.mrp)}</s> <span class="off-chip">${toBn(off)}% ছাড়</span>` : ''}</span><b>${c.price ? fmtTk(c.price) : 'ফ্রি'}</b></div><button class="btn big" id="buy">${ic('unlock')} ${c.price ? 'ওয়ালেট থেকে কিনুন' : 'ফ্রি শুরু করো'}</button></div>`}`;
   $$('[data-v]').forEach((b) => b.onclick = () => openVideo(lessons[+b.dataset.v].video, lessons[+b.dataset.v].title));
   if ($('#buy')) $('#buy').onclick = once($('#buy'), async () => {
     const w = C.wallet();
@@ -117,7 +169,7 @@ export async function renderTutors() {
   C.root.innerHTML = '<div class="spinner"></div>';
   let list = [];
   try { list = await C.S.list('tutors', 'active', true); } catch (e) { C.root.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
-  list = list.filter((t) => !t.levels || !t.levels.length || t.levels.includes(C.profile.level));
+  list = list.filter(visible).filter((t) => !t.levels || !t.levels.length || !C.profile.level || t.levels.includes(C.profile.level));
   const minPrice = (t) => Math.min(...Object.values(t.prices || {}).map(Number).filter((x) => x > 0), Infinity);
   const subjects = [...new Set(list.flatMap(subjList))].sort((a, b) => a.localeCompare(b, 'bn'));
   if (tSubj && !subjects.includes(tSubj)) tSubj = '';
@@ -126,7 +178,7 @@ export async function renderTutors() {
     ${subjects.length > 1 ? `<p class="small muted" style="margin:4px 2px 6px">কোন বিষয়ের শিক্ষক খুঁজছ?</p><div class="pills days subj-pills"><button data-sj="" class="${tSubj ? '' : 'on'}">সব বিষয়</button>${subjects.map((x) => `<button data-sj="${esc(x)}" class="${tSubj === x ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>` : ''}
     ${shown.length ? shown.map((t) => `<button class="tutor" data-t="${esc(t.id)}">
       <span class="tutor-av" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}</span>
-      <span class="grow"><b>${esc(t.name || 'শিক্ষক')}</b><span class="tags">${subjList(t).map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</span>
+      <span class="grow"><b>${esc(t.name || 'শিক্ষক')}</b> ${demoTag(t)}<span class="tags">${subjList(t).map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</span>
         <span class="small">${isFinite(minPrice(t)) ? `${fmtTk(minPrice(t))} থেকে` : ''}${t.monthly && (t.monthly['3'] || t.monthly['4']) ? ' · মাসিক টিউশন' : ''}</span></span>${ic('next')}</button>`).join('')
       : `<div class="card empty-state"><div class="big">${icon('users')}</div>শিগগিরই শিক্ষকরা যোগ দিচ্ছেন!</div>`}`;
   $('#myCls').onclick = () => C.go('#/classes');
@@ -156,7 +208,7 @@ export async function renderTutor(id) {
   C.setTop('শিক্ষক', true);
   C.root.innerHTML = '<div class="spinner"></div>';
   const t = await C.S.getOne('tutors', id).catch(() => null);
-  if (!t || !t.active) { C.root.innerHTML = '<div class="card">শিক্ষক পাওয়া যায়নি।</div>'; return; }
+  if (!t || !t.active || !visible(t)) { C.root.innerHTML = '<div class="card">শিক্ষক পাওয়া যায়নি।</div>'; return; }
   const locks = await C.S.list('locks', 'tid', id).catch(() => []);
   const prices = t.prices || {};
   const durs = DURS.filter((d) => Number(prices[d]) > 0);
@@ -169,7 +221,7 @@ export async function renderTutor(id) {
     const starts = tState.date ? freeStarts(t, tState.date, tState.dur, taken) : [];
     C.root.innerHTML = `
       <section class="tutor-hero"><span class="tutor-av big" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}</span>
-        <div class="grow"><h2>${esc(t.name || '')}</h2><p>${esc(subjList(t).join(' · '))}</p><p class="small">${ic('video')} ${esc(t.platform || 'Google Meet / Zoom')}</p></div></section>
+        <div class="grow"><h2>${esc(t.name || '')} ${demoTag(t)}</h2><p>${esc(subjList(t).join(' · '))}</p><p class="small">${ic('video')} ${esc(t.platform || 'Google Meet / Zoom')}</p></div></section>
       ${t.bio ? `<div class="card">${esc(t.bio).replace(/\n/g, '<br>')}</div>` : ''}
       <div class="seg"><button data-tab="session" class="${tState.tab === 'session' ? 'on' : ''}">${ic('clock')} একবারের ক্লাস</button>${monthly['3'] || monthly['4'] ? `<button data-tab="tuition" class="${tState.tab === 'tuition' ? 'on' : ''}">${ic('calendar')} মাসিক টিউশন</button>` : ''}</div>
       ${tState.tab === 'session' ? `
@@ -192,6 +244,7 @@ export async function renderTutor(id) {
     if ($('#tuGo')) $('#tuGo').onclick = once($('#tuGo'), () => requestTuition(t));
   };
   const bookSession = async (tu, start) => {
+    if (tu.demo) return toast('নমুনা শিক্ষক — শুধু দেখার জন্য, বুক করা যাবে না', 'bad');
     const price = Number(prices[tState.dur]);
     const w = C.wallet();
     if (!w || w.balance < price) { toast(`ওয়ালেটে ${fmtTk(price - ((w && w.balance) || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
@@ -210,6 +263,7 @@ export async function renderTutor(id) {
     } catch (e) { buyError(e); renderTutor(tu.id); }
   };
   const requestTuition = async (tu) => {
+    if (tu.demo) return toast('নমুনা শিক্ষক — শুধু দেখার জন্য, অনুরোধ পাঠানো যাবে না', 'bad');
     const n = +tState.days;
     if ((tState.wd || []).length !== n) return toast(`সপ্তাহের ${toBn(n)}টি দিন বেছে নাও`, 'bad');
     const tt = tState.tt || +$('#tuT').value;

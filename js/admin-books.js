@@ -4,7 +4,7 @@
 import { $, $$, esc, toBn, toast, ic, icon, once, compressImage } from './ui.js';
 import { typeDelete, toBin } from './admin-plus.js';
 
-export const TYPES = { book: 'বই', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', other: 'অন্যান্য' };
+export const TYPES = { book: 'বই', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', accessory: 'স্টেশনারি ও এক্সেসরিজ', other: 'অন্যান্য' };
 const BINDING = ['পেপারব্যাক', 'হার্ডকভার', 'স্পাইরাল বাইন্ডিং'];
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const offPct = (p) => (p.mrp > p.price ? Math.round((p.mrp - p.price) / p.mrp * 100) : 0);
@@ -28,14 +28,14 @@ export async function renderProducts(sv, X, reload) {
   const low = list.filter((p) => p.published && p.stock >= 0 && p.stock <= 5);
   sv.innerHTML = `<div class="kpi-mini"><span>মোট <b>${toBn(list.length)}</b></span><span>প্রকাশিত <b>${toBn(list.filter((p) => p.published).length)}</b></span><span>বিক্রি হয়েছে <b>${toBn(Object.values(sold).reduce((a, b) => a + b, 0))}</b> কপি</span><span>স্টক কম <b>${toBn(low.length)}</b></span></div>
     <div class="card"><div class="row-between"><div class="row"><label class="field" style="margin:0"><span>ডেলিভারি চার্জ (৳)</span><input id="dFee" type="number" min="0" value="${cfg.deliveryFee ?? 60}" style="max-width:120px"></label><button class="btn small ghost" id="dSave">সংরক্ষণ</button></div>
-      <span class="row"><input class="input" id="pQ" placeholder="খুঁজুন: নাম/লেখক" style="width:200px"><button class="btn" id="pNew">${ic('plus')} নতুন বই/ম্যাটেরিয়াল</button></span></div></div>
+      <span class="row"><input class="input" id="pQ" placeholder="খুঁজুন: নাম/লেখক" style="width:200px"><button class="btn ghost" id="pDemo">${ic('sparkle')} নমুনা ডেটা</button><button class="btn" id="pNew">${ic('plus')} নতুন বই/ম্যাটেরিয়াল</button></span></div></div>
     <div id="pList"></div>`;
   const draw = () => {
     const q = $('#pQ', sv).value.trim().toLowerCase();
     const shown = list.filter((p) => !q || `${p.title} ${p.author || ''} ${p.publisher || ''}`.toLowerCase().includes(q));
     $('#pList', sv).innerHTML = shown.length ? `<div class="bk-admin">${shown.map((p) => `<div class="bk-row">
       <span class="bk-thumb" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}</span>
-      <div class="grow"><b>${esc(p.title)}</b> ${p.published ? '<span class="chip ok">প্রকাশিত</span>' : '<span class="chip">খসড়া</span>'}${p.featured ? ' <span class="chip warn">বিশেষ</span>' : ''}
+      <div class="grow"><b>${esc(p.title)}</b> ${p.demo ? '<span class="demo-tag">নমুনা</span> ' : ''}${p.published ? '<span class="chip ok">প্রকাশিত</span>' : '<span class="chip">খসড়া</span>'}${p.featured ? ' <span class="chip warn">বিশেষ</span>' : ''}
         <br><span class="small muted">${esc(TYPES[p.type] || '')}${p.author ? ' · ' + esc(p.author) : ''}${p.publisher ? ' · ' + esc(p.publisher) : ''}</span>
         <br><span class="small"><b>${fmtTk(p.price)}</b>${offPct(p) ? ` <s class="muted">${fmtTk(p.mrp)}</s> <span class="off-chip">${toBn(offPct(p))}% ছাড়</span>` : ''} · স্টক ${p.stock === -1 || p.stock == null ? 'অসীম' : `<b class="${p.stock <= 5 ? 'bad-text' : ''}">${toBn(p.stock)}</b>`} · বিক্রি ${toBn(sold[p.id] || 0)} · প্রিভিউ ${toBn(p.previewCount || 0)} পৃষ্ঠা</span></div>
       <span class="row"><button class="btn small" data-pe="${esc(p.id)}">${ic('edit')} এডিট</button><button class="btn small ghost" data-pp="${esc(p.id)}">${p.published ? 'প্রকাশ বন্ধ' : 'প্রকাশ'}</button><button class="btn small ghost" data-pc="${esc(p.id)}" title="কপি">${ic('copy')}</button><button class="btn small ghost" data-pd="${esc(p.id)}" title="মুছুন">${ic('trash')}</button></span></div>`).join('')}</div>`
@@ -59,6 +59,7 @@ export async function renderProducts(sv, X, reload) {
   draw();
   $('#dSave', sv).onclick = once($('#dSave', sv), async () => { await S.saveAppSettings({ deliveryFee: Math.max(0, Math.round(+$('#dFee', sv).value || 0)) }); toast('সংরক্ষণ হয়েছে', 'ok'); });
   $('#pNew', sv).onclick = () => editBook(sv, X, null, reload);
+  $('#pDemo', sv).onclick = () => import('./admin-demo.js').then((m) => m.demoPanel(X, reload));
 }
 
 // ---------------- the editor ----------------
@@ -86,7 +87,7 @@ async function editBook(sv, X, p0, reload) {
         <div class="pg-strip" id="pgStrip"></div></div>
       <div class="card"><h3>${ic('book')} বইয়ের তথ্য</h3>
         <label class="field"><span>নাম *</span><input id="bT" value="${esc(p.title || '')}" placeholder="যেমন: HSC পদার্থবিজ্ঞান ১ম পত্র — MCQ ও সৃজনশীল"></label>
-        <div class="form-row"><label class="field"><span>লেখক</span><input id="bA" value="${esc(p.author || '')}"></label><label class="field"><span>প্রকাশনী</span><input id="bP" value="${esc(p.publisher || 'Orbit Academy')}"></label></div>
+        <div class="form-row"><label class="field"><span>লেখক / ব্র্যান্ড</span><input id="bA" value="${esc(p.author || '')}"></label><label class="field"><span>প্রকাশনী</span><input id="bP" value="${esc(p.publisher || 'Orbit Academy')}"></label></div>
         <div class="form-row3"><label class="field"><span>ধরন</span><select id="bY">${Object.entries(TYPES).map(([k, n]) => `<option value="${k}" ${p.type === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           <label class="field"><span>লেভেল</span><select id="bL"><option value="">সব লেভেল</option><option value="ssc" ${p.level === 'ssc' ? 'selected' : ''}>SSC</option><option value="hsc" ${p.level === 'hsc' ? 'selected' : ''}>HSC</option></select></label>
           <label class="field"><span>বিষয়</span><input id="bS" list="bSl" value="${esc(p.subject || '')}"><datalist id="bSl">${subjects.map((x) => `<option value="${esc(x)}">`).join('')}</datalist></label></div>
@@ -163,7 +164,7 @@ async function editBook(sv, X, p0, reload) {
     try {
       for (let i = 0; i < pages.length; i++) if (!old[i] || old[i].img !== pages[i] || isNew) await S.setOne('productPages', `${id}_${i}`, { pid: id, i, img: pages[i] }, false);
       for (let i = pages.length; i < old.length; i++) await S.delOne('productPages', `${id}_${i}`).catch(() => {});
-      await S.setOne('products', id, { ...d, cover: $('#cvUrl', sv).value.trim() || cover, image: '', previewCount: pages.length, createdAt: (!isNew && p.createdAt) || Date.now() }, false);
+      await S.setOne('products', id, { ...d, cover: $('#cvUrl', sv).value.trim() || cover, image: '', previewCount: pages.length, ...(p.demo ? { demo: true } : {}), createdAt: (!isNew && p.createdAt) || Date.now() }, false);
       toast('সংরক্ষণ হয়েছে', 'ok'); reload();
     } catch (e) { toast(e.message, 'bad'); }
   });

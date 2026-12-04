@@ -3,11 +3,11 @@
 // four different books (paid from the wallet, or cash on delivery).
 import { $, $$, esc, toBn, toast, ic, icon, once } from './ui.js';
 import { normalizePhone } from './store.js';
-import { shopCtx } from './shop.js';
+import { shopCtx, visible, demoTag } from './shop.js';
 
 const C = () => shopCtx();
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
-const TYPES = { book: 'বই', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', other: 'অন্যান্য' };
+const TYPES = { book: 'বই', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', accessory: 'স্টেশনারি ও এক্সেসরিজ', other: 'অন্যান্য' };
 const offPct = (p) => (p.mrp > p.price ? Math.round((p.mrp - p.price) / p.mrp * 100) : 0);
 const coverOf = (p) => p.cover || p.image || '';
 const MAX_ITEMS = 4; // different books in one order (the database checks each one's price)
@@ -17,7 +17,7 @@ let state = { q: '', type: '', subj: '', sort: 'pop' };
 async function products(force) {
   if (!cache || force) {
     const all = await C().S.list('products', 'published', true);
-    cache = all.filter((p) => !p.level || p.level === C().profile.level || !C().profile.level);
+    cache = all.filter(visible).filter((p) => !p.level || p.level === C().profile.level || !C().profile.level);
   }
   return cache;
 }
@@ -28,6 +28,7 @@ export const getCart = () => { try { return JSON.parse(localStorage.getItem(cart
 const setCart = (c) => { localStorage.setItem(cartKey(), JSON.stringify(c)); drawFab(); };
 const cartCount = () => getCart().reduce((a, x) => a + x.qty, 0);
 function addToCart(p, qty = 1) {
+  if (p.demo) { toast('নমুনা পণ্য — শুধু দেখার জন্য, কেনা যাবে না', 'bad'); return false; }
   const c = getCart();
   const it = c.find((x) => x.id === p.id);
   if (!it && c.length >= MAX_ITEMS) { toast(`একটা অর্ডারে সর্বোচ্চ ${toBn(MAX_ITEMS)} রকম বই — আগে এগুলো অর্ডার করো`, 'bad'); return false; }
@@ -48,7 +49,7 @@ window.addEventListener('hashchange', () => setTimeout(drawFab, 0));
 
 // ---------------- a book card ----------------
 const card = (p) => { const off = offPct(p); return `<button class="bk-card" data-b="${esc(p.id)}">${off ? `<span class="bk-off">${toBn(off)}%<br>ছাড়</span>` : ''}
-  <span class="bk-cover" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}${p.previewCount || p.previewPdf ? '<span class="bk-peek">একটু পড়ে দেখুন</span>' : ''}</span>
+  <span class="bk-cover" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}${p.previewCount || p.previewPdf ? '<span class="bk-peek">একটু পড়ে দেখুন</span>' : ''}${demoTag(p)}</span>
   <span class="bk-info"><b class="bk-title">${esc(p.title)}</b><span class="bk-author">${esc(p.author || TYPES[p.type] || '')}</span>
   <span class="bk-price">${off ? `<s>${fmtTk(p.mrp)}</s> ` : ''}<b>${fmtTk(p.price)}</b></span>${p.stock === 0 ? '<span class="bk-out">স্টক শেষ</span>' : ''}</span></button>`; };
 
@@ -104,12 +105,12 @@ export async function renderBook(id) {
     <div class="bk-gallery"><div class="bk-big" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}${off ? `<span class="bk-off big">${toBn(off)}%<br>ছাড়</span>` : ''}</div>
       ${hasPeek ? `<button class="btn block ghost peek-btn" id="peek">${ic('eye')} একটু পড়ে দেখুন${p.previewCount ? ` (${toBn(p.previewCount)} পৃষ্ঠা)` : ''}</button>` : ''}</div>
     <div class="bk-main">
-      <h1 class="bk-h">${esc(p.title)}</h1>
-      ${p.author ? `<p class="bk-by">লেখক: <b>${esc(p.author)}</b></p>` : ''}
+      <h1 class="bk-h">${esc(p.title)} ${demoTag(p)}</h1>
+      ${p.author ? `<p class="bk-by">${p.type === 'accessory' ? 'ব্র্যান্ড' : 'লেখক'}: <b>${esc(p.author)}</b></p>` : ''}
       <p class="small muted">${[TYPES[p.type], p.publisher, p.edition].filter(Boolean).map(esc).join(' · ')}</p>
       <div class="bk-pricebox"><div><b class="bk-now">${fmtTk(p.price)}</b>${off ? ` <s class="muted">${fmtTk(p.mrp)}</s><br><span class="off-chip">${toBn(off)}% ছাড়</span> <span class="small ok-text">${fmtTk(p.mrp - p.price)} সাশ্রয়</span>` : ''}</div>
         <span class="small ${p.stock === 0 ? 'bad-text' : 'ok-text'}">${p.stock === 0 ? `${ic('xCircle')} স্টক শেষ` : p.stock > 0 && p.stock <= 5 ? `${ic('alert')} মাত্র ${toBn(p.stock)}টি বাকি` : `${ic('check')} স্টকে আছে`}</span></div>
-      ${p.stock === 0 ? '' : `<div class="bk-buy"><div class="qty"><button id="qm" aria-label="কমাও">${ic('minus')}</button><b id="qv">১</b><button id="qp" aria-label="বাড়াও">${ic('plus')}</button></div>
+      ${p.demo ? '<div class="card demo-note">এটা <b>নমুনা</b> — দেখতে কেমন হয় বোঝার জন্য। শুধু আপনি (অ্যাডমিন/শিক্ষক) দেখছেন, ছাত্ররা দেখবে না, কেনাও যাবে না।</div>' : p.stock === 0 ? '' : `<div class="bk-buy"><div class="qty"><button id="qm" aria-label="কমাও">${ic('minus')}</button><b id="qv">১</b><button id="qp" aria-label="বাড়াও">${ic('plus')}</button></div>
         <button class="btn ghost big grow" id="addC">${ic('cart')} কার্টে যোগ করো</button><button class="btn big grow" id="buyNow">এখনই কিনুন</button></div>`}
       <div class="bk-perks"><span>${ic('truck')} সারাদেশে ডেলিভারি ${fmtTk(fee)}</span><span>${ic('wallet')} ওয়ালেট বা ক্যাশ অন ডেলিভারি</span><span>${ic('send')} কুরিয়ারে ট্র্যাকিং</span></div>
     </div></div>

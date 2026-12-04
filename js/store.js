@@ -212,6 +212,20 @@ async function firebaseStore() {
     },
     async addTeacher(uid, name) { await setDoc(doc(db, 'admins', uid), { role: 'teacher', name, addedAt: now() }); },
     async removeTeacher(uid) { await deleteDoc(doc(db, 'admins', uid)); },
+    // a new login for a teacher/staff member, made by the owner. A second, separate Firebase app
+    // does it, so the owner stays logged in.
+    async createStaffAccount(email, pass, name) {
+      const sec = appM.initializeApp(firebaseConfig, 'staff-' + now());
+      const sa = authM.getAuth(sec);
+      try {
+        const cred = await authM.createUserWithEmailAndPassword(sa, email, pass);
+        if (name) await authM.updateProfile(cred.user, { displayName: name });
+        return cred.user.uid;
+      } catch (e) { throw friendlyAuthError(e); }
+      finally { try { await authM.signOut(sa); await appM.deleteApp(sec); } catch { /* ignore */ } }
+    },
+    async setStaff(uid, data) { await setDoc(doc(db, 'admins', uid), { ...data, updatedAt: now() }, { merge: true }); },
+    async getStaff(uid) { const d = await getDoc(doc(db, 'admins', uid)); return d.exists() ? { uid, ...d.data() } : null; },
 
     // ----- curriculum & settings -----
     async getCurriculum() {
@@ -753,6 +767,19 @@ async function localStore() {
     async listStaff() { return Object.entries((await get('staff')) || {}).map(([uid, v]) => ({ uid, ...v })); },
     async addTeacher(uid, name) { const st = (await get('staff')) || {}; st[uid] = { role: 'teacher', name, addedAt: now() }; await put('staff', st); },
     async removeTeacher(uid) { const st = (await get('staff')) || {}; delete st[uid]; await put('staff', st); },
+    async createStaffAccount(email, pass, name) {
+      email = email.trim().toLowerCase();
+      if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('ইমেইল ঠিকানাটি সঠিক নয়।');
+      if (!pass || pass.length < 6) throw new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+      const u = users();
+      if (u[email]) throw new Error('এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে।');
+      const uid = 'demo_' + Math.random().toString(36).slice(2, 10);
+      u[email] = { uid, email, name, pass: await hash(pass) };
+      setUsers(u);
+      return uid;
+    },
+    async setStaff(uid, data) { const st = (await get('staff')) || {}; st[uid] = { ...(st[uid] || {}), ...data, updatedAt: now() }; await put('staff', st); },
+    async getStaff(uid) { const st = (await get('staff')) || {}; return st[uid] ? { uid, ...st[uid] } : null; },
 
     async getCurriculum() { return (await get('curriculum')) || defaultCurriculum(); },
     async saveCurriculum(cur) { await put('curriculum', cur); },
