@@ -6,7 +6,7 @@ import { chapterKey, findChapter } from './curriculum.js';
 import { sourceSummary, inSource } from './sources.js';
 import * as plus from './student-plus.js';
 import {
-  installErrorNet, icon, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
+  installErrorNet, icon, ic, rankBadge, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, stimLayout, openVideo,
 } from './ui.js';
 
@@ -33,6 +33,8 @@ const plusCtx = {
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+$('#backBtn').innerHTML = ic('back');
+$('#menuBtn').innerHTML = ic('menu');
 $('#backBtn').onclick = () => { if (history.length > 1) history.back(); else go('#/'); };
 $('#menuBtn').onclick = openMenu;
 
@@ -379,9 +381,9 @@ function openMenu() {
   const m = h(`<div class="menu">
     <div class="who" style="display:flex;gap:10px;align-items:center">${avatarHtml(40)}<div style="min-width:0"><b>${esc(profile.name || '')}</b><br><span class="muted small">${esc(profile.phone || user.email || '')}</span></div></div>
     <button data-a="home">হোম</button>
-    <button data-a="wallet">👛 ওয়ালেট ও সাবস্ক্রিপশন</button>
-    <button data-a="events">🎯 ক্যাম্পেইন ও ঘোষণা</button>
-    <button data-a="hall">🏆 সম্মাননা</button>
+    <button data-a="wallet">${ic('wallet')} ওয়ালেট ও সাবস্ক্রিপশন</button>
+    <button data-a="events">${ic('megaphone')} ক্যাম্পেইন ও ঘোষণা</button>
+    <button data-a="hall">${ic('trophy')} সম্মাননা</button>
     <button data-a="tickets">আমার টিকেট</button>
     <button data-a="profile">আমার প্রোফাইল</button>
     <button data-a="theme">ডার্ক/লাইট মোড</button>
@@ -531,7 +533,7 @@ function renderHome() {
       <div class="today">
         <div class="goal-ring big" style="--p:${goalPct}"><div><b>${toBn(todayN)}</b><span>/${toBn(goal)}</span></div></div>
         <div class="grow">
-          <b class="today-h">${todayN >= goal ? 'আজকের লক্ষ্য পূরণ! 🎉' : todayN ? `আর ${toBn(goal - todayN)}টি MCQ বাকি` : `আজ ${toBn(goal)}টি MCQ — শুরু করো!`}</b>
+          <b class="today-h">${todayN >= goal ? `আজকের লক্ষ্য পূরণ! ${ic('sparkle', 'gold')}` : todayN ? `আর ${toBn(goal - todayN)}টি MCQ বাকি` : `আজ ${toBn(goal)}টি MCQ — শুরু করো!`}</b>
           <div class="today-stats"><span><b>${toBn(acc)}%</b> সঠিক</span><span><b>${toBn(summary().passed)}</b> অধ্যায় শেষ</span><span><b>${toBn(prog.tot.t)}</b> টেস্ট</span></div>
           <span class="today-sub">${esc(cur.levels[level].name)} · ${esc(GROUPS[profile.group] || '')} · ${esc(VERSIONS[curVer()].short)}</span>
         </div>
@@ -545,7 +547,7 @@ function renderHome() {
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${trackBar()}
     ${plus.homeTop()}
-    ${settings.notice ? `<div class="notice">📌 ${esc(settings.notice)}</div>` : ''}
+    ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}
     <div class="section-h"><h3>বিষয়সমূহ</h3><span class="muted small">${esc(TRACKS[track].name)}</span></div>
     ${subs.length ? `<div class="grid subjects">${subs.map(({ s, chaps }, si) => {
       const pct = chaps.reduce((a, c) => a + chapterPct(bankKey(chapterKey(level, s.id, c.id), track, curVer())), 0) / chaps.length;
@@ -553,7 +555,7 @@ function renderHome() {
       return `<button class="subj" data-s="${esc(s.id)}" style="--h:${hue}"><span class="ico">${esc(monogram(s.name))}</span>
         <span class="nm">${esc(s.name)}</span>
         <span class="subj-meta"><span>${toBn(chaps.length)}টি অধ্যায়</span><b>${toBn(Math.round(pct))}%</b></span>${progressBar(pct)}</button>`;
-    }).join('')}</div>` : `<div class="card empty-state"><div class="big">📚</div>${esc(TRACKS[track].name)}-এ তোমার বিভাগের জন্য এখনো কোনো অধ্যায় যোগ হয়নি।<br>শিগগিরই আসছে!</div>`}
+    }).join('')}</div>` : `<div class="card empty-state"><div class="big">${icon('book')}</div>${esc(TRACKS[track].name)}-এ তোমার বিভাগের জন্য এখনো কোনো অধ্যায় যোগ হয়নি।<br>শিগগিরই আসছে!</div>`}
     ${weak.length ? `<div class="section-h"><h3>আজ এগুলোতে জোর দাও</h3></div><div class="card flat">
       <p class="muted small" style="margin-bottom:8px">যে টপিকগুলোতে তোমার ভুল বেশি — এগুলো ঠিক করলেই পাস সহজ হবে।</p>
       ${weak.map((w) => `<button class="chap" data-weak="${esc(w.key)}" data-ti="${w.ti}"><span class="no" style="background:var(--bad-soft);color:var(--bad)">${toBn(w.acc)}%</span>
@@ -605,7 +607,7 @@ function chapterRow(key, showSubject = false) {
     <span class="body"><span class="nm">${showSubject ? `${esc(loc.subject.name)} · ` : ''}${esc(loc.chapter.name)}</span>
       <span class="meta"><span>${toBn(index[key].count)}টি MCQ</span><span>${toBn(Math.round(pct))}% সমাধান</span>
         ${best ? `<span>সেরা ${toBn(best)}/${toBn(rules.questions)}</span>` : ''}
-        ${passed ? '<span class="chip ok">✔ শেষ</span>' : ''}${lock ? '<span class="chip warn">🔒 টেস্ট লক</span>' : ''}</span>
+        ${passed ? `<span class="chip ok">${ic('check')} শেষ</span>` : ''}${lock ? `<span class="chip warn">${ic('lock')} টেস্ট লক</span>` : ''}</span>
       ${progressBar(pct, passed ? 'ok' : '')}</span></button>`;
 }
 function bindChapterRows() {
@@ -625,7 +627,7 @@ function renderSubject(level, sid) {
   const activeLoc = active && index[active] && !isPassed(active) ? findChapter(cur, active) : null;
   root.innerHTML = `
     ${trackBar()}
-    ${activeLoc ? `<div class="lock-note">🔒 তুমি এখন <b>${esc(activeLoc.chapter.name)}</b> অধ্যায়ের মডেল টেস্ট দিচ্ছ। ${toBn(rules.questions)}-এ ${toBn(rules.pass)} না পাওয়া পর্যন্ত এই বিষয়ের অন্য অধ্যায়ের মডেল টেস্ট বন্ধ থাকবে। প্র্যাকটিস সবসময় খোলা।</div>` : ''}
+    ${activeLoc ? `<div class="lock-note">${ic('lock')} তুমি এখন <b>${esc(activeLoc.chapter.name)}</b> অধ্যায়ের মডেল টেস্ট দিচ্ছ। ${toBn(rules.questions)}-এ ${toBn(rules.pass)} না পাওয়া পর্যন্ত এই বিষয়ের অন্য অধ্যায়ের মডেল টেস্ট বন্ধ থাকবে। প্র্যাকটিস সবসময় খোলা।</div>` : ''}
     <div class="card"><h2>${esc(s.name)}</h2><p class="muted small">${TRACKS[track].icon} ${esc(TRACKS[track].name)} · ${toBn(chaps.length)}টি অধ্যায় · যেকোনো অধ্যায় বেছে নাও</p></div>
     ${chaps.length ? chaps.map((c) => chapterRow(bankKey(chapterKey(level, s.id, c.id), track, curVer()))).join('') : '<div class="card empty-state">এই স্ট্যান্ডার্ডে এই বিষয়ের অধ্যায় এখনো আসেনি।</div>'}`;
   bindTrackBar(() => renderSubject(level, sid));
@@ -665,7 +667,7 @@ async function renderChapter(key, section = '') {
       <div class="chead-main">
         <div class="pct-ring light" style="--p:${pct}"><b>${toBn(Math.round(pct))}%</b></div>
         <div class="grow"><h2>${esc(loc.chapter.name)}</h2>
-          <p class="chead-sub">${toBn(solved > meta.count ? meta.count : solved)}/${toBn(meta.count)} প্রশ্ন সমাধান${isPassed(key) ? ' · <span class="chip ok">✔ পাস</span>' : ''}</p></div>
+          <p class="chead-sub">${toBn(solved > meta.count ? meta.count : solved)}/${toBn(meta.count)} প্রশ্ন সমাধান${isPassed(key) ? ` · <span class="chip ok">${ic('check')} পাস</span>` : ''}</p></div>
       </div>
       <div class="chead-stats">
         <span><b>${toBn(acc)}%</b>সঠিক</span><span><b>${toBn(wrongN)}</b>ভুল</span><span><b>${toBn(testsN)}</b>টেস্ট</span><span><b>${toBn(bestEx)}/${toBn(rules.questions)}</b>সেরা</span>
@@ -680,7 +682,7 @@ async function renderChapter(key, section = '') {
       <button data-sec="exam" class="${section === 'exam' ? 'on' : ''}"><span class="big-ico ico-exam">${icon('exam')}</span><span class="t">এক্সাম</span>
         <span class="d">পাস ${toBn(rules.pass)}/${toBn(rules.questions)}</span></button>
     </div>
-    ${section ? '' : '<p class="hint">👆 কী দিয়ে শুরু করবে বেছে নাও। নতুন অধ্যায় হলে আগে ভিডিও, তারপর প্র্যাকটিস, শেষে এক্সাম।</p>'}
+    ${section ? '' : '<p class="hint">কী দিয়ে শুরু করবে বেছে নাও। নতুন অধ্যায় হলে আগে ভিডিও, তারপর প্র্যাকটিস, শেষে এক্সাম।</p>'}
     <div id="secBox"></div>`;
   $$('[data-sec]').forEach((b) => b.onclick = () => {
     if (section === b.dataset.sec) return;
@@ -705,8 +707,8 @@ async function renderChapter(key, section = '') {
       <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">
         <button class="btn" data-p="all">সব প্রশ্ন${c.pos ? ' (চালিয়ে যাও)' : ''}</button>
         <button class="btn ghost" data-p="unsolved">না-করাগুলো</button>
-        <button class="btn ghost" data-p="wrong" ${wrongN ? '' : 'disabled'}>❌ ভুলগুলো (${toBn(wrongN)})</button>
-        <button class="btn ghost" data-p="bm" ${bmN ? '' : 'disabled'}>⭐ বুকমার্ক (${toBn(bmN)})</button>
+        <button class="btn ghost" data-p="wrong" ${wrongN ? '' : 'disabled'}>${ic('xCircle')} ভুলগুলো (${toBn(wrongN)})</button>
+        <button class="btn ghost" data-p="bm" ${bmN ? '' : 'disabled'}>${ic('bookmark')} বুকমার্ক (${toBn(bmN)})</button>
         <button class="btn ghost" data-p="rand">এলোমেলো</button>
       </div>
     </div>
@@ -730,13 +732,13 @@ async function renderChapter(key, section = '') {
     <div class="card">
       <h3>এক্সাম মোড (মডেল টেস্ট)</h3>
       <p class="muted small">প্রতিবার নতুন এলোমেলো প্রশ্নে আনলিমিটেড মডেল টেস্ট। ${toBn(rules.questions)}-এ ${toBn(rules.pass)} হলে অধ্যায় শেষ, তারপর চাইলে পরের টার্গেট ${toBn(rules.target)}/${toBn(rules.questions)}।</p>
-      ${lockLoc ? `<div class="lock-note" style="margin-top:10px">🔒 আগে <b>${esc(lockLoc.chapter.name)}</b> অধ্যায়ে ${toBn(rules.questions)}-এ ${toBn(rules.pass)} পাও, তারপর এই অধ্যায়ের মডেল টেস্ট খুলবে। <button class="linkbtn" data-go="${esc(lock)}">ওই অধ্যায়ে যাও</button></div>` : ''}
+      ${lockLoc ? `<div class="lock-note" style="margin-top:10px">${ic('lock')} আগে <b>${esc(lockLoc.chapter.name)}</b> অধ্যায়ে ${toBn(rules.questions)}-এ ${toBn(rules.pass)} পাও, তারপর এই অধ্যায়ের মডেল টেস্ট খুলবে। <button class="linkbtn" data-go="${esc(lock)}">ওই অধ্যায়ে যাও</button></div>` : ''}
       <div class="spacer"></div>
       ${modes.map((m) => {
         const e = exProg(key, m.id);
         return `<div class="mode-card"><h3>${TRACKS[m.id].icon} ${m.name}</h3>
           <p class="small muted">${toBn(m.questions)}টি প্রশ্ন · ${toBn(m.minutes)} মিনিট · পাস ${toBn(m.pass)}/${toBn(m.questions)}</p>
-          <p class="small">দেওয়া হয়েছে ${toBn(e.n)}টি · সেরা ${toBn(e.best)}/${toBn(m.questions)} ${e.passed ? '<span class="chip ok">✔ পাস</span>' : ''}
+          <p class="small">দেওয়া হয়েছে ${toBn(e.n)}টি · সেরা ${toBn(e.best)}/${toBn(m.questions)} ${e.passed ? `<span class="chip ok">${ic('check')} পাস</span>` : ''}
             ${e.passed && e.target > m.pass ? `<span class="chip">টার্গেট ${toBn(e.target)}</span>` : ''}</p>
           <div class="spacer"></div>
           <button class="btn block" data-ex="${m.id}" ${lock ? 'disabled' : ''}>মডেল টেস্ট শুরু করো</button></div>`;
@@ -847,16 +849,16 @@ async function renderPractice(key, set) {
     const done = picked >= 0;
     root.innerHTML = `
       <div class="runbar"><span class="small grow"><b>${esc(title)}</b> · ${toBn(i + 1)}/${toBn(list.length)}</span>
-        <span class="chip ok">✔ ${toBn(sessC)}</span><span class="chip bad">✖ ${toBn(sessA - sessC)}</span></div>
+        <span class="chip ok">${ic('check')} ${toBn(sessC)}</span><span class="chip bad">${ic('close')} ${toBn(sessA - sessC)}</span></div>
       ${progressBar(((i + (done ? 1 : 0)) / list.length) * 100)}
       <div class="spacer"></div>
       ${q.topic ? `<p class="small muted" style="margin:0 4px 6px">টপিক: ${esc(q.topic)}</p>` : ''}
       <div id="qbox">${questionHtml(q, { number: i + 1, picked, reveal: done, showExpl: done })}</div>
       <div class="q-actions">
-        <button class="btn ghost small" id="bm">${c.bm[q.id] ? '⭐ বুকমার্ক করা' : '☆ বুকমার্ক'}</button>
+        <button class="btn ghost small" id="bm">${c.bm[q.id] ? ic('bookmark', 'filled') + ' বুকমার্ক করা' : ic('bookmark') + ' বুকমার্ক'}</button>
         ${done && q.vid ? '<button class="btn small video" id="sv">সমাধান ভিডিও দেখো</button>' : ''}
         ${done ? `<button class="btn ghost small" id="tk">${q.vid ? 'এখনো বুঝিনি — শিক্ষককে জিজ্ঞেস করো' : 'বুঝিনি — শিক্ষককে জিজ্ঞেস করো'}</button>` : ''}
-        <button class="btn ghost small report-btn" id="rp">⚑ প্রশ্নে ভুল আছে?</button>
+        <button class="btn ghost small report-btn" id="rp">${ic('alert')} প্রশ্নে ভুল আছে?</button>
       </div>
       <div style="height:70px"></div>
       <div class="bottombar">
@@ -1086,7 +1088,7 @@ const REPORT_TYPES = {
 };
 function openReport(key, q, picked) {
   const labels = q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS;
-  const m = modal(`<h2>⚑ প্রশ্নে ভুল আছে?</h2>
+  const m = modal(`<h2>${ic('alert')} প্রশ্নে ভুল আছে?</h2>
     <p class="muted small">তোমার রিপোর্ট আমাদের শিক্ষকরা দেখে যাচাই করবেন। ভুল হলে ঠিক করে দেওয়া হবে, আর তুমি "আমার টিকেট"-এ ফলাফল দেখতে পাবে। ধন্যবাদ!</p>
     <div style="margin:10px 0">${Object.entries(REPORT_TYPES).map(([k, v], i) => `<label class="check"><input type="radio" name="rtype" value="${k}" ${i === 0 ? 'checked' : ''}><span>${v}</span></label>`).join('')}</div>
     <label class="field" id="rAnsBox"><span>তোমার মতে সঠিক উত্তর কোনটি?</span>
@@ -1126,7 +1128,7 @@ async function renderTickets() {
   try { [list, reports] = await Promise.all([S.myTickets(user.uid), S.myReports(user.uid).catch(() => [])]); } catch (e) { root.innerHTML = `<div class="card">টিকেট আনা যায়নি: ${esc(e.message)}</div>`; return; }
   const repHtml = reports.length ? `<div class="section-h"><h3>আমার ভুল-রিপোর্ট</h3></div>${reports.map((r) => {
     const loc = findChapter(cur, r.chapterKey || '');
-    const st = r.status === 'fixed' ? ['ok', '✅ ঠিক করা হয়েছে'] : r.status === 'nochange' ? ['gray', 'প্রশ্নটি সঠিক ছিল'] : ['warn', '⏳ যাচাই চলছে'];
+    const st = r.status === 'fixed' ? ['ok', 'ঠিক করা হয়েছে'] : r.status === 'nochange' ? ['gray', 'প্রশ্নটি সঠিক ছিল'] : ['warn', 'যাচাই চলছে'];
     return `<div class="card"><div class="row-between"><span class="small muted">${loc ? `${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : ''} · ${fmtDate(r.createdAt)}</span>
       <span class="chip ${st[0]}">${st[1]}</span></div>
       <p style="margin-top:6px"><b>${esc(REPORT_TYPES[r.type] || '')}:</b> ${esc(r.detail || '')}</p>
@@ -1136,7 +1138,7 @@ async function renderTickets() {
     const loc = findChapter(cur, t.chapterKey || '');
     return `<div class="card">
       <div class="row-between"><span class="small muted">${loc ? `${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : ''} · ${fmtDate(t.createdAt)}</span>
-        <span class="chip ${t.status === 'open' ? 'warn' : 'ok'}">${t.status === 'open' ? '⏳ অপেক্ষমাণ' : t.status === 'answered' ? '✅ উত্তর এসেছে' : 'বন্ধ'}</span></div>
+        <span class="chip ${t.status === 'open' ? 'warn' : 'ok'}">${t.status === 'open' ? 'অপেক্ষমাণ' : t.status === 'answered' ? 'উত্তর এসেছে' : 'বন্ধ'}</span></div>
       ${t.question ? `<details style="margin:8px 0"><summary class="small">প্রশ্নটি দেখো</summary>${questionHtml(t.question, { reveal: true, picked: t.picked ?? -1 })}</details>` : ''}
       <p><b>তুমি লিখেছিলে:</b> ${esc(t.message || '—')} ${t.wantsVideo ? '<span class="chip">ভিডিও ক্লাস</span>' : ''}</p>
       ${t.reply ? `<div class="expl"><div class="expl-h">শিক্ষকের উত্তর${t.repliedByName ? ` — ${esc(t.repliedByName)}` : ''}</div><div>${esc(t.reply).replace(/\n/g, '<br>')}</div></div>` : ''}
@@ -1190,11 +1192,11 @@ async function renderExam(key, mode) {
   root.innerHTML = `
     <div class="runbar"><span class="timer" id="tm">--:--</span>
       <span class="small grow"><b id="an">${toBn(answeredN())}</b>/${toBn(qs.length)} উত্তর</span>
-      <button class="btn ghost small" id="nav">☰ তালিকা</button></div>
+      <button class="btn ghost small" id="nav">${ic('list')} তালিকা</button></div>
     <p class="muted small" style="margin:0 4px 10px">${esc(loc ? loc.chapter.name : '')} · প্রতিটি প্রশ্নের একটি উত্তর বাছাই করো। জমা দেওয়ার আগে পর্যন্ত উত্তর বদলানো যাবে।</p>
     ${(() => { const lay = stimLayout(qs); return qs.map((q, i) => `<div id="eq${i}">${questionHtml(q, { number: i + 1, picked: state.picks[i], ...lay[i] })}</div>`).join(''); })()}
     <div style="height:70px"></div>
-    <div class="bottombar"><button class="btn ok big" id="submit">✅ জমা দাও</button></div>`;
+    <div class="bottombar"><button class="btn ok big" id="submit">${ic('check')} জমা দাও</button></div>`;
 
   qs.forEach((q, i) => {
     const box = $(`#eq${i}`);
@@ -1291,16 +1293,16 @@ function renderResult(key, mode, qs, state, score, { wasPassed, passedNow, dur }
   const reachedTarget = score >= Math.max(m.target, e.target || m.pass) && (e.target || m.pass) > m.pass;
   if (score >= m.target) {
     msg = `অসাধারণ! ${toBn(score)}/${toBn(qs.length)} — অভিনন্দন! তুমি এই অধ্যায়ের সেরা টার্গেট ছুঁয়েছ।`;
-    actions = `<button class="btn" data-a="other">অন্য অধ্যায়ে যাও</button><button class="btn ghost" data-a="again">🔁 আরও মডেল টেস্ট</button>`;
+    actions = `<button class="btn" data-a="other">অন্য অধ্যায়ে যাও</button><button class="btn ghost" data-a="again">${ic('refresh')} আরও মডেল টেস্ট</button>`;
   } else if (passedNow) {
     msg = `দারুণ! ${toBn(score)}/${toBn(qs.length)} পেয়ে অধ্যায়টি শেষ করেছ। এখন কী করবে?`;
     actions = `<button class="btn" data-a="other">অন্য অধ্যায়ে যাও</button><button class="btn ghost" data-a="target">পরের টার্গেট ${toBn(m.target)}/${toBn(m.questions)} সেট করো</button>`;
   } else if (wasPassed) {
     msg = `${toBn(score)}/${toBn(qs.length)} পেয়েছ। টার্গেট ${toBn(e.target || m.target)}-এর জন্য আরও মডেল টেস্ট দিতে হবে। হাল ছেড়ো না! `;
-    actions = `<button class="btn" data-a="again">🔁 আবার মডেল টেস্ট</button><button class="btn ghost" data-a="other">অন্য অধ্যায়ে যাও</button>`;
+    actions = `<button class="btn" data-a="again">${ic('refresh')} আবার মডেল টেস্ট</button><button class="btn ghost" data-a="other">অন্য অধ্যায়ে যাও</button>`;
   } else {
     msg = `${toBn(score)}/${toBn(qs.length)} পেয়েছ। ${toBn(m.pass)} না পাওয়া পর্যন্ত এই অধ্যায়ের মডেল টেস্ট চালিয়ে যেতে হবে। ভুলগুলো দেখে আবার চেষ্টা করো! `;
-    actions = `<button class="btn" data-a="again">🔁 আবার মডেল টেস্ট</button><button class="btn ghost" data-a="wrong">❌ ভুলগুলো প্র্যাকটিস</button>`;
+    actions = `<button class="btn" data-a="again">${ic('refresh')} আবার মডেল টেস্ট</button><button class="btn ghost" data-a="wrong">${ic('xCircle')} ভুলগুলো প্র্যাকটিস</button>`;
   }
   root.innerHTML = `
     <div class="card" style="text-align:center">
@@ -1327,7 +1329,7 @@ function renderResult(key, mode, qs, state, score, { wasPassed, passedNow, dur }
       return `<div>${questionHtml(q, { number: i + 1, picked: p, reveal: true, showExpl: true, ...(onlyWrong ? {} : lay[i]) })}
         <div class="q-actions" style="margin:-6px 0 14px">${q.vid ? `<button class="btn small video" data-sv="${i}">সমাধান ভিডিও দেখো</button>` : ''}
           <button class="btn ghost small" data-tk="${i}">বুঝিনি — শিক্ষককে জিজ্ঞেস করো</button>
-          <button class="btn ghost small report-btn" data-rp="${i}">⚑ প্রশ্নে ভুল আছে?</button></div></div>`;
+          <button class="btn ghost small report-btn" data-rp="${i}">${ic('alert')} প্রশ্নে ভুল আছে?</button></div></div>`;
     }).join('');
     $$('#review .opts').forEach((o) => o.classList.add('locked'));
     $$('[data-tk]').forEach((b) => b.onclick = () => openTicket(key, qs[+b.dataset.tk], state.picks[+b.dataset.tk]));
@@ -1489,7 +1491,7 @@ function renderProfile() {
     <div class="card"><h3>অর্জন</h3>
       <p class="muted small">${toBn(badges.filter((b) => b.got).length)}/${toBn(badges.length)}টি অর্জিত</p>
       <div class="badges">${badges.map((b) => `<div class="badge ${b.got ? 'got' : ''}" title="${esc(b.desc)}">
-        <span class="medal">${b.got ? '★' : '☆'}</span><b>${esc(b.name)}</b><span>${esc(b.desc)}</span></div>`).join('')}</div></div>
+        <span class="medal">${icon('medal')}</span><b>${esc(b.name)}</b><span>${esc(b.desc)}</span></div>`).join('')}</div></div>
 
     <div class="card"><h3>অ্যাকাউন্ট ও সেটিংস</h3>
       <div class="set-row"><span>ইমেইল</span><b>${esc(user.email || '—')}</b></div>

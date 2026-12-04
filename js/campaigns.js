@@ -5,11 +5,11 @@ export const DAY = 86400000;
 
 // Kinds of campaign the admin can run.
 export const KINDS = {
-  exam: { id: 'exam', icon: '📝', name: 'বিশেষ পরীক্ষা', hint: 'নির্দিষ্ট দিনে নির্দিষ্ট অধ্যায়ের উপর পরীক্ষা; আলাদা Word আপলোড; মেধাতালিকা ও পুরস্কার' },
-  practice: { id: 'practice', icon: '🎯', name: 'প্র্যাকটিস চ্যালেঞ্জ', hint: 'সময়ের মধ্যে নির্দিষ্ট সংখ্যক MCQ-এর উত্তর দিলে পুরস্কার' },
-  streak: { id: 'streak', icon: '🔥', name: 'ধারাবাহিকতা চ্যালেঞ্জ', hint: 'টানা কয়েক দিন প্র্যাকটিস করলে পুরস্কার' },
-  mastery: { id: 'mastery', icon: '🏅', name: 'অধ্যায় জয়', hint: 'সময়ের মধ্যে কয়েকটি অধ্যায়ের মডেল টেস্টে পাস করলে পুরস্কার' },
-  notice: { id: 'notice', icon: '📢', name: 'শুধু ঘোষণা/অফার', hint: 'ব্যানারে একটা খবর বা অফার দেখানো, অংশগ্রহণ লাগে না' },
+  exam: { id: 'exam', ic: 'file', icon: '📝', name: 'বিশেষ পরীক্ষা', hint: 'নির্দিষ্ট দিনে নির্দিষ্ট অধ্যায়ের উপর পরীক্ষা; আলাদা Word আপলোড; মেধাতালিকা ও পুরস্কার' },
+  practice: { id: 'practice', ic: 'target', icon: '🎯', name: 'প্র্যাকটিস চ্যালেঞ্জ', hint: 'সময়ের মধ্যে নির্দিষ্ট সংখ্যক MCQ-এর উত্তর দিলে পুরস্কার' },
+  streak: { id: 'streak', ic: 'fire', icon: '🔥', name: 'ধারাবাহিকতা চ্যালেঞ্জ', hint: 'টানা কয়েক দিন প্র্যাকটিস করলে পুরস্কার' },
+  mastery: { id: 'mastery', ic: 'medal', icon: '🏅', name: 'অধ্যায় জয়', hint: 'সময়ের মধ্যে কয়েকটি অধ্যায়ের মডেল টেস্টে পাস করলে পুরস্কার' },
+  notice: { id: 'notice', ic: 'megaphone', icon: '📢', name: 'শুধু ঘোষণা/অফার', hint: 'ব্যানারে একটা খবর বা অফার দেখানো, অংশগ্রহণ লাগে না' },
 };
 
 export const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

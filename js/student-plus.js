@@ -4,7 +4,7 @@ import { normalizePhone } from './store.js';
 import { KINDS, phase, eligibility, challengeProgress, rankResults, fmtCountdown, plans, freeLimit, paywallOn, chapterOf, DAY } from './campaigns.js';
 import { findChapter } from './curriculum.js';
 import { TRACKS, splitBank } from './config.js';
-import { $, $$, esc, toBn, toast, modal, confirmBox, fmtTime, fmtDate, questionHtml, explHtml, stimLayout, pickGrouped, progressBar } from './ui.js';
+import { $, $$, esc, toBn, toast, modal, confirmBox, fmtTime, fmtDate, questionHtml, explHtml, stimLayout, pickGrouped, progressBar, ic, icon, rankBadge } from './ui.js';
 
 let C = null; // context from app.js (getters)
 let wallet = null;
@@ -132,7 +132,7 @@ export async function guardChapter(key) {
 }
 export function showPlans(name = '') {
   const ps = plans(C.settings);
-  const md = modal(`<h2>🔓 সব অধ্যায় খুলে ফেলো</h2>
+  const md = modal(`<h2>${ic('unlock')} সব অধ্যায় খুলে ফেলো</h2>
     <p class="muted">${name ? `<b>${esc(name)}</b> খুলতে সাবস্ক্রিপশন লাগবে। ` : ''}তোমার ${toBn(freeLimit(C.settings))}টি ফ্রি অধ্যায় শেষ। একটা প্ল্যান নিলে সব বিষয়ের সব অধ্যায় খোলা থাকবে।</p>
     <div class="plan-grid">${ps.map((p) => `<div class="plan ${p.id === 'yearly' ? 'best' : ''}">${p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}
       <h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div><p class="small muted">${esc(p.note)}</p>
@@ -155,9 +155,9 @@ export function showPlans(name = '') {
 function walletStrip() {
   if (!wallet || wallet.unavailable) return '';
   const st = C.settings;
-  const sub = planActive() ? `<span class="chip ok">✔ ${wallet.plan === 'yearly' ? 'বাৎসরিক' : 'মাসিক'} প্ল্যান · ${fmtDate(wallet.planUntil)} পর্যন্ত</span>`
+  const sub = planActive() ? `<span class="chip ok">${ic('check')} ${wallet.plan === 'yearly' ? 'বাৎসরিক' : 'মাসিক'} প্ল্যান · ${fmtDate(wallet.planUntil)} পর্যন্ত</span>`
     : paywallOn(st) ? `<span class="chip">ফ্রি অধ্যায় ${toBn(Math.max(0, freeLimit(st) - wallet.free.length))}/${toBn(freeLimit(st))} বাকি</span>` : '';
-  return `<button class="wallet-strip" id="wStrip"><span class="wico">👛</span><span class="grow"><b>${fmtTk(wallet.balance)}</b> <span class="muted small">ওয়ালেট</span></span>${sub}</button>`;
+  return `<button class="wallet-strip" id="wStrip"><span class="wico">${ic('wallet')}</span><span class="grow"><b>${fmtTk(wallet.balance)}</b> <span class="muted small">ওয়ালেট</span></span>${sub}</button>`;
 }
 
 export async function renderWallet() {
@@ -172,12 +172,12 @@ export async function renderWallet() {
   C.root.innerHTML = `
     <div class="hero wallet-hero"><div class="row-between"><div><p class="sub">ওয়ালেট ব্যালেন্স</p><h1 style="margin:2px 0">${fmtTk(wallet.balance)}</h1>
       <p class="sub">${planActive() ? `✔ ${wallet.plan === 'yearly' ? 'বাৎসরিক' : 'মাসিক'} প্ল্যান চালু — ${fmtDate(wallet.planUntil)} পর্যন্ত (${toBn(Math.ceil((wallet.planUntil - Date.now()) / DAY))} দিন বাকি)` : paywallOn(st) ? `ফ্রি অধ্যায়: ${toBn(wallet.free.length)}/${toBn(freeLimit(st))} ব্যবহার হয়েছে` : 'এখন সব অধ্যায় ফ্রি'}</p></div>
-      <div class="wbig">👛</div></div></div>
+      <div class="wbig">${icon('wallet')}</div></div></div>
     ${wallet.unavailable ? '<div class="card" style="background:var(--warn-soft)">ওয়ালেট এখন লোড করা যাচ্ছে না। একটু পরে আবার দেখো।</div>' : ''}
     ${paywallOn(st) ? `<div class="section-h"><h3>সাবস্ক্রিপশন</h3></div>
     <div class="plan-grid">${ps.map((p) => `<div class="plan ${p.id === 'yearly' ? 'best' : ''}">${p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}<h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div>
       <p class="small muted">${esc(p.note)}</p><button class="btn block" data-buy="${p.id}">${planActive() ? 'মেয়াদ বাড়াও' : 'কিনুন'}</button></div>`).join('')}</div>` : ''}
-    <div class="card"><h3>💳 রিচার্জ করো</h3>
+    <div class="card"><h3>${ic('card')} রিচার্জ করো</h3>
       <div class="payinfo">${st.payInfo || st.payNote ? esc(st.payInfo || st.payNote).replace(/\n/g, '<br>') : 'বিকাশ/নগদে টাকা পাঠানোর নম্বর শিগগিরই এখানে দেওয়া হবে। আপাতত টিকেট দিয়ে যোগাযোগ করো।'}</div>
       <p class="muted small">টাকা পাঠিয়ে নিচের ফর্মে ট্রানজেকশন আইডি দাও। অ্যাডমিন যাচাই করে তোমার ওয়ালেটে টাকা যোগ করে দেবেন।</p>
       <div class="form-row"><label class="field"><span>কত টাকা</span><input id="tAmt" type="number" min="10" inputmode="numeric" placeholder="৫০০"></label>
@@ -185,7 +185,7 @@ export async function renderWallet() {
       <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input id="tFrom" type="tel" inputmode="tel" placeholder="01XXXXXXXXX"></label>
         <label class="field"><span>ট্রানজেকশন আইডি (TrxID)</span><input id="tTrx" placeholder="যেমন 9A7B6C5D4E"></label></div>
       <button class="btn" id="tGo">রিচার্জের অনুরোধ পাঠাও</button>
-      ${tops.length ? `<div class="spacer"></div><h4>আমার অনুরোধ</h4>${tops.slice(0, 10).map((t) => `<div class="txrow"><span>${fmtTk(t.amount)} · ${esc(t.way || '')} · ${esc(t.trx || '')}</span><span class="chip ${t.status === 'done' ? 'ok' : t.status === 'rejected' ? 'bad' : 'warn'}">${t.status === 'done' ? '✔ যোগ হয়েছে' : t.status === 'rejected' ? '✖ বাতিল' : '⏳ যাচাই চলছে'}</span></div>`).join('')}` : ''}
+      ${tops.length ? `<div class="spacer"></div><h4>আমার অনুরোধ</h4>${tops.slice(0, 10).map((t) => `<div class="txrow"><span>${fmtTk(t.amount)} · ${esc(t.way || '')} · ${esc(t.trx || '')}</span><span class="chip ${t.status === 'done' ? 'ok' : t.status === 'rejected' ? 'bad' : 'warn'}">${t.status === 'done' ? 'যোগ হয়েছে' : t.status === 'rejected' ? 'বাতিল' : 'যাচাই চলছে'}</span></div>`).join('')}` : ''}
     </div>
     <div class="card"><h3>লেনদেনের ইতিহাস</h3>${tx.length ? tx.map((t) => `<div class="txrow"><span><b>${esc(kindName[t.kind] || t.kind)}</b>${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}</span></span>
       <span class="amt ${t.amount >= 0 ? 'in' : 'out'}">${t.amount >= 0 ? '+' : '−'}${fmtTk(Math.abs(t.amount))}</span></div>`).join('') : '<p class="muted">এখনো কোনো লেনদেন নেই।</p>'}</div>`;
@@ -220,18 +220,18 @@ export function homeTop() {
   // free chapters left: a small reminder (the wallet itself lives in the bottom bar)
   const st = C.settings;
   const freeNote = wallet && !wallet.unavailable && paywallOn(st) && !planActive() && wallet.free.length < freeLimit(st)
-    ? `<button class="mini-note" id="wStrip">🎁 তোমার <b>${toBn(freeLimit(st) - wallet.free.length)}টি ফ্রি অধ্যায়</b> বাকি — যেকোনো অধ্যায় খুলে শুরু করো</button>` : '';
+    ? `<button class="mini-note" id="wStrip">${ic('gift')} তোমার <b>${toBn(freeLimit(st) - wallet.free.length)}টি ফ্রি অধ্যায়</b> বাকি — যেকোনো অধ্যায় খুলে শুরু করো</button>` : '';
   return `${freeNote}
     ${list.length ? `<div class="section-h"><h3>ক্যাম্পেইন</h3><button class="linkbtn" data-allev>সব দেখো →</button></div><div class="banners scroller">${list.map((e) => bannerHtml(e, t)).join('')}</div>` : ''}
-    ${fresh.filter((n) => !seen.includes(n.id)).map((n) => `<div class="newsbar" data-news="${esc(n.id)}"><span>📢</span><span class="grow"><b>${esc(n.title)}</b>${n.body ? `<br><span class="small">${esc(n.body).slice(0, 160)}</span>` : ''}</span><button class="linkbtn" data-nx="${esc(n.id)}">✕</button></div>`).join('')}`;
+    ${fresh.filter((n) => !seen.includes(n.id)).map((n) => `<div class="newsbar" data-news="${esc(n.id)}"><span class="nb-ico">${ic('megaphone')}</span><span class="grow"><b>${esc(n.title)}</b>${n.body ? `<br><span class="small">${esc(n.body).slice(0, 160)}</span>` : ''}</span><button class="linkbtn" data-nx="${esc(n.id)}" aria-label="বন্ধ">${ic('close')}</button></div>`).join('')}`;
 }
 function bannerHtml(e, t) {
   const ph = phase(e, t);
   const k = KINDS[e.kind] || KINDS.exam;
   const when = ph === 'upcoming' ? `শুরু হতে বাকি ${fmtCountdown(e.startAt - t)}` : ph === 'live' && e.kind !== 'notice' ? `চলছে · শেষ হতে ${fmtCountdown(e.endAt - t)}` : '';
   return `<button class="banner k-${e.kind}" data-ev="${esc(e.id)}">
-    <span class="b-ico">${k.icon}</span><span class="b-body"><span class="b-kind">${esc(k.name)}${e.fee ? ` · ফি ${fmtTk(e.fee)}` : ' · ফ্রি'}</span>
-    <b>${esc(e.title)}</b>${e.gift ? `<span class="b-gift">🎁 ${esc(e.gift)}</span>` : ''}${when ? `<span class="b-when">⏳ ${when}</span>` : ''}</span></button>`;
+    <span class="b-ico">${icon(k.ic)}</span><span class="b-body"><span class="b-kind">${esc(k.name)}${e.fee ? ` · ফি ${fmtTk(e.fee)}` : ' · ফ্রি'}</span>
+    <b>${esc(e.title)}</b>${e.gift ? `<span class="b-gift">${ic('gift')} ${esc(e.gift)}</span>` : ''}${when ? `<span class="b-when">${ic('clock')} ${when}</span>` : ''}</span></button>`;
 }
 export function bindHomeTop() {
   if ($('#wStrip')) $('#wStrip').onclick = () => C.go('#/wallet');
@@ -256,12 +256,12 @@ export async function renderEvents() {
   const t = Date.now();
   const list = events.filter(mine);
   const groups = [['live', 'এখন চলছে'], ['upcoming', 'আসছে'], ['over', 'শেষ হয়েছে']];
-  C.root.innerHTML = `<button class="wallet-strip" id="hall"><span class="wico">🏆</span><span class="grow"><b>সম্মাননা</b> <span class="muted small">সব ক্যাম্পেইনের বিজয়ী ও উপহার</span></span><span>→</span></button>
+  C.root.innerHTML = `<button class="wallet-strip" id="hall"><span class="wico">${icon('trophy')}</span><span class="grow"><b>সম্মাননা</b> <span class="muted small">সব ক্যাম্পেইনের বিজয়ী ও উপহার</span></span><span>→</span></button>
   ${groups.map(([ph, title]) => {
     const l = list.filter((e) => phase(e, t) === ph || (ph === 'upcoming' && phase(e, t) === 'soon'));
     return l.length ? `<div class="section-h"><h3>${title}</h3></div><div class="banners">${l.map((e) => bannerHtml(e, t)).join('')}</div>` : '';
   }).join('') || '<div class="card empty-state">এখন কোনো ক্যাম্পেইন নেই। নতুন কিছু এলে এখানে আর হোম পেজে দেখাবে।</div>'}
-  ${news.length ? `<div class="section-h"><h3>📢 ঘোষণা</h3></div>${news.filter((n) => !n.level || n.level === C.profile.level).slice(0, 20).map((n) => `<div class="card"><b>${esc(n.title)}</b><span class="muted small"> · ${fmtDate(n.at)}</span>${n.body ? `<p>${esc(n.body).replace(/\n/g, '<br>')}</p>` : ''}${n.link ? `<a class="btn ghost small" href="${esc(n.link)}" target="_blank" rel="noopener">খুলে দেখো</a>` : ''}</div>`).join('')}` : ''}`;
+  ${news.length ? `<div class="section-h"><h3>ঘোষণা</h3></div>${news.filter((n) => !n.level || n.level === C.profile.level).slice(0, 20).map((n) => `<div class="card"><b>${esc(n.title)}</b><span class="muted small"> · ${fmtDate(n.at)}</span>${n.body ? `<p>${esc(n.body).replace(/\n/g, '<br>')}</p>` : ''}${n.link ? `<a class="btn ghost small" href="${esc(n.link)}" target="_blank" rel="noopener">খুলে দেখো</a>` : ''}</div>`).join('')}` : ''}`;
   $$('[data-ev]').forEach((b) => b.onclick = () => C.go(`#/ev/${b.dataset.ev}`));
   $('#hall').onclick = () => C.go('#/hall');
 }
@@ -286,27 +286,27 @@ export async function renderEvent(id) {
   const el2 = e.elig || {};
   C.setTop(k.name, true);
   C.root.innerHTML = `
-    <div class="hero ev-hero k-${e.kind}"><p class="sub">${k.icon} ${esc(k.name)}</p><h2 style="margin:4px 0">${esc(e.title)}</h2>
+    <div class="hero ev-hero k-${e.kind}"><p class="sub ev-kind">${ic(k.ic)} ${esc(k.name)}</p><h2 style="margin:4px 0">${esc(e.title)}</h2>
       <p class="sub">${e.kind === 'notice' ? '' : `${fmtDT(e.startAt)} → ${fmtDT(e.endAt)}`}</p>
       ${ph === 'upcoming' || ph === 'soon' ? `<div class="countdown" id="cd" data-to="${e.startAt}"></div>` : ph === 'live' && e.kind !== 'notice' ? `<div class="countdown live" id="cd" data-to="${e.endAt}"></div>` : ''}</div>
     ${e.desc ? `<div class="card">${esc(e.desc).replace(/\n/g, '<br>')}</div>` : ''}
-    ${e.gift || (e.prizes && e.prizes.length) || e.reward ? `<div class="card gift-card"><h3>🎁 উপহার</h3>${e.gift ? `<p>${esc(e.gift)}</p>` : ''}
-      ${e.prizes && e.prizes.length ? `<div class="prizes">${e.prizes.map((p, i) => `<div><span class="medal">${['🥇', '🥈', '🥉'][i] || toBn(i + 1)}</span>${fmtTk(p)}</div>`).join('')}</div><p class="muted small">টাকা ওয়ালেটে যোগ হবে</p>` : ''}
+    ${e.gift || (e.prizes && e.prizes.length) || e.reward ? `<div class="card gift-card"><h3>${ic('gift')} উপহার</h3>${e.gift ? `<p>${esc(e.gift)}</p>` : ''}
+      ${e.prizes && e.prizes.length ? `<div class="prizes">${e.prizes.map((p, i) => `<div>${rankBadge(i + 1)}${fmtTk(p)}</div>`).join('')}</div><p class="muted small">টাকা ওয়ালেটে যোগ হবে</p>` : ''}
       ${e.reward ? `<p>চ্যালেঞ্জ পূরণ করলেই ওয়ালেটে <b>${fmtTk(e.reward)}</b></p>` : ''}</div>` : ''}
     ${e.kind === 'exam' ? `<div class="card"><h3>পরীক্ষার তথ্য</h3><p>${toBn(e.count || e.qCount || 0)}টি প্রশ্ন · ${toBn(e.minutes || 0)} মিনিট · একবারই দেওয়া যাবে</p>
       ${(el2.chapters || []).length ? `<p class="muted small">সিলেবাস: ${el2.chapters.map((c) => esc(chapName(c))).join(', ')}</p>` : ''}</div>` : ''}
-    ${(el2.chapters || []).length && el2.minScore && e.kind === 'exam' ? `<div class="card"><h3>✅ যোগ্যতা</h3>
+    ${(el2.chapters || []).length && el2.minScore && e.kind === 'exam' ? `<div class="card"><h3>${ic('checkCircle')} যোগ্যতা</h3>
       <p class="muted small">প্রতিটি অধ্যায়ের মডেল টেস্টে ${toBn(el2.minScore)} বা বেশি পেতে হবে${el2.withinDays ? ` — গত ${toBn(el2.withinDays)} দিনের মধ্যে` : ''}।</p>
-      ${el.rows.map((r) => `<div class="elig ${r.ok ? 'ok' : ''}"><span>${r.ok ? '✔' : '○'}</span><span class="grow">${esc(chapName(r.key))}</span>
+      ${el.rows.map((r) => `<div class="elig ${r.ok ? 'ok' : ''}"><span class="el-ico">${r.ok ? ic('checkCircle') : ic('clock')}</span><span class="grow">${esc(chapName(r.key))}</span>
         <span class="small">${r.best ? `সেরা ${toBn(r.best)}` : r.bestEver ? `<span class="muted">আগে ${toBn(r.bestEver)} (সময়ের বাইরে)</span>` : '<span class="muted">টেস্ট দাওনি</span>'}</span>
         ${!r.ok && C.index[r.key] ? `<button class="btn ghost small" data-go="${esc(r.key)}">টেস্ট দাও</button>` : ''}</div>`).join('')}
       ${el.ok ? '<p class="ok-text"><b>তুমি যোগ্য! </b></p>' : `<p class="muted small">যোগ্য হতে বাকি ${toBn(el.rows.filter((r) => !r.ok).length)}টি অধ্যায়।</p>`}</div>` : ''}
     ${cp ? `<div class="card"><h3>তোমার অগ্রগতি</h3><div class="big-num">${toBn(Math.min(cp.done, cp.goal))}<span>/${toBn(cp.goal)} ${cp.unit}</span></div>${progressBar(cp.goal ? (cp.done / cp.goal) * 100 : 0, cp.done >= cp.goal ? 'ok' : '')}</div>` : ''}
     <div id="act"></div>
-    ${board.some((r) => r.gift || r.prize) ? `<div class="card winners"><h3>🎉 বিজয়ী ও উপহার</h3>${board.filter((r) => r.gift || r.prize).map((r) => `<div class="win ${r.uid === C.user.uid ? 'me' : ''}"><span class="medal">${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : toBn(r.rank)}</span>
+    ${board.some((r) => r.gift || r.prize) ? `<div class="card winners"><h3>${ic('sparkle')} বিজয়ী ও উপহার</h3>${board.filter((r) => r.gift || r.prize).map((r) => `<div class="win ${r.uid === C.user.uid ? 'me' : ''}">${rankBadge(r.rank)}
       <span class="grow"><b>${esc(r.name || 'ছাত্র')}</b><br><span class="small">${toBn(r.score)}/${toBn(r.total)} · ${fmtTime((r.ms || 0) / 1000)}</span></span>
-      <span class="gift">🎁 ${[r.prize ? fmtTk(r.prize) : '', esc(r.gift || '')].filter(Boolean).join(' + ')}</span></div>`).join('')}</div>` : ''}
-    ${board.length ? `<div class="card"><h3>🏆 মেধাতালিকা</h3><div class="board">${board.slice(0, 50).map((r) => `<div class="brow ${r.uid === C.user.uid ? 'me' : ''}"><span class="rk">${r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : toBn(r.rank)}</span><span class="grow">${esc(r.name || 'ছাত্র')}${r.gift || r.prize ? ' 🎁' : ''}</span><b>${toBn(r.score)}/${toBn(r.total)}</b><span class="muted small">${fmtTime((r.ms || 0) / 1000)}</span></div>`).join('')}</div>
+      <span class="gift">${ic('gift')} ${[r.prize ? fmtTk(r.prize) : '', esc(r.gift || '')].filter(Boolean).join(' + ')}</span></div>`).join('')}</div>` : ''}
+    ${board.length ? `<div class="card"><h3>${ic('trophy')} মেধাতালিকা</h3><div class="board">${board.slice(0, 50).map((r) => `<div class="brow ${r.uid === C.user.uid ? 'me' : ''}">${rankBadge(r.rank)}<span class="grow">${esc(r.name || 'ছাত্র')}${r.gift || r.prize ? ' ' + ic('gift', 'gold') : ''}</span><b>${toBn(r.score)}/${toBn(r.total)}</b><span class="muted small">${fmtTime((r.ms || 0) / 1000)}</span></div>`).join('')}</div>
       ${(() => { const me = board.find((r) => r.uid === C.user.uid); return me ? `<p>তোমার অবস্থান: <b>${toBn(me.rank)}</b> / ${toBn(board.length)}</p>` : ''; })()}</div>` : ''}`;
   // the action area
   const act = $('#act');
@@ -316,13 +316,13 @@ export async function renderEvent(id) {
     else if (ph === 'over') act.innerHTML = '<div class="card muted">পরীক্ষাটি শেষ হয়ে গেছে।</div>';
     else if (!el.ok && (el2.chapters || []).length && el2.minScore) act.innerHTML = '<div class="card muted">যোগ্যতা পূরণ হলে এখানে অংশ নেওয়ার বোতাম আসবে।</div>';
     else if (!joined) act.innerHTML = btn(e.fee ? `অংশ নাও — ${fmtTk(e.fee)} ওয়ালেট থেকে` : 'অংশ নাও (ফ্রি)', 'join');
-    else if (ph === 'live') act.innerHTML = btn('📝 পরীক্ষা শুরু করো', 'start', 'ok');
-    else act.innerHTML = `<div class="card ok-soft">✔ তুমি নিবন্ধিত। ${fmtDT(e.startAt)}-এ এখানে এসে পরীক্ষা দেবে।</div>`;
+    else if (ph === 'live') act.innerHTML = btn(ic('file') + ' পরীক্ষা শুরু করো', 'start', 'ok');
+    else act.innerHTML = `<div class="card ok-soft">${ic('check')} তুমি নিবন্ধিত। ${fmtDT(e.startAt)}-এ এখানে এসে পরীক্ষা দেবে।</div>`;
   } else if (isChallenge) {
-    if (claim) act.innerHTML = `<div class="card">${claim.status === 'done' ? '🎉 পুরস্কার ওয়ালেটে যোগ হয়েছে!' : claim.status === 'rejected' ? `দাবিটি গ্রহণ করা হয়নি${claim.note ? `: ${esc(claim.note)}` : ''}` : '⏳ তোমার পুরস্কারের দাবি যাচাই চলছে'}</div>`;
+    if (claim) act.innerHTML = `<div class="card">${claim.status === 'done' ? 'পুরস্কার ওয়ালেটে যোগ হয়েছে!' : claim.status === 'rejected' ? `দাবিটি গ্রহণ করা হয়নি${claim.note ? `: ${esc(claim.note)}` : ''}` : 'তোমার পুরস্কারের দাবি যাচাই চলছে'}</div>`;
     else if (!joined && ph !== 'over') act.innerHTML = btn(e.fee ? `চ্যালেঞ্জে যোগ দাও — ${fmtTk(e.fee)}` : 'চ্যালেঞ্জে যোগ দাও (ফ্রি)', 'join');
-    else if (joined && cp.done >= cp.goal) act.innerHTML = btn('🎁 পুরস্কার দাবি করো', 'claim', 'ok');
-    else if (joined) act.innerHTML = `<div class="card ok-soft">✔ তুমি যোগ দিয়েছ। লক্ষ্য পূরণ হলে এখানে পুরস্কার দাবি করতে পারবে।</div>`;
+    else if (joined && cp.done >= cp.goal) act.innerHTML = btn(ic('gift') + ' পুরস্কার দাবি করো', 'claim', 'ok');
+    else if (joined) act.innerHTML = `<div class="card ok-soft">${ic('check')} তুমি যোগ দিয়েছ। লক্ষ্য পূরণ হলে এখানে পুরস্কার দাবি করতে পারবে।</div>`;
   } else if (e.link) act.innerHTML = `<a class="btn block big" href="${esc(e.link)}" target="_blank" rel="noopener">বিস্তারিত দেখো</a>`;
 
   $$('[data-go]').forEach((b) => b.onclick = () => C.go(`#/c/${b.dataset.go}/exam`));
@@ -357,11 +357,11 @@ export async function renderHall() {
   for (const e of done) for (const w of e.winners) { const k = w.uid || w.name; const c = count.get(k) || { name: w.name, n: 0, tk: 0 }; c.n++; c.tk += w.prize || 0; count.set(k, c); }
   const stars = [...count.values()].sort((a, b) => b.n - a.n || b.tk - a.tk).slice(0, 5);
   C.root.innerHTML = done.length ? `
-    ${stars.length > 1 ? `<div class="card"><h3>⭐ সবচেয়ে বেশিবার বিজয়ী</h3>${stars.map((s, i) => `<div class="brow"><span class="rk">${toBn(i + 1)}</span><span class="grow">${esc(s.name)}</span><b>${toBn(s.n)} বার</b>${s.tk ? `<span class="small">${fmtTk(s.tk)}</span>` : ''}</div>`).join('')}</div>` : ''}
-    ${done.map((e) => `<div class="card winners"><h3>${(KINDS[e.kind] || KINDS.exam).icon} ${esc(e.title)}</h3><p class="muted small">${fmtDate(e.endAt)} · অংশ নিয়েছে ${toBn(e.participants || 0)} জন</p>
-      ${e.winners.map((w) => `<div class="win ${w.uid === C.user.uid ? 'me' : ''}"><span class="medal">${w.rank && w.rank <= 3 ? ['🥇', '🥈', '🥉'][w.rank - 1] : w.rank ? toBn(w.rank) : '🎁'}</span>
+    ${stars.length > 1 ? `<div class="card"><h3>${ic('star')} সবচেয়ে বেশিবার বিজয়ী</h3>${stars.map((s, i) => `<div class="brow">${rankBadge(i + 1)}<span class="grow">${esc(s.name)}</span><b>${toBn(s.n)} বার</b>${s.tk ? `<span class="small">${fmtTk(s.tk)}</span>` : ''}</div>`).join('')}</div>` : ''}
+    ${done.map((e) => `<div class="card winners"><h3>${ic((KINDS[e.kind] || KINDS.exam).ic)} ${esc(e.title)}</h3><p class="muted small">${fmtDate(e.endAt)} · অংশ নিয়েছে ${toBn(e.participants || 0)} জন</p>
+      ${e.winners.map((w) => `<div class="win ${w.uid === C.user.uid ? 'me' : ''}">${w.rank ? rankBadge(w.rank) : `<span class="rankb rx">${ic('gift')}</span>`}
         <span class="grow"><b>${esc(w.name)}</b>${w.score != null ? `<br><span class="small">${toBn(w.score)}/${toBn(w.total)}</span>` : ''}</span>
-        <span class="gift">🎁 ${[w.prize ? fmtTk(w.prize) : '', esc(w.gift || '')].filter(Boolean).join(' + ')}</span></div>`).join('')}
+        <span class="gift">${ic('gift')} ${[w.prize ? fmtTk(w.prize) : '', esc(w.gift || '')].filter(Boolean).join(' + ')}</span></div>`).join('')}
       <button class="linkbtn" data-ev="${esc(e.id)}">পুরো মেধাতালিকা →</button></div>`).join('')}`
     : '<div class="card empty-state">এখনো কোনো ক্যাম্পেইনের বিজয়ী ঘোষণা হয়নি। পরের পরীক্ষায় তুমিই হতে পারো প্রথম! </div>';
   $$('[data-ev]').forEach((b) => b.onclick = () => C.go(`#/ev/${b.dataset.ev}`));
@@ -395,7 +395,7 @@ export async function renderEventExam(id) {
   C.root.innerHTML = `<div class="runbar"><span class="timer" id="tm">--:--</span><span class="small grow"><b id="an">${toBn(answeredN())}</b>/${toBn(qs.length)} উত্তর</span></div>
     <p class="muted small" style="margin:0 4px 10px">${esc(e.title)} · একবারই জমা দেওয়া যাবে।</p>
     ${qs.map((q, i) => `<div id="eq${i}">${questionHtml(q, { number: i + 1, picked: state.picks[i], ...lay[i] })}</div>`).join('')}
-    <div style="height:70px"></div><div class="bottombar"><button class="btn ok big" id="submit">✅ জমা দাও</button></div>`;
+    <div style="height:70px"></div><div class="bottombar"><button class="btn ok big" id="submit">${ic('check')} জমা দাও</button></div>`;
   qs.forEach((q, i) => {
     const box = $(`#eq${i}`);
     box.addEventListener('click', (ev) => {
@@ -454,7 +454,7 @@ export function successHtml() {
     .filter((x) => (!x.level || x.level === C.profile.level) && (!x.ver || x.ver === (C.profile.ver === 'en' ? 'en' : 'bn')))
     .sort((a, b) => (b.at || 0) - (a.at || 0));
   if (!items.length) return '';
-  return `<div class="card success-card"><h3>🏆 আমাদের সাফল্য</h3>
+  return `<div class="card success-card"><h3>${ic('award')} আমাদের সাফল্য</h3>
     ${items.map((x) => {
       // how many of this exam's questions this student had practised or met in a model test
       let practiced = 0;

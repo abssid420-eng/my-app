@@ -18,7 +18,7 @@ function fillMissing(q, url) {
 }
 import { chapterKey, nextChapterId, findChapter } from './curriculum.js';
 import { GROUPS, TRACKS, VERSIONS, tracksFor, trackExam, bankKey } from './config.js';
-import { $, $$, h, esc, toBn, toast, modal, confirmBox, questionHtml, LABELS, fmtDate, setTheme, initTheme, explHtml, installErrorNet } from './ui.js';
+import { $, $$, h, esc, toBn, toast, modal, confirmBox, questionHtml, LABELS, fmtDate, setTheme, initTheme, explHtml, installErrorNet, ic } from './ui.js';
 
 initTheme();
 const root = $('#root');
@@ -39,6 +39,9 @@ const subjectInTrack = (s) => { const t = TRACKS[track]; return !t.groups || s.g
 let tab = 'chapters';
 let search = '';
 
+$('#themeBtn').innerHTML = ic('moon');
+$('#outBtn').innerHTML = ic('power');
+$('#sideBtn').innerHTML = ic('menu');
 $('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 $('#outBtn').onclick = async () => { await S.signOut(); };
 
@@ -97,7 +100,7 @@ function renderLogin() {
 
 function renderNotAdmin() {
   root.innerHTML = `<div class="card auth-box">
-    <h2>🔒 অ্যাডমিন অনুমতি নেই</h2>
+    <h2>${ic('lock')} অ্যাডমিন অনুমতি নেই</h2>
     <p>আপনি <b>${esc(user.email)}</b> দিয়ে লগইন করেছেন, কিন্তু এই অ্যাকাউন্টটি এখনো অ্যাডমিন নয়।</p>
     <div class="spacer"></div>
     <p><b>শিক্ষক হলে:</b> নিচের UID-টি কপি করে অ্যাডমিনকে দিন। অ্যাডমিন "সেটিংস ও শিক্ষক" থেকে আপনাকে যোগ করলে এই পেজ রিফ্রেশ করুন।</p>
@@ -116,24 +119,24 @@ function renderNotAdmin() {
 // ---------------- main ----------------
 // Left menu in groups (a drawer on phones); a red number shows waiting work.
 const NAV = [
-  ['সারসংক্ষেপ', [['dash', '📊', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে']]],
+  ['সারসংক্ষেপ', [['dash', 'grid', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে']]],
   ['প্রশ্ন ও কনটেন্ট', [
-    ['chapters', '📚', 'অধ্যায় ও আপলোড', 'Word আপলোড, প্রশ্ন দেখা ও এডিট, ভিডিও, প্রকাশ', true],
-    ['dupes', '🔁', 'মিল রিভিউ', 'প্রায় একই প্রশ্ন — কোনটা থাকবে ঠিক করুন'],
-    ['success', '🏆', 'পরীক্ষার মিল', 'বোর্ড/মেডিকেল পরীক্ষার সাথে আমাদের প্রশ্নের মিল ও "আমাদের সাফল্য"', true],
+    ['chapters', 'layers', 'অধ্যায় ও আপলোড', 'Word আপলোড, প্রশ্ন দেখা ও এডিট, ভিডিও, প্রকাশ', true],
+    ['dupes', 'compare', 'মিল রিভিউ', 'প্রায় একই প্রশ্ন — কোনটা থাকবে ঠিক করুন'],
+    ['success', 'award', 'পরীক্ষার মিল', 'বোর্ড/মেডিকেল পরীক্ষার সাথে আমাদের প্রশ্নের মিল ও "আমাদের সাফল্য"', true],
   ]],
   ['ছাত্র ও সাপোর্ট', [
-    ['students', '👨‍🎓', 'ছাত্র', 'সব ছাত্র, তাদের অগ্রগতি, ওয়ালেট ও WhatsApp'],
-    ['tickets', '🎫', 'টিকেট', 'ছাত্রদের প্রশ্ন ও সাহায্যের অনুরোধ'],
-    ['reports', '⚑', 'ভুলের রিপোর্ট', 'ছাত্ররা যেসব প্রশ্নে ভুল পেয়েছে'],
+    ['students', 'users', 'ছাত্র', 'সব ছাত্র, তাদের অগ্রগতি, ওয়ালেট ও WhatsApp'],
+    ['tickets', 'ticket', 'টিকেট', 'ছাত্রদের প্রশ্ন ও সাহায্যের অনুরোধ'],
+    ['reports', 'alert', 'ভুলের রিপোর্ট', 'ছাত্ররা যেসব প্রশ্নে ভুল পেয়েছে'],
   ]],
   ['আয় ও প্রচার', [
-    ['money', '💰', 'ওয়ালেট ও রিচার্জ', 'রিচার্জের অনুরোধ, লেনদেন, দাম ও ফ্রি অধ্যায়', true],
-    ['campaigns', '🎯', 'ক্যাম্পেইন ও ঘোষণা', 'বিশেষ পরীক্ষা, চ্যালেঞ্জ, পুরস্কার ও ঘোষণা', true],
+    ['money', 'wallet', 'ওয়ালেট ও রিচার্জ', 'রিচার্জের অনুরোধ, লেনদেন, দাম ও ফ্রি অধ্যায়', true],
+    ['campaigns', 'megaphone', 'ক্যাম্পেইন ও ঘোষণা', 'বিশেষ পরীক্ষা, চ্যালেঞ্জ, পুরস্কার ও ঘোষণা', true],
   ]],
   ['সিস্টেম', [
-    ['settings', '⚙️', 'সেটিংস ও শিক্ষক', 'পরীক্ষার নিয়ম, শিক্ষক, এরর লগ', true],
-    ['trash', '🗑️', 'রিসাইকেল বিন', 'মুছে ফেলা জিনিস ৩০ দিন এখানে থাকে', true],
+    ['settings', 'sliders', 'সেটিংস ও শিক্ষক', 'পরীক্ষার নিয়ম, শিক্ষক, এরর লগ', true],
+    ['trash', 'trash', 'রিসাইকেল বিন', 'মুছে ফেলা জিনিস ৩০ দিন এখানে থাকে', true],
   ]],
 ];
 let badgeAt = 0;
@@ -152,7 +155,7 @@ function drawSide() {
   side.classList.remove('hidden');
   side.innerHTML = NAV.map(([g, items]) => {
     const vis = items.filter((it) => owner || !it[4]);
-    return vis.length ? `<div class="side-g">${g}</div>${vis.map(([id, e, l]) => `<button data-t="${id}" class="${id === tab ? 'on' : ''}"><span class="e">${e}</span><span class="l">${l}</span>${badges[id] ? `<span class="badge-n">${toBn(badges[id])}</span>` : ''}</button>`).join('')}` : '';
+    return vis.length ? `<div class="side-g">${g}</div>${vis.map(([id, e, l]) => `<button data-t="${id}" class="${id === tab ? 'on' : ''}"><span class="e">${ic(e)}</span><span class="l">${l}</span>${badges[id] ? `<span class="badge-n">${toBn(badges[id])}</span>` : ''}</button>`).join('')}` : '';
   }).join('');
   $$('button', side).forEach((b) => b.onclick = () => { tab = b.dataset.t; closeSide(); render(); });
 }
@@ -176,7 +179,7 @@ function render() {
   $('#sideBtn').classList.remove('hidden');
   drawSide();
   loadBadges().then(drawSide).catch(() => {});
-  root.innerHTML = `<div class="inner"><div class="page-h"><div><h1>${it[1]} ${esc(it[2])}</h1><p>${esc(it[3])}</p></div></div><div id="view"></div></div>`;
+  root.innerHTML = `<div class="inner"><div class="page-h"><div><h1><span class="ph-ico">${ic(it[1])}</span>${esc(it[2])}</h1><p>${esc(it[3])}</p></div></div><div id="view"></div></div>`;
   window.scrollTo(0, 0);
   const v = $('#view');
   if (tab === 'dash') plus.renderDashboard(v);
@@ -227,7 +230,7 @@ function renderChapters(v) {
       <p class="muted small" style="margin-top:10px">যে অধ্যায়ে Word আপলোড ও প্রকাশ করবেন, শুধু সেটাই ছাত্রদের অ্যাপে দেখাবে। বাকিগুলো শুধু এখানে দেখা যায়।</p>
     </div>
     <div id="subjList"></div>
-    <button class="btn ghost" id="addSubj">➕ নতুন বিষয় যোগ করুন</button>`;
+    <button class="btn ghost" id="addSubj">${ic('plus')} নতুন বিষয় যোগ করুন</button>`;
   $$('[data-lv]', v).forEach((b) => b.onclick = () => { level = b.dataset.lv; localStorage.setItem('mcqpro_admin_level', level); render(); });
   $$('[data-ver]', v).forEach((b) => b.onclick = () => { ver = b.dataset.ver; localStorage.setItem('mcqpro_admin_ver', ver); render(); });
   $$('[data-tr]', v).forEach((b) => b.onclick = () => { track = b.dataset.tr; localStorage.setItem('mcqpro_admin_track', track); render(); });
@@ -252,9 +255,9 @@ function drawSubjects() {
         <span class="chip ${withQ ? 'ok' : 'gray'}">${toBn(withQ)}/${toBn(s.chapters.length)} অধ্যায়ে প্রশ্ন</span></summary>
       <div class="chs"></div>
       <div class="adm-chap"><div class="acts">
-        <button class="btn small ghost" data-a="addch">➕ অধ্যায় যোগ</button>
-        <button class="btn small ghost" data-a="rensub">✏️ বিষয়ের নাম বদল</button>
-        <button class="btn small ghost" data-a="delsub">🗑️ বিষয় মুছুন</button>
+        <button class="btn small ghost" data-a="addch">${ic('plus')} অধ্যায় যোগ</button>
+        <button class="btn small ghost" data-a="rensub">${ic('edit')} বিষয়ের নাম বদল</button>
+        <button class="btn small ghost" data-a="delsub">${ic('trash')} বিষয় মুছুন</button>
       </div></div></details>`);
     d.addEventListener('toggle', () => {
       const o = new Set(JSON.parse(sessionStorage.getItem('mcqpro_open') || '[]'));
@@ -270,15 +273,15 @@ function drawSubjects() {
       const row = h(`<div class="adm-chap">
         <div class="nm"><b>${toBn(c.no || '')}.</b> ${esc(c.name)}<div class="small muted">${status}${m && m.updatedAt ? ` · আপডেট ${fmtDate(m.updatedAt)}` : ''}${m && m.fileName ? ` · ${esc(m.fileName)}` : ''}</div></div>
         <div class="acts">
-          <button class="btn small" data-a="up">⬆️ Word আপলোড</button>
-          ${m && m.count ? `<button class="btn small ghost" data-a="view">👁️ প্রশ্ন দেখুন</button>
-          <button class="btn small ghost" data-a="vid">🎬 ভিডিও${(m.videos || []).length || m.solveVids ? ` (${toBn((m.videos || []).length + (m.solveVids || 0))})` : ''}</button>
+          <button class="btn small" data-a="up">${ic('upload')} Word আপলোড</button>
+          ${m && m.count ? `<button class="btn small ghost" data-a="view">${ic('eye')} প্রশ্ন দেখুন</button>
+          <button class="btn small ghost" data-a="vid">${ic('video')} ভিডিও${(m.videos || []).length || m.solveVids ? ` (${toBn((m.videos || []).length + (m.solveVids || 0))})` : ''}</button>
           <button class="btn small ghost" data-a="pub">${m.published ? '🙈 লুকান' : '📢 প্রকাশ'}</button>
-          <button class="btn small ghost" data-a="word" title="সব সংশোধনসহ ফাইনাল Word ফাইল">📄 Word</button>
-          <button class="btn small ghost" data-a="dl" title="ব্যাকআপ ডাউনলোড (JSON)">💾</button>
-          <button class="btn small ghost" data-a="delq" title="প্রশ্ন মুছুন">🗑️</button>` : ''}
-          <button class="btn small ghost" data-a="ren" title="নাম বদল">✏️</button>
-          ${!(m && m.count) ? `<button class="btn small ghost" data-a="delch" title="অধ্যায় মুছুন">✖</button>` : ''}
+          <button class="btn small ghost" data-a="word" title="সব সংশোধনসহ ফাইনাল Word ফাইল">${ic('file')} Word</button>
+          <button class="btn small ghost" data-a="dl" title="ব্যাকআপ ডাউনলোড (JSON)">${ic('download')}</button>
+          <button class="btn small ghost" data-a="delq" title="প্রশ্ন মুছুন">${ic('trash')}</button>` : ''}
+          <button class="btn small ghost" data-a="ren" title="নাম বদল">${ic('edit')}</button>
+          ${!(m && m.count) ? `<button class="btn small ghost" data-a="delch" title="অধ্যায় মুছুন">${ic('close')}</button>` : ''}
         </div></div>`);
       row.addEventListener('click', (e) => {
         const a = e.target.closest('[data-a]');
@@ -398,7 +401,7 @@ async function chapterAction(a, s, c, key) {
 
 // The chapter's final Word file, built from the questions as they are now (with every fix).
 async function downloadWord(s, c, key) {
-  const m = modal(`<h2>📄 Word ফাইল তৈরি হচ্ছে…</h2><p class="muted">${esc(s.name)} — ${esc(c.name)}</p><div class="spinner"></div>`);
+  const m = modal(`<h2>${ic('file')} Word ফাইল তৈরি হচ্ছে…</h2><p class="muted">${esc(s.name)} — ${esc(c.name)}</p><div class="spinner"></div>`);
   try {
     const qs = await S.getQuestions(key);
     const d = new Date();
@@ -467,7 +470,7 @@ function pickAndUpload(s, c, key) {
 // Asks how many MCQs the Word file holds, so the result can be checked against it.
 function askExpected(fileName, s, c) {
   return new Promise((resolve) => {
-    const m = modal(`<h2>📄 ${esc(fileName)}</h2>
+    const m = modal(`<h2>${ic('file')} ${esc(fileName)}</h2>
       <p class="muted small">${esc(s.name)} — ${esc(c.name)} · <b>${esc(VERSIONS[ver].name)} · ${esc(TRACKS[track].name)}</b></p>
       <label class="field" style="margin-top:12px"><span>এই ফাইলে মোট কয়টি MCQ আছে?</span>
         <input id="expN" type="number" min="1" inputmode="numeric" placeholder="যেমন 50"></label>
@@ -506,12 +509,12 @@ function checkCard(res, expected) {
     return `<div class="check-card ${fails.length ? 'warn' : 'ok'}"><b>${toBn(found)}টি MCQ পাওয়া গেছে।</b>${fails.length ? ` ${toBn(fails.length)}টি প্রশ্ন পড়া যায়নি:` : ''}${failList}</div>`;
   }
   if (found === expected && !fails.length) {
-    return `<div class="check-card ok">✅ <b>মিলে গেছে!</b> আপনি বলেছেন ${toBn(expected)}টি — ${toBn(found)}টিই ঠিকভাবে পড়া গেছে।</div>`;
+    return `<div class="check-card ok">${ic('checkCircle')} <b>মিলে গেছে!</b> আপনি বলেছেন ${toBn(expected)}টি — ${toBn(found)}টিই ঠিকভাবে পড়া গেছে।</div>`;
   }
   if (found < expected) {
     const miss = expected - found;
     const unknown = Math.max(0, miss - fails.length);
-    return `<div class="check-card bad">⚠️ আপনি বলেছেন <b>${toBn(expected)}টি</b>, পড়া গেছে <b>${toBn(found)}টি</b>। <b>${toBn(miss)}টি</b> প্রশ্ন প্রসেস করা যায়নি।
+    return `<div class="check-card bad">${ic('alert')} আপনি বলেছেন <b>${toBn(expected)}টি</b>, পড়া গেছে <b>${toBn(found)}টি</b>। <b>${toBn(miss)}টি</b> প্রশ্ন প্রসেস করা যায়নি।
       ${failList}
       ${unknown ? `<p class="small">${fails.length ? 'আরও ' : ''}${toBn(unknown)}টির নির্দিষ্ট কারণ পাওয়া যায়নি। ${range(res)} Word ফাইলে বাকি প্রশ্নগুলোর নম্বর, ক-খ-গ-ঘ অপশন ও "উত্তর:" লাইন ঠিক আছে কি না দেখুন।</p>` : ''}
       <p class="small">চাইলে এগুলো বাদ দিয়ে বাকিগুলো সংরক্ষণ করুন, অথবা Word ফাইল ঠিক করে আবার আপলোড করুন।</p></div>`;
@@ -544,7 +547,7 @@ function previewUpload(s, c, key, fileName, res, expected = 0, buf = null) {
     <div id="pvList"></div>
     <div class="row-end" style="position:sticky;bottom:-20px;background:var(--card);padding:10px 0">
       <span class="muted small" id="saveNote"></span>
-      <button class="btn ok" id="saveBtn">✅ সংরক্ষণ করুন</button>
+      <button class="btn ok" id="saveBtn">${ic('checkCircle')} সংরক্ষণ করুন</button>
     </div>`, { wide: true });
 
   const list = $('#pvList', m.el);
@@ -563,7 +566,7 @@ function previewUpload(s, c, key, fileName, res, expected = 0, buf = null) {
           ${(q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS).map((l, k) => `<option value="${k}" ${q.ans === k ? 'selected' : ''}>${l}</option>`).join('')}
         </select>
         ${(q.warn || []).map((w) => `<span class="chip warn">${esc(w)}</span>`).join('')}
-        ${missingCount(q) ? `<button class="btn small warn" data-img="${i}">🖼 এখানে ছবি দিন (${toBn(missingCount(q))}টি বাকি)</button>` : ''}
+        ${missingCount(q) ? `<button class="btn small warn" data-img="${i}">${ic('image')} এখানে ছবি দিন (${toBn(missingCount(q))}টি বাকি)</button>` : ''}
         <span style="flex:1"></span>
         <button class="btn small ${removed.has(i) ? 'ghost' : 'bad'}" data-rm="${i}">${removed.has(i) ? '↩️ ফেরত আনুন' : '🗑️ বাদ দিন'}</button>
       </div>`);
@@ -669,7 +672,7 @@ function previewUpload(s, c, key, fileName, res, expected = 0, buf = null) {
         if (appendInfo.old) parts.push(`নতুন যোগ ${toBn(appendInfo.added)}টি`);
         if (appendInfo.joined) parts.push(`একই প্রশ্ন ${toBn(appendInfo.joined)}টি (ট্যাগ জোড়া হয়েছে)`);
         if (appendInfo.review) parts.push(`প্রায়-একই ${toBn(appendInfo.review)}টি "মিল রিভিউ"-তে পাঠানো হয়েছে`);
-        modal(`<h2>✅ মার্জ সম্পন্ন</h2><p>${parts.join('<br>')}</p><p class="muted small" style="margin-top:8px">অধ্যায়ের Word ফাইল ও ছাত্রদের শীট এখনই হালনাগাদ — "📄 Word" চাপলে ফাইনাল ফাইল পাবেন।</p>`);
+        modal(`<h2>${ic('checkCircle')} মার্জ সম্পন্ন</h2><p>${parts.join('<br>')}</p><p class="muted small" style="margin-top:8px">অধ্যায়ের Word ফাইল ও ছাত্রদের শীট এখনই হালনাগাদ — "📄 Word" চাপলে ফাইনাল ফাইল পাবেন।</p>`);
       } else toast(`${toBn(final.length)}টি প্রশ্ন সংরক্ষণ হয়েছে`, 'ok');
       render();
     } catch (e) {
@@ -701,13 +704,13 @@ async function viewQuestions(s, c, key) {
       qd.insertAdjacentHTML('beforeend', `<div class="pv-bar"><span>সঠিক উত্তর:</span>
         <select data-i="${i}" class="input" style="width:auto;padding:4px 8px">${(q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS).map((l, k) => `<option value="${k}" ${q.ans === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <span class="small muted">${q.no ? `Word নং ${toBn(q.no)}` : ''}${q.edited ? ' · সংশোধিত' : ''}</span><span style="flex:1"></span>
-        <button class="btn small" data-ed="${i}">✏️ এডিট</button>
-        <button class="btn small bad" data-rm="${i}">🗑️ মুছুন</button></div>
-        <div class="pv-bar"><span>🎬 সমাধান ভিডিও:</span><input class="input" data-v="${i}" value="${esc(q.vid || '')}" placeholder="https://youtu.be/...?t=60" style="flex:1;min-width:200px;padding:6px 10px"></div>`);
+        <button class="btn small" data-ed="${i}">${ic('edit')} এডিট</button>
+        <button class="btn small bad" data-rm="${i}">${ic('trash')} মুছুন</button></div>
+        <div class="pv-bar"><span>${ic('video')} সমাধান ভিডিও:</span><input class="input" data-v="${i}" value="${esc(q.vid || '')}" placeholder="https://youtu.be/...?t=60" style="flex:1;min-width:200px;padding:6px 10px"></div>`);
       list.appendChild(el);
     });
   };
-  m.el.innerHTML = `<button class="modal-x" aria-label="বন্ধ করুন">✕</button>
+  m.el.innerHTML = `<button class="modal-x" aria-label="বন্ধ করুন">${ic('close')}</button>
     <h2>${esc(s.name)} — ${esc(c.name)}</h2>
     <p class="muted small">${toBn(qs.length)}টি প্রশ্ন · ${meta.published ? 'প্রকাশিত' : 'লুকানো'}</p>
     <input class="input" id="vqSearch" placeholder="🔍 প্রশ্ন খুঁজুন" style="margin:10px 0">
@@ -767,21 +770,21 @@ const isUrl = (u) => /^https?:\/\/\S+$/i.test(u || '');
 async function videoManager(s, c, key) {
   const meta = metas[key] || {};
   const ov = (meta.videos || []).map((v) => ({ ...v }));
-  const m = modal(`<h2>🎬 ভিডিও — ${esc(c.name)}</h2><div class="spinner"></div>`, { wide: true });
+  const m = modal(`<h2>${ic('video')} ভিডিও — ${esc(c.name)}</h2><div class="spinner"></div>`, { wide: true });
   const qs = await S.getQuestions(key);
   const lines = qs.filter((q) => q.vid).map((q) => `${q.no || '?'} ${q.vid}`).join('\n');
-  m.el.innerHTML = `<button class="modal-x" aria-label="বন্ধ করুন">✕</button>
-    <h2>🎬 ভিডিও ক্লাস — ${esc(s.name)} · ${esc(c.name)}</h2>
+  m.el.innerHTML = `<button class="modal-x" aria-label="বন্ধ করুন">${ic('close')}</button>
+    <h2>${ic('video')} ভিডিও ক্লাস — ${esc(s.name)} · ${esc(c.name)}</h2>
     <p class="muted small">YouTube বা Google Drive লিংক অ্যাপের ভেতরেই চলবে। অন্য লিংক নতুন ট্যাবে খুলবে।</p>
-    <div class="card" style="box-shadow:none;margin-top:12px"><h3>🎓 অধ্যায়ের ওভারভিউ ক্লাস</h3>
+    <div class="card" style="box-shadow:none;margin-top:12px"><h3>${ic('cap')} অধ্যায়ের ওভারভিউ ক্লাস</h3>
       <p class="muted small">একাধিক ভিডিও দিতে পারবেন, যে ক্রমে রাখবেন ছাত্ররা সেভাবে দেখবে।</p>
-      <div id="ovList"></div><button class="btn ghost small" id="ovAdd">➕ আরেকটি ভিডিও</button></div>
-    <div class="card" style="box-shadow:none"><h3>🧮 MCQ সমাধান ভিডিও</h3>
+      <div id="ovList"></div><button class="btn ghost small" id="ovAdd">${ic('plus')} আরেকটি ভিডিও</button></div>
+    <div class="card" style="box-shadow:none"><h3>${ic('grid')} MCQ সমাধান ভিডিও</h3>
       <p class="muted small">প্রতি লাইনে Word-এর প্রশ্ন নম্বর, তারপর ভিডিও লিংক। একটা লম্বা ভিডিওতে অনেক প্রশ্ন থাকলে লিংকের শেষে সময় দিন, যেমন
         <span class="code">12 https://youtu.be/abcd?t=95</span> (৯৫ সেকেন্ড থেকে চলবে)। প্রশ্ন দেখুন → প্রতিটি প্রশ্নের নিচেও লিংক বসানো যায়।</p>
       <textarea id="svText" class="input" rows="8" style="font-family:Consolas,monospace;margin-top:8px" placeholder="1 https://youtu.be/...&#10;2 https://youtu.be/...?t=120">${esc(lines)}</textarea>
       <div id="svNote" class="small muted"></div></div>
-    <div class="row-end"><button class="btn ok" id="vSave">✅ সংরক্ষণ করুন</button></div>`;
+    <div class="row-end"><button class="btn ok" id="vSave">${ic('checkCircle')} সংরক্ষণ করুন</button></div>`;
   $('.modal-x', m.el).onclick = m.close;
   const drawOv = () => {
     const box = $('#ovList', m.el);
@@ -789,7 +792,7 @@ async function videoManager(s, c, key) {
       <input class="input" data-t="${i}" placeholder="শিরোনাম, যেমন: পর্ব ১ — মৌলিক ধারণা" value="${esc(v.title || '')}" style="flex:1;min-width:180px">
       <input class="input" data-u="${i}" placeholder="https://youtu.be/..." value="${esc(v.url || '')}" style="flex:2;min-width:220px">
       <button class="btn small ghost" data-up="${i}" ${i === 0 ? 'disabled' : ''}>↑</button>
-      <button class="btn small bad" data-rm="${i}">✖</button></div>`).join('') || '<p class="muted small">এখনো কোনো ওভারভিউ ভিডিও নেই।</p>';
+      <button class="btn small bad" data-rm="${i}">${ic('close')}</button></div>`).join('') || '<p class="muted small">এখনো কোনো ওভারভিউ ভিডিও নেই।</p>';
     $$('[data-t]', box).forEach((el) => el.oninput = () => { ov[+el.dataset.t].title = el.value; });
     $$('[data-u]', box).forEach((el) => el.oninput = () => { ov[+el.dataset.u].url = el.value.trim(); });
     $$('[data-rm]', box).forEach((el) => el.onclick = () => { ov.splice(+el.dataset.rm, 1); drawOv(); });
@@ -845,12 +848,12 @@ async function renderTickets(v) {
   const draw = () => {
     const list = tickets.filter((t) => filter === 'all' || (filter === 'mine' ? t.assignedTo === user.uid && t.status === 'open' : t.status === filter));
     v.innerHTML = `<div class="tabs">
-      <button data-f="mine">🙋 আমার (${toBn(tickets.filter((t) => t.assignedTo === user.uid && t.status === 'open').length)})</button>
+      <button data-f="mine">${ic('user')} আমার (${toBn(tickets.filter((t) => t.assignedTo === user.uid && t.status === 'open').length)})</button>
       <button data-f="open">খোলা (${toBn(tickets.filter((t) => t.status === 'open').length)})</button>
       <button data-f="answered">উত্তর দেওয়া</button>
       <button data-f="closed">বন্ধ</button>
       <button data-f="all">সব (${toBn(tickets.length)})</button></div>
-      <div id="tList">${list.length ? '' : '<div class="empty-state"><div class="big">🎉</div>কোনো টিকেট নেই</div>'}</div>`;
+      <div id="tList">${list.length ? '' : `<div class="empty-state"><div class="big">${ic('sparkle')}</div>কোনো টিকেট নেই</div>`}</div>`;
     $$('[data-f]', v).forEach((b) => { b.classList.toggle('on', b.dataset.f === filter); b.onclick = () => { filter = b.dataset.f; draw(); }; });
     const tl = $('#tList', v);
     for (const t of list) {
@@ -859,10 +862,10 @@ async function renderTickets(v) {
         <div class="row-between"><b>${esc(t.name || '')} <span class="muted small">${esc(t.email || '')}</span></b>
           <span class="chip ${t.status === 'open' ? 'warn' : t.status === 'answered' ? 'ok' : 'gray'}">${t.status === 'open' ? 'খোলা' : t.status === 'answered' ? 'উত্তর দেওয়া' : 'বন্ধ'}</span></div>
         <div class="small muted">${loc ? `${esc(loc.levelName)} · ${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : ''} · ${fmtDate(t.createdAt)}
-          ${t.wantsVideo ? ' · <span class="chip">🎥 ভিডিও ক্লাস চায়</span>' : ''}</div>
+          ${t.wantsVideo ? ` · <span class="chip">${ic('video')} ভিডিও ক্লাস চায়</span>` : ''}</div>
         ${t.question ? `<details style="margin:8px 0"><summary class="small">প্রশ্নটি দেখুন</summary>${questionHtml(t.question, { reveal: true, picked: t.picked ?? -1 })}</details>` : ''}
         <p style="margin:8px 0"><b>ছাত্রের বার্তা:</b> ${esc(t.message || '')}</p>
-        <div class="row" style="margin-bottom:10px"><span class="small">👩‍🏫 দায়িত্বে:</span>
+        <div class="row" style="margin-bottom:10px"><span class="small">${ic('users')} দায়িত্বে:</span>
           ${role === 'owner'
             ? `<select data-as class="input" style="width:auto;padding:6px 10px"><option value="">— কেউ না —</option>
                 <option value="${esc(user.uid)}" ${t.assignedTo === user.uid ? 'selected' : ''}>আমি (${esc(myName)})</option>
@@ -952,7 +955,7 @@ function editQuestion(q, { onSave, title = 'প্রশ্ন এডিট' } =
   const field = (name, label, html, big) => `<label class="field"><span>${label}</span>
     <div class="ed" contenteditable="true" data-f="${name}" style="${big ? 'min-height:70px' : ''}">${html || ''}</div>
     <button type="button" class="linkbtn small" data-pic="${name}">+ ছবি যোগ</button></label>`;
-  const m = modal(`<h2>✏️ ${esc(title)}</h2>
+  const m = modal(`<h2>${ic('edit')} ${esc(title)}</h2>
     <p class="muted small">লেখা সরাসরি বদলান। সমীকরণ ও ছবি যেমন আছে থাকবে; চাইলে মুছে দিতে বা নতুন ছবি যোগ করতে পারেন।</p>
     ${q.stim ? field('stim', 'উদ্দীপক', q.stim, true) : ''}
     ${field('stem', 'প্রশ্ন', q.stem, true)}
@@ -961,7 +964,7 @@ function editQuestion(q, { onSave, title = 'প্রশ্ন এডিট' } =
     ${field('expl', 'ব্যাখ্যা / সমাধান', q.expl, true)}
     <label class="field"><span>বোর্ড/স্কুল ট্যাগ (যেমন: ঢা. বো. ২৫; রা. বো. ২৩)</span><input id="edTags" value="${esc(q.tags || '')}"></label>
     <label class="field"><span>টপিক</span><input id="edTopic" value="${esc(q.topic || '')}"></label>
-    <div class="row-end"><button class="btn ok" id="edSave">✅ সংরক্ষণ</button></div>`, { wide: true });
+    <div class="row-end"><button class="btn ok" id="edSave">${ic('checkCircle')} সংরক্ষণ</button></div>`, { wide: true });
   $$('[data-pic]', m.el).forEach((b) => b.onclick = () => {
     const inp = document.createElement('input');
     inp.type = 'file';
@@ -1059,7 +1062,7 @@ async function renderReports(v) {
         <div class="row-end">
           ${live && role === 'owner' ? `<span class="small">সঠিক উত্তর:</span><select data-ans class="input" style="width:auto">${labels.map((l, i) => `<option value="${i}" ${q.ans === i ? 'selected' : ''}>(${l})</option>`).join('')}</select>
           <button class="btn ok" data-fix>উত্তর বদলান ও সমাধান</button>
-          <button class="btn" data-edq>✏️ প্রশ্ন এডিট</button>` : ''}
+          <button class="btn" data-edq>${ic('edit')} প্রশ্ন এডিট</button>` : ''}
           <button class="btn ghost" data-ok>প্রশ্ন সঠিক ছিল</button></div>` : ''}
       </div>`);
       const close = async (status, extra = {}) => {
@@ -1175,8 +1178,8 @@ async function renderStudents(v) {
   list.sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0));
   const draw = (q = '') => {
     const rows = list.filter((u) => !q || (u.name || '').includes(q) || (u.email || '').includes(q) || (u.phone || '').includes(q));
-    v.innerHTML = `<div class="card"><div class="row-between"><h2>👨‍🎓 ছাত্র (${toBn(list.length)})</h2>
-      <span class="row"><input class="input" id="sq" placeholder="🔍 নাম/ইমেইল/মোবাইল" value="${esc(q)}" style="max-width:240px"><button class="btn small ghost" id="sAll">📣 সবাইকে মেসেজ</button></span></div>
+    v.innerHTML = `<div class="card"><div class="row-between"><h2>${ic('users')} ছাত্র (${toBn(list.length)})</h2>
+      <span class="row"><input class="input" id="sq" placeholder="🔍 নাম/ইমেইল/মোবাইল" value="${esc(q)}" style="max-width:240px"><button class="btn small ghost" id="sAll">${ic('megaphone')} সবাইকে মেসেজ</button></span></div>
       <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>নাম</th><th>মোবাইল</th><th>WhatsApp</th><th>ওয়ালেট</th><th>লেভেল</th><th>উত্তর দিয়েছে</th><th>সঠিক %</th><th>টেস্ট</th><th>পাস অধ্যায়</th><th>শেষ সক্রিয়</th></tr></thead>
       <tbody>${rows.map((u) => {
         const sm = u.summary || {};
@@ -1195,27 +1198,27 @@ async function renderStudents(v) {
 // ---------------- settings ----------------
 async function renderSettings(v) {
   const cfg = await S.getAppSettings();
-  v.innerHTML = `<div class="card"><h2>🎥 ভিডিও ক্লাস (টিকেট)</h2>
+  v.innerHTML = `<div class="card"><h2>${ic('video')} ভিডিও ক্লাস (টিকেট)</h2>
       <p class="muted small">ছাত্র কোনো প্রশ্ন না বুঝলে টিকেট দেবে। ভিডিও ক্লাসে বোঝাতে চাইলে এই ফি ও নির্দেশনা দেখবে।</p>
       <label class="field"><span>ভিডিও ক্লাসের ফি (টাকা)</span><input id="fee" type="number" min="0" value="${esc(cfg.videoFee ?? '')}"></label>
       <label class="field"><span>পেমেন্টের নির্দেশনা (যেমন বিকাশ/নগদ নম্বর)</span><textarea id="payNote">${esc(cfg.payNote || '')}</textarea></label>
       <label class="field"><span>যোগাযোগ (ফোন/ফেসবুক পেজ)</span><input id="contact" value="${esc(cfg.contact || '')}"></label>
       <label class="field"><span>ছাত্রদের হোমে ঘোষণা (ঐচ্ছিক)</span><textarea id="notice">${esc(cfg.notice || '')}</textarea></label>
       <div class="row-end"><button class="btn" id="saveCfg">সংরক্ষণ</button></div></div>
-    <div class="card"><h2>⏱️ মডেল টেস্টের নিয়ম (স্ট্যান্ডার্ড অনুযায়ী)</h2>
+    <div class="card"><h2>${ic('clock')} মডেল টেস্টের নিয়ম (স্ট্যান্ডার্ড অনুযায়ী)</h2>
       <p class="muted small">অধ্যায়ে প্রশ্ন কম থাকলে যেগুলো আছে সেগুলোই এলোমেলো করে পুরো সংখ্যা বানানো হয়। "পাস" পেলে অধ্যায় শেষ ধরা হয়, তার আগে ওই বিষয়ের অন্য অধ্যায়ের টেস্ট লক থাকে।</p>
       <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>স্ট্যান্ডার্ড</th><th>প্রশ্ন</th><th>মিনিট</th><th>পাস</th><th>পরের টার্গেট</th></tr></thead><tbody>
       ${Object.values(TRACKS).map((t) => { const e = trackExam(t.id, cfg); return `<tr><td>${t.icon} ${esc(t.short)}</td>
         ${['questions', 'minutes', 'pass', 'target'].map((k) => `<td><input class="input" type="number" min="1" data-rule="${t.id}.${k}" value="${e[k]}" style="width:80px;padding:6px 8px"></td>`).join('')}</tr>`; }).join('')}
       </tbody></table></div>
       <div class="row-end"><button class="btn" data-savecfg>সংরক্ষণ</button></div></div>
-    <div class="card"><h2>👩‍🏫 শিক্ষক</h2>
+    <div class="card"><h2>${ic('users')} শিক্ষক</h2>
       <p class="muted small">শিক্ষকরা শুধু টিকেট ও ছাত্রদের তালিকা দেখতে পারবেন, প্রশ্ন বদলাতে পারবেন না। শিক্ষককে প্রথমে <b>admin.html</b>-এ নিজের অ্যাকাউন্ট খুলে লগইন করতে বলুন; সেখানে তাঁর UID দেখাবে, সেটা এখানে বসান।</p>
       <div id="tchList" style="margin:10px 0"></div>
       <div class="row"><input class="input" id="tName" placeholder="শিক্ষকের নাম" style="flex:1;min-width:160px">
         <input class="input" id="tUid" placeholder="শিক্ষকের UID" style="flex:2;min-width:200px">
-        <button class="btn" id="tAdd">➕ যোগ করুন</button></div></div>
-    <div class="card"><h2>🧯 এরর লগ</h2><p class="muted small">অ্যাপে কোনো অপ্রত্যাশিত সমস্যা হলে এখানে জমা হয়, যাতে আমরা দ্রুত ঠিক করতে পারি। খালি থাকাই ভালো।</p><div id="errList" class="small" style="margin-top:8px"></div></div>
+        <button class="btn" id="tAdd">${ic('plus')} যোগ করুন</button></div></div>
+    <div class="card"><h2>${ic('alert')} এরর লগ</h2><p class="muted small">অ্যাপে কোনো অপ্রত্যাশিত সমস্যা হলে এখানে জমা হয়, যাতে আমরা দ্রুত ঠিক করতে পারি। খালি থাকাই ভালো।</p><div id="errList" class="small" style="margin-top:8px"></div></div>
     <div class="card"><h2>ℹ️ সিস্টেম</h2>
       <p>মোড: <b>${S.mode === 'firebase' ? 'Firebase (অনলাইন)' : 'ডেমো (শুধু এই ব্রাউজার)'}</b></p>
       <p class="small muted">আপনার UID: <span class="code">${esc(user.uid)}</span></p>
@@ -1225,7 +1228,7 @@ async function renderSettings(v) {
     let errs = [];
     try { errs = await S.allErrors(); } catch (e) { $('#errList').textContent = 'আনা যায়নি: ' + e.message; return; }
     $('#errList').innerHTML = errs.length ? `<div class="warnlist" style="max-height:260px">${errs.map((e) => `<div style="margin-bottom:6px">• ${fmtDate(e.at)} · ${esc(e.page || '')} ${esc(e.where || '')}<br><b>${esc(e.msg || '')}</b></div>`).join('')}</div>
-      <div class="row-end"><button class="btn small ghost" id="errClear">সব মুছে দিন</button></div>` : '<p class="muted">✔ কোনো এরর নেই</p>';
+      <div class="row-end"><button class="btn small ghost" id="errClear">সব মুছে দিন</button></div>` : `<p class="muted">${ic('check')} কোনো এরর নেই</p>`;
     if ($('#errClear')) $('#errClear').onclick = async () => { await S.clearErrors(errs.map((e) => e.id)); drawErrors(); };
   };
   drawErrors();

@@ -809,3 +809,82 @@ body.has-bnav .toast { bottom: calc(var(--nav-h) + 22px + env(safe-area-inset-bo
 .wallet-hero { border-radius: 20px; }
 .txrow { gap: 12px; }
 .profile-hero, .ev-hero { border-radius: 20px; }
+
+/* ================= v3: modern icons & touches ================= */
+svg.i { width: 1.15em; height: 1.15em; vertical-align: -.2em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg.i.filled { fill: currentColor; }
+svg.i.gold { color: var(--accent2); }
+.btn svg.i { width: 1.2em; height: 1.2em; }
+.topbar button { display: inline-grid; place-items: center; padding: 0; }
+.topbar button svg.i { width: 22px; height: 22px; }
+h2 svg.i, h3 svg.i { color: var(--brand); margin-right: 2px; }
+[data-theme="dark"] h2 svg.i, [data-theme="dark"] h3 svg.i { color: var(--accent); }
+.hero h2 svg.i, .chead h2 svg.i { color: var(--accent); }
+
+/* admin menu & page titles */
+.side button .e { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand-deep); }
+.side button .e svg.i { width: 18px; height: 18px; }
+.side button.on .e { background: rgba(255,255,255,.14); color: var(--accent); }
+[data-theme="dark"] .side button .e { color: var(--accent); }
+[data-theme="dark"] .side button.on .e { background: rgba(6,26,53,.25); color: #061a35; }
+.page-h h1 { display: flex; align-items: center; gap: 10px; }
+.ph-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--brand-deep); color: var(--accent); flex: none; }
+.ph-ico svg.i { width: 22px; height: 22px; }
+
+/* campaign banners & notes */
+.banner .b-ico { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.14); flex: none; }
+.banner .b-ico svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; color: #fff; }
+.banner .b-gift, .banner .b-when { display: inline-flex; align-items: center; gap: 5px; }
+.mini-note { display: flex; align-items: center; gap: 8px; }
+.mini-note svg.i { color: var(--accent2); }
+.newsbar .nb-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: var(--brand-deep); flex: none; }
+.newsbar button svg.i { color: var(--muted); }
+.notice { display: flex; gap: 8px; align-items: flex-start; }
+.notice svg.i { color: var(--warn); margin-top: 3px; }
+.wbig svg, .wallet-strip .wico svg { width: 44px; height: 44px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.wbig { color: var(--accent); }
+.wallet-strip .wico svg { width: 26px; height: 26px; color: var(--accent2); }
+.ev-kind { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.12); border-radius: 999px; padding: 2px 10px; }
+.elig .el-ico svg.i { color: var(--muted); }
+.elig.ok .el-ico svg.i { color: var(--ok); }
+.empty-state .big svg { width: 48px; height: 48px; stroke: var(--muted); fill: none; stroke-width: 1.5; opacity: .7; }
+.badge .medal svg { width: 30px; height: 30px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* rank badges (gold, silver, bronze) */
+.rankb { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-weight: 800; font-size: 14px; flex: none; color: #4a3200;
+  background: linear-gradient(145deg, #ffe58a, #f0b429); box-shadow: inset 0 -2px 0 rgba(0,0,0,.12); }
+.rankb.r2 { color: #333d4a; background: linear-gradient(145deg, #f1f4f8, #b9c3cf); }
+.rankb.r3 { color: #4a2408; background: linear-gradient(145deg, #f6c79b, #c97a3d); }
+.rankb.rx { color: var(--brand-deep); background: var(--brand-soft); box-shadow: none; }
+.prizes > div { gap: 8px; }
+
+/* bottom bar: a soft pill behind the chosen tab */
+.bnav button.on::before { display: none; }
+.bnav button svg { padding: 4px 18px; border-radius: 999px; box-sizing: content-box; transition: background .2s; }
+.bnav button.on svg { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+[data-theme="dark"] .bnav button.on svg { background: rgba(254, 191, 50, .18); }
+
+/* loading: a shimmering placeholder instead of a spinning wheel */
+.spinner { width: 100%; max-width: 760px; height: 150px; margin: 6px auto 14px; border: 0; border-radius: 18px; animation: shimmer 1.3s linear infinite;
+  background: linear-gradient(100deg, var(--line) 30%, color-mix(in srgb, var(--line) 40%, var(--card)) 50%, var(--line) 70%); background-size: 300% 100%; }
+.spinner::after { content: ''; display: block; height: 100%; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+.modal .spinner { height: 90px; }
+
+/* toasts with an icon */
+.toast { display: inline-flex; align-items: center; gap: 8px; border-radius: 14px; padding: 11px 16px; box-shadow: 0 10px 30px rgba(0,0,0,.2); font-weight: 600; }
+.toast svg.i { width: 20px; height: 20px; }
+
+/* gentle motion and clear focus */
+.subj, .chap, .continue, .banner, .choose button, .kpi, .plan { transition: transform .15s ease, box-shadow .15s ease, border-color .15s; }
+@media (hover: hover) {
+  .subj:hover, .continue:hover, .banner:hover, .choose button:hover, button.kpi:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(20, 33, 61, .12); }
+  .chap:hover { transform: translateY(-1px); }
+}
+.subj:active, .chap:active, .continue:active, .banner:active, .choose button:active { transform: scale(.98); }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 55%, transparent); outline-offset: 2px; }
+.opt { transition: border-color .12s, background .12s, transform .08s; }
+.opt:active { transform: scale(.99); }
+.opt.picked .lab, .opt.correct .lab, .opt.wrong .lab { animation: pop .22s ease; }
+@keyframes pop { 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .subj, .chap, .continue, .banner, .choose button, .opt { transition: none; } .opt .lab, .spinner { animation: none !important; } }
