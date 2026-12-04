@@ -1290,3 +1290,29 @@ table.spec th { width: 34%; color: var(--muted); font-weight: 500; background: v
 
 .demo-tag, .on-text { width: fit-content; align-self: flex-start; }
 .tutor-mini .demo-tag, .tutor-mini .on-text { align-self: center; }
+
+/* ===== full-book exam ===== */
+.full-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: 0; border-radius: 18px; padding: 16px; margin-bottom: 14px; cursor: pointer; font: inherit; color: #fff; background: linear-gradient(135deg, #7c3aed, #0b65bb); box-shadow: 0 8px 24px rgba(11,101,187,.25); }
+.full-card .grow { display: flex; flex-direction: column; gap: 2px; }
+.full-card b { font-size: 1.1rem; }
+.full-card span:not(.full-ico) { opacity: .92; }
+.full-ico { width: 48px; height: 48px; flex: none; border-radius: 14px; background: rgba(255,255,255,.2); display: grid; place-items: center; }
+.full-ico svg { width: 26px; height: 26px; }
+.full-hero { background: linear-gradient(135deg, #4c1d95, #0b65bb); color: #fff; border-radius: 20px; padding: 18px; margin-bottom: 12px; }
+.full-hero h2 { color: #fff; margin: 4px 0; }
+.full-hero p { margin: 0; opacity: .9; }
+.full-stats { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.full-stats span { background: rgba(255,255,255,.15); border-radius: 10px; padding: 6px 10px; font-size: .82rem; }
+.full-stats b { font-size: 1rem; }
+.full-chaps { display: flex; flex-direction: column; gap: 6px; }
+.full-ch { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; cursor: pointer; }
+.full-ch.locked { opacity: .55; cursor: not-allowed; }
+.full-ch input { width: 18px; height: 18px; flex: none; }
+.full-sec { margin: 18px 2px 8px; padding: 6px 12px; border-radius: 8px; background: var(--brand-soft); color: var(--brand); font-weight: 700; font-size: .9rem; }
+.grade-badge { display: inline-block; margin: 4px 0 8px; font-size: 1.4rem; font-weight: 800; border-radius: 12px; padding: 2px 16px; }
+.grade-badge.ok { background: var(--ok-soft); color: var(--ok); } .grade-badge.warn { background: var(--warn-soft); color: var(--warn); } .grade-badge.bad { background: var(--bad-soft); color: var(--bad); }
+.full-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.full-row:last-of-type { border-bottom: 0; }
+.full-row .grow { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.full-bar { display: block; height: 7px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.full-bar i { display: block; height: 100%; border-radius: 99px; }

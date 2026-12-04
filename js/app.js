@@ -9,6 +9,7 @@ import * as study from './study.js';
 import * as shop from './shop.js';
 import * as notes from './notes.js';
 import * as bookshop from './bookshop.js';
+import * as full from './fullbook.js';
 import {
   installErrorNet, icon, ic, rankBadge, optionOrder, permuteOpts, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, stimLayout, openVideo,
@@ -43,6 +44,17 @@ study.setStudyCtx({
   answer: (key, q, p) => { const ok = recordAnswer(key, q, p); const c = chProg(key); c.pa++; if (ok) c.pc++; saveSoon(); return ok; },
   openTicket: (key, q, p) => openTicket(key, q, p), openReport: (key, q, p) => openReport(key, q, p),
   weakTopics: () => weakSpots(profile.level || 'ssc', curTrack(), 8),
+});
+// full-book exam: the study context plus what an exam needs
+full.setFullCtx({
+  get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get prog() { return prog; },
+  get index() { return index; }, get cur() { return cur; }, get root() { return root; }, get settings() { return settings; },
+  curTrack: () => curTrack(), curVer: () => curVer(), subjectVisible: (s) => subjectVisible(s),
+  access: (key) => !plusReady || plus.access(key).ok, getQs: (key) => getQs(key),
+  go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), saveNow: () => saveNow(), setLeave: (fn) => { leaveGuard = fn; },
+  record: (key, q, p) => recordAnswer(key, q, p),
+  markExam: (key, qid) => { const c = chProg(key); c.e = c.e || {}; c.e[qid] = 1; },
+  openTicket: (key, q, p) => openTicket(key, q, p), openReport: (key, q, p) => openReport(key, q, p),
 });
 const plusCtx = {
   get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get prog() { return prog; },
@@ -502,6 +514,7 @@ function route() {
   setNav(parts[0] || '');
   const resumeExam =JSON.parse(localStorage.getItem('mcqpro_exam_' + user.uid) || 'null');
   if (resumeExam && parts[0] !== 'exam') { go(`#/exam/${resumeExam.key}/${resumeExam.mode}`); return; }
+  if (full.runningFull() && parts[0] !== 'fullx') { go('#/fullx'); return; }
   // free chapters / subscription: ask before a chapter opens
   if ((parts[0] === 'c' || parts[0] === 'practice') && parts[1] && plusReady && !plus.access(parts[1]).ok) {
     root.innerHTML = '<div class="spinner"></div>';
@@ -513,6 +526,8 @@ function route() {
     case 'c': return renderChapter(parts[1], parts[2] || '');
     case 'practice': return renderPractice(parts[1], parts[2] || 'all');
     case 'exam': return renderExam(parts[1], parts[2]);
+    case 'full': return full.renderFullSetup(parts[1], parts[2]);
+    case 'fullx': return full.renderFullExam();
     case 'tickets': return renderTickets();
     case 'wallet': return plus.renderWallet();
     case 'events': return plus.renderEvents();
@@ -541,7 +556,7 @@ function route() {
 
 // ---------------- bottom navigation (phone-app style) ----------------
 const NAV_ITEMS = { home: ['home', 'হোম'], review: ['refresh', 'রিভিশন'], learn: ['sparkle', 'শিখো'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
-const NAV_OF = { '': 'home', s: 'home', c: 'home', review: 'review', learn: 'learn', events: 'learn', ev: 'learn', hall: 'learn', courses: 'learn', course: 'learn', shop: 'learn', book: 'learn', cart: 'learn', orders: 'learn', tutors: 'learn', tutor: 'learn', classes: 'learn', notifs: 'home', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
+const NAV_OF = { '': 'home', s: 'home', c: 'home', full: 'home', review: 'review', learn: 'learn', events: 'learn', ev: 'learn', hall: 'learn', courses: 'learn', course: 'learn', shop: 'learn', book: 'learn', cart: 'learn', orders: 'learn', tutors: 'learn', tutor: 'learn', classes: 'learn', notifs: 'home', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
 function setNav(page) {
   const nav = $('#bnav');
   if (!nav) return;
@@ -721,9 +736,11 @@ function renderSubject(level, sid) {
     ${trackBar()}
     ${activeLoc ? `<div class="lock-note">${ic('lock')} তুমি এখন <b>${esc(activeLoc.chapter.name)}</b> অধ্যায়ের মডেল টেস্ট দিচ্ছ। ${toBn(rules.questions)}-এ ${toBn(rules.pass)} না পাওয়া পর্যন্ত এই বিষয়ের অন্য অধ্যায়ের মডেল টেস্ট বন্ধ থাকবে। প্র্যাকটিস সবসময় খোলা।</div>` : ''}
     <div class="card"><h2>${esc(s.name)}</h2><p class="muted small">${TRACKS[track].icon} ${esc(TRACKS[track].name)} · ${toBn(chaps.length)}টি অধ্যায় · যেকোনো অধ্যায় বেছে নাও</p></div>
+    ${full.fullCard(level, sid)}
     ${chaps.length ? chaps.map((c) => chapterRow(bankKey(chapterKey(level, s.id, c.id), track, curVer()))).join('') : '<div class="card empty-state">এই স্ট্যান্ডার্ডে এই বিষয়ের অধ্যায় এখনো আসেনি।</div>'}`;
   bindTrackBar(() => renderSubject(level, sid));
   bindChapterRows();
+  full.bindFullCard(level, sid);
 }
 // ---------------- chapter ----------------
 async function renderChapter(key, section = '') {
