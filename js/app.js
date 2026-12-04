@@ -5,6 +5,7 @@ const EXAM = (mode) => trackExam(mode, settings);
 import { chapterKey, findChapter } from './curriculum.js';
 import { sourceSummary, inSource } from './sources.js';
 import * as plus from './student-plus.js';
+import * as study from './study.js';
 import {
   installErrorNet, icon, ic, rankBadge, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, stimLayout, openVideo,
@@ -24,6 +25,17 @@ let qCache = {};
 let installEvt = null;
 let plusReady = false;
 // what the wallet / campaign module may see and do
+// what the study module may see and do
+study.setStudyCtx({
+  get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get prog() { return prog; },
+  get index() { return index; }, get cur() { return cur; }, get root() { return root; },
+  curTrack: () => curTrack(), curVer: () => curVer(), subjectVisible: (s) => subjectVisible(s),
+  access: (key) => !plusReady || plus.access(key).ok, getQs: (key) => getQs(key),
+  go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), saveNow: () => saveNow(),
+  answer: (key, q, p) => { const ok = recordAnswer(key, q, p); const c = chProg(key); c.pa++; if (ok) c.pc++; saveSoon(); return ok; },
+  openTicket: (key, q, p) => openTicket(key, q, p), openReport: (key, q, p) => openReport(key, q, p),
+  weakTopics: () => weakSpots(profile.level || 'ssc', curTrack(), 8),
+});
 const plusCtx = {
   get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get prog() { return prog; },
   get settings() { return settings; }, get cur() { return cur; }, get index() { return index; }, get root() { return root; },
@@ -369,7 +381,7 @@ function renderAuth(mode = 'login') {
 function setTop(title, back) {
   // the bottom bar's own pages need no back button
   const page = location.hash.replace(/^#\/?/, '').split('/')[0];
-  if (['events', 'hall', 'wallet', 'profile'].includes(page) && user && !$('#bnav').classList.contains('hidden')) back = false;
+  if (['events', 'review', 'wallet', 'profile'].includes(page) && user && !$('#bnav').classList.contains('hidden')) back = false;
   $('#title').textContent = title;
   $('#backBtn').classList.toggle('hidden', !back);
   document.title = title === APP_NAME ? APP_NAME : `${title} — ${APP_NAME}`;
@@ -444,6 +456,9 @@ function route() {
     case 'ev': return plus.renderEvent(parts[1]);
     case 'evx': return plus.renderEventExam(parts[1]);
     case 'hall': return plus.renderHall();
+    case 'daily': return study.renderDaily();
+    case 'review': return study.renderReview();
+    case 'revise': return study.renderRevise(parts[1] || 'wrong');
     case 'whatsapp': return plus.renderWhatsAppStep(true);
     case 'profile': return renderProfile();
     default: return renderHome();
@@ -451,8 +466,8 @@ function route() {
 }
 
 // ---------------- bottom navigation (phone-app style) ----------------
-const NAV_ITEMS = { home: ['home', 'হোম'], events: ['flag', 'ক্যাম্পেইন'], hall: ['trophy', 'সম্মাননা'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
-const NAV_OF = { '': 'home', s: 'home', c: 'home', events: 'events', ev: 'events', hall: 'hall', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
+const NAV_ITEMS = { home: ['home', 'হোম'], review: ['refresh', 'রিভিশন'], events: ['flag', 'ক্যাম্পেইন'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
+const NAV_OF = { '': 'home', s: 'home', c: 'home', review: 'review', events: 'events', ev: 'events', hall: 'events', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
 function setNav(page) {
   const nav = $('#bnav');
   if (!nav) return;
@@ -535,7 +550,7 @@ function renderHome() {
         <div class="grow">
           <b class="today-h">${todayN >= goal ? `আজকের লক্ষ্য পূরণ! ${ic('sparkle', 'gold')}` : todayN ? `আর ${toBn(goal - todayN)}টি MCQ বাকি` : `আজ ${toBn(goal)}টি MCQ — শুরু করো!`}</b>
           <div class="today-stats"><span><b>${toBn(acc)}%</b> সঠিক</span><span><b>${toBn(summary().passed)}</b> অধ্যায় শেষ</span><span><b>${toBn(prog.tot.t)}</b> টেস্ট</span></div>
-          <span class="today-sub">${esc(cur.levels[level].name)} · ${esc(GROUPS[profile.group] || '')} · ${esc(VERSIONS[curVer()].short)}</span>
+          ${study.countdownChip()}
         </div>
       </div>
     </section>
@@ -545,6 +560,7 @@ function renderHome() {
         <b>${esc(lastLoc.chapter.name)}</b><span class="continue-s">${esc(lastLoc.subject.name)} · ${toBn(Math.round(chapterPct(lastKey)))}% সমাধান</span>
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
+    ${study.dailyCard()}
     ${trackBar()}
     ${plus.homeTop()}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}
@@ -562,6 +578,8 @@ function renderHome() {
         <span class="body"><span class="nm">${esc(w.topic)}</span><span class="meta"><span>${esc(w.subject)} · ${esc(w.chapter)}</span></span></span></button>`).join('')}</div>` : ''}`;
   bindTrackBar(() => renderHome());
   plus.bindHomeTop();
+  study.bindDaily();
+  study.bindCountdown(() => renderHome());
   $$('[data-s]').forEach((b) => b.onclick = () => go(`#/s/${level}/${b.dataset.s}`));
   $$('[data-weak]').forEach((b) => b.onclick = () => go(`#/practice/${b.dataset.weak}/topic-${b.dataset.ti}`));
   $$('.hello-av').forEach((b) => b.onclick = () => go('#/profile'));
@@ -569,7 +587,7 @@ function renderHome() {
 }
 
 // Topics answered at least 5 times with under 70% correct, weakest first.
-function weakSpots(level, track) {
+function weakSpots(level, track, limit = 3) {
   const out = [];
   for (const [key, c] of Object.entries(prog.ch)) {
     const { ck, track: tr, ver: vr } = splitBank(key);
@@ -584,7 +602,7 @@ function weakSpots(level, track) {
       if (acc < 70) out.push({ key, ti, topic, acc, subject: loc.subject.name, chapter: loc.chapter.name });
     }
   }
-  return out.sort((x, y) => x.acc - y.acc).slice(0, 3);
+  return out.sort((x, y) => x.acc - y.acc).slice(0, limit);
 }
 
 function isYesterday(d) {
@@ -1419,6 +1437,7 @@ const BADGES = [
   { id: 'helper', name: 'সাহায্যকারী', desc: 'প্রশ্নের ভুল ধরিয়ে দেওয়া', ok: () => !!profile.reported },
 ];
 
+let profTab = 'prog';
 function renderProfile() {
   setTop('আমার প্রোফাইল', true);
   const tests = allTests();
@@ -1446,9 +1465,18 @@ function renderProfile() {
           </div>
         </div>
       </div>
-      <div class="row-end" style="margin-top:12px"><button class="btn small ghost light" id="pedit">প্রোফাইল এডিট</button></div>
+      <div class="row-end" style="margin-top:12px"><button class="btn small ghost light" id="pedit">${ic('edit')} প্রোফাইল এডিট</button></div>
     </div>
 
+    <div class="quick">
+      <button data-q="#/review">${icon('refresh')}রিভিশন${(() => { const n = study.reviewCounts().w; return n ? `<span class="qn">${toBn(n)}</span>` : ''; })()}</button>
+      <button data-q="#/tickets">${icon('ticket')}টিকেট</button>
+      <button data-q="#/wallet">${icon('wallet')}ওয়ালেট</button>
+      <button data-q="#/hall">${icon('trophy')}সম্মাননা</button>
+    </div>
+    <div class="seg"><button data-ps="prog" class="${profTab === 'prog' ? 'on' : ''}">${ic('chart')} অগ্রগতি</button><button data-ps="win" class="${profTab === 'win' ? 'on' : ''}">${ic('award')} অর্জন</button><button data-ps="acc" class="${profTab === 'acc' ? 'on' : ''}">${ic('sliders')} অ্যাকাউন্ট</button></div>
+
+    <div class="psec ${profTab === 'prog' ? 'on' : ''}" data-sec="prog">
     <div class="card"><h3>আমার পরিসংখ্যান</h3>
       <div class="stats stats-8">
         <div class="stat"><b>${toBn(prog.tot.a)}</b><span>মোট উত্তর</span></div>
@@ -1461,7 +1489,6 @@ function renderProfile() {
         <div class="stat"><b>${toBn(studyDays)}</b><span>পড়ার দিন</span></div>
       </div></div>
 
-    ${plus.successHtml()}
     <div class="card"><h3>পড়ার ক্যালেন্ডার</h3>
       <p class="muted small">গত ১২ সপ্তাহ — রং যত গাঢ়, সেদিন তত বেশি প্রশ্ন।</p>${heatmap()}${last7()}</div>
 
@@ -1487,26 +1514,40 @@ function renderProfile() {
         <div><p class="small" style="color:var(--ok)"><b>যেগুলোতে তুমি দারুণ</b></p>${strong.map((x) => `<div class="sw ok"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">আরও প্র্যাকটিস করলে দেখাবে</p>'}</div>
         <div><p class="small" style="color:var(--bad)"><b>যেগুলোতে আরও কাজ দরকার</b></p>${weak.map((x) => `<div class="sw bad"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">কোনো দুর্বল টপিক নেই</p>'}</div>
       </div>` : '<p class="muted">কোনো টপিকে অন্তত ৫টি প্রশ্নের উত্তর দিলে এখানে তোমার শক্তি-দুর্বলতা দেখাবে।</p>'}</div>
+    </div>
 
+    <div class="psec ${profTab === 'win' ? 'on' : ''}" data-sec="win">
+    ${plus.successHtml()}
+    <div class="card"><h3>আজকের চ্যালেঞ্জ</h3>
+      <p class="muted small">গত ৯০ দিনে ${toBn(Object.keys(prog.dh || {}).length)} দিন চ্যালেঞ্জ শেষ করেছ${Object.keys(prog.dh || {}).length ? ` · গড় ${toBn(Math.round(Object.values(prog.dh).reduce((a, x) => a + x.c / x.n, 0) / Object.keys(prog.dh).length * 100))}% সঠিক` : ''}।</p>
+      <div class="row-end" style="justify-content:flex-start"><button class="btn small" data-q="#/daily">${ic('target')} আজকেরটা দাও</button></div></div>
     <div class="card"><h3>অর্জন</h3>
       <p class="muted small">${toBn(badges.filter((b) => b.got).length)}/${toBn(badges.length)}টি অর্জিত</p>
       <div class="badges">${badges.map((b) => `<div class="badge ${b.got ? 'got' : ''}" title="${esc(b.desc)}">
         <span class="medal">${icon('medal')}</span><b>${esc(b.name)}</b><span>${esc(b.desc)}</span></div>`).join('')}</div></div>
+    </div>
 
+    <div class="psec ${profTab === 'acc' ? 'on' : ''}" data-sec="acc">
     <div class="card"><h3>অ্যাকাউন্ট ও সেটিংস</h3>
       <div class="set-row"><span>ইমেইল</span><b>${esc(user.email || '—')}</b></div>
       <div class="set-row"><span>মোবাইল</span><b>${esc(profile.phone || '—')} <button class="linkbtn" id="pphone">বদলাও</button></b></div>
       <div class="set-row"><span>WhatsApp</span><b>${esc(profile.whatsapp || '—')} <button class="linkbtn" id="pwa">বদলাও</button></b></div>
       <div class="set-row"><span>ওয়ালেট</span><b>${(() => { const w = plus.walletInfo(); return w ? '৳' + toBn(w.balance || 0) : '—'; })()} <button class="linkbtn" id="pwal">দেখো</button></b></div>
-      <div class="set-row"><span>প্রতিদিনের লক্ষ্য</span><b>${toBn(profile.goal || 30)}টি MCQ</b></div>
+      <div class="set-row"><span>প্রতিদিনের লক্ষ্য</span><b>${toBn(profile.goal || 30)}টি MCQ <button class="linkbtn" id="pgoalN">বদলাও</button></b></div>
+      <div class="set-row"><span>পরীক্ষার তারিখ</span><b>${profile.examDate ? `${esc(profile.examName || '')} · ${fmtDate(new Date(profile.examDate).getTime())}` : '—'} <button class="linkbtn" id="cdSet">${profile.examDate ? 'বদলাও' : 'দাও'}</button></b></div>
       <div class="set-row"><span>আমার লক্ষ্য</span><b>${esc(TRACKS[track].goal)} <button class="linkbtn" id="pgoal">বদলাও</button></b></div>
       <div class="row-end">
         <button class="btn ghost small" id="ptheme">ডার্ক/লাইট মোড</button>
         ${installEvt ? '<button class="btn ghost small" id="inst">ফোনে অ্যাপ ইনস্টল</button>' : ''}
         <button class="btn bad small" id="pout">লগআউট</button>
       </div>
-      <p class="muted small" style="margin-top:10px">ফোনে অ্যাপ হিসেবে রাখতে: Android (Chrome) মেনু ⋮ → Install app · iPhone (Safari) Share → Add to Home Screen</p></div>`;
+      <p class="muted small" style="margin-top:10px">ফোনে অ্যাপ হিসেবে রাখতে: Android (Chrome) মেনু ⋮ → Install app · iPhone (Safari) Share → Add to Home Screen</p></div>
+    </div>`;
 
+  $$('[data-ps]').forEach((b) => b.onclick = () => { profTab = b.dataset.ps; $$('[data-ps]').forEach((x) => x.classList.toggle('on', x === b)); $$('.psec').forEach((s) => s.classList.toggle('on', s.dataset.sec === profTab)); });
+  $$('[data-q]').forEach((b) => b.onclick = () => go(b.dataset.q));
+  $('#pgoalN').onclick = editProfile;
+  study.bindCountdown(() => renderProfile());
   $('#pedit').onclick = editProfile;
   $('#pgoal').onclick = () => renderOnboarding(true);
   $('#pphone').onclick = () => renderPhoneStep(true);

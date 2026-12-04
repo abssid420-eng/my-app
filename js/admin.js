@@ -1180,16 +1180,18 @@ async function renderStudents(v) {
     const rows = list.filter((u) => !q || (u.name || '').includes(q) || (u.email || '').includes(q) || (u.phone || '').includes(q));
     v.innerHTML = `<div class="card"><div class="row-between"><h2>${ic('users')} ছাত্র (${toBn(list.length)})</h2>
       <span class="row"><input class="input" id="sq" placeholder="🔍 নাম/ইমেইল/মোবাইল" value="${esc(q)}" style="max-width:240px"><button class="btn small ghost" id="sAll">${ic('megaphone')} সবাইকে মেসেজ</button></span></div>
+      <p class="muted small" style="margin-bottom:6px">কোনো ছাত্রের সারিতে চাপ দিলে তার পুরো বিবরণ খুলবে।</p>
       <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>নাম</th><th>মোবাইল</th><th>WhatsApp</th><th>ওয়ালেট</th><th>লেভেল</th><th>উত্তর দিয়েছে</th><th>সঠিক %</th><th>টেস্ট</th><th>পাস অধ্যায়</th><th>শেষ সক্রিয়</th></tr></thead>
       <tbody>${rows.map((u) => {
         const sm = u.summary || {};
         const acc = sm.answered ? Math.round((sm.correct / sm.answered) * 100) : 0;
-        return `<tr><td><b>${esc(u.name || '—')}</b><br><span class="small muted">${esc(u.email || '')}</span></td>
+        return `<tr class="click" data-su="${esc(u.uid)}" title="বিস্তারিত দেখুন"><td><b>${esc(u.name || '—')}</b><br><span class="small muted">${esc(u.email || '')}</span></td>
           <td>${esc(u.phone || '—')}</td><td>${u.whatsapp ? `<a href="https://wa.me/88${esc(u.whatsapp)}" target="_blank" rel="noopener">${esc(u.whatsapp)}</a>` : '—'}</td><td>${plus.walletCell(wallets[u.uid])}</td><td>${esc((u.level || '').toUpperCase())}</td><td>${toBn(sm.answered || 0)}</td><td>${toBn(acc)}%</td>
           <td>${toBn(sm.tests || 0)}</td><td>${toBn(sm.passed || 0)}</td><td>${fmtDate(u.lastActive)}</td></tr>`;
       }).join('')}</tbody></table></div>
       ${rows.length ? '' : '<div class="empty-state">কোনো ছাত্র নেই</div>'}</div>`;
     $('#sAll').onclick = () => plus.shareModal('Orbit Academy', 'প্রিয় {নাম}, ');
+    $$('[data-su]', v).forEach((tr) => tr.onclick = (e) => { if (e.target.closest('a')) return; plus.studentDetail(list.find((x) => x.uid === tr.dataset.su), wallets[tr.dataset.su]); });
     $('#sq').oninput = (e) => { const val = e.target.value; draw(val); const i = $('#sq'); i.focus(); i.setSelectionRange(val.length, val.length); };
   };
   draw();

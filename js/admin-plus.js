@@ -867,6 +867,58 @@ async function restore(kind, p) {
   throw new Error('অজানা ধরন');
 }
 
+// =====================================================================
+// One student in full: progress, chapters, recent days, wallet and money history
+// =====================================================================
+export async function studentDetail(u, w) {
+  if (!u) return;
+  const md = modal(`<h2>${ic('user')} ${esc(u.name || 'ছাত্র')}</h2><div class="spinner"></div>`, { wide: true });
+  let prog = null;
+  let tx = [];
+  try { [prog, tx] = await Promise.all([S().getProgress(u.uid), S().myTx(u.uid).catch(() => [])]); } catch (e) { md.el.querySelector('.spinner').outerHTML = `<p class="muted">অগ্রগতি আনা যায়নি: ${esc(e.message)}</p>`; return; }
+  prog = prog || { ch: {}, days: {}, tot: { a: 0, c: 0, t: 0 }, streak: {} };
+  const sm = u.summary || {};
+  const acc = prog.tot && prog.tot.a ? Math.round((prog.tot.c / prog.tot.a) * 100) : 0;
+  const days = daysBack(30);
+  const max = Math.max(1, ...days.map((d) => (prog.days || {})[d] || 0));
+  const chapters = Object.entries(prog.ch || {}).map(([key, c]) => {
+    const meta = C.metas[key] || {};
+    const solved = Object.keys(c.s || {}).length;
+    const track = key.includes('.') ? key.split('.')[1] : 'board';
+    const ex = (c.ex || {})[track] || {};
+    return { key, name: `${chName(key)} · ${(TRACKS[track] || {}).short || track}${key.endsWith('.en') ? ' · EN' : ''}`, pct: meta.count ? Math.min(100, Math.round((solved / meta.count) * 100)) : 0, wrong: Object.keys(c.w || {}).length, tests: ex.n || 0, best: ex.best || 0, passed: !!ex.passed, last: c.t1 || 0 };
+  }).sort((a, b) => b.last - a.last);
+  const wa = u.whatsapp || u.phone;
+  const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইন' };
+  md.el.innerHTML = `<button class="modal-x" aria-label="বন্ধ করুন">${ic('close')}</button>
+    <div class="sd-head"><div class="sd-av">${esc((u.name || '?').trim().slice(0, 1))}</div>
+      <div class="grow"><h2 style="margin:0">${esc(u.name || '—')}</h2>
+        <p class="muted small">${esc(levelName(u.level))} · ${esc(GROUPS[u.group] || '')} · ${esc((TRACKS[u.track] || {}).short || '')} · ${u.ver === 'en' ? 'English' : 'বাংলা'} · সদস্য ${fmtDate(u.createdAt)} থেকে · শেষ সক্রিয় ${fmtDT(u.lastActive)}</p>
+        <p class="small">${ic('phone')} ${esc(u.phone || '—')} · ${ic('mail')} ${esc(u.email || '—')}</p></div></div>
+    <div class="share-row" style="margin:10px 0 14px">
+      ${wa ? `<a class="btn small" href="https://wa.me/88${esc(wa)}?text=${encodeURIComponent(`প্রিয় ${u.name || 'শিক্ষার্থী'}, `)}" target="_blank" rel="noopener">${ic('chat')} WhatsApp</a>` : ''}
+      ${u.phone ? `<a class="btn small ghost" href="tel:${esc(u.phone)}">${ic('phone')} কল</a>` : ''}
+      <button class="btn small ghost" id="sdUid">${ic('copy')} UID কপি</button></div>
+    <div class="kpis">
+      <div class="kpi"><b>${toBn(prog.tot ? prog.tot.a : 0)}</b><span>উত্তর</span></div>
+      <div class="kpi"><b>${toBn(acc)}%</b><span>সঠিক</span></div>
+      <div class="kpi"><b>${toBn(prog.tot ? prog.tot.t : 0)}</b><span>মডেল টেস্ট</span></div>
+      <div class="kpi"><b>${toBn(sm.passed || 0)}</b><span>অধ্যায় পাস</span></div>
+      <div class="kpi"><b>${toBn((prog.streak || {}).best || 0)}</b><span>সেরা ধারা (দিন)</span></div>
+      <div class="kpi"><b>${w ? fmtTk(w.balance) : '—'}</b><span>${w && w.planUntil > Date.now() ? `প্ল্যান ${fmtDate(w.planUntil)} পর্যন্ত` : 'ওয়ালেট'}</span></div>
+    </div>
+    <div class="card flat"><h3>${ic('calendar')} গত ৩০ দিন</h3>
+      <div class="bars" style="height:90px">${days.map((d) => { const n = (prog.days || {})[d] || 0; return `<div class="bar ${n ? '' : 'zero'}" title="${d}: ${n}" style="height:${Math.max(3, (n / max) * 100)}%"></div>`; }).join('')}</div>
+      <p class="muted small" style="margin-top:6px">${toBn(days.filter((d) => (prog.days || {})[d]).length)} দিন পড়েছে · প্রতিদিনের চ্যালেঞ্জ ${toBn(Object.keys(prog.dh || {}).length)} দিন</p></div>
+    <div class="card flat"><h3>${ic('layers')} অধ্যায়ভিত্তিক</h3>
+      ${chapters.length ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>অধ্যায়</th><th>সমাধান</th><th>ভুল জমা</th><th>টেস্ট</th><th>সেরা</th><th>শেষবার</th></tr></thead><tbody>
+        ${chapters.map((x) => `<tr><td>${esc(x.name)}${x.passed ? ' <span class="chip ok">পাস</span>' : ''}</td><td>${toBn(x.pct)}%</td><td>${toBn(x.wrong)}</td><td>${toBn(x.tests)}</td><td>${toBn(x.best)}</td><td>${fmtDate(x.last)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">এখনো কোনো অধ্যায় শুরু করেনি।</p>'}</div>
+    <div class="card flat"><h3>${ic('wallet')} লেনদেন</h3>
+      ${tx.length ? tx.slice(0, 20).map((x) => `<div class="txrow"><span>${esc(kindName[x.kind] || x.kind)}${x.note ? ` · ${esc(x.note)}` : ''}<br><span class="muted small">${fmtDT(x.at)}${x.by ? ` · ${esc(x.by)}` : ''}</span></span><span class="amt ${x.amount >= 0 ? 'in' : 'out'}">${x.amount >= 0 ? '+' : '−'}${fmtTk(Math.abs(x.amount))}</span></div>`).join('') : '<p class="muted">কোনো লেনদেন নেই।</p>'}</div>`;
+  md.el.querySelector('.modal-x').onclick = md.close;
+  $('#sdUid', md.el).onclick = () => { navigator.clipboard.writeText(u.uid); toast('UID কপি হয়েছে', 'ok'); };
+}
+
 // student's wallet line for the students table
 export const walletCell = (w) => (w ? `${fmtTk(w.balance)}${w.planUntil > Date.now() ? ` <span class="chip ok">${w.plan === 'yearly' ? 'বাৎসরিক' : 'মাসিক'}</span>` : ''}` : '—');
 export { students as loadStudents };
