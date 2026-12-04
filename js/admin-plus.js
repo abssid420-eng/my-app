@@ -136,18 +136,16 @@ export async function renderDashboard(v) {
       ${todo.tickets ? ` <button class="linkbtn" data-tab="tickets">🎫 টিকেট ${toBn(todo.tickets)}</button> ·` : ''}
       ${todo.reports ? ` <button class="linkbtn" data-tab="reports">⚑ ভুলের রিপোর্ট ${toBn(todo.reports)}</button>` : ''}</div>` : ''}
     <div class="kpis">
-      <button class="kpi" data-m="active"><b>${toBn(k.active[0])}</b><span>সক্রিয় ছাত্র (লগইন)</span>${trend(k.active)}</button>
-      <button class="kpi" data-m="time"><b>${hm(k.time[0])}</b><span>মোট সময় দিয়েছে</span>${trend(k.time)}</button>
-      <div class="kpi"><b>${hm(avgTime)}</b><span>ছাত্রপ্রতি গড় সময়</span></div>
+      <button class="kpi" data-m="active"><b>${toBn(k.active[0])}</b><span>সক্রিয় ছাত্র</span>${trend(k.active)}</button>
+      <button class="kpi" data-m="time"><b>${hm(k.time[0])}</b><span>মোট পড়ার সময়</span>${trend(k.time)}</button>
       <button class="kpi" data-m="answers"><b>${toBn(k.answers[0])}</b><span>MCQ উত্তর</span>${trend(k.answers)}</button>
       <button class="kpi" data-m="exams"><b>${toBn(k.exams[0])}</b><span>মডেল টেস্ট</span>${trend(k.exams)}</button>
       <button class="kpi" data-m="signups"><b>${toBn(k.signups[0])}</b><span>নতুন ছাত্র</span>${trend(k.signups)}</button>
-      <button class="kpi" data-m="sales"><b>${fmtTk(k.sales[0])}</b><span>বিক্রি (সাবস্ক্রিপশন+ক্যাম্পেইন)</span>${trend(k.sales)}</button>
-      <div class="kpi"><b>${fmtTk(k.recharge[0])}</b><span>রিচার্জ হয়েছে</span>${trend(k.recharge)}</div>
-      <div class="kpi"><b>${toBn(list.length)}</b><span>মোট ছাত্র</span></div>
-      <div class="kpi"><b>${toBn(subsNow)}</b><span>চালু সাবস্ক্রিপশন</span></div>
-      <div class="kpi"><b>${fmtTk(held)}</b><span>ছাত্রদের ওয়ালেটে মোট</span></div>
-      <div class="kpi"><b>${toBn(k.logins[0])}</b><span>অ্যাপ খোলা হয়েছে (বার)</span>${trend(k.logins)}</div>
+      <button class="kpi" data-m="sales"><b>${fmtTk(k.sales[0])}</b><span>বিক্রি</span>${trend(k.sales)}</button>
+    </div>
+    <div class="kpi-mini">
+      <span>ছাত্রপ্রতি গড় <b>${hm(avgTime)}</b></span><span>রিচার্জ <b>${fmtTk(k.recharge[0])}</b></span><span>অ্যাপ খোলা <b>${toBn(k.logins[0])}</b> বার</span>
+      <span>মোট ছাত্র <b>${toBn(list.length)}</b></span><span>চালু সাবস্ক্রিপশন <b>${toBn(subsNow)}</b></span><span>ওয়ালেটে জমা <b>${fmtTk(held)}</b></span>
     </div>
     ${n > 1 ? `<div class="card"><div class="row-between"><h3>প্রতিদিনের হিসাব</h3><div class="metric-tabs">${Object.entries(METRICS).map(([m, nm]) => `<button data-m="${m}" class="${m === dashMetric ? 'on' : ''}">${nm}</button>`).join('')}</div></div>
       <div class="bars" id="bars">${(() => { const mx = Math.max(1, ...series.map((s) => s[dashMetric])); return series.map((s, i) => `<div class="bar ${s[dashMetric] ? '' : 'zero'}" data-i="${i}" style="height:${Math.max(2, (s[dashMetric] / mx) * 100)}%"></div>`).join(''); })()}</div>
@@ -377,8 +375,7 @@ export async function renderCampaigns(v) {
   try { list = await S().listEvents(true); } catch (e) { cv.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
   const t = Date.now();
   const phName = { soon: 'শিগগির', upcoming: 'আসছে', live: 'চলছে', over: 'শেষ' };
-  cv.innerHTML = `<div class="card"><div class="row-between"><h2>🎯 ক্যাম্পেইন</h2><button class="btn" id="newEv">➕ নতুন ক্যাম্পেইন</button></div>
-      <p class="muted small">বিশেষ পরীক্ষা (আলাদা Word, যোগ্যতা, মেধাতালিকা, পুরস্কার), প্র্যাকটিস/ধারাবাহিকতা/অধ্যায়-জয় চ্যালেঞ্জ, বা শুধু ঘোষণা/অফার। প্রকাশ করলে ছাত্রদের হোমে ব্যানার দেখাবে।</p></div>
+  cv.innerHTML = `<div class="row-between" style="margin:0 2px 12px"><p class="muted small" style="flex:1;min-width:220px">বিশেষ পরীক্ষা, চ্যালেঞ্জ বা ঘোষণা/অফার। প্রকাশ করলে ছাত্রদের হোমে ব্যানার দেখাবে।</p><button class="btn" id="newEv">➕ নতুন ক্যাম্পেইন</button></div>
     ${list.length ? list.slice().reverse().map((e) => { const ph = phase(e, t); const k = KINDS[e.kind] || KINDS.exam; return `<div class="card">
       <div class="row-between"><div><b>${k.icon} ${esc(e.title)}</b> <span class="chip ${ph === 'live' ? 'ok' : ph === 'over' ? '' : 'warn'}">${phName[ph]}</span> ${e.published ? '<span class="chip ok">প্রকাশিত</span>' : '<span class="chip">খসড়া</span>'}
         <br><span class="small muted">${esc(k.name)} · ${e.level ? levelName(e.level) : 'সব লেভেল'} · ${fmtDT(e.startAt)} → ${fmtDT(e.endAt)} · ফি ${fmtTk(e.fee || 0)}${e.kind === 'exam' ? ` · প্রশ্ন ${toBn(e.qCount || 0)}` : ''}${e.awarded ? ' · 🎁 পুরস্কার দেওয়া হয়েছে' : ''}</span></div></div>
@@ -796,7 +793,7 @@ export async function renderTrash(v) {
   const now = Date.now();
   for (const x of list.filter((y) => y.expiresAt < now)) { try { await S().removeTrash(x.id); } catch { /* next time */ } }
   list = list.filter((x) => x.expiresAt >= now);
-  v.innerHTML = `<div class="card"><h2>🗑️ রিসাইকেল বিন</h2><p class="muted small">মুছে ফেলা জিনিস এখানে ৩০ দিন থাকে, তারপর নিজে থেকে চিরতরে মুছে যায়। "ফিরিয়ে আনুন" চাপলে আগের জায়গায় ফিরে যায়।</p></div>
+  v.innerHTML = `<p class="muted small" style="margin:-8px 2px 12px">৩০ দিন পার হলে নিজে থেকে চিরতরে মুছে যায়। "ফিরিয়ে আনুন" চাপলে আগের জায়গায় ফিরে যায়।</p>
     ${list.length ? list.map((x) => `<div class="card"><div class="row-between"><div><b>${BIN_KINDS[x.kind] || esc(x.kind)}</b> · ${esc(x.title)}<br>
       <span class="small muted">মুছেছেন ${esc(x.by || '—')} · ${fmtDT(x.at)} · <b>${toBn(Math.max(0, Math.ceil((x.expiresAt - now) / DAY)))} দিন</b> পর চিরতরে মুছবে</span></div>
       <span class="row"><button class="btn small ok" data-rs="${esc(x.id)}">↩ ফিরিয়ে আনুন</button><button class="btn small ghost" data-rx="${esc(x.id)}">চিরতরে মুছুন</button></span></div></div>`).join('') : '<div class="card empty-state">রিসাইকেল বিন খালি ✔</div>'}`;

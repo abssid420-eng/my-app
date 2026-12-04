@@ -114,29 +114,70 @@ function renderNotAdmin() {
 }
 
 // ---------------- main ----------------
+// Left menu in groups (a drawer on phones); a red number shows waiting work.
+const NAV = [
+  ['সারসংক্ষেপ', [['dash', '📊', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে']]],
+  ['প্রশ্ন ও কনটেন্ট', [
+    ['chapters', '📚', 'অধ্যায় ও আপলোড', 'Word আপলোড, প্রশ্ন দেখা ও এডিট, ভিডিও, প্রকাশ', true],
+    ['dupes', '🔁', 'মিল রিভিউ', 'প্রায় একই প্রশ্ন — কোনটা থাকবে ঠিক করুন'],
+    ['success', '🏆', 'পরীক্ষার মিল', 'বোর্ড/মেডিকেল পরীক্ষার সাথে আমাদের প্রশ্নের মিল ও "আমাদের সাফল্য"', true],
+  ]],
+  ['ছাত্র ও সাপোর্ট', [
+    ['students', '👨‍🎓', 'ছাত্র', 'সব ছাত্র, তাদের অগ্রগতি, ওয়ালেট ও WhatsApp'],
+    ['tickets', '🎫', 'টিকেট', 'ছাত্রদের প্রশ্ন ও সাহায্যের অনুরোধ'],
+    ['reports', '⚑', 'ভুলের রিপোর্ট', 'ছাত্ররা যেসব প্রশ্নে ভুল পেয়েছে'],
+  ]],
+  ['আয় ও প্রচার', [
+    ['money', '💰', 'ওয়ালেট ও রিচার্জ', 'রিচার্জের অনুরোধ, লেনদেন, দাম ও ফ্রি অধ্যায়', true],
+    ['campaigns', '🎯', 'ক্যাম্পেইন ও ঘোষণা', 'বিশেষ পরীক্ষা, চ্যালেঞ্জ, পুরস্কার ও ঘোষণা', true],
+  ]],
+  ['সিস্টেম', [
+    ['settings', '⚙️', 'সেটিংস ও শিক্ষক', 'পরীক্ষার নিয়ম, শিক্ষক, এরর লগ', true],
+    ['trash', '🗑️', 'রিসাইকেল বিন', 'মুছে ফেলা জিনিস ৩০ দিন এখানে থাকে', true],
+  ]],
+];
+let badgeAt = 0;
+let badges = {};
+async function loadBadges() {
+  if (Date.now() - badgeAt < 60000) return;
+  badgeAt = Date.now();
+  const open = (l) => l.filter((x) => x.status === 'open').length;
+  const safe = (p) => p.catch(() => []);
+  const [t, r, d, tp, cl] = await Promise.all([safe(S.allTickets()), safe(S.allReports()), safe(S.allDupes()), role === 'owner' ? safe(S.allTopups()) : [], role === 'owner' ? safe(S.allClaims()) : []]);
+  badges = { tickets: open(t), reports: open(r), dupes: open(d), money: open(tp), campaigns: open(cl) };
+}
+function drawSide() {
+  const side = $('#side');
+  const owner = role === 'owner';
+  side.classList.remove('hidden');
+  side.innerHTML = NAV.map(([g, items]) => {
+    const vis = items.filter((it) => owner || !it[4]);
+    return vis.length ? `<div class="side-g">${g}</div>${vis.map(([id, e, l]) => `<button data-t="${id}" class="${id === tab ? 'on' : ''}"><span class="e">${e}</span><span class="l">${l}</span>${badges[id] ? `<span class="badge-n">${toBn(badges[id])}</span>` : ''}</button>`).join('')}` : '';
+  }).join('');
+  $$('button', side).forEach((b) => b.onclick = () => { tab = b.dataset.t; closeSide(); render(); });
+}
+const closeSide = () => { $('#side').classList.remove('open'); const bk = $('.side-back'); if (bk) bk.remove(); };
+$('#sideBtn').onclick = () => {
+  const side = $('#side');
+  if (side.classList.contains('open')) return closeSide();
+  side.classList.add('open');
+  const bk = document.createElement('div');
+  bk.className = 'side-back';
+  bk.onclick = closeSide;
+  document.body.appendChild(bk);
+};
+
 function render() {
   const owner = role === 'owner';
-  root.innerHTML = `
-    <div class="tabs">
-      <button data-t="dash">📊 ড্যাশবোর্ড</button>
-      ${owner ? '<button data-t="chapters">📚 অধ্যায় ও আপলোড</button>' : ''}
-      ${owner ? '<button data-t="money">💰 ওয়ালেট ও রিচার্জ</button>' : ''}
-      ${owner ? '<button data-t="campaigns">🎯 ক্যাম্পেইন</button>' : ''}
-      ${owner ? '<button data-t="success">🏆 সাফল্য</button>' : ''}
-      <button data-t="tickets">🎫 টিকেট</button>
-      <button data-t="reports">⚑ ভুলের রিপোর্ট</button>
-      <button data-t="dupes">🔁 মিল রিভিউ</button>
-      <button data-t="students">👨‍🎓 ছাত্র</button>
-      ${owner ? '<button data-t="settings">⚙️ সেটিংস ও শিক্ষক</button>' : ''}
-      ${owner ? '<button data-t="trash">🗑️ রিসাইকেল বিন</button>' : ''}
-    </div>
-    <div id="view"></div>`;
   if (!owner && ['chapters', 'settings', 'money', 'campaigns', 'success', 'trash'].includes(tab)) tab = 'dash';
+  if (!NAV.some(([, items]) => items.some((it) => it[0] === tab))) tab = 'dash';
   localStorage.setItem('orbit_admin_tab', tab);
-  $$('.tabs button', root).forEach((b) => {
-    b.classList.toggle('on', b.dataset.t === tab);
-    b.onclick = () => { tab = b.dataset.t; render(); };
-  });
+  const it = NAV.flatMap(([, items]) => items).find((x) => x[0] === tab);
+  $('#sideBtn').classList.remove('hidden');
+  drawSide();
+  loadBadges().then(drawSide).catch(() => {});
+  root.innerHTML = `<div class="inner"><div class="page-h"><div><h1>${it[1]} ${esc(it[2])}</h1><p>${esc(it[3])}</p></div></div><div id="view"></div></div>`;
+  window.scrollTo(0, 0);
   const v = $('#view');
   if (tab === 'dash') plus.renderDashboard(v);
   else if (tab === 'money') plus.renderMoney(v);

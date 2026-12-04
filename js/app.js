@@ -189,6 +189,7 @@ async function getQs(key) {
 // ---------------- onboarding: level, group, goal ----------------
 // The goal sets the default standard: HSC exam -> board, admission -> that admission standard.
 function renderOnboarding(fromProfile = false) {
+  hideNav();
   setTop(fromProfile ? 'আমার লক্ষ্য' : 'শুরু করার আগে', fromProfile);
   $('#menuBtn').classList.toggle('hidden', !fromProfile);
   const st = { ver: profile.ver || '', level: profile.level || '', group: profile.group || '', track: profile.track || '' };
@@ -259,6 +260,7 @@ async function toEmail(input) {
 
 // Every account needs its own mobile number (one number = one account).
 function renderPhoneStep(fromProfile = false) {
+  hideNav();
   setTop(fromProfile ? 'মোবাইল নম্বর' : 'মোবাইল নম্বর দাও', fromProfile);
   $('#menuBtn').classList.toggle('hidden', !fromProfile);
   root.innerHTML = `<div class="auth-box">
@@ -297,6 +299,7 @@ function renderPhoneStep(fromProfile = false) {
 // ---------------- auth ----------------
 let pendingName = null;
 function renderAuth(mode = 'login') {
+  hideNav();
   setTop(APP_NAME, false);
   document.body.classList.add('landing');
   root.className = '';
@@ -362,6 +365,9 @@ function renderAuth(mode = 'login') {
 
 // ---------------- chrome ----------------
 function setTop(title, back) {
+  // the bottom bar's own pages need no back button
+  const page = location.hash.replace(/^#\/?/, '').split('/')[0];
+  if (['events', 'hall', 'wallet', 'profile'].includes(page) && user && !$('#bnav').classList.contains('hidden')) back = false;
   $('#title').textContent = title;
   $('#backBtn').classList.toggle('hidden', !back);
   document.title = title === APP_NAME ? APP_NAME : `${title} — ${APP_NAME}`;
@@ -416,7 +422,8 @@ function route() {
     return;
   }
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
-  const resumeExam = JSON.parse(localStorage.getItem('mcqpro_exam_' + user.uid) || 'null');
+  setNav(parts[0] || '');
+  const resumeExam =JSON.parse(localStorage.getItem('mcqpro_exam_' + user.uid) || 'null');
   if (resumeExam && parts[0] !== 'exam') { go(`#/exam/${resumeExam.key}/${resumeExam.mode}`); return; }
   // free chapters / subscription: ask before a chapter opens
   if ((parts[0] === 'c' || parts[0] === 'practice') && parts[1] && plusReady && !plus.access(parts[1]).ok) {
@@ -440,6 +447,28 @@ function route() {
     default: return renderHome();
   }
 }
+
+// ---------------- bottom navigation (phone-app style) ----------------
+const NAV_ITEMS = { home: ['home', 'হোম'], events: ['flag', 'ক্যাম্পেইন'], hall: ['trophy', 'সম্মাননা'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
+const NAV_OF = { '': 'home', s: 'home', c: 'home', events: 'events', ev: 'events', hall: 'hall', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
+function setNav(page) {
+  const nav = $('#bnav');
+  if (!nav) return;
+  const k = NAV_OF[page];
+  // while answering questions the bar steps aside
+  nav.classList.toggle('hidden', !k);
+  document.body.classList.toggle('has-bnav', !!k);
+  if (!nav.dataset.ready) {
+    $$('[data-k]', nav).forEach((b) => {
+      const [ic, label] = NAV_ITEMS[b.dataset.k];
+      b.innerHTML = `${icon(ic)}<span>${label}</span>`;
+      b.onclick = () => go(b.dataset.nav);
+    });
+    nav.dataset.ready = '1';
+  }
+  $$('[data-k]', nav).forEach((b) => b.classList.toggle('on', b.dataset.k === k));
+}
+const hideNav = () => { const n = $('#bnav'); if (n) n.classList.add('hidden'); document.body.classList.remove('has-bnav'); };
 
 // ---------------- home ----------------
 // A student sees only their level, common subjects + their own group, in the standard they chose.
@@ -486,40 +515,54 @@ function renderHome() {
   const weak = weakSpots(level, track);
 
   const hour = new Date().getHours();
-  const greet = hour < 12 ? 'শুভ সকাল' : hour < 17 ? 'শুভ দুপুর' : 'শুভ সন্ধ্যা';
+  const greet = hour < 5 ? 'শুভ রাত্রি' : hour < 12 ? 'শুভ সকাল' : hour < 17 ? 'শুভ দুপুর' : 'শুভ সন্ধ্যা';
+  // the one thing to do next: the chapter whose test is running, else the last one practised
+  const mineKey = (key) => { const sb = splitBank(key); return sb.track === track && sb.ver === curVer() && sb.ck.startsWith(level + '_') && index[key]; };
+  const lastKey = active[0] || Object.entries(prog.ch).filter(([key, c]) => mineKey(key) && c.t1 && !isPassed(key)).sort((a, b) => b[1].t1 - a[1].t1).map(([key]) => key)[0];
+  const lastLoc = lastKey ? findChapter(cur, lastKey) : null;
+  const goalPct = Math.min(100, (todayN / goal) * 100);
   root.innerHTML = `
-    <div class="hero">
-      <div class="row-between"><div><h2>${greet}, ${esc(profile.name || '')} </h2>
-        <p class="sub">${esc(cur.levels[level].name)} · ${esc(VERSIONS[curVer()].short)} · ${esc(GROUPS[profile.group] || '')} · ${esc(TRACKS[track].short)}</p></div>
-        <div class="goal-ring" style="--p:${Math.min(100, (todayN / goal) * 100)}"><div><b>${toBn(todayN)}</b><span>/${toBn(goal)}</span></div></div></div>
-      <p class="sub" style="margin-top:6px">${todayN >= goal ? 'আজকের লক্ষ্য পূরণ! দারুণ!' : `আজকের লক্ষ্য: ${toBn(goal)}টি MCQ — আর ${toBn(goal - todayN)}টি বাকি`}</p>
-      <div class="spacer"></div>
-      <div class="stats">
-        <div class="stat"><b>🔥 ${toBn(streak)}</b><span>দিনের ধারা</span></div>
-        <div class="stat"><b>${toBn(todayN)}</b><span>আজ উত্তর</span></div>
-        <div class="stat"><b>${toBn(acc)}%</b><span>সঠিকের হার</span></div>
-        <div class="stat"><b>${toBn(summary().passed)}</b><span>অধ্যায় শেষ</span></div>
+    <section class="hello">
+      <div class="hello-top">
+        <div class="hello-av">${avatarHtml(46)}</div>
+        <div class="grow"><span class="hello-greet">${greet},</span><b class="hello-name">${esc((profile.name || '').split(' ')[0])}</b></div>
+        ${streak ? `<span class="streak" title="টানা ${toBn(streak)} দিন">${icon('fire')}<b>${toBn(streak)}</b></span>` : ''}
       </div>
-    </div>
-    ${plus.homeTop()}
+      <div class="today">
+        <div class="goal-ring big" style="--p:${goalPct}"><div><b>${toBn(todayN)}</b><span>/${toBn(goal)}</span></div></div>
+        <div class="grow">
+          <b class="today-h">${todayN >= goal ? 'আজকের লক্ষ্য পূরণ! 🎉' : todayN ? `আর ${toBn(goal - todayN)}টি MCQ বাকি` : `আজ ${toBn(goal)}টি MCQ — শুরু করো!`}</b>
+          <div class="today-stats"><span><b>${toBn(acc)}%</b> সঠিক</span><span><b>${toBn(summary().passed)}</b> অধ্যায় শেষ</span><span><b>${toBn(prog.tot.t)}</b> টেস্ট</span></div>
+          <span class="today-sub">${esc(cur.levels[level].name)} · ${esc(GROUPS[profile.group] || '')} · ${esc(VERSIONS[curVer()].short)}</span>
+        </div>
+      </div>
+    </section>
+    ${lastLoc ? `<button class="continue" data-key="${esc(lastKey)}">
+      <span class="continue-ico">${icon('play')}</span>
+      <span class="grow"><span class="continue-k">${active[0] === lastKey ? 'চলমান অধ্যায়' : 'যেখানে থেমেছিলে'}</span>
+        <b>${esc(lastLoc.chapter.name)}</b><span class="continue-s">${esc(lastLoc.subject.name)} · ${toBn(Math.round(chapterPct(lastKey)))}% সমাধান</span>
+        ${progressBar(chapterPct(lastKey))}</span>
+      <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${trackBar()}
-    ${settings.notice ? `<div class="card" style="background:var(--warn-soft)">${esc(settings.notice)}</div>` : ''}
-    ${active.length ? `<div class="card"><h3>চলমান অধ্যায়</h3>${active.map((key) => chapterRow(key, true)).join('')}</div>` : ''}
-    ${weak.length ? `<div class="card"><h3>আজ এগুলোতে জোর দাও</h3><p class="muted small">যে টপিকগুলোতে তোমার ভুল বেশি — এগুলো ঠিক করলেই ২৩/২৫ সহজ হবে।</p>
-      ${weak.map((w) => `<button class="chap" data-weak="${esc(w.key)}" data-ti="${w.ti}"><span class="no" style="background:var(--bad-soft);color:var(--bad)">${toBn(w.acc)}%</span>
-        <span class="body"><span class="nm">${esc(w.topic)}</span><span class="meta"><span>${esc(w.subject)} · ${esc(w.chapter)}</span></span></span></button>`).join('')}</div>` : ''}
+    ${plus.homeTop()}
+    ${settings.notice ? `<div class="notice">📌 ${esc(settings.notice)}</div>` : ''}
     <div class="section-h"><h3>বিষয়সমূহ</h3><span class="muted small">${esc(TRACKS[track].name)}</span></div>
-    ${subs.length ? `<div class="grid">${subs.map(({ s, chaps }, si) => {
+    ${subs.length ? `<div class="grid subjects">${subs.map(({ s, chaps }, si) => {
       const pct = chaps.reduce((a, c) => a + chapterPct(bankKey(chapterKey(level, s.id, c.id), track, curVer())), 0) / chaps.length;
-      const hue = [170, 200, 30, 150, 220, 340, 190, 120][si % 8];
+      const hue = [210, 165, 30, 340, 260, 190, 120, 15][si % 8];
       return `<button class="subj" data-s="${esc(s.id)}" style="--h:${hue}"><span class="ico">${esc(monogram(s.name))}</span>
-        <span class="pct">${toBn(Math.round(pct))}%</span><span class="nm">${esc(s.name)}</span>
-        <span class="muted small">${toBn(chaps.length)}টি অধ্যায়</span>${progressBar(pct)}</button>`;
-    }).join('')}</div>` : `<div class="card empty-state"><div class="big"></div>${esc(TRACKS[track].name)}-এ তোমার বিভাগের জন্য এখনো কোনো অধ্যায় যোগ হয়নি।<br>শিগগিরই আসছে!</div>`}`;
+        <span class="nm">${esc(s.name)}</span>
+        <span class="subj-meta"><span>${toBn(chaps.length)}টি অধ্যায়</span><b>${toBn(Math.round(pct))}%</b></span>${progressBar(pct)}</button>`;
+    }).join('')}</div>` : `<div class="card empty-state"><div class="big">📚</div>${esc(TRACKS[track].name)}-এ তোমার বিভাগের জন্য এখনো কোনো অধ্যায় যোগ হয়নি।<br>শিগগিরই আসছে!</div>`}
+    ${weak.length ? `<div class="section-h"><h3>আজ এগুলোতে জোর দাও</h3></div><div class="card flat">
+      <p class="muted small" style="margin-bottom:8px">যে টপিকগুলোতে তোমার ভুল বেশি — এগুলো ঠিক করলেই পাস সহজ হবে।</p>
+      ${weak.map((w) => `<button class="chap" data-weak="${esc(w.key)}" data-ti="${w.ti}"><span class="no" style="background:var(--bad-soft);color:var(--bad)">${toBn(w.acc)}%</span>
+        <span class="body"><span class="nm">${esc(w.topic)}</span><span class="meta"><span>${esc(w.subject)} · ${esc(w.chapter)}</span></span></span></button>`).join('')}</div>` : ''}`;
   bindTrackBar(() => renderHome());
   plus.bindHomeTop();
   $$('[data-s]').forEach((b) => b.onclick = () => go(`#/s/${level}/${b.dataset.s}`));
   $$('[data-weak]').forEach((b) => b.onclick = () => go(`#/practice/${b.dataset.weak}/topic-${b.dataset.ti}`));
+  $$('.hello-av').forEach((b) => b.onclick = () => go('#/profile'));
   bindChapterRows();
 }
 
@@ -614,31 +657,30 @@ async function renderChapter(key, section = '') {
   const lockLoc = lock ? findChapter(cur, lock) : null;
   const modes = [rules];
   const acc = c.pa ? Math.round((c.pc / c.pa) * 100) : 0;
+  const testsN = Object.values(c.ex).reduce((a, x) => a + (x.n || 0), 0);
+  const bestEx = (c.ex[track] || {}).best || 0;
   root.innerHTML = `
-    <div class="card chap-hero">
-      <p class="muted small">${esc(loc.levelName)} · ${esc(loc.subject.name)} · অধ্যায় ${toBn(loc.chapter.no || '')} · ${TRACKS[track].icon} ${esc(TRACKS[track].short)}</p>
-      <h2>${esc(loc.chapter.name)}</h2>
-      <div class="row-between small"><span>${toBn(solved > meta.count ? meta.count : solved)}/${toBn(meta.count)} প্রশ্ন সমাধান হয়েছে</span><b>${toBn(Math.round(pct))}%</b></div>
-      ${progressBar(pct, isPassed(key) ? 'ok' : '')}
-      <div class="spacer"></div>
-      <div class="stats">
-        <div class="stat"><b>${toBn(meta.count)}</b><span>মোট MCQ</span></div>
-        <div class="stat"><b>${toBn(acc)}%</b><span>প্র্যাকটিসে সঠিক</span></div>
-        <div class="stat"><b>${toBn(wrongN)}</b><span>ভুলগুলো</span></div>
-        <div class="stat"><b>${toBn(Object.values(c.ex).reduce((a, x) => a + (x.n || 0), 0))}</b><span>মডেল টেস্ট</span></div>
+    <section class="chead">
+      <p class="chead-crumb">${esc(loc.subject.name)} · অধ্যায় ${toBn(loc.chapter.no || '')} · ${esc(TRACKS[track].short)}</p>
+      <div class="chead-main">
+        <div class="pct-ring light" style="--p:${pct}"><b>${toBn(Math.round(pct))}%</b></div>
+        <div class="grow"><h2>${esc(loc.chapter.name)}</h2>
+          <p class="chead-sub">${toBn(solved > meta.count ? meta.count : solved)}/${toBn(meta.count)} প্রশ্ন সমাধান${isPassed(key) ? ' · <span class="chip ok">✔ পাস</span>' : ''}</p></div>
       </div>
-    </div>
-
-    ${banks.length > 1 ? `<p class="small muted" style="margin:0 4px 6px">কোন মানের প্রশ্ন করবে? (একসাথে মেশানো যায় না)</p>${trackBar(null, banks)}` : ''}
-    ${section ? '' : '<div class="section-h"><h3>কী দিয়ে শুরু করবে?</h3></div>'}
-    <div class="choose">
-      <button data-sec="video" class="${section === 'video' ? 'on' : ''}"><span class="big-ico ico-video">${icon('video')}</span><span class="t">ভিডিও ক্লাস</span>
-        <span class="d">${vids ? `${toBn(vids)}টি ভিডিও — আগে বুঝে নাও` : 'অধ্যায়ের ওভারভিউ ও MCQ সমাধান'}</span></button>
+      <div class="chead-stats">
+        <span><b>${toBn(acc)}%</b>সঠিক</span><span><b>${toBn(wrongN)}</b>ভুল</span><span><b>${toBn(testsN)}</b>টেস্ট</span><span><b>${toBn(bestEx)}/${toBn(rules.questions)}</b>সেরা</span>
+      </div>
+    </section>
+    ${banks.length > 1 ? trackBar(null, banks) : ''}
+    <div class="choose three">
+      <button data-sec="video" class="${section === 'video' ? 'on' : ''}"><span class="big-ico ico-video">${icon('video')}</span><span class="t">ভিডিও</span>
+        <span class="d">${vids ? `${toBn(vids)}টি ভিডিও` : 'বুঝে নাও'}</span></button>
       <button data-sec="practice" class="${section === 'practice' ? 'on' : ''}"><span class="big-ico ico-prac">${icon('practice')}</span><span class="t">প্র্যাকটিস</span>
-        <span class="d">সময়ের চাপ নেই, প্রতিটির সমাধান সাথে সাথে</span></button>
+        <span class="d">সময়ের চাপ নেই</span></button>
       <button data-sec="exam" class="${section === 'exam' ? 'on' : ''}"><span class="big-ico ico-exam">${icon('exam')}</span><span class="t">এক্সাম</span>
-        <span class="d">সময় ধরে মডেল টেস্ট · পাস ${toBn(rules.questions)}-এ ${toBn(rules.pass)}</span></button>
+        <span class="d">পাস ${toBn(rules.pass)}/${toBn(rules.questions)}</span></button>
     </div>
+    ${section ? '' : '<p class="hint">👆 কী দিয়ে শুরু করবে বেছে নাও। নতুন অধ্যায় হলে আগে ভিডিও, তারপর প্র্যাকটিস, শেষে এক্সাম।</p>'}
     <div id="secBox"></div>`;
   $$('[data-sec]').forEach((b) => b.onclick = () => {
     if (section === b.dataset.sec) return;

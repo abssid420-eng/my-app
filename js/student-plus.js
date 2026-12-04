@@ -217,8 +217,12 @@ export function homeTop() {
   const list = events.filter((e) => mine(e) && phase(e, t) !== 'over' && phase(e, t) !== 'soon').slice(0, 4);
   const fresh = news.filter((n) => (!n.level || n.level === C.profile.level) && t - n.at < 14 * DAY).slice(0, 2);
   const seen = JSON.parse(localStorage.getItem('orbit_news_seen') || '[]');
-  return `${walletStrip()}
-    ${list.length ? `<div class="banners">${list.map((e) => bannerHtml(e, t)).join('')}</div>` : ''}
+  // free chapters left: a small reminder (the wallet itself lives in the bottom bar)
+  const st = C.settings;
+  const freeNote = wallet && !wallet.unavailable && paywallOn(st) && !planActive() && wallet.free.length < freeLimit(st)
+    ? `<button class="mini-note" id="wStrip">🎁 তোমার <b>${toBn(freeLimit(st) - wallet.free.length)}টি ফ্রি অধ্যায়</b> বাকি — যেকোনো অধ্যায় খুলে শুরু করো</button>` : '';
+  return `${freeNote}
+    ${list.length ? `<div class="section-h"><h3>ক্যাম্পেইন</h3><button class="linkbtn" data-allev>সব দেখো →</button></div><div class="banners scroller">${list.map((e) => bannerHtml(e, t)).join('')}</div>` : ''}
     ${fresh.filter((n) => !seen.includes(n.id)).map((n) => `<div class="newsbar" data-news="${esc(n.id)}"><span>📢</span><span class="grow"><b>${esc(n.title)}</b>${n.body ? `<br><span class="small">${esc(n.body).slice(0, 160)}</span>` : ''}</span><button class="linkbtn" data-nx="${esc(n.id)}">✕</button></div>`).join('')}`;
 }
 function bannerHtml(e, t) {
@@ -231,6 +235,7 @@ function bannerHtml(e, t) {
 }
 export function bindHomeTop() {
   if ($('#wStrip')) $('#wStrip').onclick = () => C.go('#/wallet');
+  if ($('[data-allev]')) $('[data-allev]').onclick = () => C.go('#/events');
   $$('[data-ev]').forEach((b) => b.onclick = () => C.go(`#/ev/${b.dataset.ev}`));
   $$('[data-nx]').forEach((b) => b.onclick = (e) => {
     e.stopPropagation();
