@@ -4,7 +4,7 @@ import { normalizePhone, trxKey } from './store.js';
 import { KINDS, phase, eligibility, challengeProgress, rankResults, fmtCountdown, plans, freeLimit, paywallOn, chapterOf, DAY } from './campaigns.js';
 import { findChapter } from './curriculum.js';
 import { TRACKS, splitBank } from './config.js';
-import { $, $$, esc, toBn, toast, modal, confirmBox, fmtTime, fmtDate, questionHtml, explHtml, stimLayout, pickGrouped, progressBar, ic, icon, rankBadge, once, optionOrder, permuteOpts } from './ui.js';
+import { $, $$, esc, toBn, toast, modal, confirmBox, fmtTime, fmtDate, questionHtml, explHtml, stimLayout, pickGrouped, spreadTopics, progressBar, ic, icon, rankBadge, once, optionOrder, permuteOpts } from './ui.js';
 
 let C = null; // context from app.js (getters)
 let wallet = null;
@@ -406,7 +406,7 @@ export async function renderEventExam(id) {
   let state = JSON.parse(localStorage.getItem(evKey(id)) || 'null');
   if (!state) {
     const n = Math.min(e.count || all.length, all.length);
-    const pick = e.shuffle === false ? all.slice(0, n) : pickGrouped(all, n);
+    const pick = e.shuffle === false ? all.slice(0, n) : spreadTopics(pickGrouped(all, n));
     // time: the exam length, but never past the campaign's end
     state = { qids: pick.map((q) => q.id), perms: pick.map(optionOrder), picks: Array(pick.length).fill(-1), start: Date.now(), end: Math.min(Date.now() + (e.minutes || 25) * 60000, e.endAt) };
     localStorage.setItem(evKey(id), JSON.stringify(state));

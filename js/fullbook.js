@@ -4,7 +4,7 @@
 // answers count in the student's progress like any model test. It does not lock or unlock chapters.
 import { findChapter, chapterKey } from './curriculum.js';
 import { bankKey, trackExam, TRACKS } from './config.js';
-import { $, $$, esc, toBn, toast, modal, confirmBox, questionHtml, ic, icon, shuffle, fmtTime, fmtDate, pickGrouped, stimLayout, optionOrder, permuteOpts } from './ui.js';
+import { $, $$, esc, toBn, toast, modal, confirmBox, questionHtml, ic, icon, shuffle, fmtTime, fmtDate, pickGrouped, spreadTopics, stimLayout, optionOrder, permuteOpts } from './ui.js';
 
 let C = null; // the same context the study module gets, see app.js
 export const setFullCtx = (ctx) => { C = ctx; };
@@ -111,7 +111,7 @@ async function startFull(level, sid, sel, n, mins) {
   const counts = share(loaded, n);
   // chapter by chapter in the book's order (like a real paper), shared stems kept together
   const items = [];
-  loaded.forEach((x, i) => { if (counts[i]) for (const q of pickGrouped(x.qs, counts[i])) items.push({ k: x.key, id: q.id, q }); });
+  loaded.forEach((x, i) => { if (counts[i]) for (const q of spreadTopics(pickGrouped(x.qs, counts[i]))) items.push({ k: x.key, id: q.id, q }); });
   if (!items.length) { toast('প্রশ্ন পাওয়া যায়নি', 'bad'); return renderFullSetup(level, sid); }
   const state = { level, sid, items: items.map(({ k, id }) => ({ k, id })), perms: items.map((x) => optionOrder(x.q)), picks: Array(items.length).fill(-1), start: Date.now(), end: Date.now() + mins * 60000, chapters: loaded.length };
   localStorage.setItem(stKey(), JSON.stringify(state));

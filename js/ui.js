@@ -149,6 +149,33 @@ export function pickGrouped(list, n) {
   return out;
 }
 
+// Exam order: two questions of the same topic do not come one after another when it can be
+// avoided. A shared stem's questions stay together as one block. Blocks are placed one by one,
+// always from the topic with the most blocks left that is not the previous one's topic.
+export function spreadTopics(list) {
+  const units = stimUnits(list);
+  const byT = new Map();
+  shuffle(units).forEach((u, i) => {
+    const t = u[0].topic ? 't:' + u[0].topic : 'u:' + i; // untagged questions count as different topics
+    if (!byT.has(t)) byT.set(t, []);
+    byT.get(t).push(u);
+  });
+  const out = [];
+  let prev = null;
+  while (byT.size) {
+    let best = null;
+    for (const [t, arr] of byT) {
+      if (t === prev && byT.size > 1) continue;
+      if (!best || arr.length > byT.get(best).length || (arr.length === byT.get(best).length && Math.random() < 0.5)) best = t;
+    }
+    const arr = byT.get(best);
+    out.push(...arr.pop());
+    if (!arr.length) byT.delete(best);
+    prev = best;
+  }
+  return out;
+}
+
 // For a list on one page: show each উদ্দীপক once, above the first of its questions.
 export function stimLayout(list) {
   return list.map((q, i) => {

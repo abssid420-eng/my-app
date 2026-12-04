@@ -12,7 +12,7 @@ import * as bookshop from './bookshop.js';
 import * as full from './fullbook.js';
 import {
   installErrorNet, icon, ic, rankBadge, optionOrder, permuteOpts, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
-  questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, stimLayout, openVideo,
+  questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, spreadTopics, stimLayout, openVideo,
 } from './ui.js';
 
 initTheme();
@@ -1298,7 +1298,7 @@ async function startExam(key, mode) {
   try { all = await getQs(key); } catch (e) { return toast('প্রশ্ন আনা যায়নি: ' + e.message, 'bad'); }
   if (!all.length) return toast('এই অধ্যায়ে প্রশ্ন নেই', 'bad');
   // shared-stem questions stay together; fewer questions than needed are repeated in new order
-  const pick = pickGrouped(all, m.questions);
+  const pick = spreadTopics(pickGrouped(all, m.questions)); // same-topic questions not one after another
   const lk = lockKeyOf(key);
   if (!prog.locks[lk] || isPassed(prog.locks[lk]) || !index[prog.locks[lk]]) prog.locks[lk] = key;
   const c = chProg(key);
