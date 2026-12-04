@@ -1,7 +1,7 @@
 // Student side of the bookshop: a store front with search, categories and sorting; a page for each
 // book with "look inside" pages, details, price and discount; a cart and one checkout for up to
 // four different books (paid from the wallet, or cash on delivery).
-import { $, $$, esc, toBn, toast, ic, icon, once } from './ui.js';
+import { $, $$, esc, toBn, toast, ic, icon, once, openVideo } from './ui.js';
 import { normalizePhone } from './store.js';
 import { shopCtx, visible, demoTag } from './shop.js';
 
@@ -10,6 +10,7 @@ const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const TYPES = { book: 'বই', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', accessory: 'স্টেশনারি ও এক্সেসরিজ', other: 'অন্যান্য' };
 const offPct = (p) => (p.mrp > p.price ? Math.round((p.mrp - p.price) / p.mrp * 100) : 0);
 const coverOf = (p) => p.cover || p.image || '';
+const ytId = (u) => { const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; };
 const MAX_ITEMS = 4; // different books in one order (the database checks each one's price)
 let cache = null; // products, kept while moving between shop pages
 let state = { q: '', type: '', subj: '', sort: 'pop' };
@@ -49,7 +50,7 @@ window.addEventListener('hashchange', () => setTimeout(drawFab, 0));
 
 // ---------------- a book card ----------------
 const card = (p) => { const off = offPct(p); return `<button class="bk-card" data-b="${esc(p.id)}">${off ? `<span class="bk-off">${toBn(off)}%<br>ছাড়</span>` : ''}
-  <span class="bk-cover" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}${p.previewCount || p.previewPdf ? '<span class="bk-peek">একটু পড়ে দেখুন</span>' : ''}${demoTag(p)}</span>
+  <span class="bk-cover" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}${p.previewCount || p.previewPdf ? '<span class="bk-peek">একটু পড়ে দেখুন</span>' : ''}${p.video ? `<span class="bk-vid">${icon('play')}</span>` : ''}${demoTag(p)}</span>
   <span class="bk-info"><b class="bk-title">${esc(p.title)}</b><span class="bk-author">${esc(p.author || TYPES[p.type] || '')}</span>
   <span class="bk-price">${off ? `<s>${fmtTk(p.mrp)}</s> ` : ''}<b>${fmtTk(p.price)}</b></span>${p.stock === 0 ? '<span class="bk-out">স্টক শেষ</span>' : ''}</span></button>`; };
 
@@ -103,6 +104,7 @@ export async function renderBook(id) {
   let qty = 1;
   C().root.innerHTML = `<div class="bk-page">
     <div class="bk-gallery"><div class="bk-big" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}${off ? `<span class="bk-off big">${toBn(off)}%<br>ছাড়</span>` : ''}</div>
+      ${p.video ? `<button class="btn block vid-btn" id="pvid">${ic('play')} ভিডিওতে দেখুন</button>` : ''}
       ${hasPeek ? `<button class="btn block ghost peek-btn" id="peek">${ic('eye')} একটু পড়ে দেখুন${p.previewCount ? ` (${toBn(p.previewCount)} পৃষ্ঠা)` : ''}</button>` : ''}</div>
     <div class="bk-main">
       <h1 class="bk-h">${esc(p.title)} ${demoTag(p)}</h1>
@@ -114,11 +116,14 @@ export async function renderBook(id) {
         <button class="btn ghost big grow" id="addC">${ic('cart')} কার্টে যোগ করো</button><button class="btn big grow" id="buyNow">এখনই কিনুন</button></div>`}
       <div class="bk-perks"><span>${ic('truck')} সারাদেশে ডেলিভারি ${fmtTk(fee)}</span><span>${ic('wallet')} ওয়ালেট বা ক্যাশ অন ডেলিভারি</span><span>${ic('send')} কুরিয়ারে ট্র্যাকিং</span></div>
     </div></div>
+    ${p.video ? `<div class="card vid-card" id="pvid2"><span class="vid-thumb" style="${ytId(p.video) ? `background-image:url('https://img.youtube.com/vi/${ytId(p.video)}/hqdefault.jpg')` : ''}"><span class="vid-play">${icon('play')}</span></span><div><h3 style="margin:0 0 4px">ভিডিওতে বুঝে নাও</h3><p class="small muted" style="margin:0">এই ${TYPES[p.type] || 'পণ্য'}-এ কী আছে, কীভাবে ব্যবহার করবে — এক ভিডিওতে।</p></div></div>` : ''}
     ${p.desc ? `<div class="card"><h3>সারসংক্ষেপ</h3><p style="white-space:pre-line;margin:0">${esc(p.desc)}</p></div>` : ''}
     ${(p.highlights || []).length ? `<div class="card"><h3>যা থাকছে</h3><ul class="bk-hl">${p.highlights.map((h) => `<li>${ic('check')} ${esc(h)}</li>`).join('')}</ul></div>` : ''}
     <div class="card"><h3>বইয়ের তথ্য</h3><table class="spec">${spec.map(([k, x]) => `<tr><th>${k}</th><td>${esc(String(x))}</td></tr>`).join('')}</table></div>
     ${related.length ? `<div class="section-h"><h3>এগুলোও দেখতে পারো</h3></div><div class="bk-row-scroll">${related.map(card).join('')}</div>` : ''}`;
   if ($('#peek')) $('#peek').onclick = () => openReader(p);
+  if ($('#pvid')) $('#pvid').onclick = () => openVideo(p.video, p.title);
+  if ($('#pvid2')) $('#pvid2').onclick = () => openVideo(p.video, p.title);
   const setQ = (n) => { const max = p.stock >= 0 ? p.stock : 20; qty = Math.max(1, Math.min(max, Math.min(20, n))); $('#qv').textContent = toBn(qty); };
   if ($('#qm')) { $('#qm').onclick = () => setQ(qty - 1); $('#qp').onclick = () => setQ(qty + 1); }
   if ($('#addC')) $('#addC').onclick = () => { if (addToCart(p, qty)) toast('কার্টে যোগ হয়েছে', 'ok'); };

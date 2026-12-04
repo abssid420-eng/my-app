@@ -83,7 +83,8 @@ async function editBook(sv, X, p0, reload) {
             <input class="input" id="cvUrl" placeholder="https://... (ঐচ্ছিক)" value="${esc(/^https?:/.test(cover) ? cover : '')}">
             <p class="small muted">"একটু পড়ে দেখুন" — সূচিপত্র, ভূমিকা, কয়েকটি নমুনা পাতার ছবি (সর্বোচ্চ ${toBn(MAX_PAGES)}টি, একসাথে অনেকগুলো বাছা যায়, ক্রম বদলানো যায়)।</p>
             <label class="btn ghost small" style="cursor:pointer">${ic('plus')} পাতার ছবি যোগ<input type="file" accept="image/*" multiple id="pgIn" hidden></label>
-            <label class="field" style="margin-top:8px"><span>অথবা নমুনা PDF-এর লিংক (Google Drive, ঐচ্ছিক)</span><input id="pdf" value="${esc(p.previewPdf || '')}" placeholder="https://drive.google.com/..."></label></div></div>
+            <label class="field" style="margin-top:8px"><span>${ic('video')} ডেমো ভিডিও — বইটা/পণ্যটা ভিডিওতে বুঝিয়ে দিন (YouTube বা Google Drive লিংক, ঐচ্ছিক)</span><input id="bV" value="${esc(p.video || '')}" placeholder="https://youtu.be/..."></label>
+            <label class="field"><span>অথবা নমুনা PDF-এর লিংক (Google Drive, ঐচ্ছিক)</span><input id="pdf" value="${esc(p.previewPdf || '')}" placeholder="https://drive.google.com/..."></label></div></div>
         <div class="pg-strip" id="pgStrip"></div></div>
       <div class="card"><h3>${ic('book')} বইয়ের তথ্য</h3>
         <label class="field"><span>নাম *</span><input id="bT" value="${esc(p.title || '')}" placeholder="যেমন: HSC পদার্থবিজ্ঞান ১ম পত্র — MCQ ও সৃজনশীল"></label>
@@ -112,7 +113,7 @@ async function editBook(sv, X, p0, reload) {
     edition: $('#bE', sv).value.trim(), pages: Math.max(0, Math.round(+$('#bN', sv).value || 0)), isbn: $('#bI', sv).value.trim(), language: $('#bG', sv).value, binding: $('#bB', sv).value,
     mrp: Math.max(0, Math.round(+$('#bM', sv).value || 0)), price: Math.max(0, Math.round(+$('#bR', sv).value || 0)), stock: $('#bK', sv).value.trim() === '' ? -1 : Math.max(0, Math.round(+$('#bK', sv).value)),
     desc: $('#bD', sv).value.trim(), highlights: $('#bH', sv).value.split('\n').map((x) => x.trim()).filter(Boolean), featured: $('#bF', sv).checked, published: $('#bPub', sv).checked,
-    previewPdf: $('#pdf', sv).value.trim(),
+    previewPdf: $('#pdf', sv).value.trim(), video: $('#bV', sv).value.trim(),
   });
   const drawCover = () => { const c = $('#cvUrl', sv).value.trim() || cover; $('#cvBox', sv).innerHTML = c ? `<img src="${esc(c)}" alt="">` + `<em>${ic('edit')} বদলান</em>` : `${icon('image')}<b>কভার দিন</b><span class="small muted">ক্লিক করুন বা ছবি টেনে আনুন</span>`; };
   const drawPages = () => {
@@ -133,7 +134,7 @@ async function editBook(sv, X, p0, reload) {
       <div class="card small" style="margin-top:10px">
         <table class="spec">${[['লেখক', d.author], ['প্রকাশনী', d.publisher], ['সংস্করণ', d.edition], ['পৃষ্ঠা', d.pages ? toBn(d.pages) : ''], ['ISBN', d.isbn], ['ভাষা', d.language], ['বাঁধাই', d.type === 'book' ? d.binding : '']].filter(([, x]) => x).map(([k, x]) => `<tr><th>${k}</th><td>${esc(String(x))}</td></tr>`).join('')}</table>
         ${d.highlights.length ? `<ul class="bk-hl">${d.highlights.slice(0, 6).map((h) => `<li>${ic('check')} ${esc(h)}</li>`).join('')}</ul>` : ''}
-        <p class="muted" style="margin:6px 0 0">প্রিভিউ পাতা: ${toBn(pages.length)}টি${d.previewPdf ? ' + PDF' : ''}</p></div>`;
+        <p class="muted" style="margin:6px 0 0">প্রিভিউ পাতা: ${toBn(pages.length)}টি${d.previewPdf ? ' + PDF' : ''}${d.video ? ' · ডেমো ভিডিও আছে' : ''}</p></div>`;
   };
   const setCover = async (file) => {
     try { cover = await compressImage(file, 520, 90000); $('#cvUrl', sv).value = ''; drawCover(); preview(); } catch (e) { toast(e.message, 'bad'); }

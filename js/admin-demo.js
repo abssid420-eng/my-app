@@ -157,7 +157,7 @@ export async function seedDemo(S, onStep) {
   for (const t of TUTORS) {
     onStep(`শিক্ষক: ${t.name}`);
     const avail = {}; for (let d = 0; d < 7; d++) avail[d] = d === 5 ? [] : [{ a: 960, b: 1140 }, { a: 1200, b: 1320 }];
-    await S.setOne('tutors', t.id, { demo: true, name: t.name, photo: drawFace(t.name, ...t.c), subjects: t.subjects, levels: t.levels, bio: t.bio, platform: 'Google Meet / Zoom', meet: '', prices: t.prices, monthly: t.monthly, tuitionMinutes: 60, avail, active: true }, false);
+    await S.setOne('tutors', t.id, { demo: true, name: t.name, photo: drawFace(t.name, ...t.c), subjects: t.subjects, levels: t.levels, bio: t.bio, platform: 'Google Meet / Zoom', meet: '', prices: t.prices, monthly: t.monthly, tuitionMinutes: 60, avail, active: true, demoOnline: t.id !== 'demo_tutor_3' }, false);
   }
 }
 

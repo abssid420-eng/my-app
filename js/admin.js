@@ -81,8 +81,23 @@ $('#outBtn').onclick = async () => { await S.signOut(); };
     notes.startNotes(S, user.uid, { onChange: (n) => { notes.bellBadge($('#bellBtn'), n); badges.notifs = n; if ($('#side') && !$('#side').classList.contains('hidden')) drawSide(); }, open: (link) => { tab = link && !link.startsWith('#') ? link : 'notifs'; render(); } });
     shopA.setShopAdminCtx({ get S() { return S; }, get user() { return user; }, get role() { return role; }, get cur() { return cur; }, get perms() { return role === 'owner' ? null : staffM.permsOf(myStaff); }, goTab: (t) => { tab = t; render(); }, adminName: () => user.name || (user.email || '').split('@')[0] || 'অ্যাডমিন' });
     render();
+    startPresence();
   });
 })();
+
+// "online now": while a teacher has the panel open, their profile shows a green mark to students
+let presenceTimer = null;
+async function startPresence() {
+  clearInterval(presenceTimer);
+  if (!can('tutor')) return;
+  const t = await S.getOne('tutors', user.uid).catch(() => null);
+  if (!t) return; // no teacher profile yet
+  const beat = () => { if (!document.hidden) S.setOne('tutors', user.uid, { lastSeen: Date.now() }).catch(() => {}); };
+  beat();
+  presenceTimer = setInterval(beat, 60000);
+  document.addEventListener('visibilitychange', beat);
+  addEventListener('pagehide', () => { S.setOne('tutors', user.uid, { lastSeen: 0 }).catch(() => {}); });
+}
 
 async function loadData() {
   [cur, metas] = await Promise.all([S.getCurriculum(), S.getAllChapterMeta()]);

@@ -19,6 +19,9 @@ const buyError = (e) => toast(e.message, 'bad');
 
 // sample items (demo: true) are only for the owner/teachers to see how things look; never sold
 export const visible = (x) => !x.demo || !!C.staff;
+// a teacher with the admin panel open in the last 3 minutes is "online"
+export const isOnline = (t) => !!t.demoOnline || (t.lastSeen > 0 && Date.now() - t.lastSeen < 3 * 60000);
+const onDot = (t) => (isOnline(t) ? '<i class="on-dot" title="এখন অনলাইনে"></i>' : '');
 export const demoTag = (x) => (x.demo ? '<span class="demo-tag">নমুনা</span>' : '');
 const levelOk = (x) => !x.level || !C.profile.level || x.level === C.profile.level;
 const offOf = (x) => (x.mrp > x.price ? Math.round((x.mrp - x.price) / x.mrp * 100) : 0);
@@ -29,7 +32,7 @@ export const courseCard = (c) => { const off = offOf(c); return `<button class="
   <span class="course-body"><b>${esc(c.title)}</b><span class="muted small">${esc(c.teacher || '')}</span>
   <span class="course-meta">${ic('video')} ${toBn(c.lessonsCount || 0)} লেসন${c.hours ? ` · ${ic('clock')} ${toBn(c.hours)} ঘণ্টা` : ''}</span>
   <span class="course-foot">${owns('course_' + c.id) ? `<span class="chip ok">${ic('check')} কেনা হয়েছে</span>` : `<span><b class="price-tag">${c.price ? fmtTk(c.price) : 'ফ্রি'}</b>${off ? ` <s class="small muted">${fmtTk(c.mrp)}</s>` : ''}</span>${off ? `<span class="off-chip">${toBn(off)}%</span>` : ''}`}</span></span></button>`; };
-const tutorMini = (t) => `<button class="tutor-mini" data-tu="${esc(t.id)}"><span class="tutor-av" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}</span>
+const tutorMini = (t) => `<button class="tutor-mini" data-tu="${esc(t.id)}"><span class="tutor-av" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}${onDot(t)}</span>${isOnline(t) ? '<span class="on-text">এখন অনলাইনে</span>' : ''}
   <b>${esc(t.name || 'শিক্ষক')}</b><span class="small muted">${esc(subjList(t).slice(0, 2).join(' · '))}</span>${demoTag(t)}</button>`;
 const bookMini = (p) => { const off = offOf(p); return `<button class="bk-card" data-bk="${esc(p.id)}">${off ? `<span class="bk-off">${toBn(off)}%<br>ছাড়</span>` : ''}
   <span class="bk-cover" style="${p.cover || p.image ? `background-image:url('${esc(p.cover || p.image)}')` : ''}">${p.cover || p.image ? '' : icon('book')}${demoTag(p)}</span>
@@ -43,7 +46,7 @@ export async function renderLearn() {
   const safe = (p) => p.catch(() => []);
   const [courses0, bookings, orders, tutors0, prods0] = await Promise.all([safe(C.S.list('courses', 'published', true)), safe(C.S.list('bookings', 'uid', uid)), safe(C.S.list('orders', 'uid', uid)), safe(C.S.list('tutors', 'active', true)), safe(C.S.list('products', 'published', true))]);
   const courses = courses0.filter(visible).filter(levelOk).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  const tutors = tutors0.filter(visible).filter((t) => !t.levels || !t.levels.length || !C.profile.level || t.levels.includes(C.profile.level));
+  const tutors = tutors0.filter(visible).filter((t) => !t.levels || !t.levels.length || !C.profile.level || t.levels.includes(C.profile.level)).sort((a, b) => isOnline(b) - isOnline(a));
   const prods = prods0.filter(visible).filter(levelOk).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
   const mineCourses = courses.filter((c) => owns('course_' + c.id));
   const upcoming = bookings.filter((b) => ['confirmed', 'accepted'].includes(b.status) && (b.type === 'tuition' || b.date >= dk(Date.now()))).length;
@@ -55,7 +58,7 @@ export async function renderLearn() {
       <label class="hero-search">${ic('search')}<input id="lq" placeholder="কোর্স, বই বা শিক্ষক খোঁজো"></label></div></section>
     <div id="lqRes"></div>
     <div class="hub-grid4">
-      ${tile('#/tutors', 'users', 'লাইভ শিক্ষক', `${toBn(tutors.length)} জন শিক্ষক`, 'c1')}
+      ${tile('#/tutors', 'users', 'লাইভ শিক্ষক', `${toBn(tutors.length)} জন${tutors.some(isOnline) ? `  · <b class="on-count">${toBn(tutors.filter(isOnline).length)} অনলাইনে</b>` : ''}`, 'c1')}
       ${tile('#/courses', 'video', 'কোর্স', `${toBn(courses.length)}টি কোর্স`, 'c2')}
       ${tile('#/shop', 'book', 'বই ও এক্সেসরিজ', `${toBn(prods.length)}টি পণ্য`, 'c3')}
       ${tile('#/events', 'flag', 'ক্যাম্পেইন', 'পরীক্ষা ও উপহার', 'c4')}
@@ -173,12 +176,12 @@ export async function renderTutors() {
   const minPrice = (t) => Math.min(...Object.values(t.prices || {}).map(Number).filter((x) => x > 0), Infinity);
   const subjects = [...new Set(list.flatMap(subjList))].sort((a, b) => a.localeCompare(b, 'bn'));
   if (tSubj && !subjects.includes(tSubj)) tSubj = '';
-  const shown = tSubj ? list.filter((t) => subjList(t).includes(tSubj)) : list;
+  const shown = (tSubj ? list.filter((t) => subjList(t).includes(tSubj)) : list).sort((a, b) => isOnline(b) - isOnline(a));
   C.root.innerHTML = `<button class="mine-row" id="myCls">${ic('calendar')}<span class="grow">আমার লাইভ ক্লাস</span>${ic('next')}</button>
     ${subjects.length > 1 ? `<p class="small muted" style="margin:4px 2px 6px">কোন বিষয়ের শিক্ষক খুঁজছ?</p><div class="pills days subj-pills"><button data-sj="" class="${tSubj ? '' : 'on'}">সব বিষয়</button>${subjects.map((x) => `<button data-sj="${esc(x)}" class="${tSubj === x ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>` : ''}
     ${shown.length ? shown.map((t) => `<button class="tutor" data-t="${esc(t.id)}">
-      <span class="tutor-av" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}</span>
-      <span class="grow"><b>${esc(t.name || 'শিক্ষক')}</b> ${demoTag(t)}<span class="tags">${subjList(t).map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</span>
+      <span class="tutor-av" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}${onDot(t)}</span>
+      <span class="grow"><b>${esc(t.name || 'শিক্ষক')}</b> ${isOnline(t) ? '<span class="on-text">এখন অনলাইনে</span> ' : ''}${demoTag(t)}<span class="tags">${subjList(t).map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</span>
         <span class="small">${isFinite(minPrice(t)) ? `${fmtTk(minPrice(t))} থেকে` : ''}${t.monthly && (t.monthly['3'] || t.monthly['4']) ? ' · মাসিক টিউশন' : ''}</span></span>${ic('next')}</button>`).join('')
       : `<div class="card empty-state"><div class="big">${icon('users')}</div>শিগগিরই শিক্ষকরা যোগ দিচ্ছেন!</div>`}`;
   $('#myCls').onclick = () => C.go('#/classes');
@@ -220,8 +223,8 @@ export async function renderTutor(id) {
     const taken = new Set(locks.filter((l) => l.date === tState.date).map((l) => l.min));
     const starts = tState.date ? freeStarts(t, tState.date, tState.dur, taken) : [];
     C.root.innerHTML = `
-      <section class="tutor-hero"><span class="tutor-av big" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}</span>
-        <div class="grow"><h2>${esc(t.name || '')} ${demoTag(t)}</h2><p>${esc(subjList(t).join(' · '))}</p><p class="small">${ic('video')} ${esc(t.platform || 'Google Meet / Zoom')}</p></div></section>
+      <section class="tutor-hero"><span class="tutor-av big" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}${onDot(t)}</span>
+        <div class="grow"><h2>${esc(t.name || '')} ${demoTag(t)}</h2><p>${esc(subjList(t).join(' · '))}</p>${isOnline(t) ? '<p class="small"><span class="on-text light">এখন অনলাইনে</span></p>' : ''}<p class="small">${ic('video')} ${esc(t.platform || 'Google Meet / Zoom')}</p></div></section>
       ${t.bio ? `<div class="card">${esc(t.bio).replace(/\n/g, '<br>')}</div>` : ''}
       <div class="seg"><button data-tab="session" class="${tState.tab === 'session' ? 'on' : ''}">${ic('clock')} একবারের ক্লাস</button>${monthly['3'] || monthly['4'] ? `<button data-tab="tuition" class="${tState.tab === 'tuition' ? 'on' : ''}">${ic('calendar')} মাসিক টিউশন</button>` : ''}</div>
       ${tState.tab === 'session' ? `
