@@ -127,6 +127,32 @@ function applyCredit(old, amount, t) {
   return w;
 }
 
+// ---------------- download cache ----------------
+// Things students download again and again (a chapter's questions, the shop list with covers, book
+// preview pages) are kept in the browser. They are fetched again only when they have changed, which
+// cuts the data Firebase sends (the part of the bill that grows fastest).
+function cacheDb() {
+  return new Promise((resolve) => {
+    try {
+      const r = indexedDB.open('orbit-cache', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => resolve(null);
+    } catch { resolve(null); }
+  });
+}
+function makeCache() {
+  const dbp = cacheDb();
+  const run = (mode, fn) => dbp.then((cdb) => new Promise((res) => {
+    if (!cdb) return res(undefined);
+    try { const t = fn(cdb.transaction('kv', mode).objectStore('kv')); t.onsuccess = () => res(t.result); t.onerror = () => res(undefined); } catch { res(undefined); }
+  }));
+  return {
+    get: (k) => run('readonly', (st) => st.get(k)),
+    put: (k, v) => run('readwrite', (st) => st.put(v, k)),
+  };
+}
+
 // ---------------- Firebase ----------------
 async function firebaseStore() {
   const [appM, authM, fsM] = await Promise.all([
@@ -144,6 +170,10 @@ async function firebaseStore() {
   }
   const { doc, getDoc, setDoc, deleteDoc, collection, getDocs, addDoc, query, where, updateDoc, serverTimestamp, writeBatch, deleteField, limit } = fsM;
   const now = () => Date.now();
+  const cache = makeCache();
+  // collections whose lists students keep a copy of; any change by staff bumps stamps/{col}
+  const CACHED = new Set(['products', 'productPages', 'courses']);
+  const stamp = async (col) => { if (CACHED.has(col)) { try { await setDoc(doc(db, 'stamps', col), { v: now() }); } catch { /* not staff: nothing to stamp */ } } };
 
   let adminCache = null;
 
@@ -261,11 +291,16 @@ async function firebaseStore() {
       const meta = await getDoc(doc(db, 'chapters', key));
       if (!meta.exists()) return [];
       const n = meta.data().parts || 0;
+      // the saved copy is used only while the chapter is unchanged (same time stamp, parts and count)
+      const ver = `${meta.data().updatedAt || 0}:${n}:${meta.data().count || 0}`;
+      const saved = await cache.get('q:' + key);
+      if (saved && saved.v === ver && Array.isArray(saved.items)) return saved.items;
       const all = [];
       for (let i = 0; i < n; i++) {
         const p = await getDoc(doc(db, 'chapters', key, 'parts', String(i)));
         if (p.exists()) all.push(...JSON.parse(p.data().json));
       }
+      cache.put('q:' + key, { v: ver, items: all, at: now() });
       return all;
     },
     async saveChapter(key, info, questions) {
@@ -483,8 +518,21 @@ async function firebaseStore() {
       return out;
     },
     async getOne(col, id) { const d = await getDoc(doc(db, col, id)); return d.exists() ? { id: d.id, ...d.data() } : null; },
-    async setOne(col, id, data, merge = true) { await setDoc(doc(db, col, id), { ...data, updatedAt: now() }, { merge }); return id; },
-    async delOne(col, id) { await deleteDoc(doc(db, col, id)); },
+    async setOne(col, id, data, merge = true) { await setDoc(doc(db, col, id), { ...data, updatedAt: now() }, { merge }); await stamp(col); return id; },
+    async delOne(col, id) { await deleteDoc(doc(db, col, id)); await stamp(col); },
+    // the same as list(), but kept in the browser until the collection changes: one tiny read of
+    // stamps/{col} instead of downloading every cover again
+    async listCached(col, field, value) {
+      if (!CACHED.has(col)) return s.list(col, field, value);
+      let v = 'none';
+      try { const st = await getDoc(doc(db, 'stamps', col)); if (st.exists()) v = String(st.data().v); } catch { return s.list(col, field, value); }
+      const k = `l:${col}:${field || ''}:${value === undefined ? '' : String(value)}`;
+      const saved = await cache.get(k);
+      if (saved && saved.v === v && Array.isArray(saved.items)) return saved.items;
+      const items = await s.list(col, field, value);
+      cache.put(k, { v, items, at: now() });
+      return items;
+    },
     // Pay from the wallet and create what is paid for, all in one step: the order/booking, its time
     // locks, the wallet and the history change together, or nothing changes. Paying twice for the
     // same thing is impossible (the wallet remembers "course_ID" etc.).
@@ -956,6 +1004,7 @@ async function localStore() {
     async getOne(col, id) { const all = (await get('col:' + col)) || {}; return all[id] ? { id, ...all[id] } : null; },
     async setOne(col, id, data, merge = true) { const all = (await get('col:' + col)) || {}; all[id] = { ...(merge ? all[id] || {} : {}), ...data, updatedAt: now() }; await put('col:' + col, all); return id; },
     async delOne(col, id) { const all = (await get('col:' + col)) || {}; delete all[id]; await put('col:' + col, all); },
+    async listCached(col, field, value) { return s.list(col, field, value); },
     async notify(to, title, body, link) { if (!to) return; const all = (await get('col:notes')) || {}; all['no' + now().toString(36) + Math.random().toString(36).slice(2, 6)] = { to, title, body: body || '', link: link || '', read: false, at: now() }; await put('col:notes', all); localStorage.setItem('orbit_demo_notes', String(now())); },
     watchNotes(uid, cb) {
       const run = async () => { const all = (await get('col:notes')) || {}; cb(Object.entries(all).map(([id, v]) => ({ id, ...v })).filter((n) => n.to === uid).sort((x, y) => y.at - x.at)); };

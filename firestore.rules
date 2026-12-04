@@ -228,6 +228,12 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // "this list changed at": students keep a copy of the shop/course lists until the stamp moves
+    match /stamps/{col} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
     // ----- one device at a time: each account's current login -----
     match /sessions/{uid} { allow read, write: if signedIn() && request.auth.uid == uid; }
 

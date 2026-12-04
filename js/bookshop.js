@@ -17,7 +17,7 @@ let state = { q: '', type: '', subj: '', sort: 'pop' };
 
 async function products(force) {
   if (!cache || force) {
-    const all = await C().S.list('products', 'published', true);
+    const all = await C().S.listCached('products', 'published', true);
     cache = all.filter(visible).filter((p) => !p.level || p.level === C().profile.level || !C().profile.level);
   }
   return cache;
@@ -148,7 +148,7 @@ async function openReader(p) {
   document.addEventListener('keydown', key);
   $('#rdX', ov).onclick = close;
   let pages = [];
-  try { pages = (await C().S.list('productPages', 'pid', p.id)).sort((a, b) => a.i - b.i); } catch (e) { $('#rdS', ov).innerHTML = `<p style="color:#fff">খোলা গেল না: ${esc(e.message)}</p>`; return; }
+  try { pages = (await C().S.listCached('productPages', 'pid', p.id)).sort((a, b) => a.i - b.i); } catch (e) { $('#rdS', ov).innerHTML = `<p style="color:#fff">খোলা গেল না: ${esc(e.message)}</p>`; return; }
   let i = 0, zoom = false;
   const total = pages.length + 1; // the last "page" invites to buy
   const go = (n) => {

@@ -44,7 +44,7 @@ export async function renderLearn() {
   C.root.innerHTML = '<div class="spinner"></div>';
   const uid = C.user.uid;
   const safe = (p) => p.catch(() => []);
-  const [courses0, bookings, orders, tutors0, prods0] = await Promise.all([safe(C.S.list('courses', 'published', true)), safe(C.S.list('bookings', 'uid', uid)), safe(C.S.list('orders', 'uid', uid)), safe(C.S.list('tutors', 'active', true)), safe(C.S.list('products', 'published', true))]);
+  const [courses0, bookings, orders, tutors0, prods0] = await Promise.all([safe(C.S.listCached('courses', 'published', true)), safe(C.S.list('bookings', 'uid', uid)), safe(C.S.list('orders', 'uid', uid)), safe(C.S.list('tutors', 'active', true)), safe(C.S.listCached('products', 'published', true))]);
   const courses = courses0.filter(visible).filter(levelOk).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const tutors = tutors0.filter(visible).filter((t) => !t.levels || !t.levels.length || !C.profile.level || t.levels.includes(C.profile.level)).sort((a, b) => isOnline(b) - isOnline(a));
   const prods = prods0.filter(visible).filter(levelOk).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
@@ -100,7 +100,7 @@ export async function renderCourses(onlyMine) {
   C.setTop(onlyMine ? 'আমার কোর্স' : 'কোর্স', true);
   C.root.innerHTML = '<div class="spinner"></div>';
   let list = [];
-  try { list = await C.S.list('courses', 'published', true); } catch (e) { C.root.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  try { list = await C.S.listCached('courses', 'published', true); } catch (e) { C.root.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
   list = list.filter(visible).filter(levelOk).filter((c) => !onlyMine || owns('course_' + c.id)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const subs = [...new Set(list.map((c) => c.subject).filter(Boolean))];
   if (cSubj && !subs.includes(cSubj)) cSubj = '';
