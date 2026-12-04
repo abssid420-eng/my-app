@@ -6,6 +6,8 @@ import { chapterKey, findChapter } from './curriculum.js';
 import { sourceSummary, inSource } from './sources.js';
 import * as plus from './student-plus.js';
 import * as study from './study.js';
+import * as shop from './shop.js';
+import * as notes from './notes.js';
 import {
   installErrorNet, icon, ic, rankBadge, optionOrder, permuteOpts, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, stimLayout, openVideo,
@@ -25,6 +27,11 @@ let qCache = {};
 let installEvt = null;
 let plusReady = false;
 // what the wallet / campaign module may see and do
+// what the shop module may see and do
+shop.setShopCtx({
+  get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get root() { return root; }, get settings() { return settings; },
+  go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), wallet: () => plus.walletInfo(), refreshWallet: () => plus.refresh(),
+});
 // what the study module may see and do
 study.setStudyCtx({
   get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get prog() { return prog; },
@@ -49,6 +56,8 @@ $('#backBtn').innerHTML = ic('back');
 $('#menuBtn').innerHTML = ic('menu');
 $('#backBtn').onclick = () => { if (history.length > 1) history.back(); else go('#/'); };
 $('#menuBtn').onclick = openMenu;
+$('#bellBtn').onclick = () => go('#/notifs');
+notes.bellBadge($('#bellBtn'), 0);
 
 // ---------------- boot ----------------
 (async function main() {
@@ -60,9 +69,20 @@ $('#menuBtn').onclick = openMenu;
   S.onAuth(async (u) => {
     user = u;
     $('#menuBtn').classList.toggle('hidden', !u);
+    $('#bellBtn').classList.toggle('hidden', !u);
     plusReady = false;
-    if (!u) { prog = null; profile = null; return renderAuth(); }
+    if (!u) {
+      stopSessionGuard(true);
+      notes.stopNotes();
+      prog = null; profile = null;
+      renderAuth();
+      if (kickedOut) { const k = kickedOut; kickedOut = false; showKicked(k); }
+      return;
+    }
     root.innerHTML = '<div class="spinner"></div>';
+    await startSessionGuard(u);
+    if (!user) return;
+    notes.startNotes(S, u.uid, { onChange: (n) => notes.bellBadge($('#bellBtn'), n), open: (link) => go(link && link.startsWith('#') ? link : '#/notifs') });
     try {
       [profile, prog, cur, index, settings] = await Promise.all([
         S.getProfile(u.uid), S.getProgress(u.uid), S.getCurriculum(), S.getIndex(), S.getAppSettings(),
@@ -85,6 +105,46 @@ $('#menuBtn').onclick = openMenu;
 })();
 
 window.addEventListener('hashchange', () => { if (user) route(); });
+
+// ---------------- one device at a time ----------------
+// Each login gets its own id, written to sessions/{uid}. Every device watches that record: when
+// another device logs in, the id there changes and this device logs itself out (stops sharing one
+// paid account among many people).
+let unwatchSession = null;
+let guardUid = null;
+let kickedOut = false;
+const deviceName = () => { const a = navigator.userAgent; return /iPhone|iPad/.test(a) ? 'iPhone/iPad' : /Android/.test(a) ? 'Android ফোন' : /Windows/.test(a) ? 'Windows কম্পিউটার' : /Mac/.test(a) ? 'Mac' : 'অন্য ডিভাইস'; };
+async function startSessionGuard(u) {
+  stopSessionGuard(false);
+  guardUid = u.uid;
+  const key = 'orbit_sid_' + u.uid;
+  let sid = localStorage.getItem(key);
+  if (!sid) {
+    // a fresh login on this device: it becomes the one device
+    sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem(key, sid);
+    try { await S.claimSession(u.uid, sid, deviceName()); } catch { /* rules not published yet: no guard */ }
+  }
+  unwatchSession = S.watchSession(u.uid, (s) => {
+    if (!user || user.uid !== u.uid) return;
+    if (!s) { S.claimSession(u.uid, sid, deviceName()).catch(() => {}); return; }
+    if (s.sid !== sid) {
+      kickedOut = s.device || true;
+      localStorage.removeItem(key);
+      saveNow().finally(() => S.signOut());
+    }
+  });
+}
+function stopSessionGuard(forget) {
+  if (unwatchSession) { unwatchSession(); unwatchSession = null; }
+  if (forget && guardUid) localStorage.removeItem('orbit_sid_' + guardUid);
+  if (forget) guardUid = null;
+}
+function showKicked(k) {
+  modal(`<div class="resume"><div class="resume-ico">${icon('lock')}</div><h2>অন্য ডিভাইসে লগইন হয়েছে</h2>
+    <p class="muted">তোমার অ্যাকাউন্টে এইমাত্র ${typeof k === 'string' ? `<b>${esc(k)}</b> থেকে` : 'অন্য একটি ডিভাইস থেকে'} লগইন করা হয়েছে, তাই এখানে লগআউট হলো। একটি অ্যাকাউন্ট একসাথে একটি ডিভাইসেই চলে।</p>
+    <p class="small muted">তুমি নিজে না করে থাকলে আবার লগইন করে পাসওয়ার্ড বদলে নাও।</p></div>`);
+}
 
 function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
 
@@ -381,7 +441,7 @@ function renderAuth(mode = 'login') {
 function setTop(title, back) {
   // the bottom bar's own pages need no back button
   const page = location.hash.replace(/^#\/?/, '').split('/')[0];
-  if (['events', 'review', 'wallet', 'profile'].includes(page) && user && !$('#bnav').classList.contains('hidden')) back = false;
+  if (['learn', 'review', 'wallet', 'profile'].includes(page) && user && !$('#bnav').classList.contains('hidden')) back = false;
   $('#title').textContent = title;
   $('#backBtn').classList.toggle('hidden', !back);
   document.title = title === APP_NAME ? APP_NAME : `${title} — ${APP_NAME}`;
@@ -457,6 +517,15 @@ function route() {
     case 'evx': return plus.renderEventExam(parts[1]);
     case 'hall': return plus.renderHall();
     case 'daily': return study.renderDaily();
+    case 'learn': return shop.renderLearn();
+    case 'courses': return shop.renderCourses(parts[1] === 'mine');
+    case 'course': return shop.renderCourse(parts[1]);
+    case 'shop': return shop.renderShop();
+    case 'orders': return shop.renderOrders();
+    case 'tutors': return shop.renderTutors();
+    case 'tutor': return shop.renderTutor(parts[1]);
+    case 'classes': return shop.renderClasses();
+    case 'notifs': setTop('নোটিফিকেশন', true); return notes.renderNotes(root);
     case 'review': return study.renderReview();
     case 'revise': return study.renderRevise(parts[1] || 'wrong');
     case 'whatsapp': return plus.renderWhatsAppStep(true);
@@ -466,8 +535,8 @@ function route() {
 }
 
 // ---------------- bottom navigation (phone-app style) ----------------
-const NAV_ITEMS = { home: ['home', 'হোম'], review: ['refresh', 'রিভিশন'], events: ['flag', 'ক্যাম্পেইন'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
-const NAV_OF = { '': 'home', s: 'home', c: 'home', review: 'review', events: 'events', ev: 'events', hall: 'events', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
+const NAV_ITEMS = { home: ['home', 'হোম'], review: ['refresh', 'রিভিশন'], learn: ['sparkle', 'শিখো'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
+const NAV_OF = { '': 'home', s: 'home', c: 'home', review: 'review', learn: 'learn', events: 'learn', ev: 'learn', hall: 'learn', courses: 'learn', course: 'learn', shop: 'learn', orders: 'learn', tutors: 'learn', tutor: 'learn', classes: 'learn', notifs: 'home', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
 function setNav(page) {
   const nav = $('#bnav');
   if (!nav) return;

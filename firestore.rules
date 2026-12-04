@@ -97,20 +97,37 @@ service cloud.firestore {
       return d.addedKeys() == [n.lastJoin].toSet() && d.removedKeys().size() == 0 && d.changedKeys().size() == 0
         && ev.get('published', false) == true && spent == ev.get('fee', 0);
     }
+    // paying for a course, an order or a live class: the wallet remembers "course_ID" etc. once,
+    // and the price must be the real one (the order/booking is checked as it will be after this write)
+    function docAfter(col, id) { return getAfter(/databases/$(database)/documents/$(col)/$(id)).data; }
+    function payOk(o, n, spent) {
+      let ref = n.lastPaid;
+      let kind = ref.split('_')[0];
+      let id = ref.split('_')[1];
+      let d = n.paid.diff(o.get('paid', {}));
+      return d.addedKeys() == [ref].toSet() && d.removedKeys().size() == 0 && d.changedKeys().size() == 0 && (
+        (kind == 'course' && get(/databases/$(database)/documents/courses/$(id)).data.published == true
+          && spent == get(/databases/$(database)/documents/courses/$(id)).data.price)
+        || (kind == 'order' && docAfter('orders', id).uid == request.auth.uid && docAfter('orders', id).payment == 'wallet' && docAfter('orders', id).total == spent)
+        || (kind == 'booking' && docAfter('bookings', id).uid == request.auth.uid && docAfter('bookings', id).price == spent));
+    }
+    function payChanged(o, n) { return n.get('paid', {}) != o.get('paid', {}) || n.get('lastPaid', '') != o.get('lastPaid', ''); }
     function studentWalletOk(o, n) {
       let spent = o.balance - n.balance;
       let ch = n.diff(o).affectedKeys();
-      return ch.hasOnly(['balance', 'planUntil', 'plan', 'free', 'joined', 'lastJoin', 'updatedAt'])
+      return ch.hasOnly(['balance', 'planUntil', 'plan', 'free', 'joined', 'lastJoin', 'paid', 'lastPaid', 'updatedAt'])
         && n.balance is number && n.balance >= 0 && spent >= 0
         && n.free is list && n.free.hasAll(o.free) && n.free.size() <= freeLimit()
         && (!ch.hasAny(['planUntil', 'plan']) || planOk(o, n, spent))
         && (!ch.hasAny(['joined', 'lastJoin']) || joinOk(o, n, spent))
-        && (ch.hasAny(['planUntil', 'plan', 'joined', 'lastJoin']) || spent == 0);
+        && (!payChanged(o, n) || payOk(o, n, spent))
+        && (ch.hasAny(['planUntil', 'plan', 'joined', 'lastJoin']) || payChanged(o, n) || spent == 0);
     }
     match /wallets/{uid} {
       allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
       allow create: if isOwner() || (signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['balance', 'planUntil', 'plan', 'free', 'joined', 'lastJoin', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['balance', 'planUntil', 'plan', 'free', 'joined', 'lastJoin', 'paid', 'lastPaid', 'updatedAt'])
+        && request.resource.data.get('paid', {}).size() == 0
         && request.resource.data.balance == 0 && request.resource.data.planUntil == 0
         && request.resource.data.free.size() <= freeLimit()
         && (request.resource.data.joined.size() == 0 || (request.resource.data.joined.keys().hasOnly([request.resource.data.lastJoin])
@@ -122,7 +139,7 @@ service cloud.firestore {
     match /walletTx/{id} {
       allow read: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if isOwner() || (signedIn() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.amount <= 0 && request.resource.data.kind in ['plan', 'join']);
+        && request.resource.data.amount <= 0 && request.resource.data.kind in ['plan', 'join', 'pay']);
       allow update, delete: if isOwner();
     }
     // "I sent money by bKash, please recharge"
@@ -205,6 +222,83 @@ service cloud.firestore {
       allow read: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
       allow update: if isStaff();
       allow delete: if isOwner();
+    }
+
+    // ----- one device at a time: each account's current login -----
+    match /sessions/{uid} { allow read, write: if signedIn() && request.auth.uid == uid; }
+
+    // ----- notifications: anyone signed in may send one; only the receiver reads or marks it -----
+    match /notes/{id} {
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['to', 'title', 'body', 'link', 'read', 'at'])
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string && request.resource.data.body.size() <= 400 && request.resource.data.read == false;
+      allow read, delete: if signedIn() && resource.data.to == request.auth.uid;
+      allow update: if signedIn() && resource.data.to == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'updatedAt']);
+    }
+
+    // ----- courses: published ones are listed; lessons open only after buying -----
+    match /courses/{id} {
+      allow read: if isStaff() || (signedIn() && resource.data.published == true);
+      allow write: if isOwner();
+    }
+    match /courseContent/{id} {
+      allow read: if isStaff() || (signedIn() && exists(walletPath(request.auth.uid)) && myWallet().get('paid', {}).keys().hasAny(['course_' + id]));
+      allow write: if isOwner();
+    }
+
+    // courier API keys: only the owner
+    match /secrets/{id} { allow read, write: if isOwner(); }
+
+    // ----- books & study materials, and orders -----
+    match /products/{id} {
+      allow read: if isStaff() || (signedIn() && resource.data.published == true);
+      allow write: if isOwner();
+    }
+    match /orders/{id} {
+      allow read: if isOwner() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'new'
+        && request.resource.data.qty is int && request.resource.data.qty >= 1 && request.resource.data.qty <= 20
+        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.published == true
+        && request.resource.data.total == get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.price * request.resource.data.qty + appCfg().get('deliveryFee', 60)
+        && (request.resource.data.payment == 'cod'
+          || (request.resource.data.payment == 'wallet' && getAfter(walletPath(request.auth.uid)).data.get('paid', {}).keys().hasAny(['order_' + id])));
+      allow update, delete: if isOwner();
+    }
+
+    // ----- live teachers: profile, bookings, time locks, withdrawals -----
+    match /tutors/{id} {
+      allow read: if signedIn();
+      allow write: if isOwner() || (isStaff() && request.auth.uid == id);
+    }
+    function bookingPriceOk(b) {
+      let t = get(/databases/$(database)/documents/tutors/$(b.tid)).data;
+      return t.active == true && (
+        (b.type == 'session' && b.status == 'confirmed' && b.price == t.get('prices', {}).get(string(b.dur), -1))
+        || (b.type == 'tuition' && b.status == 'pending' && b.price == t.get('monthly', {}).get(string(b.nDays), -1)));
+    }
+    match /bookings/{id} {
+      allow read: if isOwner() || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.tid == request.auth.uid));
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && bookingPriceOk(request.resource.data)
+        && getAfter(walletPath(request.auth.uid)).data.get('paid', {}).keys().hasAny(['booking_' + id]);
+      allow update: if isOwner() || (isStaff() && resource.data.tid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'note', 'updatedAt'])
+        && request.resource.data.status in ['accepted', 'declined', 'cancelled', 'done']);
+      allow delete: if isOwner();
+    }
+    // one 15-minute piece of a teacher's day: "<teacher>_<date>_<minute>"; a second booking of the
+    // same time fails because the piece already exists. A teacher's own pieces are breaks.
+    match /locks/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.tid + '_' + request.resource.data.date + '_' + string(request.resource.data.min)
+        && (request.resource.data.get('brk', false) == false || request.resource.data.tid == request.auth.uid);
+      allow delete: if isOwner() || (isStaff() && resource.data.tid == request.auth.uid);
+    }
+    match /withdrawals/{id} {
+      allow read: if isOwner() || (isStaff() && resource.data.tid == request.auth.uid);
+      allow create: if isStaff() && request.resource.data.tid == request.auth.uid && request.resource.data.status == 'open'
+        && request.resource.data.amount is int && request.resource.data.amount >= 100;
+      allow update, delete: if isOwner();
     }
 
     // app error log: anyone may add a short entry, only the owner reads or clears it

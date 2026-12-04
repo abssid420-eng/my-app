@@ -4,6 +4,8 @@ import { buildDocx } from './docx-writer.js';
 import { patchDocx } from './docx-patch.js';
 import { mergeQuestions, mergeTags } from './similar.js';
 import * as plus from './admin-plus.js';
+import * as shopA from './admin-shop.js';
+import * as notes from './notes.js';
 // fields of a question that can hold pictures
 const Q_FIELDS = ['stim', 'stem', 'opts', 'expl'];
 const missingCount = (q) => Q_FIELDS.reduce((n, f) => n + [].concat(q[f] || []).join('').split(MISSING_IMG).length - 1, 0);
@@ -69,6 +71,10 @@ $('#outBtn').onclick = async () => { await S.signOut(); };
       saveCur: () => saveCur(),
       refresh: () => loadData(),
     });
+    $('#bellBtn').classList.remove('hidden');
+    $('#bellBtn').onclick = () => { tab = 'notifs'; render(); };
+    notes.startNotes(S, user.uid, { onChange: (n) => { notes.bellBadge($('#bellBtn'), n); badges.notifs = n; if ($('#side') && !$('#side').classList.contains('hidden')) drawSide(); }, open: (link) => { tab = link && !link.startsWith('#') ? link : 'notifs'; render(); } });
+    shopA.setShopAdminCtx({ get S() { return S; }, get user() { return user; }, get role() { return role; }, get cur() { return cur; }, adminName: () => user.name || (user.email || '').split('@')[0] || 'অ্যাডমিন' });
     render();
   });
 })();
@@ -119,7 +125,7 @@ function renderNotAdmin() {
 // ---------------- main ----------------
 // Left menu in groups (a drawer on phones); a red number shows waiting work.
 const NAV = [
-  ['সারসংক্ষেপ', [['dash', 'grid', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে']]],
+  ['সারসংক্ষেপ', [['dash', 'grid', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে'], ['notifs', 'bell', 'নোটিফিকেশন', 'নতুন বুকিং, অনুরোধ ও টাকার খবর']]],
   ['প্রশ্ন ও কনটেন্ট', [
     ['chapters', 'layers', 'অধ্যায় ও আপলোড', 'Word আপলোড, প্রশ্ন দেখা ও এডিট, ভিডিও, প্রকাশ', true],
     ['dupes', 'compare', 'মিল রিভিউ', 'প্রায় একই প্রশ্ন — কোনটা থাকবে ঠিক করুন'],
@@ -134,8 +140,15 @@ const NAV = [
     ['money', 'wallet', 'ওয়ালেট ও রিচার্জ', 'রিচার্জের অনুরোধ, লেনদেন, দাম ও ফ্রি অধ্যায়', true],
     ['campaigns', 'megaphone', 'ক্যাম্পেইন ও ঘোষণা', 'বিশেষ পরীক্ষা, চ্যালেঞ্জ, পুরস্কার ও ঘোষণা', true],
   ]],
-  ['সিস্টেম', [
-    ['settings', 'sliders', 'সেটিংস ও শিক্ষক', 'পরীক্ষার নিয়ম, শিক্ষক, এরর লগ', true],
+  ['কোর্স, বই ও লাইভ ক্লাস', [
+    ['courses', 'video', 'কোর্স', 'কোর্স তৈরি, লেসন (ভিডিও/PDF), দাম ও প্রকাশ', true],
+    ['shop', 'book', 'বই ও অর্ডার', 'বই/শীট বিক্রি, অর্ডার ও ডেলিভারি', true],
+    ['tutoring', 'users', 'লাইভ ক্লাস', 'সব শিক্ষক, বুকিং, টাকা ফেরত ও আয়', true],
+    ['mytutor', 'user', 'আমার শিক্ষক-প্রোফাইল', 'নিজের পরিচয়, দাম ও ফাঁকা সময়'],
+    ['myclasses', 'calendar', 'আমার ক্লাস', 'আমার বুকিং, টিউশনের অনুরোধ ও বিরতি'],
+    ['myearn', 'wallet', 'আমার আয়', 'ব্যালেন্স, কোন ক্লাস থেকে কত, টাকা তোলা'],
+  ]],
+  ['সিস্টেম', [    ['settings', 'sliders', 'সেটিংস ও শিক্ষক', 'পরীক্ষার নিয়ম, শিক্ষক, এরর লগ', true],
     ['trash', 'trash', 'রিসাইকেল বিন', 'মুছে ফেলা জিনিস ৩০ দিন এখানে থাকে', true],
   ]],
 ];
@@ -146,8 +159,10 @@ async function loadBadges() {
   badgeAt = Date.now();
   const open = (l) => l.filter((x) => x.status === 'open').length;
   const safe = (p) => p.catch(() => []);
-  const [t, r, d, tp, cl] = await Promise.all([safe(S.allTickets()), safe(S.allReports()), safe(S.allDupes()), role === 'owner' ? safe(S.allTopups()) : [], role === 'owner' ? safe(S.allClaims()) : []]);
-  badges = { tickets: open(t), reports: open(r), dupes: open(d), money: open(tp), campaigns: open(cl) };
+  const [t, r, d, tp, cl, od, bk, mb] = await Promise.all([safe(S.allTickets()), safe(S.allReports()), safe(S.allDupes()), role === 'owner' ? safe(S.allTopups()) : [], role === 'owner' ? safe(S.allClaims()) : [], role === 'owner' ? safe(S.list('orders')) : [], role === 'owner' ? safe(S.list('bookings')) : [], safe(S.list('bookings', 'tid', user.uid))]);
+  badges = { tickets: open(t), reports: open(r), dupes: open(d), money: open(tp), campaigns: open(cl), shop: od.filter((o) => o.status === 'new').length, tutoring: bk.filter((b) => ['declined', 'cancelled'].includes(b.status) && b.price > 0 && !b.refunded).length, myclasses: mb.filter((b) => b.status === 'pending').length };
+  if (role === 'owner') badges.tutoring += (await safe(S.list('withdrawals', 'status', 'open'))).length;
+  badges.notifs = notes.unread();
 }
 function drawSide() {
   const side = $('#side');
@@ -172,7 +187,7 @@ $('#sideBtn').onclick = () => {
 
 function render() {
   const owner = role === 'owner';
-  if (!owner && ['chapters', 'settings', 'money', 'campaigns', 'success', 'trash'].includes(tab)) tab = 'dash';
+  if (!owner && ['chapters', 'settings', 'money', 'campaigns', 'success', 'trash', 'courses', 'shop', 'tutoring'].includes(tab)) tab = 'dash';
   if (!NAV.some(([, items]) => items.some((it) => it[0] === tab))) tab = 'dash';
   localStorage.setItem('orbit_admin_tab', tab);
   const it = NAV.flatMap(([, items]) => items).find((x) => x[0] === tab);
@@ -187,6 +202,13 @@ function render() {
   else if (tab === 'campaigns') plus.renderCampaigns(v);
   else if (tab === 'success') plus.renderSuccess(v);
   else if (tab === 'trash') plus.renderTrash(v);
+  else if (tab === 'courses') shopA.renderCoursesAdmin(v);
+  else if (tab === 'shop') shopA.renderShopAdmin(v);
+  else if (tab === 'tutoring') shopA.renderTutoringAdmin(v);
+  else if (tab === 'mytutor') shopA.renderMyTutor(v);
+  else if (tab === 'myclasses') shopA.renderMyClasses(v);
+  else if (tab === 'myearn') shopA.renderMyEarnings(v);
+  else if (tab === 'notifs') notes.renderNotes(v);
   else if (tab === 'chapters') renderChapters(v);
   else if (tab === 'tickets') renderTickets(v);
   else if (tab === 'reports') renderReports(v);

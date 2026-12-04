@@ -87,8 +87,8 @@ function friendlyAuthError(e) {
 
 // ---------------- wallet, the same rules for both stores ----------------
 export const DAY = 86400000;
-export const blankWallet = () => ({ balance: 0, planUntil: 0, plan: '', free: [], joined: {}, lastJoin: '', updatedAt: 0 });
-const cleanWallet = (w) => ({ ...blankWallet(), ...(w || {}), free: [...((w && w.free) || [])], joined: { ...((w && w.joined) || {}) } });
+export const blankWallet = () => ({ balance: 0, planUntil: 0, plan: '', free: [], joined: {}, lastJoin: '', paid: {}, lastPaid: '', updatedAt: 0 });
+const cleanWallet = (w) => ({ ...blankWallet(), ...(w || {}), free: [...((w && w.free) || [])], joined: { ...((w && w.joined) || {}) }, paid: { ...((w && w.paid) || {}) } });
 const NO_MONEY = 'ওয়ালেটে যথেষ্ট টাকা নেই। আগে রিচার্জ করো।';
 const ALREADY_PAID = 'এটার টাকা আগেই যোগ হয়ে গেছে — আবার যোগ করা হয়নি।';
 let creditQueue = Promise.resolve(); // demo store: credits run one after another
@@ -106,13 +106,16 @@ function applySpend(old, op, t) {
     return { w, tx: null };
   }
   if (op.kind === 'join' && w.joined[op.ev]) return { w, tx: null, same: true };
+  // a course, an order or a class: paid once, under its own name ("course_ID", "order_ID", "booking_ID")
+  if (op.kind === 'pay' && w.paid[op.ref]) return { w, tx: null, same: true };
   const price = Math.max(0, Math.round(op.price || 0));
   if (price > w.balance) throw new Error(NO_MONEY);
   w.balance -= price;
   if (op.kind === 'plan') { w.planUntil = Math.max(w.planUntil || 0, t) + op.days * DAY; w.plan = op.plan; }
   if (op.kind === 'join') { w.joined[op.ev] = t; w.lastJoin = op.ev; }
+  if (op.kind === 'pay') { w.paid[op.ref] = t; w.lastPaid = op.ref; }
   w.updatedAt = t;
-  return { w, tx: price || op.kind === 'join' ? { amount: -price, kind: op.kind, note: op.note || '', ref: op.ev || op.plan || '', balance: w.balance } : null };
+  return { w, tx: price || op.kind === 'join' || op.kind === 'pay' ? { amount: -price, kind: op.kind, note: op.note || '', ref: op.ev || op.plan || op.ref || '', balance: w.balance } : null };
 }
 // Money the owner adds or takes back (recharge, prize, refund, correction).
 function applyCredit(old, amount, t) {
@@ -457,6 +460,55 @@ async function firebaseStore() {
         return nw;
       });
     },
+    // ----- simple collections (courses, products, orders, tutors, bookings, slot locks) -----
+    newId(col) { return doc(collection(db, col)).id; },
+    async list(col, field, value) {
+      const snap = await getDocs(field ? query(collection(db, col), where(field, '==', value)) : collection(db, col));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out;
+    },
+    async getOne(col, id) { const d = await getDoc(doc(db, col, id)); return d.exists() ? { id: d.id, ...d.data() } : null; },
+    async setOne(col, id, data, merge = true) { await setDoc(doc(db, col, id), { ...data, updatedAt: now() }, { merge }); return id; },
+    async delOne(col, id) { await deleteDoc(doc(db, col, id)); },
+    // Pay from the wallet and create what is paid for, all in one step: the order/booking, its time
+    // locks, the wallet and the history change together, or nothing changes. Paying twice for the
+    // same thing is impossible (the wallet remembers "course_ID" etc.).
+    async purchase({ uid, ref, price, note, create = [], locks = [] }) {
+      const wRef = doc(db, 'wallets', uid);
+      // a wallet must exist before money can leave it
+      if (!(await getDoc(wRef)).exists()) await setDoc(wRef, blankWallet());
+      return fsM.runTransaction(db, async (t) => {
+        const w0 = await t.get(wRef);
+        for (const l of locks) { const ld = await t.get(doc(db, 'locks', l.id)); if (ld.exists()) throw new Error('এই সময়টা এইমাত্র অন্য কেউ নিয়ে ফেলেছে। আরেকটা সময় বেছে নাও।'); }
+        const out = applySpend(w0.data(), { kind: 'pay', ref, price, note }, now());
+        if (out.same) throw new Error('এটা আগেই কেনা হয়েছে।');
+        for (const c of create) t.set(doc(db, c.col, c.id), { ...c.data, createdAt: now() });
+        for (const l of locks) t.set(doc(db, 'locks', l.id), { ...l.data, at: now() });
+        t.set(wRef, out.w);
+        if (out.tx) t.set(doc(db, 'walletTx', 'pay_' + ref), { uid, ...out.tx, at: now() });
+        return out.w;
+      });
+    },
+    // things that need no payment (cash on delivery orders, tuition requests paid later)
+    async createWithLocks({ create = [], locks = [] }) {
+      return fsM.runTransaction(db, async (t) => {
+        for (const l of locks) { const ld = await t.get(doc(db, 'locks', l.id)); if (ld.exists()) throw new Error('এই সময়টা এইমাত্র অন্য কেউ নিয়ে ফেলেছে।'); }
+        for (const c of create) t.set(doc(db, c.col, c.id), { ...c.data, createdAt: now() });
+        for (const l of locks) t.set(doc(db, 'locks', l.id), { ...l.data, at: now() });
+      });
+    },
+    // ----- one device at a time -----
+    async claimSession(uid, sid, device) { await setDoc(doc(db, 'sessions', uid), { sid, device: device || '', at: now() }); },
+    watchSession(uid, cb) {
+      return fsM.onSnapshot(doc(db, 'sessions', uid), (d) => cb(d.exists() ? d.data() : null), () => {});
+    },
+    // ----- notifications (to a student or a teacher) -----
+    async notify(to, title, body, link) { if (!to) return; try { await setDoc(doc(collection(db, 'notes')), { to, title, body: body || '', link: link || '', read: false, at: now() }); } catch { /* a missed note must never stop the real work */ } },
+    watchNotes(uid, cb) {
+      return fsM.onSnapshot(query(collection(db, 'notes'), where('to', '==', uid)), (snap) => { const out = []; snap.forEach((d) => out.push({ id: d.id, ...d.data() })); cb(out.sort((x, y) => y.at - x.at)); }, () => {});
+    },
+
     async allWallets() {
       const snap = await getDocs(collection(db, 'wallets'));
       const out = {};
@@ -868,6 +920,53 @@ async function localStore() {
       const out = {};
       for (const u of Object.values(users())) { const w = await get('wallet:' + u.uid); if (w) out[u.uid] = cleanWallet(w); }
       return out;
+    },
+    newId(col) { return col.slice(0, 2) + now().toString(36) + Math.random().toString(36).slice(2, 7); },
+    async list(col, field, value) {
+      const all = Object.entries((await get('col:' + col)) || {}).map(([id, v]) => ({ id, ...v }));
+      return field ? all.filter((x) => x[field] === value) : all;
+    },
+    async getOne(col, id) { const all = (await get('col:' + col)) || {}; return all[id] ? { id, ...all[id] } : null; },
+    async setOne(col, id, data, merge = true) { const all = (await get('col:' + col)) || {}; all[id] = { ...(merge ? all[id] || {} : {}), ...data, updatedAt: now() }; await put('col:' + col, all); return id; },
+    async delOne(col, id) { const all = (await get('col:' + col)) || {}; delete all[id]; await put('col:' + col, all); },
+    async notify(to, title, body, link) { if (!to) return; const all = (await get('col:notes')) || {}; all['no' + now().toString(36) + Math.random().toString(36).slice(2, 6)] = { to, title, body: body || '', link: link || '', read: false, at: now() }; await put('col:notes', all); localStorage.setItem('orbit_demo_notes', String(now())); },
+    watchNotes(uid, cb) {
+      const run = async () => { const all = (await get('col:notes')) || {}; cb(Object.entries(all).map(([id, v]) => ({ id, ...v })).filter((n) => n.to === uid).sort((x, y) => y.at - x.at)); };
+      run(); const iv = setInterval(run, 5000); const on = (e) => { if (e.key === 'orbit_demo_notes') run(); }; addEventListener('storage', on);
+      return () => { clearInterval(iv); removeEventListener('storage', on); };
+    },
+    async purchase({ uid, ref, price, note, create = [], locks = [] }) {
+      const run = async () => {
+        const L = (await get('col:locks')) || {};
+        if (locks.some((l) => L[l.id])) throw new Error('এই সময়টা এইমাত্র অন্য কেউ নিয়ে ফেলেছে। আরেকটা সময় বেছে নাও।');
+        const out = applySpend(await get('wallet:' + uid), { kind: 'pay', ref, price, note }, now());
+        if (out.same) throw new Error('এটা আগেই কেনা হয়েছে।');
+        for (const c of create) { const all = (await get('col:' + c.col)) || {}; all[c.id] = { ...c.data, createdAt: now() }; await put('col:' + c.col, all); }
+        for (const l of locks) L[l.id] = { ...l.data, at: now() };
+        await put('col:locks', L);
+        await put('wallet:' + uid, out.w);
+        if (out.tx) { const tx = (await get('walletTx')) || []; tx.push({ id: 'pay_' + ref, uid, ...out.tx, at: now() }); await put('walletTx', tx); }
+        return out.w;
+      };
+      return (creditQueue = creditQueue.then(run, run));
+    },
+    async createWithLocks({ create = [], locks = [] }) {
+      const run = async () => {
+        const L = (await get('col:locks')) || {};
+        if (locks.some((l) => L[l.id])) throw new Error('এই সময়টা এইমাত্র অন্য কেউ নিয়ে ফেলেছে।');
+        for (const c of create) { const all = (await get('col:' + c.col)) || {}; all[c.id] = { ...c.data, createdAt: now() }; await put('col:' + c.col, all); }
+        for (const l of locks) L[l.id] = { ...l.data, at: now() };
+        await put('col:locks', L);
+      };
+      return (creditQueue = creditQueue.then(run, run));
+    },
+    async claimSession(uid, sid, device) { localStorage.setItem('orbit_demo_session_' + uid, JSON.stringify({ sid, device, at: now() })); },
+    watchSession(uid, cb) {
+      const read = () => { try { cb(JSON.parse(localStorage.getItem('orbit_demo_session_' + uid) || 'null')); } catch { /* ignore */ } };
+      const on = (e) => { if (e.key === 'orbit_demo_session_' + uid) read(); };
+      window.addEventListener('storage', on);
+      setTimeout(read, 0);
+      return () => window.removeEventListener('storage', on);
     },
     async myTx(uid) { return ((await get('walletTx')) || []).filter((t) => t.uid === uid).sort((a, b) => b.at - a.at); },
     async allTx() { return ((await get('walletTx')) || []).sort((a, b) => b.at - a.at); },
