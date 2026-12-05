@@ -137,6 +137,9 @@ window.addEventListener('hashchange', () => { if (user) route(); });
 // Each login gets its own id, written to sessions/{uid}. Every device watches that record: when
 // another device logs in, the id there changes and this device logs itself out (stops sharing one
 // paid account among many people).
+// OFF for now, on the owner's word (4 Dec 2026): during development one account may be logged in
+// on several devices. Set to true again when development ends — nothing else needs to change.
+const ONE_DEVICE = false;
 let unwatchSession = null;
 let staffUser = false;
 let guardUid = null;
@@ -144,6 +147,7 @@ let kickedOut = false;
 const deviceName = () => { const a = navigator.userAgent; return /iPhone|iPad/.test(a) ? 'iPhone/iPad' : /Android/.test(a) ? 'Android ফোন' : /Windows/.test(a) ? 'Windows কম্পিউটার' : /Mac/.test(a) ? 'Mac' : 'অন্য ডিভাইস'; };
 async function startSessionGuard(u) {
   stopSessionGuard(false);
+  if (!ONE_DEVICE) return;
   guardUid = u.uid;
   const key = 'orbit_sid_' + u.uid;
   let sid = localStorage.getItem(key);
