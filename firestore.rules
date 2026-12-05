@@ -234,6 +234,45 @@ service cloud.firestore {
       allow write: if isStaff();
     }
 
+    // ----- teacher portal -----
+    // short teacher ID for login: staffIds/{ID} = { email }
+    match /staffIds/{code} {
+      allow get: if true;
+      allow list, write: if isOwner();
+    }
+    // how many students opened a teacher's profile, by day (for "how many saw, how many booked")
+    match /tstats/{tid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.keys().hasOnly(['v', 'updatedAt']);
+    }
+    // an exam a teacher makes and sends to chosen students; the questions are kept apart in texamQs
+    match /texams/{id} {
+      allow read: if isStaff() || (signedIn() && request.auth.uid in resource.data.to);
+      allow create: if isStaff() && request.resource.data.tid == request.auth.uid;
+      allow update, delete: if isOwner() || (isStaff() && resource.data.tid == request.auth.uid);
+    }
+    match /texamQs/{id} {
+      allow read: if isStaff() || (signedIn() && request.auth.uid in get(/databases/$(database)/documents/texams/$(id)).data.to);
+      allow write: if isOwner() || (isStaff() && get(/databases/$(database)/documents/texams/$(id)).data.tid == request.auth.uid)
+        || (isStaff() && !exists(/databases/$(database)/documents/texams/$(id)));
+    }
+    // a student's answers: sent once; then only the teacher adds marks for the written part
+    match /tsubs/{id} {
+      allow read: if isOwner() || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.tid == request.auth.uid));
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.eid + '_' + request.auth.uid
+        && request.auth.uid in get(/databases/$(database)/documents/texams/$(request.resource.data.eid)).data.to
+        && request.resource.data.tid == get(/databases/$(database)/documents/texams/$(request.resource.data.eid)).data.tid;
+      allow update: if isOwner() || (isStaff() && resource.data.tid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cqMarks', 'cqComment', 'cqTotal', 'status', 'checkedAt', 'updatedAt']));
+      // photos of the student's answer script for the written part
+      match /pages/{n} {
+        allow create: if signedIn() && id.split('_')[1] == request.auth.uid;
+        allow read: if isOwner() || (signedIn() && (id.split('_')[1] == request.auth.uid
+          || get(/databases/$(database)/documents/tsubs/$(id)).data.tid == request.auth.uid));
+      }
+    }
+
     // ----- one device at a time: each account's current login -----
     match /sessions/{uid} { allow read, write: if signedIn() && request.auth.uid == uid; }
 

@@ -10,6 +10,7 @@ import * as shop from './shop.js';
 import * as notes from './notes.js';
 import * as bookshop from './bookshop.js';
 import * as full from './fullbook.js';
+import * as tex from './texam.js';
 import {
   installErrorNet, icon, ic, rankBadge, optionOrder, permuteOpts, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, spreadTopics, stimLayout, openVideo,
@@ -56,6 +57,11 @@ full.setFullCtx({
   markExam: (key, qid) => { const c = chProg(key); c.e = c.e || {}; c.e[qid] = 1; },
   openTicket: (key, q, p) => openTicket(key, q, p), openReport: (key, q, p) => openReport(key, q, p),
 });
+// exams a teacher sent
+tex.setTexCtx({
+  get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get root() { return root; },
+  go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), setLeave: (fn) => { leaveGuard = fn; },
+});
 const plusCtx = {
   get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get prog() { return prog; },
   get settings() { return settings; }, get cur() { return cur; }, get index() { return index; }, get root() { return root; },
@@ -95,7 +101,10 @@ notes.bellBadge($('#bellBtn'), 0);
     root.innerHTML = '<div class="spinner"></div>';
     await startSessionGuard(u);
     if (!user) return;
-    staffUser = !!(await S.isAdmin(u).catch(() => null)); // staff also see sample items (marked নমুনা)
+    const staffRole = await S.isAdmin(u).catch(() => null);
+    staffUser = !!staffRole; // staff also see sample items (marked নমুনা)
+    // a teacher's / staff member's account is not a student's: no exams from it
+    if (staffRole === 'teacher') return renderStaffAccount();
     notes.startNotes(S, u.uid, { onChange: (n) => notes.bellBadge($('#bellBtn'), n), open: (link) => go(link && link.startsWith('#') ? link : '#/notifs') });
     try {
       [profile, prog, cur, index, settings] = await Promise.all([
@@ -109,8 +118,12 @@ notes.bellBadge($('#bellBtn'), 0);
       profile = { name: u.name || pendingName || (u.email || '').split('@')[0], email: u.email, createdAt: Date.now() };
       await S.saveProfile(u.uid, profile);
     }
+    // logged out or switched account while this was loading: the newer login takes over
+    if (!user || user.uid !== u.uid || !profile) return;
     prog = normalizeProg(prog);
     touchStreak();
+    // the student ID is kept on the profile so a teacher can find the student by it
+    if (profile.sid !== studentId()) { profile.sid = studentId(); S.saveProfile(u.uid, { sid: profile.sid }).catch(() => {}); }
     // first time: a mobile number is required, then level, group and goal
     if (!profile.phone) return renderPhoneStep();
     if (!profile.ver || !profile.level || !profile.group || !profile.track) return renderOnboarding();
@@ -162,6 +175,17 @@ function showKicked(k) {
 }
 
 function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+
+// teacher / staff logged into the student app: send them to their own portal
+function renderStaffAccount() {
+  $('#bnav').classList.add('hidden');
+  setTop('শিক্ষকের অ্যাকাউন্ট', false);
+  root.innerHTML = `<div class="card auth-box" style="text-align:center"><div class="resume-ico">${icon('user')}</div>
+    <h2>এটা শিক্ষক / স্টাফের অ্যাকাউন্ট</h2>
+    <p class="muted">শিক্ষক ও স্টাফের অ্যাকাউন্ট থেকে ছাত্রদের পরীক্ষা বা প্র্যাকটিস দেওয়া যায় না। আপনার কাজের জন্য শিক্ষক পোর্টাল খুলুন।</p>
+    <div class="row-end" style="justify-content:center"><a class="btn big" href="teacher.html">${ic('next')} শিক্ষক পোর্টাল</a><button class="btn ghost" id="soOut">লগআউট</button></div></div>`;
+  $('#soOut').onclick = async () => { await S.signOut(); location.hash = ''; };
+}
 
 // ---------------- progress ----------------
 function normalizeProg(p) {
@@ -506,6 +530,7 @@ function route() {
     root.innerHTML = '<div class="spinner"></div>';
     plus.initPlus(plusCtx).catch((e) => console.warn('plus', e)).finally(() => {
       plusReady = true;
+      if (!user || !profile) return; // logged out meanwhile
       if (plus.needWhatsApp()) plus.renderWhatsAppStep(); else route();
     });
     return;
@@ -515,6 +540,8 @@ function route() {
   const resumeExam =JSON.parse(localStorage.getItem('mcqpro_exam_' + user.uid) || 'null');
   if (resumeExam && parts[0] !== 'exam') { go(`#/exam/${resumeExam.key}/${resumeExam.mode}`); return; }
   if (full.runningFull() && parts[0] !== 'fullx') { go('#/fullx'); return; }
+  const runTex = tex.runningTex();
+  if (runTex && !(parts[0] === 'texx' && parts[1] === runTex.eid)) { go('#/texx/' + runTex.eid); return; }
   // free chapters / subscription: ask before a chapter opens
   if ((parts[0] === 'c' || parts[0] === 'practice') && parts[1] && plusReady && !plus.access(parts[1]).ok) {
     root.innerHTML = '<div class="spinner"></div>';
@@ -528,6 +555,8 @@ function route() {
     case 'exam': return renderExam(parts[1], parts[2]);
     case 'full': return full.renderFullSetup(parts[1], parts[2]);
     case 'fullx': return full.renderFullExam();
+    case 'tex': return parts[1] ? tex.renderTex(parts[1]) : tex.renderTexList();
+    case 'texx': return tex.renderTexRun(parts[1]);
     case 'tickets': return renderTickets();
     case 'wallet': return plus.renderWallet();
     case 'events': return plus.renderEvents();
@@ -556,7 +585,7 @@ function route() {
 
 // ---------------- bottom navigation (phone-app style) ----------------
 const NAV_ITEMS = { home: ['home', 'হোম'], review: ['refresh', 'রিভিশন'], learn: ['sparkle', 'শিখো'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
-const NAV_OF = { '': 'home', s: 'home', c: 'home', full: 'home', review: 'review', learn: 'learn', events: 'learn', ev: 'learn', hall: 'learn', courses: 'learn', course: 'learn', shop: 'learn', book: 'learn', cart: 'learn', orders: 'learn', tutors: 'learn', tutor: 'learn', classes: 'learn', notifs: 'home', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
+const NAV_OF = { '': 'home', s: 'home', c: 'home', full: 'home', tex: 'home', review: 'review', learn: 'learn', events: 'learn', ev: 'learn', hall: 'learn', courses: 'learn', course: 'learn', shop: 'learn', book: 'learn', cart: 'learn', orders: 'learn', tutors: 'learn', tutor: 'learn', classes: 'learn', notifs: 'home', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
 function setNav(page) {
   const nav = $('#bnav');
   if (!nav) return;
@@ -649,6 +678,7 @@ function renderHome() {
         <b>${esc(lastLoc.chapter.name)}</b><span class="continue-s">${esc(lastLoc.subject.name)} · ${toBn(Math.round(chapterPct(lastKey)))}% সমাধান</span>
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
+    <div id="texSlot"></div>
     ${study.dailyCard()}
     ${trackBar()}
     ${plus.homeTop()}
@@ -667,6 +697,7 @@ function renderHome() {
         <span class="body"><span class="nm">${esc(w.topic)}</span><span class="meta"><span>${esc(w.subject)} · ${esc(w.chapter)}</span></span></span></button>`).join('')}</div>` : ''}`;
   bindTrackBar(() => renderHome());
   plus.bindHomeTop();
+  tex.fillCard($('#texSlot'));
   study.bindDaily();
   study.bindCountdown(() => renderHome());
   $$('[data-s]').forEach((b) => b.onclick = () => go(`#/s/${level}/${b.dataset.s}`));

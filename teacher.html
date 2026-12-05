@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#3b0f6e">
+  <meta name="robots" content="noindex">
+  <title>Orbit Academy — শিক্ষক পোর্টাল</title>
+  <link rel="icon" href="icons/favicon-64.png" type="image/png">
+  <link rel="stylesheet" href="css/app.css">
+  <script>if (location.protocol === 'file:') document.addEventListener('DOMContentLoaded', function () { document.body.innerHTML = '<div style="font-family:sans-serif;max-width:520px;margin:60px auto;padding:20px;border:2px solid #062b58;border-radius:12px"><h2>এভাবে খোলা যাবে না</h2><p>এই ফাইলটা সরাসরি কম্পিউটার থেকে খুললে চলে না। ইন্টারনেট লিংক দিয়ে খুলুন:</p><p><a href="https://abssid420-eng.github.io/my-app/teacher.html">https://abssid420-eng.github.io/my-app/teacher.html</a></p></div>'; });</script>
+</head>
+<body class="tp">
+  <header class="topbar tp-top">
+    <img class="logo-sm" src="icons/logo.png" alt="">
+    <div class="title">Orbit Academy <span class="tp-badge">শিক্ষক পোর্টাল</span></div>
+    <button id="bellBtn" class="hidden bell" aria-label="নোটিফিকেশন"></button>
+    <button id="themeBtn" title="ডার্ক/লাইট"></button>
+    <button id="outBtn" class="hidden" title="লগআউট" aria-label="লগআউট"></button>
+  </header>
+  <div id="demoBanner" class="demo-banner hidden">ডেমো মোড: ডেটা শুধু এই ব্রাউজারে থাকছে।</div>
+  <div class="tp-wrap">
+    <nav id="tpNav" class="tp-nav hidden" aria-label="শিক্ষকের মেনু"></nav>
+    <main id="root" class="tp-main"><div class="spinner"></div></main>
+  </div>
+  <script type="module" src="js/teacher.js"></script>
+</body>
+</html>

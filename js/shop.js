@@ -207,11 +207,20 @@ function freeStarts(t, date, dur, taken) {
   return out;
 }
 let tState = { tab: 'session', date: '', dur: 60 };
+// one profile view per student per teacher per day, for the teacher's "how many saw, how many booked"
+async function countView(tid) {
+  const day = dk(Date.now());
+  const k = `orbit_tv_${tid}_${day}`;
+  if (localStorage.getItem(k) || tid === C.user.uid) return;
+  localStorage.setItem(k, '1');
+  try { const st = await C.S.getOne('tstats', tid); const v = (st && st.v) || {}; await C.S.setOne('tstats', tid, { v: { ...v, [day]: (v[day] || 0) + 1 } }); } catch { /* not counted, no harm */ }
+}
 export async function renderTutor(id) {
   C.setTop('শিক্ষক', true);
   C.root.innerHTML = '<div class="spinner"></div>';
   const t = await C.S.getOne('tutors', id).catch(() => null);
   if (!t || !t.active || !visible(t)) { C.root.innerHTML = '<div class="card">শিক্ষক পাওয়া যায়নি।</div>'; return; }
+  countView(id);
   const locks = await C.S.list('locks', 'tid', id).catch(() => []);
   const prices = t.prices || {};
   const durs = DURS.filter((d) => Number(prices[d]) > 0);

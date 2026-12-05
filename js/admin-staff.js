@@ -42,10 +42,23 @@ async function saveRoutes(staff) {
   await X.S.saveAppSettings({ ticketRoutes: routes });
 }
 
+// a short teacher ID (T + 5 digits) for logging in to the teacher portal without the email
+async function giveCode(st) {
+  if (st.code || !st.email) return st.code || '';
+  let code = '';
+  for (let k = 0; k < 8; k++) { code = 'T' + Math.floor(10000 + Math.random() * 90000); if (!(await X.S.getOne('staffIds', code).catch(() => null))) break; }
+  await X.S.setOne('staffIds', code, { email: st.email, uid: st.uid }, false);
+  await X.S.setStaff(st.uid, { code });
+  st.code = code;
+  return code;
+}
+const portalUrl = () => location.origin + location.pathname.replace(/[^/]*$/, '') + 'teacher.html';
+
 export async function renderStaff(v, ctx) {
   X = ctx;
   v.innerHTML = '<div class="spinner"></div>';
   const staff = (await X.S.listStaff().catch(() => [])).filter((x) => x.role === 'teacher');
+  for (const st of staff) if (!st.code && st.email) await giveCode(st).catch(() => {});
   const subjects = allSubjects();
   const routed = new Set(staff.flatMap((x) => x.ticketSubjects || []));
   const noOne = subjects.filter((s) => !routed.has(s));
@@ -55,7 +68,7 @@ export async function renderStaff(v, ctx) {
     <div class="staff-grid">
       <div class="staff-card owner"><span class="st-av">${esc((X.user.name || 'মা').slice(0, 1))}</span><div class="grow"><b>${esc(X.user.name || 'আপনি')}</b> <span class="chip ok">মালিক</span><br><span class="small muted">${esc(X.user.email || '')}</span><div class="st-perms"><span>সব অংশ</span></div></div></div>
       ${staff.map((st) => `<div class="staff-card"><span class="st-av">${esc((st.name || '?').slice(0, 1))}</span>
-        <div class="grow"><b>${esc(st.name || '—')}</b> ${st.title ? `<span class="chip">${esc(st.title)}</span>` : ''}<br><span class="small muted">${esc(st.email || st.uid.slice(0, 10) + '…')}</span>
+        <div class="grow"><b>${esc(st.name || '—')}</b> ${st.title ? `<span class="chip">${esc(st.title)}</span>` : ''}${st.code ? ` <span class="chip ok">আইডি ${esc(st.code)}</span>` : ''}<br><span class="small muted">${esc(st.email || st.uid.slice(0, 10) + '…')}</span>
           <div class="st-perms">${permsOf(st).map((p) => `<span>${esc(PNAME[p] || p)}</span>`).join('')}</div>
           ${(st.ticketSubjects || []).length ? `<div class="st-subj">${ic('ticket')} ${st.ticketSubjects.map(esc).join(', ')}</div>` : ''}</div>
         <div class="st-act"><button class="btn small" data-se="${esc(st.uid)}">${ic('edit')} এডিট</button>${st.email ? `<button class="btn small ghost" data-sr="${esc(st.uid)}">${ic('mail')} পাসওয়ার্ড রিসেট</button>` : ''}<button class="btn small ghost" data-sx="${esc(st.uid)}">${ic('trash')} সরান</button></div></div>`).join('')}
@@ -122,15 +135,17 @@ function editStaff(st, staff, done) {
         if (uid === X.user.uid) return toast('এটা আপনার নিজের UID', 'bad');
       }
       await X.S.setStaff(uid, { ...data, ...(isNew ? { addedAt: Date.now() } : {}) });
+      const code = await giveCode({ uid, email: data.email || (st && st.email), code: st && st.code }).catch(() => '');
       const next = staff.filter((x) => x.uid !== uid).concat([{ uid, ...data }]);
       await saveRoutes(next);
       md.close();
       if (isNew && how === 'new') {
         modal(`<h2>${ic('check')} অ্যাকাউন্ট খোলা হয়েছে</h2><p><b>${esc(name)}</b>-কে এগুলো দিন:</p>
-          <div class="card login-card"><p>লগইন লিংক: <b>${esc(location.origin + location.pathname)}</b></p><p>ইমেইল: <b>${esc(data.email)}</b></p><p>পাসওয়ার্ড: যেটা আপনি দিলেন</p></div>
-          <button class="btn" id="cpLogin">${ic('copy')} লিংক ও ইমেইল কপি করুন</button>`);
+          <div class="card login-card"><p>শিক্ষক পোর্টাল: <b>${esc(portalUrl())}</b></p><p>শিক্ষক আইডি: <b>${esc(code)}</b> (অথবা ইমেইল: <b>${esc(data.email)}</b>)</p><p>পাসওয়ার্ড: যেটা আপনি দিলেন</p>
+            <p class="small muted">শুধু অফিসের কাজ (শিক্ষকতা নয়) হলে অ্যাডমিন প্যানেল: ${esc(location.origin + location.pathname)}</p></div>
+          <button class="btn" id="cpLogin">${ic('copy')} লিংক ও আইডি কপি করুন</button>`);
         const b = document.getElementById('cpLogin');
-        if (b) b.onclick = () => { navigator.clipboard.writeText(`Orbit Academy অ্যাডমিন প্যানেল\n${location.origin + location.pathname}\nইমেইল: ${data.email}`); toast('কপি হয়েছে', 'ok'); };
+        if (b) b.onclick = () => { navigator.clipboard.writeText(`Orbit Academy শিক্ষক পোর্টাল\n${portalUrl()}\nশিক্ষক আইডি: ${code}\nইমেইল: ${data.email}`); toast('কপি হয়েছে', 'ok'); };
       } else toast('সংরক্ষণ হয়েছে', 'ok');
       done();
     } catch (e) { toast(e.message, 'bad'); }

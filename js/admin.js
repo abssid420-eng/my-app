@@ -67,6 +67,8 @@ $('#outBtn').onclick = async () => { await S.signOut(); };
     role = await S.isAdmin(u);
     if (!role) return renderNotAdmin();
     myStaff = role === 'teacher' ? await S.getStaff(u.uid).catch(() => null) : null;
+    // teachers have their own portal; the admin panel stays open for their other duties via ?stay
+    if (role === 'teacher' && staffM.permsOf(myStaff).includes('tutor') && !/[?&]stay/.test(location.search)) { location.replace('teacher.html' + (S.mode === 'local' ? '?demo' : '')); return; }
     tab = role === 'teacher' ? 'dash' : localStorage.getItem('orbit_admin_tab') || 'dash';
     await loadData();
     plus.setPlusCtx({

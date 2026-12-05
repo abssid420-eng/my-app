@@ -363,6 +363,26 @@ async function firebaseStore() {
       snap.forEach((d) => out.push({ uid: d.id, ...d.data() }));
       return out;
     },
+    // a teacher looks a student up by mobile number or student ID (OA-XXXXXX) — never a full list
+    async findStudent(q) {
+      const field = /^OA-/i.test(q) ? 'sid' : 'phone';
+      const snap = await getDocs(query(collection(db, 'users'), where(field, '==', field === 'sid' ? q.toUpperCase() : q), limit(5)));
+      const out = [];
+      snap.forEach((d) => out.push({ uid: d.id, ...d.data() }));
+      return out;
+    },
+    // documents whose list field holds a value (e.g. exams sent to this student)
+    async listHas(col, field, value) {
+      const snap = await getDocs(query(collection(db, col), where(field, 'array-contains', value)));
+      const out = [];
+      snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
+      return out;
+    },
+    // teacher login with a short teacher ID: staffIds/{ID} = { email }
+    async emailForStaffId(code) {
+      const d = await getDoc(doc(db, 'staffIds', String(code).toUpperCase()));
+      return d.exists() ? d.data().email : null;
+    },
 
     // ----- tickets -----
     async createTicket(t) {
@@ -887,6 +907,15 @@ async function localStore() {
       }
       return out;
     },
+    async findStudent(q) {
+      const all = await s.listStudents();
+      return all.filter((u) => (/^OA-/i.test(q) ? u.sid === q.toUpperCase() : u.phone === q)).slice(0, 5);
+    },
+    async listHas(col, field, value) {
+      const all = Object.entries((await get('col:' + col)) || {}).map(([id, v]) => ({ id, ...v }));
+      return all.filter((x) => Array.isArray(x[field]) && x[field].includes(value));
+    },
+    async emailForStaffId(code) { const all = (await get('col:staffIds')) || {}; const x = all[String(code).toUpperCase()]; return x ? x.email : null; },
 
     async createTicket(t) {
       const list = (await get('tickets')) || [];
