@@ -1431,3 +1431,22 @@ body.tp { --tp1: #3b0f6e; --tp2: #6d28d9; }
 .t-head { color: var(--brand); font-weight: 600; }
 
 .tutor-hero { background: linear-gradient(135deg, #062b58, #0b65bb); }
+
+/* ===== public storefront (not logged in) ===== */
+.top-login { background: #febf32; color: #062b58; border: 0; border-radius: 99px; padding: 6px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.pub-hero { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; background: radial-gradient(circle at 85% 15%, rgba(254,191,50,.35), transparent 45%), linear-gradient(135deg, #062b58, #0b65bb); color: #fff; border-radius: 22px; padding: 24px 20px; margin-bottom: 14px; box-shadow: 0 10px 30px rgba(6,43,88,.25); }
+.pub-hero > div { flex: 1; min-width: 240px; }
+.pub-hero h1 { color: #fff; margin: 0 0 6px; font-size: 1.7rem; }
+.pub-hero p { margin: 0 0 14px; opacity: .92; }
+.pub-logo { width: 84px; height: 84px; border-radius: 22px; background: #fff; padding: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.btn.ghost.light { color: #fff; border-color: rgba(255,255,255,.6); background: transparent; }
+.pub-feat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 8px; }
+@media (max-width: 680px) { .pub-feat { grid-template-columns: 1fr 1fr; } }
+.pub-feat > div { display: flex; flex-direction: column; gap: 2px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.pub-feat svg { width: 26px; height: 26px; color: var(--brand); margin-bottom: 4px; }
+.pub-feat span { font-size: .8rem; color: var(--muted); }
+.pub-join { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.pub-join .grow { flex: 1; min-width: 220px; }
+.back-shop { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 12px; color: var(--brand); text-decoration: none; font-weight: 600; }
+
+.topbar .top-login { width: auto; height: auto; background: #febf32; color: #062b58; border-radius: 99px; padding: 6px 14px; font-weight: 700; font-size: .9rem; }

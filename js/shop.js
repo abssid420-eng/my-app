@@ -34,7 +34,7 @@ export const courseCard = (c) => { const off = offOf(c); return `<button class="
   <span class="course-foot">${owns('course_' + c.id) ? `<span class="chip ok">${ic('check')} কেনা হয়েছে</span>` : `<span><b class="price-tag">${c.price ? fmtTk(c.price) : 'ফ্রি'}</b>${off ? ` <s class="small muted">${fmtTk(c.mrp)}</s>` : ''}</span>${off ? `<span class="off-chip">${toBn(off)}%</span>` : ''}`}</span></span></button>`; };
 const tutorMini = (t) => `<button class="tutor-mini" data-tu="${esc(t.id)}"><span class="tutor-av" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}${onDot(t)}</span>${isOnline(t) ? '<span class="on-text">এখন অনলাইনে</span>' : ''}
   <b>${esc(t.name || 'শিক্ষক')}</b><span class="small muted">${esc(subjList(t).slice(0, 2).join(' · '))}</span>${demoTag(t)}</button>`;
-const bookMini = (p) => { const off = offOf(p); return `<button class="bk-card" data-bk="${esc(p.id)}">${off ? `<span class="bk-off">${toBn(off)}%<br>ছাড়</span>` : ''}
+export const bookMini = (p) => { const off = offOf(p); return `<button class="bk-card" data-bk="${esc(p.id)}">${off ? `<span class="bk-off">${toBn(off)}%<br>ছাড়</span>` : ''}
   <span class="bk-cover" style="${p.cover || p.image ? `background-image:url('${esc(p.cover || p.image)}')` : ''}">${p.cover || p.image ? '' : icon('book')}${demoTag(p)}</span>
   <span class="bk-info"><b class="bk-title">${esc(p.title)}</b><span class="bk-price">${off ? `<s>${fmtTk(p.mrp)}</s> ` : ''}<b>${fmtTk(p.price)}</b></span></span></button>`; };
 
@@ -137,6 +137,7 @@ export async function renderCourse(id) {
       : `<div class="buybar"><div class="grow"><span class="muted small">দাম${off ? ` · <s>${fmtTk(c.mrp)}</s> <span class="off-chip">${toBn(off)}% ছাড়</span>` : ''}</span><b>${c.price ? fmtTk(c.price) : 'ফ্রি'}</b></div><button class="btn big" id="buy">${ic('unlock')} ${c.price ? 'ওয়ালেট থেকে কিনুন' : 'ফ্রি শুরু করো'}</button></div>`}`;
   $$('[data-v]').forEach((b) => b.onclick = () => openVideo(lessons[+b.dataset.v].video, lessons[+b.dataset.v].title));
   if ($('#buy')) $('#buy').onclick = once($('#buy'), async () => {
+    if (C.needLogin && C.needLogin('#/course/' + id, 'কোর্স কিনতে লগইন করো')) return;
     const w = C.wallet();
     if (c.price && (!w || w.balance < c.price)) { toast(`ওয়ালেটে ${fmtTk(c.price - ((w && w.balance) || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
     if (c.price && !(await confirmBox(`<b>${esc(c.title)}</b> — ${fmtTk(c.price)} ওয়ালেট থেকে কাটা হবে। কিনবে?`, 'কিনুন', 'না'))) return;
@@ -232,7 +233,7 @@ export function bindTutorProfile(root, t) { const b = $('[data-tvid]', root); if
 async function countView(tid) {
   const day = dk(Date.now());
   const k = `orbit_tv_${tid}_${day}`;
-  if (localStorage.getItem(k) || tid === C.user.uid) return;
+  if (!C.user || localStorage.getItem(k) || tid === C.user.uid) return;
   localStorage.setItem(k, '1');
   try { const st = await C.S.getOne('tstats', tid); const v = (st && st.v) || {}; await C.S.setOne('tstats', tid, { v: { ...v, [day]: (v[day] || 0) + 1 } }); } catch { /* not counted, no harm */ }
 }

@@ -32,9 +32,12 @@ let plusReady = false;
 // what the wallet / campaign module may see and do
 // what the shop module may see and do
 shop.setShopCtx({
-  get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get root() { return root; }, get settings() { return settings; }, get staff() { return staffUser; },
-  go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), wallet: () => plus.walletInfo(), refreshWallet: () => plus.refresh(),
+  get S() { return S; }, get user() { return user; }, get profile() { return profile || {}; }, get root() { return root; }, get settings() { return settings || guestSettings || {}; }, get staff() { return !!user && staffUser; },
+  go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), wallet: () => (user ? plus.walletInfo() : null), refreshWallet: () => plus.refresh(),
+  // visitors browse freely; buying asks them to log in and brings them back here afterwards
+  needLogin: (back, why) => { if (user) return false; askLogin(back, why); return true; },
 });
+bookshop.setGuestHooks({ needLogin: (back, why) => { if (user) return false; askLogin(back, why); return true; } });
 // what the study module may see and do
 study.setStudyCtx({
   get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get prog() { return prog; },
@@ -75,6 +78,7 @@ $('#backBtn').innerHTML = ic('back');
 $('#menuBtn').innerHTML = ic('menu');
 $('#backBtn').onclick = () => { if (history.length > 1) history.back(); else go('#/'); };
 $('#menuBtn').onclick = openMenu;
+$('#loginBtn').onclick = () => go('#/login');
 $('#bellBtn').onclick = () => go('#/notifs');
 notes.bellBadge($('#bellBtn'), 0);
 
@@ -89,12 +93,13 @@ notes.bellBadge($('#bellBtn'), 0);
     user = u;
     $('#menuBtn').classList.toggle('hidden', !u);
     $('#bellBtn').classList.toggle('hidden', !u);
+    $('#loginBtn').classList.toggle('hidden', !!u);
     plusReady = false;
     if (!u) {
       stopSessionGuard(true);
       notes.stopNotes();
       prog = null; profile = null;
-      renderAuth();
+      guestRoute();
       if (kickedOut) { const k = kickedOut; kickedOut = false; showKicked(k); }
       return;
     }
@@ -120,6 +125,11 @@ notes.bellBadge($('#bellBtn'), 0);
     }
     // logged out or switched account while this was loading: the newer login takes over
     if (!user || user.uid !== u.uid || !profile) return;
+    // back to the page the visitor was on before logging in (a course, a book, the cart)
+    const back = sessionStorage.getItem(AFTER_LOGIN);
+    if (back) { sessionStorage.removeItem(AFTER_LOGIN); history.replaceState(null, '', back); }
+    else if (/^#\/(login|signup)\b/.test(location.hash)) history.replaceState(null, '', '#/');
+    bookshop.mergeGuestCart();
     prog = normalizeProg(prog);
     touchStreak();
     // the student ID is kept on the profile so a teacher can find the student by it
@@ -131,7 +141,62 @@ notes.bellBadge($('#bellBtn'), 0);
   });
 })();
 
-window.addEventListener('hashchange', () => { if (user) route(); });
+window.addEventListener('hashchange', () => { if (user) route(); else if (S) guestRoute(); });
+
+// ---------------- visitors (not logged in) ----------------
+// The same site is a shop: anyone can browse courses and books without an account. Login is a page
+// of its own (#/login, #/signup) and is asked for only when buying; afterwards the visitor comes back
+// to the page they were on, cart included.
+let guestSettings = null;
+const AFTER_LOGIN = 'orbit_after_login';
+function askLogin(back, why) {
+  sessionStorage.setItem(AFTER_LOGIN, back || location.hash || '#/');
+  if (why) toast(why);
+  go('#/login');
+}
+async function guestRoute() {
+  if (user) return;
+  document.body.classList.remove('landing');
+  root.className = 'wrap';
+  hideNav();
+  window.scrollTo(0, 0);
+  if (!guestSettings) guestSettings = await S.getAppSettings().catch(() => ({}));
+  const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  $('#loginBtn').classList.toggle('hidden', parts[0] === 'login' || parts[0] === 'signup');
+  switch (parts[0]) {
+    case 'login': return renderAuth('login');
+    case 'signup': return renderAuth('signup');
+    case 'courses': return shop.renderCourses(false);
+    case 'course': return shop.renderCourse(parts[1]);
+    case 'shop': return bookshop.renderShop();
+    case 'book': return bookshop.renderBook(parts[1]);
+    case 'cart': return bookshop.renderCart();
+    default:
+      // anything else (classes, wallet, exams…) needs an account
+      if (parts[0]) { askLogin('#/' + parts.join('/'), 'এই অংশ দেখতে লগইন করো'); return; }
+      return renderPublicHome();
+  }
+}
+async function renderPublicHome() {
+  setTop(APP_NAME, false);
+  root.innerHTML = '<div class="spinner"></div>';
+  const [courses, prods] = await Promise.all([S.listCached('courses', 'published', true).catch(() => []), S.listCached('products', 'published', true).catch(() => [])]);
+  if (user) return;
+  const cs = courses.filter((c) => !c.demo).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 10);
+  const ps = prods.filter((p) => !p.demo).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 12);
+  root.innerHTML = `
+    <section class="pub-hero"><img src="icons/logo.png" alt="" class="pub-logo"><div><h1>${APP_NAME}</h1>
+      <p>SSC ও HSC-এর MCQ প্র্যাকটিস, মডেল টেস্ট, ভিডিও কোর্স, বই ও লাইভ শিক্ষক — এক জায়গায়।</p>
+      <div class="row"><a class="btn big gold" href="#/signup">${ic('sparkle')} বিনামূল্যে শুরু করো</a><a class="btn big ghost light" href="#/login">লগইন</a></div></div></section>
+    <div class="pub-feat"><div>${icon('book')}<b>অধ্যায়ভিত্তিক প্র্যাকটিস</b><span>বোর্ড প্রশ্ন ও ব্যাখ্যাসহ</span></div><div>${icon('exam')}<b>আনলিমিটেড মডেল টেস্ট</b><span>বোর্ড, মেডিকেল, ভর্তি মানের</span></div>
+      <div>${icon('video')}<b>ভিডিও কোর্স</b><span>যতবার খুশি দেখো</span></div><div>${icon('users')}<b>লাইভ শিক্ষক</b><span>Meet/Zoom-এ সরাসরি</span></div></div>
+    ${cs.length ? `<div class="section-h row-between"><h3>${ic('video')} কোর্স</h3><a class="linkbtn" href="#/courses">সব দেখো ${ic('next')}</a></div><div class="h-scroll">${cs.map(shop.courseCard).join('')}</div>` : ''}
+    ${ps.length ? `<div class="section-h row-between"><h3>${ic('book')} বই ও এক্সেসরিজ</h3><a class="linkbtn" href="#/shop">সব দেখো ${ic('next')}</a></div><div class="h-scroll">${ps.map(shop.bookMini).join('')}</div>` : ''}
+    <div class="card pub-join"><div class="grow"><b>${ic('users')} লাইভ শিক্ষকের কাছে পড়তে চাও?</b><p class="small muted" style="margin:4px 0 0">অ্যাকাউন্ট খুলে বিষয় বেছে শিক্ষক খোঁজো, পছন্দের সময়ে ক্লাস বুক করো।</p></div><a class="btn" href="#/signup">অ্যাকাউন্ট খোলো</a></div>
+    <p class="foot">© ${new Date().getFullYear()} Orbit Academy</p>`;
+  $$('[data-c]').forEach((b) => b.onclick = () => go('#/course/' + b.dataset.c));
+  $$('[data-bk]').forEach((b) => b.onclick = () => go('#/book/' + b.dataset.bk));
+}
 
 // ---------------- one device at a time ----------------
 // Each login gets its own id, written to sessions/{uid}. Every device watches that record: when
@@ -420,7 +485,9 @@ function renderAuth(mode = 'login') {
   setTop(APP_NAME, false);
   document.body.classList.add('landing');
   root.className = '';
-  root.innerHTML = `<div class="landing landing-wrap">
+  root.innerHTML = `<a class="back-shop" href="#/">${ic('back')} কোর্স ও বইয়ের পাতায় ফিরে যাও</a>
+    ${sessionStorage.getItem(AFTER_LOGIN) ? `<div class="card demo-note small" style="max-width:520px;margin:0 auto 12px">${ic('lock')} কেনা বা বুক করতে লগইন লাগবে। লগইন করলে তুমি যে পাতায় ছিলে সেখানেই ফিরে যাবে।</div>` : ''}
+    <div class="landing landing-wrap">
     <div>
       <div class="hero-logo"><img src="icons/logo.png" alt="Orbit Academy"></div>
       <h1>${APP_NAME}<br><span>MCQ-তে হও সেরা</span></h1>
@@ -449,7 +516,7 @@ function renderAuth(mode = 'login') {
     </div>
   </div>
   <p class="foot">© ${new Date().getFullYear()} Orbit Academy</p>`;
-  $$('[data-m]').forEach((b) => b.onclick = () => renderAuth(b.dataset.m));
+  $$('[data-m]').forEach((b) => b.onclick = () => go('#/' + b.dataset.m));
   const submit = async () => {
     const btn = $('#go');
     btn.disabled = true;

@@ -287,7 +287,8 @@ service cloud.firestore {
 
     // ----- courses: published ones are listed; lessons open only after buying -----
     match /courses/{id} {
-      allow read: if isStaff() || (signedIn() && resource.data.published == true);
+      // published courses are on the public shop page (visitors need no account); lessons stay locked
+      allow read: if isStaff() || resource.data.published == true;
       allow write: if can('courses');
     }
     match /courseContent/{id} {
@@ -300,12 +301,12 @@ service cloud.firestore {
 
     // ----- books & study materials, and orders -----
     match /products/{id} {
-      allow read: if isStaff() || (signedIn() && resource.data.published == true);
+      allow read: if isStaff() || resource.data.published == true;
       allow write: if can('shop');
     }
     // "look inside" pages of a book
     match /productPages/{id} {
-      allow read: if signedIn();
+      allow read: if true;
       allow write: if can('shop');
     }
     // an order holds 1-4 different books; each price must be the book's real price

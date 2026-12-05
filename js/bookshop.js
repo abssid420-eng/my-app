@@ -24,7 +24,19 @@ async function products(force) {
 }
 
 // ---------------- cart ----------------
-const cartKey = () => 'orbit_cart_' + C().user.uid;
+// a visitor's cart is kept as "guest" and joins their own cart when they log in
+const cartKey = () => 'orbit_cart_' + (C().user ? C().user.uid : 'guest');
+let hooks = {};
+export const setGuestHooks = (h) => { hooks = h; };
+export function mergeGuestCart() {
+  let guest = [];
+  try { guest = JSON.parse(localStorage.getItem('orbit_cart_guest') || '[]'); } catch { /* none */ }
+  if (!guest.length) return;
+  const mine = getCart();
+  for (const g of guest) { const it = mine.find((x) => x.id === g.id); if (it) it.qty = Math.min(20, Math.max(it.qty, g.qty)); else if (mine.length < MAX_ITEMS) mine.push(g); }
+  localStorage.removeItem('orbit_cart_guest');
+  setCart(mine);
+}
 export const getCart = () => { try { return JSON.parse(localStorage.getItem(cartKey()) || '[]'); } catch { return []; } };
 const setCart = (c) => { localStorage.setItem(cartKey(), JSON.stringify(c)); drawFab(); };
 const cartCount = () => getCart().reduce((a, x) => a + x.qty, 0);
@@ -83,7 +95,7 @@ export async function renderShop() {
   $$('[data-ty]').forEach((b) => b.onclick = () => { state.type = b.dataset.ty; $$('[data-ty]').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
   if ($('#ssj')) $('#ssj').onchange = (e) => { state.subj = e.target.value; draw(); };
   $('#sso').onchange = (e) => { state.sort = e.target.value; draw(); };
-  $('#toOrders').onclick = () => C().go('#/orders');
+  $('#toOrders').onclick = () => (C().user ? C().go('#/orders') : hooks.needLogin && hooks.needLogin('#/orders', 'তোমার অর্ডার দেখতে লগইন করো'));
   draw();
   drawFab();
 }
@@ -206,6 +218,8 @@ export async function renderCart() {
   $$('[data-p]').forEach((b) => b.onclick = () => change(b.dataset.p, 1));
   $$('[data-x]').forEach((b) => b.onclick = () => { setCart(getCart().filter((x) => x.id !== b.dataset.x)); renderCart(); });
   $('#oGo').onclick = once($('#oGo'), async () => {
+    // visitors log in here; the cart waits for them
+    if (hooks.needLogin && hooks.needLogin('#/cart', 'অর্ডার করতে লগইন করো — তোমার কার্ট রাখা থাকবে')) return;
     const name = $('#on').value.trim();
     const phone = normalizePhone($('#oph').value);
     const district = $('#od').value.trim();
