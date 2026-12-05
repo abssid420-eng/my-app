@@ -1,5 +1,6 @@
 // Study helpers on top of chapter practice: a daily 10-question challenge, a revision page with
 // every mistake and bookmark across chapters, a quiz runner for mixed sets, and the exam countdown.
+import { celebrate } from './celebrate.js';
 import { findChapter } from './curriculum.js';
 import { splitBank } from './config.js';
 import { $, $$, esc, toBn, toast, modal, questionHtml, progressBar, ic, icon, shuffle, fmtDate } from './ui.js';
@@ -180,6 +181,7 @@ function runQuiz(items, { title, onDone, back = '#/' }) {
     if (onDone) onDone(score, items.length);
     C.saveNow();
     const pct = Math.round((score / items.length) * 100);
+    if (items.length >= 5 && pct >= 80) setTimeout(() => celebrate({ level: pct === 100 ? 'perfect' : pct >= 90 ? 'target' : 'good', score, total: items.length, name: (C.profile || {}).name, sub: title, badges: pct === 100 ? ['💯 সব সঠিক'] : [] }), 300);
     const msg = pct === 100 ? 'অসাধারণ! সবগুলো সঠিক!' : pct >= 80 ? 'দারুণ হয়েছে!' : pct >= 50 ? 'ভালো — আরেকটু অনুশীলন করো' : 'চিন্তা নেই, ভুলগুলো রিভিশনে জমা আছে';
     const wrong = items.filter((_, k) => picks[k] !== items[k].q.ans);
     C.root.innerHTML = `<div class="card result-card">

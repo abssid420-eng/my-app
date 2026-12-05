@@ -14,6 +14,7 @@ import * as tex from './texam.js';
 import * as landing from './landing.js';
 import * as lpage from './lpage.js';
 import * as pixel from './pixel.js';
+import { celebrate, celebrateOnce } from './celebrate.js';
 import {
   installErrorNet, icon, ic, rankBadge, optionOrder, permuteOpts, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, spreadTopics, stimLayout, openVideo,
@@ -1525,6 +1526,22 @@ function renderResult(key, mode, qs, state, score, { wasPassed, passedNow, dur }
   const m = EXAM(mode);
   const e = exProg(key, mode);
   setTop('ফলাফল', false);
+  // a reward moment: passed (e.g. 23/25), reached the target, or all right; close misses get a cheer
+  setTimeout(() => {
+    const perfect = score === qs.length;
+    const prevBest = Math.max(0, ...(e.hist || []).slice(1).map((h) => h.s || 0));
+    const fast = dur < (m.minutes || 25) * 60000 / 2;
+    if (score >= m.pass) {
+      const card = root.querySelector('.card'); if (card) card.classList.add('win-card');
+      celebrate({
+        level: perfect ? 'perfect' : score >= m.target ? 'target' : 'pass', score, total: qs.length, name: (profile || {}).name,
+        sub: passedNow && !wasPassed ? 'এই অধ্যায়ের মডেল টেস্টে পাস করেছ!' : 'মডেল টেস্টে দারুণ ফল!',
+        badges: [passedNow && !wasPassed ? '✅ অধ্যায় শেষ' : '', score >= m.target ? '🎯 টার্গেট ছুঁয়েছ' : '', perfect ? '💯 সব সঠিক' : '', (e.hist || []).length > 1 && score > prevBest ? '📈 নতুন সেরা স্কোর' : '', fast ? '⚡ অর্ধেকের কম সময়ে' : ''].filter(Boolean),
+      });
+    } else if (score >= m.pass - 3 && score > 0) {
+      celebrate({ level: 'good', score, total: qs.length, name: (profile || {}).name, sub: `পাস থেকে মাত্র ${toBn(m.pass - score)}টা দূরে — পরেরবার হবেই!`, badges: (e.hist || []).length > 1 && score > prevBest ? ['📈 নতুন সেরা স্কোর'] : [] });
+    }
+  }, 300);
   const wrong = qs.filter((q, i) => state.picks[i] >= 0 && state.picks[i] !== q.ans).length;
   const skip = qs.filter((q, i) => state.picks[i] < 0).length;
   const pct = (score / qs.length) * 100;

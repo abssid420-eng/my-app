@@ -2,6 +2,7 @@
 // student picks), a separate option from the chapter tests. The questions are spread fairly over
 // the chapters, the result shows the score, a board-style grade and how each chapter went, and the
 // answers count in the student's progress like any model test. It does not lock or unlock chapters.
+import { celebrate, celebrateOnce } from './celebrate.js';
 import { findChapter, chapterKey } from './curriculum.js';
 import { bankKey, trackExam, TRACKS } from './config.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, questionHtml, ic, icon, shuffle, fmtTime, fmtDate, pickGrouped, spreadTopics, stimLayout, optionOrder, permuteOpts } from './ui.js';
@@ -216,6 +217,14 @@ function finishFull(state, qs) {
 
 function renderFullResult(state, qs, score, byCh, dur) {
   C.setTop('পুরো বইয়ের ফল', false);
+  setTimeout(() => {
+    const p = Math.round((score / qs.length) * 100);
+    if (p < 70) return;
+    const card = C.root.querySelector('.card'); if (p >= 80 && card) card.classList.add('win-card');
+    celebrate({ level: p === 100 ? 'perfect' : p >= 90 ? 'target' : p >= 80 ? 'pass' : 'good', score, total: qs.length, name: (C.profile || {}).name,
+      sub: p >= 80 ? `পুরো বইয়ের পরীক্ষায় ${toBn(p)}% — গ্রেড ${grade(p)[0]}!` : `পুরো বইয়ে ${toBn(p)}% — A+ থেকে আর একটু দূরে!`,
+      badges: [p >= 80 ? '🎓 A+ মানের ফল' : '', `📚 ${toBn(Object.keys(byCh).length)}টি অধ্যায় একসাথে`, p === 100 ? '💯 সব সঠিক' : ''].filter(Boolean) });
+  }, 300);
   const pct = Math.round((score / qs.length) * 100);
   const [g, tone] = grade(pct);
   const wrong = qs.filter((q, i) => state.picks[i] >= 0 && state.picks[i] !== q.ans).length;

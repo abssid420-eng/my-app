@@ -1843,3 +1843,42 @@ body.adpage #root { padding-bottom: 90px; overflow-x: clip; }
 }
 .lpg .btn.lpg-cta { box-shadow: 0 4px 0 color-mix(in srgb, var(--lp) 60%, #000), 0 14px 26px -10px color-mix(in srgb, var(--lp) 75%, transparent) !important; }
 .lpg .btn.lpg-cta:active { box-shadow: 0 1px 0 color-mix(in srgb, var(--lp) 60%, #000) !important; transform: translateY(3px); }
+
+/* ===== celebration for good results (celebrate.js) ===== */
+.cel { --tone: #16a34a; position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 18px; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tone) 35%, rgba(4, 12, 30, .7)), rgba(4, 12, 30, .82)); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: celIn .3s ease; }
+.cel.out { animation: celOut .28s ease forwards; }
+@keyframes celIn { from { opacity: 0; } }
+@keyframes celOut { to { opacity: 0; transform: scale(1.04); } }
+.cel-fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.cel-card { position: relative; z-index: 1; width: min(380px, 100%); text-align: center; padding: 10px 22px 22px; border-radius: 28px; background: var(--card); color: var(--text);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .45), 0 0 0 3px color-mix(in srgb, var(--tone) 55%, transparent); animation: celPop .6s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes celPop { from { transform: scale(.5) translateY(40px); opacity: 0; } }
+.cel-hero { position: relative; height: 150px; display: grid; place-items: center; margin-top: -70px; }
+.cel-rays { position: absolute; width: 230px; height: 230px; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--tone) 55%, transparent) 0 10deg, transparent 10deg 24deg); -webkit-mask: radial-gradient(circle, #000 25%, transparent 70%); mask: radial-gradient(circle, #000 25%, transparent 70%); animation: lpgSpin 12s linear infinite; }
+.cel-ring { position: absolute; width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--tone) 30%, #fff) 45%, var(--tone)); box-shadow: 0 12px 30px color-mix(in srgb, var(--tone) 60%, transparent), inset 0 -6px 0 rgba(0, 0, 0, .12); }
+.cel-medal { position: relative; font-size: 64px; line-height: 1; animation: celMedal 1s .25s cubic-bezier(.2, 1.6, .4, 1) both, celFloat 3s 1.3s ease-in-out infinite; }
+@keyframes celMedal { from { transform: scale(0) rotate(-40deg); } }
+@keyframes celFloat { 50% { transform: translateY(-6px) rotate(-4deg); } }
+.cel-sp { position: absolute; font-size: 1.3rem; transform: rotate(var(--a)) translateY(-86px) rotate(calc(var(--a) * -1)); animation: celTw 1.4s ease-in-out infinite alternate; }
+.cel-sp:nth-of-type(2) { animation-delay: .4s; } .cel-sp:nth-of-type(3) { animation-delay: .8s; }
+@keyframes celTw { from { opacity: .3; scale: .7; } to { opacity: 1; scale: 1.15; } }
+.cel-card h2 { margin: 6px 0 4px; font-size: 1.7rem; }
+.cel-card h2 span { color: var(--tone); }
+.cel-sub { margin: 0 0 6px; color: var(--muted); }
+.cel-score { margin: 4px 0; font-variant-numeric: tabular-nums; }
+.cel-score b { font-size: 3rem; line-height: 1; color: var(--tone); }
+.cel-score span { font-size: 1.3rem; color: var(--muted); font-weight: 700; }
+.cel-stars { display: flex; justify-content: center; gap: 6px; margin: 4px 0 10px; }
+.cel-stars i { font-style: normal; font-size: 2.1rem; color: var(--line); line-height: 1; }
+.cel-stars i.on { color: #f59e0b; text-shadow: 0 4px 12px rgba(245, 158, 11, .5); animation: celStar .5s calc(.7s + var(--i) * .22s) cubic-bezier(.2, 1.8, .4, 1) both; }
+@keyframes celStar { from { transform: scale(0) rotate(-90deg); } }
+.cel-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 10px; }
+.cel-badges span { font-size: .82rem; font-weight: 700; padding: 5px 11px; border-radius: 99px; background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--text); border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent); animation: celPop .45s calc(1.2s + var(--i) * .15s) cubic-bezier(.2, 1.5, .4, 1) both; }
+.cel-praise { margin: 0 0 14px; font-weight: 600; line-height: 1.55; }
+.cel-go { width: 100%; background: var(--tone) !important; border-color: var(--tone) !important; color: #fff !important; border-radius: 16px; }
+@media (prefers-reduced-motion: reduce) { .cel, .cel * { animation: none !important; } }
+/* the result card itself glows a little after a win */
+.win-card { position: relative; box-shadow: 0 0 0 2px color-mix(in srgb, var(--ok) 45%, transparent), 0 18px 40px -20px color-mix(in srgb, var(--ok) 70%, transparent); }
+.win-card .score-ring { animation: celGlow 2.4s ease-in-out infinite; border-radius: 50%; }
+@keyframes celGlow { 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--ok) 18%, transparent); } }
+.cel .btn.cel-go { box-shadow: 0 4px 0 color-mix(in srgb, var(--tone) 60%, #000), 0 12px 24px -10px var(--tone) !important; }

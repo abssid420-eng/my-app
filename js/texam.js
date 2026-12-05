@@ -1,6 +1,7 @@
 // Student side of teacher-made exams: the list of exams teachers sent, a timed MCQ part, a written
 // part answered on paper (photos of the answer script are sent), and the result — MCQ at once,
 // the written part after the teacher marks it.
+import { celebrateOnce } from './celebrate.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, questionHtml, ic, icon, fmtTime, fmtDate, compressImage, stimLayout, spreadTopics, optionOrder, permuteOpts } from './ui.js';
 
 let C = null; // { S, user, profile, root, go, setTop, setLeave }
@@ -178,6 +179,12 @@ async function sendAnswers(e, mcq, cq, state) {
 // ---------------- result ----------------
 async function renderResult(e, s) {
   C.setTop('পরীক্ষার ফল', true);
+  if (s.total && s.score / s.total >= 0.8) setTimeout(() => {
+    const p = Math.round((s.score / s.total) * 100);
+    const card = C.root.querySelector('.card'); if (card) card.classList.add('win-card');
+    celebrateOnce('tex_' + s.id, { level: p === 100 ? 'perfect' : p >= 90 ? 'target' : 'pass', score: s.score, total: s.total, name: (C.profile || {}).name,
+      sub: `${e.tname || 'শিক্ষক'}-এর পরীক্ষায় ${toBn(p)}%!`, badges: [p === 100 ? '💯 সব সঠিক' : '', '👩‍🏫 শিক্ষক তোমার ফল দেখবেন'].filter(Boolean) });
+  }, 400);
   const qd = e.showAns !== false || s.status === 'checked' ? await C.S.getOne('texamQs', e.id).catch(() => null) : null;
   const mcq = (qd && qd.mcq) || [];
   const cq = (qd && qd.cq) || [];
