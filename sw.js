@@ -1,6 +1,6 @@
 // Offline support: the app's own files are fetched fresh when online and served
 // from cache when offline. Firebase traffic is not touched (it has its own offline cache).
-const CACHE = 'orbit-v26';
+const CACHE = 'orbit-v27';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.json', 'icons/logo.png', 'icons/icon-192.png',
   'js/app.js', 'js/store.js', 'js/config.js', 'js/curriculum.js', 'js/ui.js', 'js/sources.js',

@@ -63,6 +63,7 @@ export function page(parts) {
     localStorage.setItem('orbit_seen', '1');
     hit(['ses', 'ch_' + ch, isNew ? 'newv' : 'retv', /Mobi|Android|iPhone/.test(navigator.userAgent) ? 'dev_m' : 'dev_d']);
   }
+  const cm = campaign(); if (cm) hit('cv_' + cmpKey(cm));
   const p = parts[0] || 'home';
   const map = { '': 'home', home: 'home', shop: 'shop', book: 'book', lp: 'lp', cart: 'cart', courses: 'courses', course: 'course', login: 'login', signup: 'signup', track: 'track' };
   if (map[p]) hit('pv_' + map[p]);
@@ -75,5 +76,18 @@ export function ordered(total, items, extra = []) {
   hit(['ord', 'ord_' + channel(), ...extra], { always: true });
   hit(['rev', 'rev_' + channel()], { n: Math.round(total || 0), always: true });
   for (const it of items || []) hit('o_' + it.id, { n: it.qty || 1, always: true });
+  const cm = campaign(); if (cm) { hit('co_' + cmpKey(cm), { always: true }); hit('cr_' + cmpKey(cm), { n: Math.round(total || 0), always: true }); }
 }
 export const pixelSent = () => hit('px'); // sessions in which the Pixel ran
+
+// ---------------- which ad campaign / ad brought the visit (utm_campaign, utm_content) ----------------
+// Ads Manager → "URL parameters": utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}
+const pick = (re) => { const m = (location.search + location.hash).match(re); try { return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')).trim().slice(0, 60) : ''; } catch { return ''; } };
+export function campaign() {
+  let c = sessionStorage.getItem('orbit_cmp');
+  if (c === null) { c = pick(/[?&]utm_campaign=([^&#]+)/i); sessionStorage.setItem('orbit_cmp', c); sessionStorage.setItem('orbit_ad', pick(/[?&]utm_content=([^&#]+)/i)); }
+  return c;
+}
+export const adName = () => { campaign(); return sessionStorage.getItem('orbit_ad') || ''; };
+// a short key for any campaign name (Bangla too): the counters store numbers under it
+export function cmpKey(name) { let h = 5381; for (const ch of String(name)) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(36); }

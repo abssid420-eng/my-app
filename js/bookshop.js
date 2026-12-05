@@ -7,7 +7,7 @@ import { shopCtx, visible, demoTag } from './shop.js';
 import * as pixel from './pixel.js';
 import * as an from './analytics.js';
 import { couponBox, effective, feeFor, freeShipBar, saleOn, comboOf, comboHint, cashbackOf } from './coupon.js';
-import { askRestock, drawReviews, askBulk, watchPrice } from './shopx.js';
+import { askRestock, drawReviews, askBulk, watchPrice, showChat } from './shopx.js';
 
 const C = () => shopCtx();
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
@@ -94,6 +94,7 @@ const card = (p) => { const off = offPct(p); return `<button class="bk-card" dat
 export async function renderShop() {
   C().setTop('বই ও ম্যাটেরিয়াল', true);
   C().root.innerHTML = '<div class="spinner"></div>';
+  showChat();
   let list;
   try { list = await products(true); } catch (e) { C().root.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
   const subjects = [...new Set(list.map((p) => p.subject).filter(Boolean))];
@@ -115,7 +116,8 @@ export async function renderShop() {
       + (shown.length ? `<div class="bk-grid">${shown.map(card).join('')}</div>` : `<div class="card empty-state"><div class="big">${icon('book')}</div>${list.length ? 'কিছু মেলেনি — অন্যভাবে খোঁজো।' : 'শিগগিরই বই ও ম্যাটেরিয়াল আসছে!'}</div>`);
     $$('[data-b]').forEach((b) => b.onclick = () => C().go('#/book/' + b.dataset.b));
   };
-  $('#sq').oninput = (e) => { state.q = e.target.value; draw(); };
+  let sqT = null;
+  $('#sq').oninput = (e) => { state.q = e.target.value; draw(); clearTimeout(sqT); sqT = setTimeout(() => pixel.search(state.q), 1200); };
   $$('[data-ty]').forEach((b) => b.onclick = () => { state.type = b.dataset.ty; $$('[data-ty]').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
   if ($('#ssj')) $('#ssj').onchange = (e) => { state.subj = e.target.value; draw(); };
   $('#sso').onchange = (e) => { state.sort = e.target.value; draw(); };
@@ -134,6 +136,8 @@ export async function renderBook(id) {
   if (!p || !p.published) { C().root.innerHTML = '<div class="card">বইটা পাওয়া যায়নি।</div>'; return; }
   C().setTop(TYPES[p.type] || 'বই', true);
   pixel.viewProduct(p);
+  // product details in the page (schema.org) — Facebook's Pixel reads them to match the catalog
+  try { document.getElementById('ldp')?.remove(); const s = document.createElement('script'); s.type = 'application/ld+json'; s.id = 'ldp'; s.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Product', productID: p.id, sku: p.id, name: p.title, description: String(p.desc || p.title).slice(0, 500), brand: { '@type': 'Brand', name: p.publisher || 'Orbit Academy' }, ...(/^https?:/.test(coverOf(p)) ? { image: coverOf(p) } : {}), offers: { '@type': 'Offer', price: p.price, priceCurrency: 'BDT', availability: p.stock === 0 ? 'https://schema.org/OutOfStock' : p.preorder ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock', url: location.href } }); document.head.appendChild(s); } catch { /* not needed */ }
   const off = offPct(p);
   const fee = Number((C().settings || {}).deliveryFee ?? 60);
   const related = list.filter((x) => x.id !== p.id && ((p.subject && x.subject === p.subject) || x.type === p.type)).slice(0, 8);
@@ -166,6 +170,7 @@ export async function renderBook(id) {
   if ($('#wantBk')) $('#wantBk').onclick = () => askRestock(p);
   if ($('#pwBtn')) $('#pwBtn').onclick = () => watchPrice(p);
   drawReviews(p);
+  showChat();
   drawTogether(p, list);
   if ($('#peek')) $('#peek').onclick = () => openReader(p);
   if ($('#pvid')) $('#pvid').onclick = () => openVideo(p.video, p.title);
@@ -276,7 +281,7 @@ export async function renderCart() {
     if ($('#advBox')) { $('#advBox').classList.toggle('hidden', payNow() !== 'advance'); $('#advAmt').textContent = fmtTk(pay); }
   };
   drawSum(0);
-  $$('input[name=pay]').forEach((r) => r.onchange = () => drawSum());
+  $$('input[name=pay]').forEach((r) => r.onchange = () => { drawSum(); if (r.value === 'advance' && r.checked) pixel.payInfo(sub); });
   const cp = couponBox($('#cpnBox'), { S: C().S, uid: C().user && C().user.uid, getSub: () => sub, onChange: drawSum });
   ['#on', '#oph', '#od', '#oa'].forEach((s) => $(s).addEventListener('focus', () => an.checkoutStarted(), { once: true }));
   const change = (id, d) => { const c = getCart(); const it = c.find((x) => x.id === id); const p = list.find((x) => x.id === id); it.qty = Math.max(1, Math.min(p.stock >= 0 ? p.stock : 20, Math.min(20, it.qty + d))); setCart(c); renderCart(); };
@@ -317,7 +322,7 @@ export async function renderCart() {
     const title = items.length > 1 ? `${items[0].title} + আরও ${toBn(items.length - 1)}টি` : items[0].title;
     const id = C().S.newId('orders');
     const pre = cart.some((x) => x.p.preorder);
-    const data = { uid: C().user.uid, name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, status: 'new', ch: an.channel(), ...advData, ...(coupon ? { coupon, discount } : cmb ? { combo: true, discount } : {}), ...(pre ? { preorder: true } : {}), ...(cashbackOf(sub, cfg) ? { cashback: cashbackOf(sub, cfg) } : {}) };
+    const data = { uid: C().user.uid, name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, status: 'new', ch: an.channel(), ...(an.campaign() ? { cmp: an.campaign(), ad: an.adName() } : {}), ...advData, ...(coupon ? { coupon, discount } : cmb ? { combo: true, discount } : {}), ...(pre ? { preorder: true } : {}), ...(cashbackOf(sub, cfg) ? { cashback: cashbackOf(sub, cfg) } : {}) };
     // a gift voucher works once: it is marked used in the same step as the order
     const update = coupon && single ? [{ col: 'coupons', id: coupon, data: { used: true, usedBy: id, usedCol: 'orders' } }] : [];
     try {
@@ -327,6 +332,7 @@ export async function renderCart() {
         await C().S.purchase({ uid: C().user.uid, ref: 'order_' + id, price: total, note: `অর্ডার: ${title}`, create: [{ col: 'orders', id, data }], update });
         await C().refreshWallet();
       } else await C().S.createWithLocks({ create: [{ col: 'orders', id, data }], update });
+      pixel.setUser({ phone, name, district, uid: C().user.uid });
       pixel.purchase(items, total);
       an.ordered(total, items, [...(coupon ? ['cpn_' + coupon] : []), 'pay_' + payment]);
       sessionStorage.removeItem('orbit_coupon');
@@ -352,10 +358,11 @@ export async function placeGuestOrder({ name, phone, district, address, items, f
   // the order number is also the key to its public tracking page (no name/phone/address there)
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const code = 'OA' + Array.from(crypto.getRandomValues(new Uint8Array(7)), (b) => A[b % A.length]).join('');
-  const data = { name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, ...(payment === 'advance' ? { trx, payFrom } : {}), status: 'new', guest: true, src: String(src).slice(0, 40), code, ch: an.channel(), ...(coupon ? { coupon, discount } : combo ? { combo: true, discount } : {}), ...(preorder ? { preorder: true } : {}) };
+  const data = { name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, ...(payment === 'advance' ? { trx, payFrom } : {}), status: 'new', guest: true, src: String(src).slice(0, 40), code, ch: an.channel(), ...(an.campaign() ? { cmp: an.campaign(), ad: an.adName() } : {}), ...(coupon ? { coupon, discount } : combo ? { combo: true, discount } : {}), ...(preorder ? { preorder: true } : {}) };
   const track = { title, status: 'new', p2: phone.slice(-2), total };
   const update = coupon && single ? [{ col: 'coupons', id: coupon, data: { used: true, usedBy: id, usedCol: 'guestOrders' } }] : [];
   try { await C().S.createWithLocks({ create: [{ col: 'guestOrders', id, data }, { col: 'track', id: code, data: track }], update }); } catch (e) { toast('অর্ডার করা গেল না: ' + e.message, 'bad'); return null; }
+  pixel.setUser({ phone, name, district });
   pixel.purchase(items, total);
   an.ordered(total, items, [src ? 'ordlp' : 'ordcart', 'pay_' + payment, ...(coupon ? ['cpn_' + coupon] : [])]);
   sessionStorage.removeItem('orbit_coupon');

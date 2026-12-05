@@ -112,3 +112,32 @@ export async function quotesPanel(S, modal) {
     <a class="btn small ghost" style="margin-top:6px" target="_blank" rel="noopener" href="https://wa.me/88${esc(String(q.phone).replace(/^\+?88/, ''))}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। ${q.inst}-এর জন্য বইয়ের অনুরোধ পেয়েছি — বিশেষ দাম জানাতে যোগাযোগ করছি।`)}">🟢 WhatsApp</a></div>`).join('') : '<p class="muted">এখনো কোনো অনুরোধ নেই। দোকানের "🏫 বেশি কপি" বোতাম থেকে স্কুল/কোচিং অনুরোধ পাঠাতে পারে।</p>'}`, { wide: true });
   md.el.querySelectorAll('[data-qs]').forEach((s) => s.onchange = async () => { await S.setOne('quotes', s.dataset.qs, { status: s.value }); toast('বদলানো হয়েছে', 'ok'); });
 }
+
+// ---------------- Facebook: catalog file (Commerce Manager) and customer list (Custom Audience) ----------------
+const strip = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+export function catalogCSV(prods, base) {
+  const rows = prods.filter((p) => p.published && !p.demo).map((p) => {
+    const img = p.cover || p.image || '';
+    const sale = p.salePrice > 0 && (p.saleUntil || 0) > Date.now() ? p.salePrice : 0;
+    return [p.id, p.title, strip(p.desc || (p.highlights || []).join(' · ') || p.title).slice(0, 4900), p.preorder ? 'preorder' : p.stock === 0 ? 'out of stock' : 'in stock', 'new',
+      `${Math.max(p.mrp || 0, p.price)} BDT`, sale ? `${sale} BDT` : (p.mrp > p.price ? `${p.price} BDT` : ''), `${base}#/book/${p.id}`, /^https?:/.test(img) ? img : '', p.publisher || 'Orbit Academy',
+      'Media > Books', [p.level && p.level.toUpperCase(), p.subject].filter(Boolean).join(' > ') || 'বই'];
+  });
+  downloadCSV(`facebook-catalog-${new Date().toISOString().slice(0, 10)}.csv`, ['id', 'title', 'description', 'availability', 'condition', 'price', 'sale_price', 'link', 'image_link', 'brand', 'google_product_category', 'product_type'], rows);
+  const noImg = rows.filter((r) => !r[8]).length;
+  toast(noImg ? `ফাইল তৈরি — ${toBn(noImg)}টি বইয়ে ছবির লিংক নেই, সেগুলো Facebook নেবে না` : 'ক্যাটালগ ফাইল তৈরি হয়েছে', noImg ? 'bad' : 'ok');
+}
+export function audienceCSV(list, kind) {
+  const seen = new Set();
+  const rows = [];
+  for (const x of list) {
+    const ph = String(x.phone || '').replace(/\D/g, '').replace(/^0/, '880');
+    if (!/^8801\d{9}$/.test(ph) || seen.has(ph)) continue;
+    seen.add(ph);
+    const parts = String(x.name || '').trim().split(/\s+/).filter(Boolean);
+    rows.push([ph, parts[0] || '', parts.length > 1 ? parts[parts.length - 1] : '', String(x.district || '').trim(), 'BD', x.email || '']);
+  }
+  if (!rows.length) return toast('মোবাইল নম্বরসহ কেউ নেই', 'bad');
+  downloadCSV(`facebook-audience-${kind}-${new Date().toISOString().slice(0, 10)}.csv`, ['phone', 'fn', 'ln', 'ct', 'country', 'email'], rows);
+  toast(`${toBn(rows.length)} জনের তালিকা তৈরি হয়েছে`, 'ok');
+}

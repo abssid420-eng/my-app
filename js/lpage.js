@@ -56,7 +56,7 @@ export async function renderLp(id, { preview } = {}) {
   const extras = prods.slice(1).filter((p) => p.stock !== 0);
   const fee = Number((C().settings || {}).deliveryFee ?? 60);
   if (!preview) {
-    pixel.initPixel(lp.pixelId);
+    pixel.initPixel(lp.pixelId, { am: !!(C().settings || {}).pxAM });
     pixel.viewProduct(main);
     const k = `orbit_lpv_${lp.id}_${new Date().toDateString()}`;
     if (!localStorage.getItem(k) && !C().staff) { localStorage.setItem(k, '1'); C().S.bumpCount('lpstats', lp.id); }
@@ -139,11 +139,12 @@ export async function renderLp(id, { preview } = {}) {
         </aside>
       </div></section>`}
     <section class="lpg-sec rv"><span class="lpg-tag">প্রশ্ন আছে?</span><h2>সাধারণ প্রশ্ন</h2>${faqs.map((f) => `<details class="lpg-faq"><summary>${esc(f.q)}<i>${ic('plus')}</i></summary><p>${esc(f.a)}</p></details>`).join('')}</section>
-    <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/">হোম</a></footer>
+    <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/privacy">গোপনীয়তা নীতি</a></footer>
     ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div><button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
   </div>`;
   window.scrollTo(0, 0);
   bindMotion(off ? main.mrp - main.price : 0);
+  import('./shopx.js').then((m) => m.showChat()).catch(() => {});
   // countdown to the real end date the owner set
   if (deadline) {
     const draw = () => {

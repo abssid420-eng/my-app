@@ -2051,3 +2051,16 @@ body.adpage #root { padding-bottom: 90px; overflow-x: clip; }
 .gm-ring b { position: relative; font-size: 3rem; font-variant-numeric: tabular-nums; }
 .inst-bar { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; padding: 10px 12px; border-radius: 16px; background: linear-gradient(120deg, var(--brand-soft), var(--card)); border: 1px solid var(--line); }
 .inst-bar > span { font-size: 1.6rem; } .inst-bar .grow { display: flex; flex-direction: column; } .inst-bar small { color: var(--muted); }
+/* Facebook tools & chat */
+.chat-fab { position: fixed; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 45; }
+body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
+.chat-btn { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 99px; border: 0; color: #fff; font-weight: 700; background: linear-gradient(135deg, #0084ff, #00c6ff); box-shadow: 0 10px 22px -8px #0084ff; cursor: pointer; font-size: 1rem; }
+.chat-btn span { font-size: .85rem; }
+.chat-menu { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.chat-menu a { padding: 10px 14px; border-radius: 14px; background: var(--card); color: var(--text); border: 1px solid var(--line); box-shadow: 0 8px 20px rgba(0, 0, 0, .15); text-decoration: none; font-weight: 600; font-size: .9rem; }
+.px-log { display: grid; gap: 4px; max-height: 260px; overflow: auto; margin-bottom: 8px; }
+.px-log div { display: flex; gap: 8px; align-items: baseline; padding: 6px 8px; border-radius: 10px; background: var(--bg); font-size: .82rem; }
+.px-log b { min-width: 120px; color: var(--brand); } .px-log span { flex: 1; color: var(--muted); } .px-log small { color: var(--muted); }
+.in-code { display: block; margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: var(--bg); font-size: .78rem; word-break: break-all; }
+.in-sp { width: 90px; padding: 4px 8px; }
+.pv-page p { line-height: 1.7; }

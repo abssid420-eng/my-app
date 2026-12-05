@@ -351,7 +351,7 @@ service cloud.firestore {
     // prices, delivery charge, coupon and total are checked exactly like account orders
     match /guestOrders/{id} {
       allow read, update, delete: if can('shop');
-      allow create: if request.resource.data.keys().hasOnly(['name', 'phone', 'district', 'address', 'items', 'title', 'qty', 'subtotal', 'delivery', 'total', 'payment', 'status', 'guest', 'src', 'code', 'ch', 'coupon', 'discount', 'trx', 'payFrom', 'combo', 'preorder', 'createdAt'])
+      allow create: if request.resource.data.keys().hasOnly(['name', 'phone', 'district', 'address', 'items', 'title', 'qty', 'subtotal', 'delivery', 'total', 'payment', 'status', 'guest', 'src', 'code', 'ch', 'coupon', 'discount', 'trx', 'payFrom', 'combo', 'preorder', 'cmp', 'ad', 'createdAt'])
         && request.resource.data.status == 'new' && request.resource.data.payment in ['cod', 'advance'] && request.resource.data.guest == true
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
         && request.resource.data.phone is string && request.resource.data.phone.matches('^01[3-9][0-9]{8}$')

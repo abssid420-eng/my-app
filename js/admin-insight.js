@@ -4,6 +4,7 @@
 // reviews, landing pages and coupons. Nothing about a visitor is stored except counts; names and
 // phones appear only for people who ordered, made an account, or asked to be told.
 import { $, $$, esc, toBn, toast, ic, once, fmtDate } from './ui.js';
+import { cmpKey } from './analytics.js';
 
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
@@ -88,6 +89,16 @@ export async function renderInsight(v, X) {
   const low = prods.filter((p) => !p.demo && p.published && p.stock >= 0 && p.type !== 'bundle').map((p) => { const perDay = (sold30[p.id] || 0) / 30; return { p, perDay, left: perDay ? Math.floor(p.stock / perDay) : null }; }).filter((x) => x.p.stock <= 5 || (x.left != null && x.left <= 14)).sort((a, b) => (a.left ?? 999) - (b.left ?? 999) || a.p.stock - b.p.stock);
   if (low.length) tips.unshift(['bad', `${toBn(low.length)}টি বইয়ের স্টক শেষের দিকে — "স্টক ফুরিয়ে আসছে" কার্ড দেখে এখনই অর্ডার দিন।`]);
   const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
+  // ad campaigns (utm_campaign) and single ads (utm_content): visits, orders, money, spend → ROAS
+  const spendMap = cfg.cmpSpend || {};
+  const cmpNames = [...new Set([...oc.map((o) => o.cmp).filter(Boolean), ...Object.keys(spendMap)])];
+  const cmps = cmpNames.map((n) => { const os = oc.filter((o) => o.cmp === n); const r = rev(os); const sp = spendMap[n] || 0; return { n, v: g('cv_' + cmpKey(n)), o: os.length, r, sp, roas: sp ? r / sp : 0, cpo: os.length && sp ? sp / os.length : 0 }; }).sort((a, b) => b.r - a.r || b.v - a.v);
+  const adMap = {}; for (const o of oc.filter((x) => x.ad)) { const a = adMap[o.ad] || (adMap[o.ad] = { o: 0, r: 0, c: o.cmp }); a.o++; a.r += live(o) ? o.total || 0 : 0; }
+  const adRows = Object.entries(adMap).sort((a, b) => b[1].r - a[1].r).slice(0, 10);
+  const bestC = cmps.filter((x) => x.sp > 0).sort((a, b) => b.roas - a.roas)[0];
+  const deadC = cmps.filter((x) => x.sp > 0 && x.o === 0)[0];
+  if (bestC && bestC.roas >= 2) tips.unshift(['ok', `"${bestC.n}" ক্যাম্পেইন সবচেয়ে লাভজনক — ১ টাকা খরচে ${toBn(bestC.roas.toFixed(1))} টাকা বিক্রি। এর বাজেট বাড়ান।`]);
+  if (deadC) tips.unshift(['bad', `"${deadC.n}" ক্যাম্পেইনে ${fmtTk(deadC.sp)} খরচ হয়েছে কিন্তু একটাও অর্ডার আসেনি — বিজ্ঞাপন বা অডিয়েন্স বদলান, নয়তো বন্ধ করুন।`]);
   if (!tips.length) tips.push(['ok', 'এখনো বড় কোনো সমস্যা চোখে পড়েনি। ডেটা যত বাড়বে, পরামর্শ তত নির্দিষ্ট হবে।']);
 
   v.innerHTML = `<div class="pills days in-range">${RANGES.map(([d, n]) => `<button data-r="${d}" class="${days === d ? 'on' : ''}">${n}</button>`).join('')}</div>
@@ -117,6 +128,14 @@ export async function renderInsight(v, X) {
         <p class="small muted">বিজ্ঞাপনে কত টাকা খরচ হলো তা Facebook Ads Manager-এ দেখুন; এখানে দেখাচ্ছে সাইটে এসে কী হলো। খরচ ÷ এখানের অর্ডার = প্রতি অর্ডারে খরচ। ${g('ses') && g('px') < g('ses') * 0.6 && cfg.metaPixel ? 'অনেক ভিজিটে Pixel চলেনি — কিছু ব্রাউজার/অ্যাড-ব্লকার Pixel আটকায়, এটা স্বাভাবিক।' : ''}</p>
         ${lps.length ? `<table class="tbl"><thead><tr><th>ল্যান্ডিং পেজ</th><th>ভিজিট</th><th>অর্ডার</th><th>বিক্রি</th></tr></thead><tbody>${lps.map((l) => { const os = oc.filter((o) => o.src === l.id); return `<tr><td>${esc(l.name || l.headline || '')}</td><td>${toBn(g('l_' + l.id))}</td><td>${toBn(os.length)}</td><td>${fmtTk(rev(os))}</td></tr>`; }).join('')}</tbody></table>` : ''}</div>
     </div>
+    <div class="card"><h3>📢 কোন বিজ্ঞাপনে কত বিক্রি</h3>
+      <p class="small muted">Ads Manager-এ প্রতিটা বিজ্ঞাপনের <b>URL parameters</b> ঘরে একবার বসিয়ে দিন: <code class="in-code">utm_source=facebook&amp;utm_medium=paid&amp;utm_campaign={{campaign.name}}&amp;utm_content={{ad.name}}</code> <button class="linkbtn small" id="utmCopy">কপি</button> — তাহলে নিচে প্রতিটা ক্যাম্পেইন আর বিজ্ঞাপনের হিসাব নিজে থেকে আসবে। খরচ Ads Manager থেকে দেখে বসান।</p>
+      ${cmps.length ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>ক্যাম্পেইন</th><th>ভিজিট</th><th>অর্ডার</th><th>বিক্রি</th><th>খরচ (৳)</th><th>প্রতি অর্ডারে খরচ</th><th>ROAS</th></tr></thead><tbody>
+        ${cmps.map((x) => `<tr><td><b>${esc(x.n)}</b></td><td>${toBn(x.v)}</td><td>${toBn(x.o)}</td><td>${fmtTk(x.r)}</td><td><input class="input in-sp" type="number" min="0" data-sp="${esc(x.n)}" value="${x.sp || ''}" placeholder="০"></td><td>${x.cpo ? fmtTk(x.cpo) : '—'}</td><td class="${x.roas >= 2 ? 'ok-text' : x.sp ? 'bad-text' : ''}">${x.sp ? toBn(x.roas.toFixed(1)) + '×' : '—'}</td></tr>`).join('')}</tbody></table></div>
+        <div class="row-end"><button class="btn small" id="spSave">খরচ সংরক্ষণ</button></div>
+        ${adRows.length ? `<h4>সেরা বিজ্ঞাপন (ad)</h4>${adRows.map(([n, a]) => `<div class="txrow"><span>${esc(n)}<br><span class="small muted">${esc(a.c || '')}</span></span><b>${toBn(a.o)} অর্ডার · ${fmtTk(a.r)}</b></div>`).join('')}` : ''}`
+        : '<p class="muted small" style="margin:0">এখনো কোনো ক্যাম্পেইনের তথ্য নেই — উপরের লেখাটা বিজ্ঞাপনে বসালে আসা শুরু হবে।</p>'}
+      <p class="small muted" style="margin:8px 0 0">ROAS = বিক্রি ÷ বিজ্ঞাপন খরচ। ২× বা বেশি হলে সাধারণত লাভ (বইয়ের কেনা দাম আর ডেলিভারি বাদে)।</p></div>
     <div class="in-grid">
       <div class="card"><h3>💰 লাভ-ক্ষতি (আনুমানিক)</h3>
         <table class="tbl in-pl"><tbody><tr><td>বিক্রি</td><td>${fmtTk(rev(oc))}</td></tr><tr><td>বইয়ের কেনা দাম</td><td>−${fmtTk(cogs)}</td></tr><tr><td>কুরিয়ার খরচ</td><td>−${fmtTk(courier)}</td></tr><tr><td>বিজ্ঞাপন খরচ</td><td>−${fmtTk(ads)}</td></tr><tr><td>অন্যান্য খরচ (খাতা)</td><td>−${fmtTk(other)}</td></tr><tr class="in-profit"><td>লাভ</td><td class="${profit >= 0 ? 'ok-text' : 'bad-text'}">${fmtTk(profit)}</td></tr></tbody></table>
@@ -164,6 +183,11 @@ export async function renderInsight(v, X) {
     toast('সংরক্ষণ হয়েছে', 'ok'); renderInsight(v, X);
   });
   $('#mrGo', v).onclick = () => import('./admin-tools.js').then((m) => m.monthlyReport({ month: $('#mrM', v).value, orders: all, stats, prods, costs: costMap, cfg }));
+  if ($('#utmCopy', v)) $('#utmCopy', v).onclick = async () => { try { await navigator.clipboard.writeText('utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}'); toast('কপি হয়েছে — Ads Manager-এ বিজ্ঞাপনের "URL parameters"-এ বসান', 'ok'); } catch { toast('লেখাটা নিজে সিলেক্ট করে কপি করুন', 'bad'); } };
+  if ($('#spSave', v)) $('#spSave', v).onclick = once($('#spSave', v), async () => {
+    const m = { ...spendMap }; $$('[data-sp]', v).forEach((i) => { const n = Math.round(+i.value || 0); if (n) m[i.dataset.sp] = n; else delete m[i.dataset.sp]; });
+    await S.saveAppSettings({ cmpSpend: m }); toast('সংরক্ষণ হয়েছে', 'ok'); renderInsight(v, X);
+  });
   $$('[data-r]', v).forEach((b) => b.onclick = () => { days = +b.dataset.r; renderInsight(v, X); });
   $$('[data-ct]', v).forEach((b) => b.onclick = once(b, async () => { const c = carts.find((x) => x.id === b.dataset.ct); await S.setOne('carts', c.id, { contacted: !c.contacted }); renderInsight(v, X); }));
   $$('[data-rh]', v).forEach((b) => b.onclick = once(b, async () => { const r = reviews.find((x) => x.id === b.dataset.rh); await S.setOne('reviews', r.id, { hidden: !r.hidden }); toast(r.hidden ? 'আবার দেখানো হচ্ছে' : 'লুকানো হলো', 'ok'); renderInsight(v, X); }));

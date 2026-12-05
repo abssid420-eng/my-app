@@ -4,6 +4,7 @@ import { $, $$, esc, toBn, toast, ic, once, modal } from './ui.js';
 import { normalizePhone } from './store.js';
 import { shopCtx } from './shop.js';
 import * as an from './analytics.js';
+import * as pixel from './pixel.js';
 
 const C = () => shopCtx();
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
@@ -33,6 +34,7 @@ export async function askRestock(p) {
     }
     localStorage.setItem(key, '1');
     an.hit(['want', 'w_' + p.id]);
+    pixel.lead('restock', p.price || 0);
     done();
   } catch (e) { toast(e.message, 'bad'); }
 }
@@ -118,6 +120,7 @@ export function askBulk(books) {
     try {
       await C().S.setOne('quotes', C().S.newId('quotes'), { inst: inst.slice(0, 80), name: name.slice(0, 60), phone, district: $('#qD', md.el).value.trim().slice(0, 30), items, note: $('#qNote', md.el).value.trim().slice(0, 300), status: 'new', at: Date.now() }, false);
       an.hit('bulk', { always: true });
+      pixel.lead('bulk', items.reduce((a, x) => a + x.qty, 0));
       md.close(); toast('অনুরোধ পেয়েছি — শিগগিরই ফোন করব 🙏', 'ok');
     } catch (e) { toast(e.message, 'bad'); }
   });
@@ -129,7 +132,37 @@ export async function watchPrice(p) {
   try {
     await C().S.setOne('pricewatch', `${p.id}_${C().user.uid}`, { pid: p.id, uid: C().user.uid, title: p.title, price: p.price, at: Date.now() }, false);
     localStorage.setItem('orbit_pw_' + p.id, '1');
+    pixel.wishlist(p);
     const b = $('#pwBtn'); if (b) { b.disabled = true; b.textContent = '✅ দাম কমলে জানাব'; }
     toast('ঠিক আছে! দাম কমলে বা সেল এলে জানাব 🔔', 'ok');
   } catch (e) { toast(e.message, 'bad'); }
+}
+
+// ---------------- chat button (Messenger / WhatsApp) on shop pages ----------------
+// shown on the shop, a book, the cart, a landing page and tracking when the owner set a page or number
+function chatFab() {
+  const cfg = (C() && C().settings) || {};
+  const on = /^#\/(shop|book|cart|lp|track)/.test(location.hash) && (cfg.fbPage || cfg.waNumber);
+  let f = document.getElementById('chatFab');
+  if (!on) { if (f) f.remove(); return; }
+  if (!f) { f = document.createElement('div'); f.id = 'chatFab'; f.className = 'chat-fab'; document.body.appendChild(f); }
+  const title = (document.querySelector('.bk-h, .lpg h1') || {}).textContent || '';
+  const msg = `আসসালামু আলাইকুম, ${title ? `"${title.trim().slice(0, 60)}" বইটা নিয়ে ` : ''}একটু জানতে চাই।`;
+  f.innerHTML = `<div class="chat-menu hidden">${cfg.fbPage ? `<a href="https://m.me/${encodeURIComponent(cfg.fbPage)}" target="_blank" rel="noopener" data-via="messenger">💬 Messenger-এ প্রশ্ন</a>` : ''}${cfg.waNumber ? `<a href="https://wa.me/88${cfg.waNumber}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" data-via="whatsapp">🟢 WhatsApp-এ প্রশ্ন / অর্ডার</a>` : ''}</div><button class="chat-btn" aria-label="প্রশ্ন আছে?">💬<span>প্রশ্ন?</span></button>`;
+  f.querySelector('.chat-btn').onclick = () => f.querySelector('.chat-menu').classList.toggle('hidden');
+  f.querySelectorAll('[data-via]').forEach((a) => a.onclick = () => { pixel.contact(a.dataset.via); an.hit('chat_' + a.dataset.via, { always: true }); });
+}
+window.addEventListener('hashchange', () => setTimeout(chatFab, 400));
+export const showChat = () => setTimeout(chatFab, 400);
+
+// ---------------- privacy policy (needed for Facebook ads; linked from the footer and cart) ----------------
+export function renderPrivacy() {
+  C().setTop('গোপনীয়তা নীতি', true);
+  const cfg = C().settings || {};
+  C().root.innerHTML = `<div class="card pv-page"><h2>🔒 গোপনীয়তা নীতি</h2>
+    <p><b>আমরা যা রাখি:</b> অ্যাকাউন্টের নাম, মোবাইল নম্বর ও পড়াশোনার অগ্রগতি; অর্ডারের নাম, মোবাইল, ঠিকানা ও কেনা বই — শুধু বই পাঠাতে, অর্ডার নিশ্চিত করতে আর আপনাকে সাহায্য করতে।</p>
+    <p><b>সাইট ব্যবহারের হিসাব:</b> কতজন এল, কোন পাতা দেখল — শুধু সংখ্যা হিসেবে; কে এল তা আলাদা করে রাখা হয় না।</p>
+    <p><b>Facebook (Meta) Pixel:</b> আমাদের বিজ্ঞাপন কতটা কাজ করছে বুঝতে সাইটে Meta Pixel আছে — কোন বই দেখা হলো, কার্টে দেওয়া হলো, অর্ডার হলো (দামসহ) — এসব ঘটনা Meta পায়।${cfg.pxAM ? ' অর্ডার বা লগইনের সময় আপনার মোবাইল নম্বর, নাম ও জেলা আপনার ব্রাউজারেই হ্যাশ (অপাঠযোগ্য কোড) করে Meta-কে পাঠানো হয়, যাতে বিজ্ঞাপন সঠিক মানুষের কাছে যায়; আসল নম্বর Meta দেখতে পায় না।' : ''} ব্রাউজারের "Do not track"/বিজ্ঞাপন-ব্লকার দিয়ে এটা বন্ধ রাখতে পারেন।</p>
+    <p><b>আমরা যা করি না:</b> আপনার তথ্য বিক্রি করি না, অন্য কাউকে দিই না (শুধু বই পৌঁছাতে কুরিয়ারকে নাম-ঠিকানা-ফোন দেওয়া হয়)।</p>
+    <p><b>মুছে ফেলতে চাইলে:</b> ${cfg.waNumber ? `WhatsApp ${esc(cfg.waNumber)}-এ` : 'আমাদের পেজে'} জানান — আপনার অ্যাকাউন্ট ও তথ্য মুছে দেওয়া হবে।</p></div>`;
 }

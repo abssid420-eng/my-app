@@ -46,6 +46,25 @@ export async function renderLanding(sv, X, reload) {
         <li>বিজ্ঞাপন বানানোর সময়: Campaign objective <b>Sales</b> → Conversion location <b>Website</b> → এই Pixel → Conversion event <b>Purchase</b>। Website URL-এ নিচের কোনো ল্যান্ডিং পেজ বা বইয়ের লিংক দিন।</li>
       </ol>
       <p class="small muted">যে ঘটনাগুলো যায়: PageView (প্রতিটা পেজ), ViewContent (বই/কোর্স/ল্যান্ডিং পেজ দেখা), AddToCart, InitiateCheckout (অর্ডার ফর্ম শুরু), Purchase (অর্ডার হলে — টাকার অঙ্কসহ), CompleteRegistration (নতুন অ্যাকাউন্ট)। কারো নাম, ফোন বা ঠিকানা Facebook-এ যায় না।</p></details></div>
+    <div class="card"><h3>📘 Facebook সংযোগ — আরও ভালো ম্যাচিং</h3>
+      <label class="check"><input type="checkbox" id="pxAM" ${cfg.pxAM ? 'checked' : ''}> <b>অ্যাডভান্সড ম্যাচিং চালু</b> — অর্ডার/লগইনের সময় ক্রেতার ফোন, নাম ও জেলা Pixel নিজেই ব্রাউজারে <i>হ্যাশ (গোপন কোড)</i> করে Facebook-এ পাঠায়। এতে Facebook বেশি ক্রেতাকে বিজ্ঞাপনের সাথে মেলাতে পারে, বিজ্ঞাপন সস্তা ও কার্যকর হয়। (চালু করলে "গোপনীয়তা নীতি"-তে উল্লেখ থাকবে।)</label>
+      <div class="form-row"><label class="field"><span>Facebook পেজের ইউজারনেম (Messenger বোতামের জন্য)</span><input id="fbPage" value="${esc(cfg.fbPage || '')}" placeholder="যেমন: OrbitAcademyBD"></label><label class="field"><span>WhatsApp নম্বর (চ্যাট বোতাম)</span><input id="waNum" value="${esc(cfg.waNumber || '')}" placeholder="01XXXXXXXXX"></label></div>
+      <div class="row-end"><button class="btn small" id="fbSave">সংরক্ষণ</button></div></div>
+    <div class="in-grid">
+      <div class="card"><h3>🧪 Pixel পরীক্ষা (এই ব্রাউজার)</h3><p class="small muted">এই ব্রাউজারে সাইট খুলে একটা বই দেখুন/কার্টে দিন, তারপর এখানে "আবার দেখুন" চাপুন — কোন ঘটনা Facebook-এ গেছে দেখাবে। Facebook-এর দিক থেকে মিলিয়ে নিতে: Events Manager → Test events।</p>
+        <div id="pxLogBox"></div><div class="row"><a class="btn small ghost" href="${esc(siteBase())}#/shop" target="_blank" rel="noopener">সাইট খুলুন</a><button class="btn small ghost" id="pxRe">আবার দেখুন</button></div></div>
+      <div class="card"><h3>🔗 বিজ্ঞাপনের লিংক বানান</h3>
+        <label class="field"><span>কোথায় নেবে</span><select class="input" id="ulTo"><option value="#/shop">পুরো দোকান</option>${lps.map((l) => `<option value="#/lp/${esc(l.id)}">ল্যান্ডিং: ${esc(l.name || l.headline || '')}</option>`).join('')}${real.map((p) => `<option value="#/book/${esc(p.id)}">বই: ${esc(p.title)}</option>`).join('')}</select></label>
+        <div class="form-row"><label class="field"><span>ক্যাম্পেইনের নাম</span><input id="ulC" placeholder="যেমন: dec-physics-guide"></label><label class="field"><span>বিজ্ঞাপনের নাম</span><input id="ulA" placeholder="যেমন: video-1"></label></div>
+        <input class="input" id="ulOut" readonly><div class="row-end" style="margin-top:6px"><button class="btn small" id="ulCopy">${ic('copy')} কপি</button></div>
+        <p class="small muted">Ads Manager-এর "URL parameters"-এ {{campaign.name}} দিলে নাম নিজে থেকে বসে — তখন এখানে নাম না দিলেও চলে।</p></div>
+    </div>
+    <div class="in-grid">
+      <div class="card"><h3>🛍️ ক্যাটালগ (Dynamic Ads)</h3><p class="small muted">Commerce Manager → Catalog → Data sources → "Upload a file"-এ এই ফাইল দিন। তারপর "Advantage+ catalog ads" দিয়ে যে বই দেখেছে তাকে সেই বইয়ের বিজ্ঞাপন নিজে থেকে দেখাবে (Pixel-এর content_ids মিলে যায়)। <b>কভারের ছবি লিংক (https://…) থাকতে হবে</b> — ফোন থেকে আপলোড করা কভার ক্যাটালগে যায় না।</p>
+        <button class="btn" id="catDl">⬇️ ক্যাটালগ ফাইল (CSV)</button> <span class="small muted">${toBn(real.filter((p) => /^https?:/.test(p.cover || p.image || '')).length)}/${toBn(real.length)} বইয়ে ছবির লিংক আছে</span></div>
+      <div class="card"><h3>👥 কাস্টম অডিয়েন্স (Lookalike)</h3><p class="small muted">Audiences → Create → Custom audience → Customer list-এ দিন; তারপর Lookalike বানালে এদের মতো নতুন মানুষের কাছে বিজ্ঞাপন যাবে। ফাইলটা নিরাপদে রাখুন, কাজ শেষে মুছে ফেলুন।</p>
+        <div class="row"><button class="btn" id="audB">⬇️ যারা কিনেছে</button><button class="btn ghost" id="audS">⬇️ সব ছাত্র (ফোন আছে)</button></div></div>
+    </div>
     <div class="kpi-mini"><span>ল্যান্ডিং পেজ <b>${toBn(lps.length)}</b></span><span>ভিজিট <b>${toBn(totV)}</b></span><span>অর্ডার <b>${toBn(totO)}</b></span><span>বিক্রি <b>${fmtTk(totT)}</b></span><span>কনভার্সন <b>${totV ? toBn((totO / totV * 100).toFixed(1)) : '০'}%</b></span></div>
     <div class="row-between" style="margin:0 2px 12px"><p class="muted small" style="flex:1;min-width:220px">প্রতিটা বিজ্ঞাপনের জন্য আলাদা পেজ বানান: ভিজিটর অ্যাকাউন্ট ছাড়াই পেজেই অর্ডার দেবে (ক্যাশ অন ডেলিভারি)। অর্ডার "অর্ডার" ট্যাবে আসবে — সেখান থেকে এক ক্লিকে Steadfast-এ।</p>
       <button class="btn" id="lpNew" ${real.length ? '' : 'disabled title="আগে একটা বই প্রকাশ করুন"'}>${ic('plus')} নতুন ল্যান্ডিং পেজ</button></div>
@@ -63,6 +82,30 @@ export async function renderLanding(sv, X, reload) {
     await S.saveAppSettings({ metaPixel: id });
     toast(id ? 'Pixel যুক্ত হয়েছে' : 'Pixel সরানো হয়েছে', 'ok'); reload();
   });
+  $('#fbSave', sv).onclick = once($('#fbSave', sv), async () => {
+    const wa = $('#waNum', sv).value.replace(/\D/g, '').replace(/^88/, '');
+    if (wa && !/^01\d{9}$/.test(wa)) return toast('সঠিক WhatsApp নম্বর দিন', 'bad');
+    await S.saveAppSettings({ pxAM: $('#pxAM', sv).checked, fbPage: $('#fbPage', sv).value.trim().replace(/^@/, '').replace(/^https?:\/\/(www\.)?facebook\.com\//, '').slice(0, 60), waNumber: wa });
+    toast('সংরক্ষণ হয়েছে', 'ok'); reload();
+  });
+  const drawLog = async () => {
+    const { pxLog } = await import('./pixel.js');
+    const l = pxLog();
+    $('#pxLogBox', sv).innerHTML = l.length ? `<div class="px-log">${l.slice(0, 15).map((e) => `<div><b>${esc(e.ev)}</b><span>${esc(e.page)}${e.v ? ' · ৳' + toBn(e.v) : ''}</span><small>${new Date(e.at).toLocaleTimeString('bn-BD')}</small></div>`).join('')}</div>` : '<p class="small muted">এই ব্রাউজারে এখনো কোনো ঘটনা নেই।</p>';
+  };
+  drawLog();
+  $('#pxRe', sv).onclick = drawLog;
+  const mkLink = () => {
+    const to = $('#ulTo', sv).value; const c = $('#ulC', sv).value.trim(); const a = $('#ulA', sv).value.trim();
+    const q = ['utm_source=facebook', 'utm_medium=paid', c && 'utm_campaign=' + encodeURIComponent(c), a && 'utm_content=' + encodeURIComponent(a)].filter(Boolean).join('&');
+    $('#ulOut', sv).value = `${siteBase()}?${q}${to}`;
+  };
+  ['#ulTo', '#ulC', '#ulA'].forEach((s) => $(s, sv).addEventListener('input', mkLink));
+  $('#ulTo', sv).onchange = mkLink; mkLink();
+  $('#ulCopy', sv).onclick = () => copyText($('#ulOut', sv).value);
+  $('#catDl', sv).onclick = () => import('./admin-tools.js').then((m) => m.catalogCSV(real, siteBase()));
+  $('#audB', sv).onclick = once($('#audB', sv), async () => { const [o, g] = await Promise.all([S.list('orders').catch(() => []), S.list('guestOrders').catch(() => [])]); (await import('./admin-tools.js')).audienceCSV([...o, ...g].filter((x) => x.status !== 'cancelled'), 'buyers'); });
+  $('#audS', sv).onclick = once($('#audS', sv), async () => { const u = await S.listStudents().catch(() => []); (await import('./admin-tools.js')).audienceCSV(u, 'students'); });
   if (!$('#lpNew', sv).disabled) $('#lpNew', sv).onclick = () => editLp(X, null, real, reload);
   $$('[data-lc]', sv).forEach((b) => b.onclick = () => { const l = find(b.dataset.lc); if (!l.published) toast('পেজটা এখনো খসড়া — চালু না করলে ভিজিটর দেখবে না', 'bad'); copyText(lpLink(l.id)); });
   $$('[data-le]', sv).forEach((b) => b.onclick = () => editLp(X, find(b.dataset.le), real, reload));

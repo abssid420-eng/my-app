@@ -131,7 +131,7 @@ export async function renderLanding(ctx) {
     <div class="lp-cta center"><a class="lp-btn gold" href="#/signup">${ic('sparkle')} বিনামূল্যে অ্যাকাউন্ট খোলো</a><a class="lp-btn ghost" href="#/login">আগের অ্যাকাউন্টে লগইন</a></div></section>
 
   <footer class="lp-foot"><div><b>Orbit Academy</b><span>SSC ও HSC-এর গোছানো প্রস্তুতি</span></div>
-    <nav><a href="#/courses">কোর্স</a><a href="#/shop">বই ও এক্সেসরিজ</a><a href="#/signup">অ্যাকাউন্ট খোলো</a><a href="#/login">লগইন</a><a href="teacher.html">শিক্ষক লগইন</a></nav>
+    <nav><a href="#/courses">কোর্স</a><a href="#/shop">বই ও এক্সেসরিজ</a><a href="#/track">অর্ডার ট্র্যাক</a><a href="#/privacy">গোপনীয়তা নীতি</a><a href="#/signup">অ্যাকাউন্ট খোলো</a><a href="#/login">লগইন</a><a href="teacher.html">শিক্ষক লগইন</a></nav>
     <small>© ${new Date().getFullYear()} Orbit Academy</small></footer>`;
 
   // links inside the page

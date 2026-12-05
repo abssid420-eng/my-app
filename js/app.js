@@ -156,7 +156,8 @@ notes.bellBadge($('#bellBtn'), 0);
       profile = { name: u.name || pendingName || (u.email || '').split('@')[0], email: u.email, createdAt: Date.now() };
       await S.saveProfile(u.uid, profile);
     }
-    pixel.initPixel(settings && settings.metaPixel);
+    pixel.initPixel(settings && settings.metaPixel, { am: !!(settings && settings.pxAM) });
+    pixel.setUser({ phone: profile.phone, name: profile.name, uid: u.uid });
     // logged out or switched account while this was loading: the newer login takes over
     if (!user || user.uid !== u.uid || !profile) return;
     // back to the page the visitor was on before logging in (a course, a book, the cart)
@@ -202,7 +203,7 @@ async function guestRoute() {
   hideNav();
   window.scrollTo(0, 0);
   if (!guestSettings) guestSettings = await S.getAppSettings().catch(() => ({}));
-  pixel.initPixel(guestSettings.metaPixel);
+  pixel.initPixel(guestSettings.metaPixel, { am: !!guestSettings.pxAM });
   pixel.pageView();
   rememberCoupon();
   const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean).map(decodeURIComponent);
@@ -218,6 +219,7 @@ async function guestRoute() {
     case 'cart': return bookshop.renderCart();
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);
+    case 'privacy': return shopx.renderPrivacy();
     default:
       // anything else (classes, wallet, exams…) needs an account
       if (parts[0]) { askLogin('#/' + parts.join('/'), 'এই অংশ দেখতে লগইন করো'); return; }
@@ -681,6 +683,7 @@ function route() {
     case 'cart': return bookshop.renderCart();
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);
+    case 'privacy': return shopx.renderPrivacy();
     case 'growth': return growth.renderGrowth();
     case 'ch': return growth.renderChallenge(parts[1]);
     case 'focus': return import('./growth-more.js').then((m) => m.renderFocus());
