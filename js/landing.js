@@ -115,6 +115,7 @@ export async function renderLanding(ctx) {
     <p class="lp-note reveal">কোর্স, বই ও লাইভ ক্লাসের দাম আলাদা — প্রতিটির পাতায় লেখা থাকে।</p>
   </section>
 
+  <div class="lp-sec" id="hpStories"></div>
   <section class="lp-sec">
     <div class="lp-head reveal"><span class="lp-kicker">প্রশ্নোত্তর</span><h2>যা সবাই জানতে চায়</h2></div>
     <div class="lp-faq reveal">${[
@@ -144,6 +145,7 @@ export async function renderLanding(ctx) {
   featureTabs(still);
   sampleQuiz();
   reveal(still);
+  import('./trust.js').then((m) => { m.setTrust(S, X.settings); return m.storiesSection(document.getElementById('hpStories'), 'আমাদের ছাত্রদের সাফল্য'); }).catch(() => {});
 }
 
 // the headline word changes every few seconds

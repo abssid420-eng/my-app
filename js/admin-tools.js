@@ -141,3 +141,28 @@ export function audienceCSV(list, kind) {
   downloadCSV(`facebook-audience-${kind}-${new Date().toISOString().slice(0, 10)}.csv`, ['phone', 'fn', 'ln', 'ct', 'country', 'email'], rows);
   toast(`${toBn(rows.length)} জনের তালিকা তৈরি হয়েছে`, 'ok');
 }
+
+// ---------------- other couriers: bulk-upload files for Pathao and RedX merchant panels ----------------
+export function courierCSV(orders, kind) {
+  const live = orders.filter((o) => ['new', 'packed'].includes(o.status) && !o.cid);
+  if (!live.length) return toast('পাঠানোর মতো নতুন/প্যাক অর্ডার নেই', 'bad');
+  const cod = (o) => (o.payment === 'cod' || (o.payment === 'advance' && !o.advOk) ? o.total : 0);
+  const desc = (o) => (o.items || []).map((i) => `${i.title} x${i.qty}`).join(', ').slice(0, 200);
+  if (kind === 'pathao') {
+    downloadCSV(`pathao-${new Date().toISOString().slice(0, 10)}.csv`, ['ItemType', 'StoreName', 'MerchantOrderId', 'RecipientName', 'RecipientPhone', 'RecipientCity', 'RecipientZone', 'RecipientArea', 'RecipientAddress', 'AmountToCollect', 'ItemQuantity', 'ItemWeight', 'ItemDesc', 'SpecialInstruction'],
+      live.map((o) => ['Parcel', 'Orbit Academy', o.code || o.id, o.name, o.phone, o.district, '', '', o.address, cod(o), o.qty || 1, 0.5, desc(o), '']));
+  } else {
+    downloadCSV(`redx-${new Date().toISOString().slice(0, 10)}.csv`, ['Invoice Number', 'Customer Name', 'Contact No.', 'Customer Address', 'District', 'Area', 'Cash Collection Amount', 'Parcel Weight', 'Instruction', 'Product Details'],
+      live.map((o) => [o.code || o.id, o.name, o.phone, o.address, o.district, '', cod(o), 500, '', desc(o)]));
+  }
+  toast(`${toBn(live.length)}টি অর্ডারের ফাইল তৈরি — ${kind === 'pathao' ? 'Pathao' : 'RedX'} প্যানেলের "Bulk upload"-এ দিন (Zone/Area ঘর মিলিয়ে নিন)`, 'ok');
+}
+
+// ---------------- QR codes for a book's chapters (scan → that chapter's MCQ practice) ----------------
+export function qrSheet(cur, level, sid, base) {
+  const L = cur.levels[level]; const s = L && L.subjects.find((x) => x.id === sid);
+  if (!s) return;
+  const qr = (u) => `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&data=${encodeURIComponent(u)}`;
+  printWin(`QR — ${s.name}`, `<h1>${esc(s.name)} — অধ্যায়ের QR</h1><div class="muted">বইয়ের প্রতিটা অধ্যায়ের শেষে ছাপুন: স্ক্যান করলেই সেই অধ্যায়ের MCQ প্র্যাকটিস খুলবে।</div>
+    <div class="grid" style="grid-template-columns:repeat(4,1fr)">${s.chapters.map((c, i) => `<div class="box" style="text-align:center"><img src="${qr(`${base}#/qr/${level}_${sid}_${c.id}`)}" width="150" height="150" alt=""><b style="font-size:13px">${toBn(i + 1)}. ${esc(c.name)}</b><small>Orbit Academy · স্ক্যান করো, প্র্যাকটিস করো</small></div>`).join('')}</div>`);
+}

@@ -372,6 +372,8 @@ async function firebaseStore() {
       return out;
     },
     // documents whose list field holds a value (e.g. exams sent to this student)
+    // the newest n documents ("just bought" popups, galleries)
+    async recent(col, n = 10, field = 'at') { const snap = await getDocs(query(collection(db, col), fsM.orderBy(field, 'desc'), limit(n))); const out = []; snap.forEach((d) => out.push({ id: d.id, ...d.data() })); return out; },
     // the day's visit/sales counters (analytics.js): add to several at once
     async bumpStats(day, add) { const c = {}; for (const [k, n] of Object.entries(add)) c[k] = fsM.increment(n); await setDoc(doc(db, 'stats', day), { c }, { merge: true }); },
     // a counter anyone may raise by one (landing page visits)
@@ -919,6 +921,7 @@ async function localStore() {
       const all = await s.listStudents();
       return all.filter((u) => (/^OA-/i.test(q) ? u.sid === q.toUpperCase() : u.phone === q)).slice(0, 5);
     },
+    async recent(col, n = 10, field = 'at') { return (await s.list(col)).sort((a, b) => (b[field] || 0) - (a[field] || 0)).slice(0, n); },
     async bumpStats(day, add) { const all = (await get('col:stats')) || {}; const d = all[day] || { c: {} }; for (const [k, n] of Object.entries(add)) d.c[k] = (d.c[k] || 0) + n; all[day] = d; await put('col:stats', all); },
     async bumpCount(col, id) { const all = (await get('col:' + col)) || {}; all[id] = { v: ((all[id] || {}).v || 0) + 1, updatedAt: now() }; await put('col:' + col, all); },
     async listHas(col, field, value) {

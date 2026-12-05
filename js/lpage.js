@@ -44,13 +44,19 @@ function book3d(p, img) {
   return `<div class="b3d" id="lpBook"><div class="b-front">${face}<span class="b-shine"></span></div><div class="b-pages"></div><div class="b-back"></div></div>`;
 }
 
-export async function renderLp(id, { preview } = {}) {
+export async function renderLp(id, { preview, swap } = {}) {
   stopLp();
   const root = C().root;
   root.innerHTML = '<div class="spinner"></div>';
-  const lp = preview || await C().S.getOne('landings', id).catch(() => null);
+  const lp0 = preview || await C().S.getOne('landings', id).catch(() => null);
+  // A/B test: each visitor always sees the same version (a or b); version b changes only the fields set
+  const ab = lp0 && lp0.abOn && lp0.b && !preview ? (localStorage.getItem('orbit_ab_' + lp0.id) || (Math.random() < 0.5 ? 'a' : 'b')) : 'a';
+  if (lp0 && ab !== 'a') localStorage.setItem('orbit_ab_' + lp0.id, ab); else if (lp0 && lp0.abOn) localStorage.setItem('orbit_ab_' + lp0.id, 'a');
+  const lp = lp0 && ab === 'b' ? { ...lp0, ...Object.fromEntries(Object.entries(lp0.b).filter(([, x]) => x)) } : lp0;
   if (!lp || (!lp.published && !preview && !C().staff)) { root.innerHTML = `<div class="card empty-state"><div class="big">${icon('book')}</div>এই অফারটি এখন আর চালু নেই।<div class="spacer"></div><button class="btn" id="lpShop">সব বই দেখুন</button></div>`; $('#lpShop').onclick = () => C().go('#/shop'); return; }
   const prods = (await Promise.all((lp.pids || []).map((x) => C().S.getOne('products', x).catch(() => null)))).filter((p) => p && p.published).map(effective);
+  // the visitor picked another book on the form: it becomes the main book
+  if (swap && !prods.some((p) => p.id === swap)) { const sp = await C().S.getOne('products', swap).catch(() => null); if (sp && sp.published && !sp.demo) prods.unshift(effective(sp)); } else if (swap) prods.unshift(...prods.splice(prods.findIndex((p) => p.id === swap), 1));
   const main = prods[0];
   if (!main) { root.innerHTML = '<div class="card">এই অফারের বইটি এখন পাওয়া যাচ্ছে না।</div>'; return; }
   const extras = prods.slice(1).filter((p) => p.stock !== 0);
@@ -60,6 +66,7 @@ export async function renderLp(id, { preview } = {}) {
     pixel.viewProduct(main);
     const k = `orbit_lpv_${lp.id}_${new Date().toDateString()}`;
     if (!localStorage.getItem(k) && !C().staff) { localStorage.setItem(k, '1'); C().S.bumpCount('lpstats', lp.id); }
+    if (lp.abOn) an.hit('lv' + ab + '_' + lp.id);
   }
   document.body.classList.add('adpage');
   C().setTop(lp.brand || 'Orbit Academy', false);
@@ -123,6 +130,7 @@ export async function renderLp(id, { preview } = {}) {
             <div class="lpg-qty"><button data-m="0" type="button" aria-label="কমাও">${ic('minus')}</button><b id="q0">১</b><button data-p="0" type="button" aria-label="বাড়াও">${ic('plus')}</button></div></div>
           ${extras.length ? `<p class="lpg-also">${esc(lp.extrasTitle || '➕ সাথে নিতে পারো — একই ডেলিভারিতে, আলাদা চার্জ নেই')}</p>` : ''}
           ${extras.map((p, k) => `<label class="lpg-line pick"><input type="checkbox" data-x="${k + 1}"><span class="lpg-tick">${ic('check')}</span><span class="lpg-th" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}"></span><div class="grow"><b>${esc(p.title)}</b><span>${fmtTk(p.price)}${offPct(p) ? ` <s class="muted">${fmtTk(p.mrp)}</s>` : ''}</span></div></label>`).join('')}
+          <div id="lpSwapBox"></div>
           <h3>🏠 কোথায় পাঠাব?</h3>
           <div class="form-row"><label class="field lpg-f"><span>তোমার নাম</span><input id="lpN" autocomplete="name" placeholder="পুরো নাম" value="${esc(last.name || prof.name || '')}"><i>${ic('check')}</i></label>
             <label class="field lpg-f"><span>মোবাইল নম্বর</span><input id="lpP" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(last.phone || prof.phone || '')}"><i>${ic('check')}</i></label></div>
@@ -138,6 +146,7 @@ export async function renderLp(id, { preview } = {}) {
           <p class="lpg-safe">${ic('lock')} অগ্রিম টাকা লাগবে না — বই হাতে পেয়ে টাকা দাও</p>
         </aside>
       </div></section>`}
+    <div id="lpStories"></div>
     <section class="lpg-sec rv"><span class="lpg-tag">প্রশ্ন আছে?</span><h2>সাধারণ প্রশ্ন</h2>${faqs.map((f) => `<details class="lpg-faq"><summary>${esc(f.q)}<i>${ic('plus')}</i></summary><p>${esc(f.a)}</p></details>`).join('')}</section>
     <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/privacy">গোপনীয়তা নীতি</a></footer>
     ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div><button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
@@ -145,6 +154,7 @@ export async function renderLp(id, { preview } = {}) {
   window.scrollTo(0, 0);
   bindMotion(off ? main.mrp - main.price : 0);
   import('./shopx.js').then((m) => m.showChat()).catch(() => {});
+  import('./trust.js').then((m) => m.storiesSection($('#lpStories'), 'যারা ইতিমধ্যে পড়ে ভালো করেছে')).catch(() => {});
   // countdown to the real end date the owner set
   if (deadline) {
     const draw = () => {
@@ -188,6 +198,8 @@ export async function renderLp(id, { preview } = {}) {
     return sub;
   };
   sum();
+  // another book instead (the shop's other books)
+  C().S.listCached('products', 'published', true).then((ps) => { const box = $('#lpSwapBox'); const others = ps.map(effective).filter((p) => !p.demo && p.stock !== 0 && !all.some((q) => q.id === p.id)); if (!box || !others.length) return; box.innerHTML = `<label class="field lpg-swap"><span>📚 অন্য বই নিতে চাও?</span><select class="input" id="lpSwap"><option value="">— এই বইটাই নেব —</option>${others.map((p) => `<option value="${esc(p.id)}">${esc(p.title)} — ৳${toBn(p.price)}</option>`).join('')}</select></label>`; $('#lpSwap').onchange = (e) => { if (e.target.value) renderLp(lp.id, { swap: e.target.value }).then(() => { const o = $('#lpOrder'); if (o) o.scrollIntoView(); }); }; }).catch(() => {});
   cp = couponBox($('#lpCpn'), { S: C().S, uid: C().user && C().user.uid, getSub: subOf, onChange: (d) => { disc = d; sum(false); } });
   const bump = () => { const b = $('#q0'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); };
   $$('[data-m]').forEach((b) => b.onclick = () => { qty[0] = Math.max(1, qty[0] - 1); sum(); bump(); });
@@ -216,6 +228,7 @@ export async function renderLp(id, { preview } = {}) {
     const o = await placeGuestOrder({ name: $('#lpN').value.trim(), phone: normalizePhone($('#lpP').value), district: $('#lpD').value.trim(), address: $('#lpA').value.trim(), items, fee: feeNow(), src: lp.id, ...cp.get() });
     if (!o) return;
     stopLp();
+    if (lp.abOn) an.hit('lo' + ab + '_' + lp.id, { always: true });
     orderDone(o, root);
     confetti(color);
   });

@@ -45,7 +45,8 @@ service cloud.firestore {
     // (up to the free limit, any standard) or with an active subscription
     function canStudy(key) {
       return !paywallOn() || (exists(walletPath(request.auth.uid)) &&
-        (myWallet().planUntil > nowMs() || key.split('[.]')[0] in myWallet().free));
+        (myWallet().planUntil > nowMs() || key.split('[.]')[0] in myWallet().free
+          || (key.split('[.]')[0].split('_')[0] + '_' + key.split('[.]')[0].split('_')[1]) in myWallet().get('owned', [])));
     }
     match /chapters/{key} {
       allow read: if isStaff() || (signedIn() && resource.data.published == true);
@@ -297,12 +298,13 @@ service cloud.firestore {
     }
 
     // courier API keys: only the owner
-    match /secrets/{id} { allow read, write: if can('shop'); }
+    match /secrets/{id} { allow read, write: if can('shop'); allow read: if id == 'courier' && can('pack'); }
 
     // ----- books & study materials, and orders -----
     match /products/{id} {
       allow read: if isStaff() || resource.data.published == true;
       allow write: if can('shop');
+      allow update: if can('pack') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock', 'updatedAt']);
     }
     // "look inside" pages of a book
     match /productPages/{id} {
@@ -350,8 +352,9 @@ service cloud.firestore {
     // cash-on-delivery orders without an account (visitors, Facebook ad landing pages):
     // prices, delivery charge, coupon and total are checked exactly like account orders
     match /guestOrders/{id} {
-      allow read, update, delete: if can('shop');
-      allow create: if request.resource.data.keys().hasOnly(['name', 'phone', 'district', 'address', 'items', 'title', 'qty', 'subtotal', 'delivery', 'total', 'payment', 'status', 'guest', 'src', 'code', 'ch', 'coupon', 'discount', 'trx', 'payFrom', 'combo', 'preorder', 'cmp', 'ad', 'createdAt'])
+      allow read, update: if can('shop') || can('pack');
+      allow delete: if can('shop');
+      allow create: if !exists(/databases/$(database)/documents/blocked/$(request.resource.data.phone)) && request.resource.data.keys().hasOnly(['name', 'phone', 'district', 'address', 'items', 'title', 'qty', 'subtotal', 'delivery', 'total', 'payment', 'status', 'guest', 'src', 'code', 'ch', 'coupon', 'discount', 'trx', 'payFrom', 'combo', 'preorder', 'cmp', 'ad', 'createdAt'])
         && request.resource.data.status == 'new' && request.resource.data.payment in ['cod', 'advance'] && request.resource.data.guest == true
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
         && request.resource.data.phone is string && request.resource.data.phone.matches('^01[3-9][0-9]{8}$')
@@ -387,7 +390,8 @@ service cloud.firestore {
     // public order tracking by order number: no name, phone or address in it
     match /track/{code} {
       allow get: if true;
-      allow list, update, delete: if can('shop');
+      allow list, update: if can('shop') || can('pack');
+      allow delete: if can('shop');
       allow create: if code.matches('^OA[A-Z0-9]{7}$') && request.resource.data.keys().hasOnly(['title', 'status', 'p2', 'total', 'createdAt'])
         && request.resource.data.status == 'new' && request.resource.data.p2 is string && request.resource.data.p2.size() == 2;
     }
@@ -464,6 +468,28 @@ service cloud.firestore {
     match /expenses/{id} { allow read, write: if can('shop'); }
     match /purchases/{id} { allow read, write: if can('shop'); }
     match /pushLog/{id} { allow read, write: if can('campaigns'); }
+    // students' success stories: everyone sees the published ones
+    match /stories/{id} {
+      allow read: if resource.data.published == true || can('shop');
+      allow write: if can('shop');
+    }
+    // "just bought" notes: only a letter of the name, the district and the book title
+    match /buys/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['n', 'd', 't', 'at', 'createdAt']) && request.resource.data.n is string && request.resource.data.n.size() <= 3
+        && request.resource.data.d is string && request.resource.data.d.size() <= 30 && request.resource.data.t is string && request.resource.data.t.size() <= 50;
+      allow update, delete: if can('shop');
+    }
+    // blocked phone numbers (fake orders) and the team's notes about a customer
+    match /blocked/{phone} { allow read, write: if can('shop'); }
+    match /custnotes/{phone} { allow read, write: if can('shop'); }
+    // a parent's view: anyone with the private link code reads the summary; only that student writes it
+    match /parents/{code} {
+      allow get: if true;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && code.size() >= 12;
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
     match /landings/{id} {
       allow read: if resource.data.published == true || can('shop');
       allow write: if can('shop');
@@ -475,14 +501,15 @@ service cloud.firestore {
       allow update: if request.resource.data.keys().hasOnly(['v', 'updatedAt']) && request.resource.data.v == resource.data.get('v', 0) + 1;
     }
     match /orders/{id} {
-      allow read: if can('shop') || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'new'
+      allow read: if can('shop') || can('pack') || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && !exists(/databases/$(database)/documents/blocked/$(request.resource.data.phone)) && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'new'
         && request.resource.data.items is list && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 4
         && itemOk(request.resource.data.items, 0) && itemOk(request.resource.data.items, 1) && itemOk(request.resource.data.items, 2) && itemOk(request.resource.data.items, 3)
         && totalOk(request.resource.data, 'orders', id)
         && (request.resource.data.payment in ['cod', 'advance']
           || (request.resource.data.payment == 'wallet' && getAfter(walletPath(request.auth.uid)).data.get('paid', {}).keys().hasAny(['order_' + id])));
-      allow update, delete: if can('shop');
+      allow update: if can('shop') || can('pack');
+      allow delete: if can('shop');
     }
 
     // ----- live teachers: profile, bookings, time locks, withdrawals -----

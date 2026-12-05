@@ -26,7 +26,9 @@ const toLocal = (ms) => { if (!ms) return ''; const d = new Date(ms - new Date()
 export async function renderLanding(sv, X, reload) {
   const S = X.S;
   sv.innerHTML = '<div class="spinner"></div>';
-  const [lps, stats, orders, prods, cfg] = await Promise.all([S.list('landings').catch(() => []), S.list('lpstats').catch(() => []), S.list('guestOrders').catch(() => []), S.list('products').catch(() => []), S.getAppSettings()]);
+  const [lps, stats, orders, prods, cfg, dayStats] = await Promise.all([S.list('landings').catch(() => []), S.list('lpstats').catch(() => []), S.list('guestOrders').catch(() => []), S.list('products').catch(() => []), S.getAppSettings(), S.list('stats').catch(() => [])]);
+  const abOf = (id) => { const s = { va: 0, vb: 0, oa: 0, ob: 0 }; for (const d of dayStats) { const c = d.c || {}; s.va += c['lva_' + id] || 0; s.vb += c['lvb_' + id] || 0; s.oa += c['loa_' + id] || 0; s.ob += c['lob_' + id] || 0; } return s; };
+  const abLine = (l) => { if (!l.abOn) return ''; const s = abOf(l.id); const ca = s.va ? s.oa / s.va : 0; const cb = s.vb ? s.ob / s.vb : 0; const win = s.va + s.vb >= 60 ? (ca > cb * 1.15 ? 'A এগিয়ে' : cb > ca * 1.15 ? 'B এগিয়ে' : 'প্রায় সমান') : 'আরও ভিজিট দরকার'; return `<br><span class="small">🧪 A: ${toBn(s.va)} ভিজিট / ${toBn(s.oa)} অর্ডার · B: ${toBn(s.vb)} / ${toBn(s.ob)} — <b>${win}</b></span>`; };
   const real = prods.filter((p) => !p.demo);
   const visits = (id) => ((stats.find((s) => s.id === id) || {}).v || 0);
   const ordOf = (id) => orders.filter((o) => o.src === id && o.status !== 'cancelled');
@@ -70,7 +72,7 @@ export async function renderLanding(sv, X, reload) {
       <button class="btn" id="lpNew" ${real.length ? '' : 'disabled title="আগে একটা বই প্রকাশ করুন"'}>${ic('plus')} নতুন ল্যান্ডিং পেজ</button></div>
     ${lps.length ? `<div class="bk-admin">${lps.map((l) => { const p = prods.find((x) => x.id === (l.pids || [])[0]); const os = ordOf(l.id); const v = visits(l.id); return `<div class="bk-row">
       <span class="bk-thumb" style="${l.image || (p && (p.cover || p.image)) ? `background-image:url('${esc(l.image || p.cover || p.image)}')` : ''};border-bottom:4px solid ${LP_COLORS[l.color] || LP_COLORS.blue}"></span>
-      <div class="grow"><b>${esc(l.name || l.headline || 'ল্যান্ডিং পেজ')}</b> ${l.published ? '<span class="chip ok">চালু</span>' : '<span class="chip">খসড়া</span>'}${l.pixelId ? ' <span class="chip">নিজস্ব Pixel</span>' : ''}${l.deadline && l.deadline < Date.now() ? ' <span class="chip warn">অফারের সময় শেষ</span>' : ''}
+      <div class="grow"><b>${esc(l.name || l.headline || 'ল্যান্ডিং পেজ')}</b> ${l.published ? '<span class="chip ok">চালু</span>' : '<span class="chip">খসড়া</span>'}${l.pixelId ? ' <span class="chip">নিজস্ব Pixel</span>' : ''}${l.deadline && l.deadline < Date.now() ? ' <span class="chip warn">অফারের সময় শেষ</span>' : ''}${abLine(l)}
         <br><span class="small muted">${p ? esc(p.title) : '<span class="bad-text">বই নেই</span>'}${(l.pids || []).length > 1 ? ` + ${toBn(l.pids.length - 1)}টি সাথে` : ''}</span>
         <br><span class="small">ভিজিট <b>${toBn(v)}</b> · অর্ডার <b>${toBn(os.length)}</b> · বিক্রি <b>${fmtTk(os.reduce((a, o) => a + (o.total || 0), 0))}</b> · কনভার্সন <b>${v ? toBn((os.length / v * 100).toFixed(1)) : '০'}%</b></span></div>
       <span class="row"><button class="btn small" data-lc="${esc(l.id)}">${ic('copy')} বিজ্ঞাপনের লিংক</button><a class="btn small ghost" href="${esc(lpLink(l.id))}" target="_blank" rel="noopener">${ic('eye')} দেখুন</a><button class="btn small ghost" data-le="${esc(l.id)}">${ic('edit')}</button><button class="btn small ghost" data-lp="${esc(l.id)}">${l.published ? 'বন্ধ' : 'চালু'}</button><button class="btn small ghost" data-ld="${esc(l.id)}" title="মুছুন">${ic('trash')}</button></span></div>`; }).join('')}</div>`
@@ -139,6 +141,10 @@ function editLp(X, l0, prods, reload) {
     <div class="field"><span>বড় ছবি (ঐচ্ছিক — না দিলে বইয়ের কভার)</span><label class="drop lp-drop"><input type="file" accept="image/*" id="lI" hidden><span id="lIb"></span></label></div>
     <div class="card" style="background:var(--surface-2,#f6f7fb)"><label class="field" style="margin:0"><span>${ic('send')} এই পেজের নিজস্ব Meta Pixel ID (ঐচ্ছিক)</span><input id="lX2" inputmode="numeric" value="${esc(l.pixelId || '')}" placeholder="খালি থাকলে সাইটের মূল Pixel-ই কাজ করবে"></label>
       <p class="small muted" style="margin:6px 0 0">অন্য বিজ্ঞাপন অ্যাকাউন্ট বা আলাদা Pixel দিয়ে এই ক্যাম্পেইন মাপতে চাইলে দিন। দুটোই থাকলে ঘটনা দুটোতেই যাবে।</p></div>
+    <details class="card ab-box" ${l.abOn ? 'open' : ''}><summary><b>🧪 A/B টেস্ট</b> — দুটো ভার্সনের কোনটায় বেশি বিক্রি</summary><p class="small muted">চালু করলে অর্ধেক ভিজিটর দেখবে ভার্সন B (নিচের যেটুকু দেবেন শুধু সেটুকু বদলাবে)। কোনটা জিতছে তালিকায় দেখাবে।</p>
+      <label class="check"><input type="checkbox" id="abOn" ${l.abOn ? 'checked' : ''}> A/B টেস্ট চালু</label>
+      <label class="field"><span>B — বড় শিরোনাম</span><input id="bH" value="${esc((l.b || {}).headline || '')}"></label><label class="field"><span>B — ছোট লাইন</span><input id="bS" value="${esc((l.b || {}).sub || '')}"></label>
+      <div class="form-row"><label class="field"><span>B — অফার ব্যাজ</span><input id="bO" value="${esc((l.b || {}).offer || '')}"></label><label class="field"><span>B — রং</span><select class="input" id="bC"><option value="">একই</option>${Object.entries(COLOR_NAME).map(([k, n]) => `<option value="${k}" ${(l.b || {}).color === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div></details>
     <label class="check"><input type="checkbox" id="lPub" ${l.published ? 'checked' : ''}> চালু (লিংকে গেলে সবাই দেখবে)</label>
     <div class="row-end"><button class="btn" id="lGo">${ic('check')} সংরক্ষণ</button></div>`, { wide: true });
   const drawImg = () => { $('#lIb', md.el).innerHTML = image ? `<img src="${esc(image)}" alt=""><em>${ic('edit')} বদলান</em> <button class="linkbtn small" id="lIx" type="button">সরান</button>` : `${icon('image')}<span class="small muted">ছবি দিন</span>`; if ($('#lIx', md.el)) $('#lIx', md.el).onclick = (e) => { e.preventDefault(); image = ''; drawImg(); }; };
@@ -167,6 +173,7 @@ function editLp(X, l0, prods, reload) {
       name, pids: [main, ...$$('#lX input:checked', md.el).map((x) => x.value).filter((x) => x !== main)].slice(0, 4),
       headline: $('#lH', md.el).value.trim(), sub: $('#lS', md.el).value.trim(), offer: $('#lO', md.el).value.trim(), deadline: dl,
       bullets: $('#lB', md.el).value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 15), body: $('#lD', md.el).value.trim(), faqs,
+      abOn: $('#abOn', md.el).checked, b: { headline: $('#bH', md.el).value.trim(), sub: $('#bS', md.el).value.trim(), offer: $('#bO', md.el).value.trim(), color: $('#bC', md.el).value },
       video: $('#lV', md.el).value.trim(), color: ($('input[name=lC]:checked', md.el) || {}).value || 'blue', image, pixelId, published: $('#lPub', md.el).checked,
     };
     const id = l0 ? l0.id : S.newId('landings');

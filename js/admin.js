@@ -31,7 +31,7 @@ let user = null;
 let role = null; // 'owner' | 'teacher' (any staff member)
 let myStaff = null; // the staff member's own record: perms, ticketSubjects
 const can = (p) => role === 'owner' || staffM.permsOf(myStaff).includes(p);
-const tabOk = (t) => role === 'owner' || (!staffM.OWNER_ONLY.includes(t) && (!staffM.TAB_PERM[t] || can(staffM.TAB_PERM[t])));
+const tabOk = (t) => role === 'owner' || (t === 'shop' && can('pack')) || (!staffM.OWNER_ONLY.includes(t) && (!staffM.TAB_PERM[t] || can(staffM.TAB_PERM[t])));
 let cur = null; // curriculum
 let metas = {}; // chapter meta by key
 let level = localStorage.getItem('mcqpro_admin_level') || 'ssc';
@@ -162,6 +162,7 @@ const NAV = [
   ['আয় ও প্রচার', [
     ['money', 'wallet', 'ওয়ালেট ও রিচার্জ', 'রিচার্জের অনুরোধ, লেনদেন, দাম ও ফ্রি অধ্যায়', true],
     ['ledger', 'list', 'খাতা: খরচ ও স্টক', 'খরচ, স্টক কেনা, সরবরাহকারী, স্টাফের কাজ, ফেরত'],
+    ['stories', 'star', 'সাফল্যের গল্প', 'ছাত্রদের ফল ও কথা, "এইমাত্র কিনেছেন" পপআপ'],
     ['push', 'bell', 'নোটিফিকেশন পাঠান', 'সবাইকে বা বেছে বেছে — লেভেল, ভার্সন, বিভাগ, কোর্স, কেনাকাটা'],
     ['coupons', 'ticket', 'অফার, কুপন ও রেফার', 'ফ্ল্যাশ সেল, কুপন, রেফার, ফ্রি ডেলিভারি, অগ্রিম পেমেন্ট'],
     ['campaigns', 'megaphone', 'ক্যাম্পেইন ও ঘোষণা', 'বিশেষ পরীক্ষা, চ্যালেঞ্জ, পুরস্কার ও ঘোষণা', true],
@@ -234,6 +235,7 @@ function render() {
   else if (tab === 'shop') shopA.renderShopAdmin(v);
   else if (tab === 'insight') import('./admin-insight.js').then((m) => m.renderInsight(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
   else if (tab === 'ledger') import('./admin-ledger.js').then((m) => m.renderLedger(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
+  else if (tab === 'stories') import('./admin-stories.js').then((m) => m.renderStories(v, { S }));
   else if (tab === 'push') import('./admin-campaign.js').then((m) => m.renderCampaign(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
   else if (tab === 'coupons') import('./admin-coupons.js').then((m) => m.renderCoupons(v, { S }));
   else if (tab === 'tutoring') shopA.renderTutoringAdmin(v);

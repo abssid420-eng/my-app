@@ -367,26 +367,52 @@ export function installErrorNet(getStore, getUser, page) {
     report(r && r.message ? r.message : r, r && r.stack);
   });
 }
-// A picture from the computer, made small enough to keep in the database: at most maxW pixels wide,
-// JPEG, quality lowered step by step until it is under maxBytes.
+// A picture from the phone/computer, made small before it is saved — every upload goes through here
+// (book covers and pages, teacher photos, students' answer-script photos, gallery pictures):
+// - at most maxW pixels on the long side, shrunk in halves first so text and handwriting stay sharp
+// - WebP where the browser can make it (about 30% smaller than JPEG at the same look), else JPEG
+// - quality lowered step by step only until it fits maxBytes (good quality first)
+// lastSaving() tells how much it saved, for a short "made smaller" note.
+let saving = null;
+export const lastSaving = () => saving;
+const canWebp = (() => { try { return document.createElement('canvas').toDataURL('image/webp').startsWith('data:image/webp'); } catch { return false; } })();
 export function compressImage(file, maxW = 1000, maxBytes = 250000) {
   return new Promise((resolve, reject) => {
-    if (!file || !/^image\//.test(file.type)) return reject(new Error('ছবির ফাইল দিন (JPG/PNG)'));
+    if (!file || !/^image\//.test(file.type)) return reject(new Error('ছবির ফাইল দিন (JPG/PNG/WebP)'));
+    if (file.size > 40 * 1024 * 1024) return reject(new Error('ছবিটা ৪০MB-এর বেশি — অন্য ছবি দিন'));
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
       URL.revokeObjectURL(url);
-      let w = Math.min(maxW, img.naturalWidth), h = Math.round(img.naturalHeight * w / img.naturalWidth);
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      // the long side decides (a tall answer-script photo keeps its height readable)
+      const scale0 = Math.min(1, maxW / Math.max(nw, nh) * (nh > nw ? 1.4 : 1));
+      let w = Math.max(1, Math.round(nw * scale0)), h = Math.max(1, Math.round(nh * scale0));
+      // step down by halves from the original — sharper than one big jump
+      let src = img, sw = nw, sh = nh;
+      while (sw / 2 >= w * 1.5) {
+        const c = document.createElement('canvas'); c.width = Math.round(sw / 2); c.height = Math.round(sh / 2);
+        const cg = c.getContext('2d'); cg.imageSmoothingQuality = 'high'; cg.drawImage(src, 0, 0, c.width, c.height);
+        src = c; sw = c.width; sh = c.height;
+      }
+      const types = canWebp ? ['image/webp', 'image/jpeg'] : ['image/jpeg'];
       const cv = document.createElement('canvas');
       for (let round = 0; round < 6; round++) {
         cv.width = w; cv.height = h;
-        const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
-        for (const q of [0.85, 0.75, 0.65, 0.55]) { const d = cv.toDataURL('image/jpeg', q); if (d.length * 0.75 <= maxBytes) return resolve(d); }
-        w = Math.round(w * 0.8); h = Math.round(h * 0.8);
+        const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(src, 0, 0, w, h);
+        for (const q of [0.86, 0.78, 0.7, 0.62, 0.54]) {
+          for (const t of types) {
+            const d = cv.toDataURL(t, q);
+            if (d.length * 0.75 <= maxBytes) { saving = { from: file.size, to: Math.round(d.length * 0.75) }; return resolve(d); }
+          }
+        }
+        w = Math.round(w * 0.82); h = Math.round(h * 0.82);
       }
       reject(new Error('ছবিটা অনেক বড় — ছোট ছবি দিন'));
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ছবিটা খোলা গেল না')); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ছবিটা খোলা গেল না (iPhone-এর HEIC হলে ক্যামেরা সেটিং "Most Compatible" করুন)')); };
     img.src = url;
   });
 }
+// "3.2MB → 180KB" for a toast
+export const savingText = () => { if (!saving) return ''; const f = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)}MB` : `${Math.round(b / 1024)}KB`); return `${f(saving.from)} → ${f(saving.to)}`; };

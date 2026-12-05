@@ -85,6 +85,7 @@ export async function pushWeek(force) {
   const prof = C.profile || {};
   const parts = String(prof.name || 'শিক্ষার্থী').trim().split(/\s+/);
   const n = (parts[0] + (parts[1] ? ' ' + parts[1][0] + '.' : '')).slice(0, 24);
+  pushParent();
   try { await C.S.setOne('lbw', dk(weekStart()), { u: { [C.user.uid]: { n, p: Math.min(st.week, 20000), lv: prof.level || '', s: String(prof.school || '').trim().toLowerCase().slice(0, 60) } } }); } catch { /* not shown this time */ }
 }
 
@@ -109,6 +110,7 @@ export async function renderGrowth() {
     <div id="grMore"></div>
     <div class="card"><h3>📉 যেসব অধ্যায়ে আরেকটু জোর দাও</h3>${weak.length ? weak.map((w) => `<div class="gr-weak"><div class="grow"><b>${esc(w.loc.chapter.name)}</b><span class="small muted">${esc(w.loc.subject.name)} · ${toBn(w.n)}টি উত্তরে ${toBn(w.pct)}% সঠিক</span><i><em style="width:${w.pct}%"></em></i></div><span class="row"><button class="btn small" data-go="${esc(w.k)}">অনুশীলন</button><button class="btn small ghost" data-chal="${esc(w.k)}">🤝 চ্যালেঞ্জ</button></span></div><div class="gr-book" data-bk-sub="${esc(w.loc.subject.name)}"></div>`).join('') : '<p class="muted small" style="margin:0">এখনো এমন কোনো অধ্যায় নেই — দারুণ! (কোনো অধ্যায়ে ১০টির বেশি উত্তর দিলে এখানে হিসাব আসবে)</p>'}</div>
     <div class="card"><h3>👨‍👩‍👧 অভিভাবককে জানাও</h3><p class="small muted">এই সপ্তাহের অগ্রগতি এক ট্যাপে অভিভাবকের WhatsApp-এ পাঠাও।</p>
+      <div class="par-link"><button class="btn small" id="parLink">🔗 অভিভাবকের জন্য লাইভ লিংক</button><span class="small muted">লিংক খুললেই সবসময়ের হালনাগাদ অগ্রগতি দেখবেন — অ্যাকাউন্ট লাগবে না</span></div>
       <div class="form-row"><label class="field"><span>অভিভাবকের মোবাইল</span><input id="parPh" type="tel" value="${esc(prof.parentPhone || '')}" placeholder="01XXXXXXXXX"></label><div class="field" style="align-self:end"><button class="btn block" id="parGo">🟢 WhatsApp-এ পাঠাও</button></div></div></div>`;
   // the leaderboard
   let lbData = null;
@@ -135,6 +137,7 @@ export async function renderGrowth() {
     });
   }).catch(() => {});
   // the parent's report
+  $('#parLink').onclick = async () => { const link = await parentLink(); try { await navigator.clipboard.writeText(link); toast('লিংক কপি হয়েছে — অভিভাবককে পাঠাও', 'ok'); } catch { modal(`<h2>অভিভাবকের লিংক</h2><input class="input" readonly value="${esc(link)}">`); } };
   $('#parGo').onclick = async () => {
     const ph = String($('#parPh').value || '').replace(/\D/g, '').replace(/^88/, '');
     if (!/^01\d{9}$/.test(ph)) return toast('অভিভাবকের সঠিক মোবাইল নম্বর দাও', 'bad');
@@ -220,3 +223,26 @@ function runChallenge(id, ch) {
   draw();
 }
 export const weekId = () => dk(weekStart());
+
+// ---------------- the parent's link: keep its summary fresh ----------------
+export async function pushParent() {
+  if (!C || !C.user) return;
+  const prof = C.profile || {};
+  if (!prof.parentToken) return;
+  const st = statsOf(C.prog); const lv = levelOf(st);
+  const weak = Object.entries(C.prog.ch || {}).filter(([, c]) => (c.pa || 0) >= 10).map(([k, c]) => ({ loc: findChapter(C.cur, k), p: Math.round(((c.pc || 0) / c.pa) * 100) })).filter((x) => x.loc && x.p < 70).sort((a, b) => a.p - b.p).slice(0, 4).map((x) => ({ n: x.loc.chapter.name, p: x.p }));
+  const last = Object.keys(C.prog.days || {}).sort().pop();
+  try {
+    await C.S.setOne('parents', prof.parentToken, { uid: C.user.uid, name: String(prof.name || '').split(/\s+/)[0].slice(0, 30), level: (prof.level || '').toUpperCase(), week: st.week, acc: Math.round(st.acc * 100), streak: st.streak, ch: st.ch, tests: st.t, lv: lv.n, weak, last: last ? new Date(last + 'T20:00:00').getTime() : 0, exam: prof.examDate ? `${prof.examName || 'পরীক্ষা'} — ${prof.examDate}` : '' });
+  } catch { /* next time */ }
+}
+export async function parentLink() {
+  const prof = C.profile || {};
+  if (!prof.parentToken) {
+    const A = 'abcdefghjkmnpqrstuvwxyz23456789';
+    prof.parentToken = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => A[b % A.length]).join('');
+    await C.S.saveProfile(C.user.uid, { parentToken: prof.parentToken });
+  }
+  await pushParent();
+  return `${location.origin}${location.pathname.replace(/[^/]*$/, '')}#/parent/${prof.parentToken}`;
+}

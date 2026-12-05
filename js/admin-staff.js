@@ -4,6 +4,7 @@
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, once } from './ui.js';
 
 export const PERMS = [
+  ['pack', 'শুধু অর্ডার প্যাক ও কুরিয়ার (দাম/হিসাব দেখবে না)', 'truck'],
   ['tickets', 'টিকেট — ছাত্রদের প্রশ্নের উত্তর', 'ticket'],
   ['reports', 'ভুলের রিপোর্ট দেখা', 'alert'],
   ['students', 'ছাত্রদের তালিকা ও অগ্রগতি', 'users'],
@@ -22,7 +23,7 @@ const PNAME = Object.fromEntries(PERMS.map(([k, n]) => [k, n.split(' — ')[0].s
 // staff added before permissions existed keep what teachers could do then
 export const LEGACY = ['tickets', 'reports', 'students', 'dupes', 'tutor'];
 export const permsOf = (st) => (st && Array.isArray(st.perms) ? st.perms : LEGACY);
-export const TAB_PERM = { chapters: 'chapters', dupes: 'dupes', success: 'success', students: 'students', tickets: 'tickets', reports: 'reports', money: 'money', campaigns: 'campaigns', courses: 'courses', shop: 'shop', insight: 'shop', coupons: 'shop', push: 'campaigns', ledger: 'shop', tutoring: 'tutoring', mytutor: 'tutor', myclasses: 'tutor', myearn: 'tutor', trash: 'trash' };
+export const TAB_PERM = { chapters: 'chapters', dupes: 'dupes', success: 'success', students: 'students', tickets: 'tickets', reports: 'reports', money: 'money', campaigns: 'campaigns', courses: 'courses', shop: 'shop', insight: 'shop', coupons: 'shop', push: 'campaigns', ledger: 'shop', stories: 'shop', tutoring: 'tutoring', mytutor: 'tutor', myclasses: 'tutor', myearn: 'tutor', trash: 'trash' };
 export const OWNER_ONLY = ['settings', 'staff'];
 export const baseSubject = (n) => String(n || '').replace(/\s*(১ম|২য়)\s*পত্র\s*$/, '').trim();
 const PRESETS = [
@@ -30,6 +31,7 @@ const PRESETS = [
   ['কন্টেন্ট টিম', ['chapters', 'dupes', 'reports', 'success']],
   ['অফিস ও হিসাব', ['money', 'shop', 'courses', 'students', 'tutoring']],
   ['ক্যাম্পেইন টিম', ['campaigns', 'students']],
+  ['অর্ডার প্যাকার', ['pack']],
   ['ম্যানেজার (সব)', PERMS.map(([k]) => k)],
 ];
 

@@ -112,6 +112,18 @@ export async function renderInsight(v, X) {
       ${kpi('ডেলিভারি সফল', done + canc ? toBn(pct(done, done + canc)) + '%' : '—', 0, 0, 'পৌঁছেছে ÷ (পৌঁছেছে + বাতিল)')}
       ${kpi('নতুন অ্যাকাউন্ট', toBn(g('signup')), g('signup'), g('signup', prev))}
     </div>
+    ${(() => {
+      // this month so far, and where it ends at the same pace
+      const d0 = new Date(); const mStart = new Date(d0.getFullYear(), d0.getMonth(), 1).getTime();
+      const dim = new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate(); const day = d0.getDate();
+      const mo = all.filter((o) => (o.createdAt || 0) >= mStart && live(o));
+      const rv = mo.reduce((a, o) => a + (o.total || 0), 0);
+      const lastM = all.filter((o) => (o.createdAt || 0) >= new Date(d0.getFullYear(), d0.getMonth() - 1, 1).getTime() && (o.createdAt || 0) < mStart && live(o));
+      const lastRv = lastM.reduce((a, o) => a + (o.total || 0), 0);
+      const proj = Math.round((rv / day) * dim); const projO = Math.round((mo.length / day) * dim);
+      return `<div class="card fc-card"><h3>📅 এই মাসের পূর্বাভাস</h3><div class="in-mini"><span>এ পর্যন্ত বিক্রি <b>${fmtTk(rv)}</b></span><span>মাস শেষে হতে পারে <b>${fmtTk(proj)}</b></span><span>অর্ডার হতে পারে <b>${toBn(projO)}</b></span><span>গত মাসে ছিল <b>${fmtTk(lastRv)}</b></span></div>
+        <p class="small ${proj >= lastRv ? 'ok-text' : 'bad-text'}" style="margin:0">${lastRv ? (proj >= lastRv ? `এই গতিতে গত মাসের চেয়ে ${toBn(Math.round(((proj - lastRv) / lastRv) * 100))}% বেশি বিক্রি হবে 📈` : `এই গতিতে গত মাসের চেয়ে ${toBn(Math.round(((lastRv - proj) / lastRv) * 100))}% কম — বিজ্ঞাপন বা অফার বাড়ান 📉`) : `মাসের ${toBn(day)} দিন গেছে — বাকি ${toBn(dim - day)} দিন।`}</p></div>`;
+    })()}
     <div class="card in-tips"><h3>💡 পরামর্শ — কী করলে বিক্রি বাড়বে</h3>${tips.map(([t, s]) => `<p class="in-tip ${t}">${esc(s)}</p>`).join('')}</div>
     <div class="in-grid">
       <div class="card"><h3>🛒 কেনার ধাপ (ফানেল)</h3><p class="small muted">প্রতিটা ধাপে কতজন এগোল — কোথায় মানুষ থেমে যাচ্ছে।</p>

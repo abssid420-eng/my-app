@@ -29,7 +29,7 @@ export async function renderProducts(sv, X, reload) {
   const low = list.filter((p) => p.published && p.stock >= 0 && p.stock <= 5);
   sv.innerHTML = `<div class="kpi-mini"><span>মোট <b>${toBn(list.length)}</b></span><span>প্রকাশিত <b>${toBn(list.filter((p) => p.published).length)}</b></span><span>বিক্রি হয়েছে <b>${toBn(Object.values(sold).reduce((a, b) => a + b, 0))}</b> কপি</span><span>স্টক কম <b>${toBn(low.length)}</b></span></div>
     <div class="card"><div class="row-between"><div class="row"><label class="field" style="margin:0"><span>ডেলিভারি চার্জ (৳)</span><input id="dFee" type="number" min="0" value="${cfg.deliveryFee ?? 60}" style="max-width:120px"></label><button class="btn small ghost" id="dSave">সংরক্ষণ</button></div>
-      <span class="row"><input class="input" id="pQ" placeholder="খুঁজুন: নাম/লেখক" style="width:200px"><button class="btn ghost" id="pDemo">${ic('sparkle')} নমুনা ডেটা</button><button class="btn" id="pNew">${ic('plus')} নতুন বই/ম্যাটেরিয়াল</button></span></div></div>
+      <span class="row"><input class="input" id="pQ" placeholder="খুঁজুন: নাম/লেখক" style="width:200px"><button class="btn ghost" id="pQr">🔳 অধ্যায়ের QR শিট</button><button class="btn ghost" id="pDemo">${ic('sparkle')} নমুনা ডেটা</button><button class="btn" id="pNew">${ic('plus')} নতুন বই/ম্যাটেরিয়াল</button></span></div></div>
     <div id="pList"></div>`;
   const draw = () => {
     const q = $('#pQ', sv).value.trim().toLowerCase();
@@ -62,6 +62,7 @@ export async function renderProducts(sv, X, reload) {
   draw();
   $('#dSave', sv).onclick = once($('#dSave', sv), async () => { await S.saveAppSettings({ deliveryFee: Math.max(0, Math.round(+$('#dFee', sv).value || 0)) }); toast('সংরক্ষণ হয়েছে', 'ok'); });
   $('#pNew', sv).onclick = () => editBook(sv, X, null, reload);
+  $('#pQr', sv).onclick = () => { const subs = Object.entries(X.cur.levels || {}).flatMap(([lv, L]) => (L.subjects || []).map((s) => [lv, s])); const md = modal(`<h2>🔳 কোন বইয়ের অধ্যায়ের QR?</h2><select class="input" id="qrS">${subs.map(([lv, s]) => `<option value="${lv}|${esc(s.id)}">${lv.toUpperCase()} — ${esc(s.name)}</option>`).join('')}</select><div class="row-end" style="margin-top:10px"><button class="btn" id="qrGo">প্রিন্ট শিট</button></div>`); $('#qrGo', md.el).onclick = () => { const [lv, sid] = $('#qrS', md.el).value.split('|'); import('./admin-tools.js').then((m) => m.qrSheet(X.cur, lv, sid, location.origin + location.pathname.replace(/[^/]*$/, ''))); }; };
   $('#pDemo', sv).onclick = () => import('./admin-demo.js').then((m) => m.demoPanel(X, reload));
 }
 
@@ -110,6 +111,7 @@ async function editBook(sv, X, p0, reload) {
         <label class="field"><span>সারসংক্ষেপ (বইটা কেন কিনবে)</span><textarea id="bD" rows="4">${esc(p.desc || '')}</textarea></label>
         <label class="field"><span>যা থাকছে — প্রতি লাইনে একটা</span><textarea id="bH" rows="4" placeholder="সব অধ্যায়ের বোর্ড প্রশ্ন ও সমাধান&#10;২০টি মডেল টেস্ট&#10;সংক্ষিপ্ত সূত্র ও টিপস">${esc((p.highlights || []).join('\n'))}</textarea></label>
         <div class="form-row"><label class="check"><input type="checkbox" id="bPre" ${p.preorder ? 'checked' : ''}> 📅 প্রি-অর্ডার (বই এখনো আসেনি — স্টক ছাড়াই অর্ডার নেওয়া যাবে)</label><label class="field"><span>কবে আসবে (যেমন: ১৫ জানুয়ারি)</span><input id="bRel" value="${esc(p.release || '')}"></label></div>
+        <div class="field"><span>🔓 এই বই কিনলে (পৌঁছানোর পর) যে বিষয়ের MCQ প্র্যাকটিস ফ্রি খুলে যাবে</span><div class="lp-extras" id="bUnl">${Object.entries(X.cur.levels || {}).flatMap(([lv, L]) => (L.subjects || []).map((s) => `<label class="check"><input type="checkbox" value="${lv}_${esc(s.id)}" ${(p.unlocks || []).includes(lv + '_' + s.id) ? 'checked' : ''}> ${lv.toUpperCase()} ${esc(s.name)}</label>`)).join('')}</div></div>
         <label class="check"><input type="checkbox" id="bF" ${p.featured ? 'checked' : ''}> "বিশেষ / বেস্টসেলার" সারিতে দেখাও</label>
         <label class="check"><input type="checkbox" id="bPub" ${p.published ? 'checked' : ''}> ছাত্রদের জন্য প্রকাশ করুন</label>
         <div class="row-end"><button class="btn big" id="bGo">${ic('check')} সংরক্ষণ</button></div></div>
@@ -120,7 +122,7 @@ async function editBook(sv, X, p0, reload) {
     title: $('#bT', sv).value.trim(), author: $('#bA', sv).value.trim(), publisher: $('#bP', sv).value.trim(), type: $('#bY', sv).value, level: $('#bL', sv).value, subject: $('#bS', sv).value.trim(),
     edition: $('#bE', sv).value.trim(), pages: Math.max(0, Math.round(+$('#bN', sv).value || 0)), isbn: $('#bI', sv).value.trim(), language: $('#bG', sv).value, binding: $('#bB', sv).value,
     mrp: Math.max(0, Math.round(+$('#bM', sv).value || 0)), price: Math.max(0, Math.round(+$('#bR', sv).value || 0)), stock: $('#bK', sv).value.trim() === '' ? -1 : Math.max(0, Math.round(+$('#bK', sv).value)),
-    preorder: $('#bPre', sv).checked, release: $('#bRel', sv).value.trim().slice(0, 40), desc: $('#bD', sv).value.trim(), highlights: $('#bH', sv).value.split('\n').map((x) => x.trim()).filter(Boolean), featured: $('#bF', sv).checked, published: $('#bPub', sv).checked,
+    unlocks: $$('#bUnl input:checked', sv).map((x) => x.value), preorder: $('#bPre', sv).checked, release: $('#bRel', sv).value.trim().slice(0, 40), desc: $('#bD', sv).value.trim(), highlights: $('#bH', sv).value.split('\n').map((x) => x.trim()).filter(Boolean), featured: $('#bF', sv).checked, published: $('#bPub', sv).checked,
     previewPdf: $('#pdf', sv).value.trim(), video: $('#bV', sv).value.trim(), includes: $('#bY', sv).value === 'bundle' ? $$('#bunList input:checked', sv).map((x) => x.value) : [],
   });
   const drawCover = () => { const c = $('#cvUrl', sv).value.trim() || cover; $('#cvBox', sv).innerHTML = c ? `<img src="${esc(c)}" alt="">` + `<em>${ic('edit')} বদলান</em>` : `${icon('image')}<b>কভার দিন</b><span class="small muted">ক্লিক করুন বা ছবি টেনে আনুন</span>`; };

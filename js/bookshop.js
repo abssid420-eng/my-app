@@ -8,6 +8,7 @@ import * as pixel from './pixel.js';
 import * as an from './analytics.js';
 import { couponBox, effective, feeFor, freeShipBar, saleOn, comboOf, comboHint, cashbackOf } from './coupon.js';
 import { askRestock, drawReviews, askBulk, watchPrice, showChat } from './shopx.js';
+import { buyNote } from './trust.js';
 
 const C = () => shopCtx();
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
@@ -329,9 +330,9 @@ export async function renderCart() {
       if (payment === 'wallet') {
         const w = C().wallet();
         if (!w || w.balance < total) { toast(`ওয়ালেটে ${fmtTk(total - ((w && w.balance) || 0))} কম আছে। রিচার্জ করো বা অন্যভাবে দাও।`, 'bad'); return; }
-        await C().S.purchase({ uid: C().user.uid, ref: 'order_' + id, price: total, note: `অর্ডার: ${title}`, create: [{ col: 'orders', id, data }], update });
+        await C().S.purchase({ uid: C().user.uid, ref: 'order_' + id, price: total, note: `অর্ডার: ${title}`, create: [{ col: 'orders', id, data }, { col: 'buys', id: C().S.newId('buys'), data: buyNote(name, district, title) }], update });
         await C().refreshWallet();
-      } else await C().S.createWithLocks({ create: [{ col: 'orders', id, data }], update });
+      } else await C().S.createWithLocks({ create: [{ col: 'orders', id, data }, { col: 'buys', id: C().S.newId('buys'), data: buyNote(name, district, title) }], update });
       pixel.setUser({ phone, name, district, uid: C().user.uid });
       pixel.purchase(items, total);
       an.ordered(total, items, [...(coupon ? ['cpn_' + coupon] : []), 'pay_' + payment]);
@@ -361,7 +362,7 @@ export async function placeGuestOrder({ name, phone, district, address, items, f
   const data = { name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, ...(payment === 'advance' ? { trx, payFrom } : {}), status: 'new', guest: true, src: String(src).slice(0, 40), code, ch: an.channel(), ...(an.campaign() ? { cmp: an.campaign(), ad: an.adName() } : {}), ...(coupon ? { coupon, discount } : combo ? { combo: true, discount } : {}), ...(preorder ? { preorder: true } : {}) };
   const track = { title, status: 'new', p2: phone.slice(-2), total };
   const update = coupon && single ? [{ col: 'coupons', id: coupon, data: { used: true, usedBy: id, usedCol: 'guestOrders' } }] : [];
-  try { await C().S.createWithLocks({ create: [{ col: 'guestOrders', id, data }, { col: 'track', id: code, data: track }], update }); } catch (e) { toast('অর্ডার করা গেল না: ' + e.message, 'bad'); return null; }
+  try { await C().S.createWithLocks({ create: [{ col: 'guestOrders', id, data }, { col: 'track', id: code, data: track }, { col: 'buys', id: C().S.newId('buys'), data: buyNote(name, district, title) }], update }); } catch (e) { toast('অর্ডার করা গেল না: ' + e.message, 'bad'); return null; }
   pixel.setUser({ phone, name, district });
   pixel.purchase(items, total);
   an.ordered(total, items, [src ? 'ordlp' : 'ordcart', 'pay_' + payment, ...(coupon ? ['cpn_' + coupon] : [])]);

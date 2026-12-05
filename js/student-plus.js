@@ -108,6 +108,8 @@ export function access(key) {
   if (planActive()) return { ok: true };
   const ck = chapterOf(key);
   if (wallet.free.includes(ck)) return { ok: true, free: true };
+  // bought a book that comes with this subject's practice
+  if ((wallet.owned || []).includes(ck.split('_').slice(0, 2).join('_'))) return { ok: true, owned: true };
   const left = freeLimit(st) - wallet.free.length;
   return { ok: false, left };
 }

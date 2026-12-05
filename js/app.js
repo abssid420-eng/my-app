@@ -15,6 +15,7 @@ import * as landing from './landing.js';
 import * as lpage from './lpage.js';
 import * as shopx from './shopx.js';
 import * as growth from './growth.js';
+import * as trust from './trust.js';
 import * as an from './analytics.js';
 import * as pixel from './pixel.js';
 import { celebrate, celebrateOnce } from './celebrate.js';
@@ -158,6 +159,7 @@ notes.bellBadge($('#bellBtn'), 0);
     }
     pixel.initPixel(settings && settings.metaPixel, { am: !!(settings && settings.pxAM) });
     pixel.setUser({ phone: profile.phone, name: profile.name, uid: u.uid });
+    trust.setTrust(S, settings);
     // logged out or switched account while this was loading: the newer login takes over
     if (!user || user.uid !== u.uid || !profile) return;
     // back to the page the visitor was on before logging in (a course, a book, the cart)
@@ -204,10 +206,12 @@ async function guestRoute() {
   window.scrollTo(0, 0);
   if (!guestSettings) guestSettings = await S.getAppSettings().catch(() => ({}));
   pixel.initPixel(guestSettings.metaPixel, { am: !!guestSettings.pxAM });
+  trust.setTrust(S, guestSettings);
   pixel.pageView();
   rememberCoupon();
   const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean).map(decodeURIComponent);
   an.page(parts);
+  if (/^(shop|book|lp)$/.test(parts[0] || '')) trust.startBuyPopups(); else trust.stopBuyPopups();
   $('#loginBtn').classList.toggle('hidden', parts[0] === 'login' || parts[0] === 'signup');
   switch (parts[0]) {
     case 'login': return renderAuth('login');
@@ -220,6 +224,7 @@ async function guestRoute() {
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);
     case 'privacy': return shopx.renderPrivacy();
+    case 'parent': return import('./parent.js').then((m) => m.renderParent(parts[1], { S, root, setTop }));
     default:
       // anything else (classes, wallet, exams…) needs an account
       if (parts[0]) { askLogin('#/' + parts.join('/'), 'এই অংশ দেখতে লগইন করো'); return; }
@@ -647,6 +652,7 @@ function route() {
   rememberCoupon();
   const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean).map(decodeURIComponent);
   if (!staffUser) an.page(parts);
+  if (/^(shop|book|lp)$/.test(parts[0] || '')) trust.startBuyPopups(); else trust.stopBuyPopups();
   setNav(parts[0] || '');
   const resumeExam =JSON.parse(localStorage.getItem('mcqpro_exam_' + user.uid) || 'null');
   if (resumeExam && parts[0] !== 'exam') { go(`#/exam/${resumeExam.key}/${resumeExam.mode}`); return; }
@@ -684,8 +690,10 @@ function route() {
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);
     case 'privacy': return shopx.renderPrivacy();
+    case 'parent': return import('./parent.js').then((m) => m.renderParent(parts[1], { S, root, setTop }));
     case 'growth': return growth.renderGrowth();
     case 'ch': return growth.renderChallenge(parts[1]);
+    case 'qr': { const [lv, sid, ...rest] = String(parts[1] || '').split('_'); return go('#/c/' + bankKey(chapterKey(lv, sid, rest.join('_')), curTrack(), curVer())); }
     case 'focus': return import('./growth-more.js').then((m) => m.renderFocus());
     case 'group': return import('./growth-more.js').then((m) => m.renderGroup(parts[1]));
     case 'orders': return shop.renderOrders();

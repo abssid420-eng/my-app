@@ -2,7 +2,7 @@
 // part answered on paper (photos of the answer script are sent), and the result — MCQ at once,
 // the written part after the teacher marks it.
 import { celebrateOnce } from './celebrate.js';
-import { $, $$, esc, toBn, toast, modal, confirmBox, questionHtml, ic, icon, fmtTime, fmtDate, compressImage, stimLayout, spreadTopics, optionOrder, permuteOpts } from './ui.js';
+import { $, $$, esc, toBn, toast, modal, confirmBox, questionHtml, ic, icon, fmtTime, fmtDate, compressImage, savingText, stimLayout, spreadTopics, optionOrder, permuteOpts } from './ui.js';
 
 let C = null; // { S, user, profile, root, go, setTop, setLeave }
 export const setTexCtx = (ctx) => { C = ctx; };
@@ -120,7 +120,7 @@ export async function renderTexRun(id) {
     photos[i] = photos[i] || [];
     for (const f of inp.files) {
       if (photos[i].length >= 6) { toast('একটা প্রশ্নে সর্বোচ্চ ৬টি ছবি', 'bad'); break; }
-      try { photos[i].push(await compressImage(f, 1300, 320000)); } catch (er) { toast(er.message, 'bad'); }
+      try { photos[i].push(await compressImage(f, 1300, 300000)); toast(`📉 ছবি ছোট করা হলো (${savingText()}) — লেখা পরিষ্কার থাকবে`, 'ok'); } catch (er) { toast(er.message, 'bad'); }
     }
     inp.value = '';
     drawKhata(i);
