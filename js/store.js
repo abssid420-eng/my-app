@@ -91,6 +91,12 @@ export const blankWallet = () => ({ balance: 0, planUntil: 0, plan: '', free: []
 const cleanWallet = (w) => ({ ...blankWallet(), ...(w || {}), free: [...((w && w.free) || [])], joined: { ...((w && w.joined) || {}) }, paid: { ...((w && w.paid) || {}) } });
 const NO_MONEY = 'ওয়ালেটে যথেষ্ট টাকা নেই। আগে রিচার্জ করো।';
 const ALREADY_PAID = 'এটার টাকা আগেই যোগ হয়ে গেছে — আবার যোগ করা হয়নি।';
+// a book's gift code: either days of the full plan or money in the wallet (the database checks the same)
+const CODE_BAD = 'কোডটি সঠিক নয় — বইয়ের ভেতরের কার্ড দেখে আবার লেখো।';
+const CODE_USED = 'এই কোড আগেই ব্যবহার করা হয়েছে।';
+const codePatch = (w, d, code, t) => (d.r === 'money'
+  ? { balance: w.balance + d.amount, lastCode: code, updatedAt: t }
+  : { planUntil: Math.max(w.planUntil || 0, t) + d.days * DAY, plan: w.planUntil > t && w.plan ? w.plan : 'monthly', lastCode: code, updatedAt: t });
 let creditQueue = Promise.resolve(); // demo store: credits run one after another
 // an id from a bKash/Nagad TrxID, so the same payment can never be added twice
 export const trxKey = (trx) => String(trx || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -597,6 +603,27 @@ async function firebaseStore() {
     async notify(to, title, body, link) { if (!to) return; try { await setDoc(doc(collection(db, 'notes')), { to, title, body: body || '', link: link || '', read: false, at: now() }); } catch { /* a missed note must never stop the real work */ } },
     // the same note to many students at once (admin campaigns), 400 per write batch
     async notifyMany(tos, title, body, link) { for (let i = 0; i < tos.length; i += 400) { const b = writeBatch(db); for (const to of tos.slice(i, i + 400)) b.set(doc(collection(db, 'notes')), { to, title, body: body || '', link: link || '', read: false, at: now() }); await b.commit(); } },
+    // gift codes printed inside a book (bookcodes/{CODE}): many at once, and a student redeems one
+    async setMany(col, items) { for (let i = 0; i < items.length; i += 400) { const b = writeBatch(db); for (const it of items.slice(i, i + 400)) b.set(doc(db, col, it.id), { ...it.data, createdAt: now() }); await b.commit(); } },
+    async redeemCode(uid, code) {
+      const cRef = doc(db, 'bookcodes', code);
+      const wRef = doc(db, 'wallets', uid);
+      const c0 = await getDoc(cRef).catch(() => null);
+      if (!c0 || !c0.exists()) throw new Error(CODE_BAD);
+      if (c0.data().used) throw new Error(CODE_USED);
+      if (!(await getDoc(wRef)).exists()) await setDoc(wRef, blankWallet());
+      return fsM.runTransaction(db, async (t) => {
+        const c = await t.get(cRef);
+        const d = c.data();
+        if (d.used) throw new Error(CODE_USED);
+        const w = cleanWallet((await t.get(wRef)).data());
+        const p = codePatch(w, d, code, now());
+        t.update(wRef, p);
+        t.update(cRef, { used: true, by: uid, usedAt: p.updatedAt });
+        if (d.r === 'money') t.set(doc(db, 'walletTx', 'code_' + code), { uid, amount: d.amount, kind: 'code', note: 'বইয়ের গিফট কোড', ref: code, balance: p.balance, at: p.updatedAt });
+        return { w: { ...w, ...p }, gift: d };
+      });
+    },
     watchNotes(uid, cb) {
       return fsM.onSnapshot(query(collection(db, 'notes'), where('to', '==', uid)), (snap) => { const out = []; snap.forEach((d) => out.push({ id: d.id, ...d.data() })); cb(out.sort((x, y) => y.at - x.at)); }, () => {});
     },
@@ -1049,6 +1076,19 @@ async function localStore() {
     async listCached(col, field, value) { return s.list(col, field, value); },
     async notify(to, title, body, link) { if (!to) return; const all = (await get('col:notes')) || {}; all['no' + now().toString(36) + Math.random().toString(36).slice(2, 6)] = { to, title, body: body || '', link: link || '', read: false, at: now() }; await put('col:notes', all); localStorage.setItem('orbit_demo_notes', String(now())); },
     async notifyMany(tos, title, body, link) { for (const to of tos) await s.notify(to, title, body, link); },
+    async setMany(col, items) { const all = (await get('col:' + col)) || {}; for (const it of items) all[it.id] = { ...it.data, createdAt: now() }; await put('col:' + col, all); },
+    async redeemCode(uid, code) {
+      const all = (await get('col:bookcodes')) || {};
+      const d = all[code];
+      if (!d) throw new Error(CODE_BAD);
+      if (d.used) throw new Error(CODE_USED);
+      const w = cleanWallet(await get('wallet:' + uid));
+      const p = codePatch(w, d, code, now());
+      await put('wallet:' + uid, { ...w, ...p });
+      Object.assign(d, { used: true, by: uid, usedAt: p.updatedAt }); await put('col:bookcodes', all);
+      if (d.r === 'money') { const tx = (await get('walletTx')) || []; tx.push({ id: 'code_' + code, uid, amount: d.amount, kind: 'code', note: 'বইয়ের গিফট কোড', ref: code, balance: p.balance, at: p.updatedAt }); await put('walletTx', tx); }
+      return { w: { ...w, ...p }, gift: d };
+    },
     watchNotes(uid, cb) {
       const run = async () => { const all = (await get('col:notes')) || {}; cb(Object.entries(all).map(([id, v]) => ({ id, ...v })).filter((n) => n.to === uid).sort((x, y) => y.at - x.at)); };
       run(); const iv = setInterval(run, 5000); const on = (e) => { if (e.key === 'orbit_demo_notes') run(); }; addEventListener('storage', on);

@@ -225,6 +225,7 @@ async function guestRoute() {
     case 'track': return shopx.renderTrack(parts[1]);
     case 'privacy': return shopx.renderPrivacy();
     case 'parent': return import('./parent.js').then((m) => m.renderParent(parts[1], { S, root, setTop }));
+    case 'gift': askLogin('#/' + parts.join('/'), 'গিফট কোড ব্যবহার করতে লগইন করো — অ্যাকাউন্ট না থাকলে এক মিনিটে খুলে নাও'); return;
     default:
       // anything else (classes, wallet, exams…) needs an account
       if (parts[0]) { askLogin('#/' + parts.join('/'), 'এই অংশ দেখতে লগইন করো'); return; }
@@ -691,6 +692,7 @@ function route() {
     case 'track': return shopx.renderTrack(parts[1]);
     case 'privacy': return shopx.renderPrivacy();
     case 'parent': return import('./parent.js').then((m) => m.renderParent(parts[1], { S, root, setTop }));
+    case 'gift': return import('./giftcode.js').then((m) => m.renderGift(parts[1], { S, root, setTop, user, settings, after: () => plus.refresh() }));
     case 'growth': return growth.renderGrowth();
     case 'ch': return growth.renderChallenge(parts[1]);
     case 'qr': { const [lv, sid, ...rest] = String(parts[1] || '').split('_'); return go('#/c/' + bankKey(chapterKey(lv, sid, rest.join('_')), curTrack(), curVer())); }

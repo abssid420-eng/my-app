@@ -128,6 +128,28 @@ service cloud.firestore {
         && (!payChanged(o, n) || payOk(o, n, spent))
         && (ch.hasAny(['planUntil', 'plan', 'joined', 'lastJoin']) || payChanged(o, n) || spent == 0);
     }
+    // a book's gift code, redeemed once by the student who typed it: exactly its days or its money
+    function codePath(c) { return /databases/$(database)/documents/bookcodes/$(c); }
+    function codeOk(o, n, uid) {
+      let ch = n.diff(o).affectedKeys();
+      let c = n.get('lastCode', '');
+      return c is string && c.size() > 5 && ch.hasAny(['lastCode']) && exists(codePath(c))
+        && get(codePath(c)).data.used == false && getAfter(codePath(c)).data.by == uid
+        && ((get(codePath(c)).data.r == 'money' && ch.hasOnly(['balance', 'lastCode', 'updatedAt'])
+              && n.balance == o.balance + get(codePath(c)).data.amount)
+          || (get(codePath(c)).data.r == 'plan' && ch.hasOnly(['planUntil', 'plan', 'lastCode', 'updatedAt'])
+              && n.plan in ['monthly', 'yearly'] && n.planUntil > o.planUntil
+              && (n.planUntil <= o.planUntil + get(codePath(c)).data.days * 86400000 + 600000
+                || n.planUntil <= request.time.toMillis() + get(codePath(c)).data.days * 86400000 + 600000)));
+    }
+    match /bookcodes/{code} {
+      allow get: if signedIn();
+      allow list, create, delete: if can('shop');
+      allow update: if can('shop') || (signedIn() && resource.data.used == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'by', 'usedAt'])
+        && request.resource.data.used == true && request.resource.data.by == request.auth.uid
+        && getAfter(walletPath(request.auth.uid)).data.get('lastCode', '') == code);
+    }
     match /wallets/{uid} {
       allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
       allow create: if canMoney() || (signedIn() && request.auth.uid == uid
@@ -137,14 +159,18 @@ service cloud.firestore {
         && request.resource.data.free.size() <= freeLimit()
         && (request.resource.data.joined.size() == 0 || (request.resource.data.joined.keys().hasOnly([request.resource.data.lastJoin])
           && get(/databases/$(database)/documents/events/$(request.resource.data.lastJoin)).data.get('fee', 0) == 0)));
-      allow update: if canMoney() || (signedIn() && request.auth.uid == uid && studentWalletOk(resource.data, request.resource.data));
+      allow update: if canMoney() || (signedIn() && request.auth.uid == uid && (studentWalletOk(resource.data, request.resource.data) || codeOk(resource.data, request.resource.data, uid)));
       allow delete: if isOwner();
     }
     // money history: the owner writes recharges/prizes; a student logs only their own spending
     match /walletTx/{id} {
       allow read: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if canMoney() || (signedIn() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.amount <= 0 && request.resource.data.kind in ['plan', 'join', 'pay']);
+        && request.resource.data.amount <= 0 && request.resource.data.kind in ['plan', 'join', 'pay'])
+        || (signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.kind == 'code'
+          && id == 'code_' + request.resource.data.ref && get(codePath(request.resource.data.ref)).data.used == false
+          && getAfter(codePath(request.resource.data.ref)).data.by == request.auth.uid
+          && request.resource.data.amount == get(codePath(request.resource.data.ref)).data.amount);
       allow update, delete: if isOwner();
     }
     // "I sent money by bKash, please recharge"

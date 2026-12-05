@@ -49,12 +49,44 @@ export async function renderLanding(ctx) {
   const free = st.freeChapters ?? 3;
   const tk = (n) => `৳${toBn(n)}`;
 
-  root.innerHTML = `
-  <section class="lp-hero">
+  // books first: the shop is the business — the newest/featured book large, the rest beside it
+  const eff = (p) => (p.salePrice && (!p.saleUntil || p.saleUntil > Date.now()) && p.salePrice < p.price ? { ...p, mrp: Math.max(p.mrp || 0, p.price), price: p.salePrice } : p);
+  const bs = ps.map(eff);
+  const top = bs[0];
+  const off = (p) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0);
+  const cover = (p) => (p.cover ? `style="background-image:url('${esc(p.cover)}')"` : '');
+  const gift = (st.giftText || 'প্রতিটা বইয়ের ভেতরে গিফট কোড — অ্যাপে বসালেই ১ মাস সব অধ্যায় ফ্রি');
+  const booksHero = top ? `
+  <section class="lp-bk">
+    <div class="lp-blob b1"></div><div class="lp-blob b2"></div>
+    <div class="lp-bk-in">
+      <div class="lp-bk-text reveal">
+        <span class="lp-pill">📚 Orbit Academy-র বই</span>
+        <h1>বোর্ড পরীক্ষার গোছানো বই<br><span class="lp-bk-hl">সাথে MCQ অ্যাপ ফ্রি</span></h1>
+        <div class="lp-gift">🎁 <span>${esc(gift)}</span></div>
+        <div class="lp-cta"><a class="lp-btn gold" href="#/shop">${ic('book')} সব বই দেখো</a><a class="lp-btn ghost" href="#/book/${esc(top.id)}">${esc(top.title)} ${ic('next')}</a></div>
+        <div class="lp-trust"><span>${ic('check')} ক্যাশ অন ডেলিভারি</span><span>${ic('check')} সারা দেশে হোম ডেলিভারি</span><span>${ic('check')} অর্ডার ট্র্যাকিং</span></div>
+      </div>
+      <a class="lp-bk-main reveal" href="#/book/${esc(top.id)}">
+        <span class="lp-bk-cover" ${cover(top)}>${off(top) ? `<em>−${toBn(off(top))}%</em>` : ''}${top.cover ? '' : `<b>${esc(top.title)}</b>`}</span>
+        <span class="lp-bk-info"><b>${esc(top.title)}</b>${top.author ? `<small>${esc(top.author)}</small>` : ''}<span class="lp-bk-price">${tk(top.price)}${top.mrp > top.price ? ` <s>${tk(top.mrp)}</s>` : ''}</span><span class="lp-btn gold sm">অর্ডার করো</span></span>
+      </a>
+    </div>
+    ${bs.length > 1 ? `<div class="lp-bk-row reveal">${bs.slice(1, 9).map((p) => `<a class="lp-bk-card" href="#/book/${esc(p.id)}"><span class="lp-bk-cover" ${cover(p)}>${off(p) ? `<em>−${toBn(off(p))}%</em>` : ''}${p.cover ? '' : `<b>${esc(p.title)}</b>`}</span><b>${esc(p.title)}</b><span class="lp-bk-price">${tk(p.price)}${p.mrp > p.price ? ` <s>${tk(p.mrp)}</s>` : ''}</span></a>`).join('')}<a class="lp-bk-card more" href="#/shop"><span>${ic('next')}</span><b>সব বই</b></a></div>` : ''}
+  </section>` : '';
+  // the MCQ exams, highlighted right after the books
+  const examStrip = `<section class="lp-ex reveal">
+    <a href="#/signup"><i>📝</i><b>অধ্যায়ভিত্তিক MCQ</b><span>বোর্ড প্রশ্ন, সাথে ব্যাখ্যা</span></a>
+    <a href="#/signup"><i>⏱️</i><b>মডেল টেস্ট</b><span>টাইমারসহ, আনলিমিটেড</span></a>
+    <a href="#/signup"><i>📖</i><b>পুরো বইয়ের পরীক্ষা</b><span>বোর্ডের মতো করে</span></a>
+    <a href="#/signup"><i>🏆</i><b>আজকের চ্যালেঞ্জ</b><span>প্রতিদিন নতুন, র‍্যাংকসহ</span></a></section>`;
+
+  root.innerHTML = `${booksHero}
+  <section class="lp-hero ${top ? 'second' : ''}">
     <div class="lp-blob b1"></div><div class="lp-blob b2"></div><div class="lp-grid"></div>
     <div class="lp-hero-in">
       <div class="lp-hero-text reveal">
-        <span class="lp-pill">${ic('sparkle')} SSC ও HSC শিক্ষার্থীদের জন্য</span>
+        <span class="lp-pill">${top ? '📝 MCQ পরীক্ষা — SSC ও HSC' : `${ic('sparkle')} SSC ও HSC শিক্ষার্থীদের জন্য`}</span>
         <h1>এক জায়গায় সব —<br><span class="lp-rot" id="rot">${WORDS[0]}</span></h1>
         <p class="lp-sub">বোর্ড প্রশ্নের অধ্যায়ভিত্তিক প্র্যাকটিস, যতবার খুশি মডেল টেস্ট, পুরো বইয়ের পরীক্ষা, ভিডিও কোর্স, বই আর লাইভ শিক্ষক। প্রস্তুতি হোক গোছানো, ফল হোক সেরা।</p>
         <div class="lp-cta"><a class="lp-btn gold" href="#/signup">${ic('sparkle')} বিনামূল্যে শুরু করো</a><button class="lp-btn ghost" id="seeAll">কী কী আছে দেখো ${ic('next')}</button></div>
@@ -75,6 +107,7 @@ export async function renderLanding(ctx) {
     </div>
   </section>
 
+  ${examStrip}
   <section class="lp-stats reveal">
     <div><b data-count="${mcq}">০</b><span>MCQ প্রশ্নব্যাংকে</span></div>
     <div><b data-count="${chapters}">০</b><span>অধ্যায়</span></div>
@@ -94,7 +127,6 @@ export async function renderLanding(ctx) {
   </section>
 
   ${cs.length ? `<section class="lp-sec"><div class="lp-head row reveal"><div><span class="lp-kicker">কোর্স</span><h2>জনপ্রিয় ভিডিও কোর্স</h2></div><a class="lp-link" href="#/courses">সব কোর্স ${ic('next')}</a></div><div class="h-scroll reveal">${cs.map(X.courseCard).join('')}</div></section>` : ''}
-  ${ps.length ? `<section class="lp-sec"><div class="lp-head row reveal"><div><span class="lp-kicker">বই ও এক্সেসরিজ</span><h2>ঘরে বসে অর্ডার করো</h2></div><a class="lp-link" href="#/shop">সব দেখো ${ic('next')}</a></div><div class="h-scroll reveal">${ps.map(X.bookMini).join('')}</div></section>` : ''}
 
   <section class="lp-sec">
     <div class="lp-head reveal"><span class="lp-kicker">শুরু করা সহজ</span><h2>তিন ধাপে শুরু</h2></div>
@@ -131,14 +163,21 @@ export async function renderLanding(ctx) {
   <section class="lp-final reveal"><h2>আজই শুরু করো — প্রথম ${toBn(free)}টি অধ্যায় ফ্রি</h2><p>প্রতিদিন একটু করে, নিয়ম করে। ফল আসবেই।</p>
     <div class="lp-cta center"><a class="lp-btn gold" href="#/signup">${ic('sparkle')} বিনামূল্যে অ্যাকাউন্ট খোলো</a><a class="lp-btn ghost" href="#/login">আগের অ্যাকাউন্টে লগইন</a></div></section>
 
-  <footer class="lp-foot"><div><b>Orbit Academy</b><span>SSC ও HSC-এর গোছানো প্রস্তুতি</span></div>
-    <nav><a href="#/courses">কোর্স</a><a href="#/shop">বই ও এক্সেসরিজ</a><a href="#/track">অর্ডার ট্র্যাক</a><a href="#/privacy">গোপনীয়তা নীতি</a><a href="#/signup">অ্যাকাউন্ট খোলো</a><a href="#/login">লগইন</a><a href="teacher.html">শিক্ষক লগইন</a></nav>
-    <small>© ${new Date().getFullYear()} Orbit Academy</small></footer>`;
+  <footer class="lp-foot2">
+    <div class="lf-grid">
+      <div class="lf-brand"><b>🪐 Orbit Academy</b><p>SSC ও HSC-এর গোছানো বই আর MCQ প্রস্তুতি — এক জায়গায়।</p>
+        <div class="lf-social">${st.fbPage ? `<a href="https://m.me/${encodeURIComponent(st.fbPage)}" target="_blank" rel="noopener">💬 Messenger</a>` : ''}${st.waNumber ? `<a href="https://wa.me/88${esc(st.waNumber)}" target="_blank" rel="noopener">🟢 WhatsApp</a>` : ''}</div></div>
+      <div><h4>📚 বই ও কোর্স</h4><a href="#/shop">সব বই</a><a href="#/courses">ভিডিও কোর্স</a><a href="#/gift">🎁 বইয়ের গিফট কোড</a></div>
+      <div><h4>📝 MCQ প্রস্তুতি</h4><a href="#/signup">ফ্রি অ্যাকাউন্ট খোলো</a><a href="#/login">লগইন</a><button class="lf-lnk" data-scroll="price">প্ল্যান ও দাম</button></div>
+      <div><h4>🤝 সাহায্য</h4><a href="#/track">অর্ডার ট্র্যাক</a><a href="#/privacy">গোপনীয়তা নীতি</a><a href="teacher.html">শিক্ষক লগইন</a></div>
+    </div>
+    <div class="lf-bot"><small>© ${toBn(new Date().getFullYear())} Orbit Academy</small><small>ক্যাশ অন ডেলিভারি · বিকাশ · নগদ</small></div></footer>`;
 
   // links inside the page
   $$('[data-c]', root).forEach((b) => b.onclick = () => X.go('#/course/' + b.dataset.c));
   $$('[data-bk]', root).forEach((b) => b.onclick = () => X.go('#/book/' + b.dataset.bk));
   $('#seeAll').onclick = () => $('#features').scrollIntoView({ behavior: 'smooth' });
+  $$('[data-scroll]', root).forEach((b) => b.onclick = () => { const t = document.getElementById(b.dataset.scroll); if (t) t.scrollIntoView({ behavior: 'smooth' }); });
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   rotateWords(still);
   phoneDemo(still);

@@ -12,6 +12,7 @@ import { placeGuestOrder, orderDone, openReader } from './bookshop.js';
 import * as pixel from './pixel.js';
 import * as an from './analytics.js';
 import { couponBox, effective, feeFor, freeShipBar } from './coupon.js';
+import { giftText } from './giftcode.js';
 
 const C = () => shopCtx();
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
@@ -113,6 +114,7 @@ export async function renderLp(id, { preview, swap } = {}) {
           ${off ? `<div class="lpg-save"><small>তুমি বাঁচাচ্ছ</small><b id="lpSave">৳০</b></div>` : ''}
         </div>
         ${deadline ? `<div class="lpg-count"><span>⏰ অফার শেষ হতে বাকি</span><div id="lpCd"></div></div>` : ''}
+        ${['book', 'bundle', 'notes', 'paper'].includes(main.type || 'book') ? `<div class="bk-gift">🎁 <span>${esc(giftText(C().settings))}</span></div>` : ''}
         ${few ? `<div class="lpg-urgent"><b>⚠️ মাত্র ${toBn(main.stock)}টি কপি বাকি!</b><span>ফুরিয়ে গেলে নতুন ছাপা আসতে সময় লাগে</span><i><em style="width:${Math.max(8, Math.round((main.stock / lowShow) * 100))}%"></em></i></div>` : ''}
         ${out ? '<p class="lpg-out">স্টক শেষ — শিগগিরই আবার আসছে।</p>' : `<button class="btn big lpg-cta" data-go><span>${ic('cart')} এখনই অর্ডার করো</span><i class="lpg-shine"></i></button>`}
         <div class="lpg-trust"><span><em>💵</em>অগ্রিম টাকা লাগবে না</span><span><em>🚚</em>সারাদেশে ডেলিভারি</span><span><em>📞</em>ফোনে নিশ্চিতকরণ</span></div>

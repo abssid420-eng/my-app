@@ -6,7 +6,7 @@ const tk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const dt = (t) => (t ? new Date(t).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
 const PAY = { cod: 'ক্যাশ অন ডেলিভারি', wallet: 'ওয়ালেটে পরিশোধিত', advance: 'অগ্রিম (বিকাশ/নগদ)' };
 
-function printWin(title, body) {
+export function printWin(title, body) {
   const w = window.open('', '_blank');
   if (!w) { toast('পপ-আপ আটকানো — ব্রাউজারে এই সাইটের পপ-আপ চালু করুন', 'bad'); return; }
   w.document.write(`<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
