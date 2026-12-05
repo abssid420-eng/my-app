@@ -83,3 +83,25 @@ export async function referCard(el, { S, user, sid, settings }) {
   const sh = el.querySelector('[data-rs]');
   if (sh) sh.onclick = () => navigator.share({ title: 'Orbit Academy', text: msg }).catch(() => {});
 }
+
+// ---------------- prices and delivery (the database rule works the same out) ----------------
+// a flash sale: the product has salePrice for saleFrom..saleUntil
+export const saleOn = (p) => !!p && p.salePrice > 0 && (p.saleFrom || 0) <= Date.now() && Date.now() < (p.saleUntil || 0);
+export const effective = (p) => (saleOn(p) ? { ...p, mrp: Math.max(p.mrp || 0, p.price), price: p.salePrice, onSale: true } : p);
+// delivery: free over a set amount, or free when paid in advance (if the shop turned that on)
+export function feeFor(sub, cfg, payment) {
+  const c = cfg || {};
+  if (c.freeOver > 0 && sub >= c.freeOver) return 0;
+  if (payment === 'advance' && c.advOn && c.advFreeShip) return 0;
+  return Number(c.deliveryFee ?? 60);
+}
+// "আর ৳X হলে ফ্রি ডেলিভারি" bar
+export function freeShipBar(sub, cfg) {
+  const over = (cfg || {}).freeOver || 0;
+  if (!over) return '';
+  if (sub >= over) return '<div class="fs-bar done"><span>🎉 ফ্রি ডেলিভারি পেয়ে গেছ!</span><i><em style="width:100%"></em></i></div>';
+  return `<div class="fs-bar"><span>🚚 আর <b>${fmtTk(over - sub)}</b>-এর বই নিলে ডেলিভারি <b>ফ্রি</b></span><i><em style="width:${Math.round((sub / over) * 100)}%"></em></i></div>`;
+}
+// any element with data-until="<ms>" shows the time left, every second
+const leftTxt = (ms) => { const s = Math.floor(ms / 1000); const d = Math.floor(s / 86400); const h = Math.floor(s / 3600) % 24; const m = Math.floor(s / 60) % 60; const x = s % 60; const p = (n) => toBn(String(n).padStart(2, '0')); return d ? `${toBn(d)} দিন ${p(h)}:${p(m)}:${p(x)}` : `${p(h)}:${p(m)}:${p(x)}`; };
+setInterval(() => document.querySelectorAll('[data-until]').forEach((el) => { const ms = +el.dataset.until - Date.now(); el.textContent = ms <= 0 ? 'শেষ' : leftTxt(ms); }), 1000);

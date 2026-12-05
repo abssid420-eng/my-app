@@ -11,7 +11,7 @@ import { shopCtx } from './shop.js';
 import { placeGuestOrder, orderDone, openReader } from './bookshop.js';
 import * as pixel from './pixel.js';
 import * as an from './analytics.js';
-import { couponBox } from './coupon.js';
+import { couponBox, effective, feeFor, freeShipBar } from './coupon.js';
 
 const C = () => shopCtx();
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
@@ -50,7 +50,7 @@ export async function renderLp(id, { preview } = {}) {
   root.innerHTML = '<div class="spinner"></div>';
   const lp = preview || await C().S.getOne('landings', id).catch(() => null);
   if (!lp || (!lp.published && !preview && !C().staff)) { root.innerHTML = `<div class="card empty-state"><div class="big">${icon('book')}</div>এই অফারটি এখন আর চালু নেই।<div class="spacer"></div><button class="btn" id="lpShop">সব বই দেখুন</button></div>`; $('#lpShop').onclick = () => C().go('#/shop'); return; }
-  const prods = (await Promise.all((lp.pids || []).map((x) => C().S.getOne('products', x).catch(() => null)))).filter((p) => p && p.published);
+  const prods = (await Promise.all((lp.pids || []).map((x) => C().S.getOne('products', x).catch(() => null)))).filter((p) => p && p.published).map(effective);
   const main = prods[0];
   if (!main) { root.innerHTML = '<div class="card">এই অফারের বইটি এখন পাওয়া যাচ্ছে না।</div>'; return; }
   const extras = prods.slice(1).filter((p) => p.stock !== 0);
@@ -174,15 +174,16 @@ export async function renderLp(id, { preview } = {}) {
   let disc = 0;
   let cp = null;
   const subOf = () => lines().reduce((a, x) => a + x.p.price * x.qty, 0);
+  const feeNow = () => feeFor(subOf(), C().settings, 'cod');
   const sum = (redo = true) => {
     const ls = lines();
     const sub = subOf();
     if (redo && cp) disc = cp.refresh();
     const save = ls.reduce((a, x) => a + Math.max(0, (x.p.mrp || 0) - x.p.price) * x.qty, 0);
     $('#q0').textContent = toBn(qty[0]);
-    $('#lpSum').innerHTML = ls.map((x) => `<div><span>${esc(x.p.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.p.price * x.qty)}</span></div>`).join('')
-      + `${disc ? `<div class="ok-text"><span>🎟️ কুপন ছাড়</span><span>−${fmtTk(disc)}</span></div>` : ''}<div><span>ডেলিভারি চার্জ</span><span>${fmtTk(fee)}</span></div>${save + disc ? `<div class="ok-text"><span>🎉 মোট সাশ্রয়</span><span>${fmtTk(save + disc)}</span></div>` : ''}<div><span>সর্বমোট</span><span>${fmtTk(sub + fee - disc)}</span></div>`;
-    $('#lpGo').innerHTML = `${ic('check')} অর্ডার কনফার্ম করো — ${fmtTk(sub + fee - disc)}`;
+    $('#lpSum').innerHTML = freeShipBar(sub, C().settings) + ls.map((x) => `<div><span>${esc(x.p.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.p.price * x.qty)}</span></div>`).join('')
+      + `${disc ? `<div class="ok-text"><span>🎟️ কুপন ছাড়</span><span>−${fmtTk(disc)}</span></div>` : ''}<div><span>ডেলিভারি চার্জ</span><span>${feeNow() ? fmtTk(feeNow()) : 'ফ্রি'}</span></div>${save + disc ? `<div class="ok-text"><span>🎉 মোট সাশ্রয়</span><span>${fmtTk(save + disc)}</span></div>` : ''}<div><span>সর্বমোট</span><span>${fmtTk(sub + feeNow() - disc)}</span></div>`;
+    $('#lpGo').innerHTML = `${ic('check')} অর্ডার কনফার্ম করো — ${fmtTk(sub + feeNow() - disc)}`;
     return sub;
   };
   sum();
@@ -203,7 +204,7 @@ export async function renderLp(id, { preview } = {}) {
   let started = false;
   $$('#lpOrder input, #lpOrder textarea').forEach((el) => el.addEventListener('focus', () => {
     if (started || preview) return; started = true;
-    pixel.checkout(lines().map((x) => ({ id: x.p.id, qty: x.qty, price: x.p.price })), subOf() + fee);
+    pixel.checkout(lines().map((x) => ({ id: x.p.id, qty: x.qty, price: x.p.price })), subOf() + feeNow());
     an.checkoutStarted();
   }));
   $('#lpGo').onclick = once($('#lpGo'), async () => {
@@ -211,7 +212,7 @@ export async function renderLp(id, { preview } = {}) {
     const bad = Object.keys(okOf).find((fid) => !okOf[fid]($('#' + fid).value));
     if (bad) { $('#' + bad).focus(); $('#' + bad).closest('.lpg-f').classList.add('shake'); setTimeout(() => $('#' + bad).closest('.lpg-f').classList.remove('shake'), 500); }
     const items = lines().map((x) => ({ id: x.p.id, title: x.p.title, qty: x.qty, price: x.p.price }));
-    const o = await placeGuestOrder({ name: $('#lpN').value.trim(), phone: normalizePhone($('#lpP').value), district: $('#lpD').value.trim(), address: $('#lpA').value.trim(), items, fee, src: lp.id, ...cp.get() });
+    const o = await placeGuestOrder({ name: $('#lpN').value.trim(), phone: normalizePhone($('#lpP').value), district: $('#lpD').value.trim(), address: $('#lpA').value.trim(), items, fee: feeNow(), src: lp.id, ...cp.get() });
     if (!o) return;
     stopLp();
     orderDone(o, root);

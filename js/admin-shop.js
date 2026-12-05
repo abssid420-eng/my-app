@@ -81,6 +81,18 @@ async function takeStock(o) {
   await S().setOne(o._col || 'orders', o.id, { stockTaken: true });
 }
 
+// one tap SMS / WhatsApp to the buyer, with a message that fits the order's state
+// (opens the phone's SMS app or WhatsApp with the text ready; sending stays with the admin)
+const OMSG = {
+  new: (o) => `Orbit Academy: আপনার অর্ডার (${o.code || o.title}) পেয়েছি, মোট ${o.total} টাকা। শিগগিরই পাঠানো হবে। ধন্যবাদ!`,
+  packed: (o) => `Orbit Academy: আপনার অর্ডার (${o.code || o.title}) প্যাক হচ্ছে, আজ-কালের মধ্যে কুরিয়ারে যাবে।`,
+  shipped: (o) => `Orbit Academy: আপনার বই কুরিয়ারে পাঠানো হয়েছে।${o.tracking ? ` ট্র্যাক: https://steadfast.com.bd/t/${o.tracking}` : ''}${o.payment === 'cod' ? ` বই হাতে পেয়ে ${o.total} টাকা দেবেন।` : ''}`,
+  delivered: (o) => `Orbit Academy: বই পৌঁছে গেছে — ভালো লাগলে রিভিউ দিন। পড়াশোনায় শুভকামনা!`,
+  cancelled: (o) => `Orbit Academy: আপনার অর্ডার (${o.code || o.title}) বাতিল হয়েছে।${o.note ? ' কারণ: ' + o.note : ''} প্রশ্ন থাকলে জানাবেন।`,
+};
+const msgOf = (o) => (OMSG[o.status] || OMSG.new)(o);
+const smsLink = (o) => `sms:${encodeURIComponent(o.phone || '')}?body=${encodeURIComponent(msgOf(o))}`;
+const waLink = (o) => `https://wa.me/88${String(o.phone || '').replace(/^\+?88/, '')}?text=${encodeURIComponent(msgOf(o))}`;
 // a visitor's order has a public tracking page (track/{code}); it follows the order's state
 const syncTrack = (o, patch) => { if (o && o.code && (o._col || 'orders') === 'guestOrders') S().setOne('track', o.code, patch).catch(() => {}); };
 // refer-and-earn: when an order made with a student's refer code is delivered, that student gets
@@ -122,12 +134,13 @@ async function sendToSteadfast(k, o) {
   const fresh = fresh0 && { ...fresh0, _col: col };
   if (!fresh || fresh.cid) throw new Error('আগেই কুরিয়ারে গেছে');
   if (fresh.status === 'cancelled') throw new Error('অর্ডারটা বাতিল');
+  if (fresh.payment === 'advance' && !fresh.advOk) throw new Error('অগ্রিম টাকা আগে মিলিয়ে "টাকা পেয়েছি" চাপুন');
   const phone = String(fresh.phone || '').replace(/\D/g, '').replace(/^88/, '');
   if (!/^01\d{9}$/.test(phone)) throw new Error('মোবাইল নম্বর ঠিক নেই');
   const j = await sfCall(k, '/create_order', {
     invoice: fresh.id, recipient_name: String(fresh.name || '').slice(0, 100), recipient_phone: phone,
     recipient_address: `${fresh.address || ''}, ${fresh.district || ''}`.slice(0, 250),
-    cod_amount: fresh.payment === 'cod' ? fresh.total : 0, note: `${fresh.title} × ${fresh.qty}`.slice(0, 200),
+    cod_amount: fresh.payment === 'cod' || (fresh.payment === 'advance' && !fresh.advOk) ? fresh.total : 0, note: `${fresh.title} × ${fresh.qty}`.slice(0, 200),
   });
   const c = j.consignment || {};
   if (!c.consignment_id) throw new Error(j.message || 'Steadfast কনসাইনমেন্ট দেয়নি');
@@ -182,12 +195,13 @@ export async function renderShopAdmin(v) {
   sv.innerHTML = `<div class="card courier-card"><div class="row-between"><div><b>${ic('send')} Steadfast কুরিয়ার</b> ${sf ? '<span class="chip ok">যুক্ত</span>' : '<span class="chip warn">যুক্ত নয়</span>'}<br>
       <span class="small muted">${sf ? `এক ক্লিকে অর্ডার কুরিয়ারে যায় — ক্যাশ অন ডেলিভারিতে কুরিয়ার টাকা তুলবে, ওয়ালেটে দেওয়া অর্ডারে ৳০। ট্র্যাকিং লিংক ছাত্র নিজে পায়।` : 'Steadfast মার্চেন্ট প্যানেল → API থেকে API Key ও Secret Key এনে বসান (না পেলে Steadfast সাপোর্টের কাছে চাইবেন)।'}</span></div>
       <span class="row">${sf && toSend.length ? `<button class="btn" id="sfAll">${ic('send')} সব নতুন (${toBn(toSend.length)}) কুরিয়ারে পাঠান</button>` : ''}${sf && onWay.length ? `<button class="btn ghost" id="sfSync">${ic('refresh')} অবস্থা আনুন (${toBn(onWay.length)})</button>` : ''}<button class="btn small ghost" id="sfSet">${ic('sliders')} ${sf ? 'সেটিংস' : 'যুক্ত করুন'}</button></span></div></div>
+    <div class="row" style="margin:0 2px 8px;flex-wrap:wrap"><button class="btn small ghost" id="prNew">🖨️ নতুন/প্যাকিং অর্ডারের স্লিপ</button><button class="btn small ghost" id="csvO">⬇️ সব অর্ডার এক্সেলে (CSV)</button><button class="btn small ghost" id="csvC">⬇️ ক্রেতার তালিকা (CSV)</button></div>
     <p class="muted small" style="margin:0 2px 10px">চলমান ${toBn(open.length)}টি · মোট ${toBn(list.length)}টি। ওয়ালেটে পরিশোধিত অর্ডার বাতিল করলে টাকা নিজে থেকে একবার ফেরত যায়।</p>
-    ${list.length ? list.map((o) => `<div class="card order"><div class="row-between"><div>${books.itemsOf(o).map((it) => `<b>${esc(it.title)}</b> × ${toBn(it.qty)}`).join('<br>')}<br>মোট <b>${fmtTk(o.total)}</b> <span class="chip ${o.payment === 'wallet' ? 'ok' : 'warn'}">${o.payment === 'wallet' ? 'ওয়ালেটে পরিশোধিত' : 'ক্যাশ অন ডেলিভারি'}</span>${o._col === 'guestOrders' ? ` <span class="chip">${ic('user')} অ্যাকাউন্ট ছাড়া · ${esc(o.code || '')}</span>${o.src ? ` <span class="chip ok">${ic('send')} ল্যান্ডিং: ${esc(lpName(o.src) || 'মুছে ফেলা পেজ')}</span>` : ''}` : ''}${o.coupon ? ` <span class="chip">🎟️ ${esc(o.coupon)} −${fmtTk(o.discount || 0)}${o.refPaid ? ' · রেফার পুরস্কার দেওয়া' : ''}</span>` : ''}${o.ch && o.ch !== 'direct' ? ` <span class="chip">${{ fb: '📘 Facebook', fbad: '📢 FB বিজ্ঞাপন', google: '🔍 Google', search: '🔍 সার্চ', refer: '🎁 রেফার', youtube: '▶️ YouTube', other: '🔗 অন্য সাইট' }[o.ch] || esc(o.ch)}</span>` : ''}
+    ${list.length ? list.map((o) => `<div class="card order"><div class="row-between"><div>${books.itemsOf(o).map((it) => `<b>${esc(it.title)}</b> × ${toBn(it.qty)}`).join('<br>')}<br>মোট <b>${fmtTk(o.total)}</b> <span class="chip ${o.payment === 'wallet' ? 'ok' : 'warn'}">${o.payment === 'wallet' ? 'ওয়ালেটে পরিশোধিত' : o.payment === 'advance' ? (o.advOk ? '✅ অগ্রিম পাওয়া গেছে' : `⏳ অগ্রিম যাচাই বাকি · TrxID ${esc(o.trx || '')} · ${esc(o.payFrom || '')}`) : 'ক্যাশ অন ডেলিভারি'}</span>${o._col === 'guestOrders' ? ` <span class="chip">${ic('user')} অ্যাকাউন্ট ছাড়া · ${esc(o.code || '')}</span>${o.src ? ` <span class="chip ok">${ic('send')} ল্যান্ডিং: ${esc(lpName(o.src) || 'মুছে ফেলা পেজ')}</span>` : ''}` : ''}${o.coupon ? ` <span class="chip">🎟️ ${esc(o.coupon)} −${fmtTk(o.discount || 0)}${o.refPaid ? ' · রেফার পুরস্কার দেওয়া' : ''}</span>` : ''}${o.ch && o.ch !== 'direct' ? ` <span class="chip">${{ fb: '📘 Facebook', fbad: '📢 FB বিজ্ঞাপন', google: '🔍 Google', search: '🔍 সার্চ', refer: '🎁 রেফার', youtube: '▶️ YouTube', other: '🔗 অন্য সাইট' }[o.ch] || esc(o.ch)}</span>` : ''}
       <br><span class="small">${esc(o.name)} · ${esc(o.phone)} · ${esc(o.district)}<br>${esc(o.address)}</span><br><span class="small muted">${fmtDate(o.createdAt)}${o.refunded ? ' · টাকা ফেরত দেওয়া হয়েছে' : ''}</span>
       ${o.cid ? `<br><span class="small">${ic('send')} Steadfast · কনসাইনমেন্ট ${esc(String(o.cid))} · <a href="${esc(trackUrl(o.tracking))}" target="_blank" rel="noopener">ট্র্যাক ${esc(o.tracking || '')}</a>${o.courierStatus ? ` · ${esc(SF_NAME[o.courierStatus] || o.courierStatus)}` : ''}</span>` : ''}</div>
       <span class="row">${sf && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-sf="${esc(o.id)}">${ic('send')} কুরিয়ারে</button>` : ''}<select class="input" data-os="${esc(o.id)}" style="width:auto" ${o.status === 'cancelled' ? 'disabled' : ''}>${Object.entries(OSTAT).map(([k, n]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
-        <a class="btn small ghost" href="tel:${esc(o.phone)}">${ic('phone')}</a></span></div></div>`).join('') : '<div class="card empty-state">এখনো কোনো অর্ডার নেই।</div>'}`;
+        ${o.payment === 'advance' && !o.advOk ? `<button class="btn small ok" data-av="${esc(o.id)}">✅ টাকা পেয়েছি</button>` : ''}<a class="btn small ghost" href="tel:${esc(o.phone)}">${ic('phone')}</a><button class="btn small ghost" data-pr="${esc(o.id)}" title="ইনভয়েস প্রিন্ট">🖨️</button><a class="btn small ghost" href="${smsLink(o)}" title="SMS">💬</a><a class="btn small ghost" target="_blank" rel="noopener" href="${waLink(o)}" title="WhatsApp">🟢</a></span></div></div>`).join('') : '<div class="card empty-state">এখনো কোনো অর্ডার নেই।</div>'}`;
   $('#sfSet', sv).onclick = () => courierSettings(cour, () => renderShopAdmin(v));
   if ($('#sfAll', sv)) $('#sfAll', sv).onclick = once($('#sfAll', sv), async () => {
     if (!(await confirmBox(`${toBn(toSend.length)}টি অর্ডার Steadfast-এ পাঠানো হবে। নিশ্চিত?`, 'পাঠান'))) return;
@@ -202,6 +216,18 @@ export async function renderShopAdmin(v) {
     toast(n ? `${toBn(n)}টি অর্ডারের অবস্থা বদলেছে` : 'নতুন কিছু নেই', 'ok');
     renderShopAdmin(v);
   });
+  const tools = () => import('./admin-tools.js');
+  $('#prNew', sv).onclick = () => tools().then((m) => m.printInvoices(list.filter((o) => ['new', 'packed'].includes(o.status))));
+  $('#csvO', sv).onclick = () => tools().then((m) => m.ordersCSV(list));
+  $('#csvC', sv).onclick = () => tools().then((m) => m.customersCSV(list));
+  $$('[data-pr]', sv).forEach((b) => b.onclick = () => tools().then((m) => m.printInvoices([list.find((x) => x.id === b.dataset.pr)])));
+  $$('[data-av]', sv).forEach((b) => b.onclick = once(b, async () => {
+    const o = list.find((x) => x.id === b.dataset.av);
+    if (!(await confirmBox(`বিকাশ/নগদে ${fmtTk(o.total)} এসেছে তো? TrxID ${esc(o.trx || '')} (${esc(o.payFrom || '')}) মিলিয়ে দেখেছেন?`, 'হ্যাঁ, পেয়েছি'))) return;
+    await S().setOne(o._col || 'orders', o.id, { advOk: true });
+    S().notify(o.uid, 'অগ্রিম টাকা পাওয়া গেছে ✅', `${o.title} — শিগগিরই পাঠানো হবে।`, '#/orders');
+    toast('অগ্রিম নিশ্চিত — এখন কুরিয়ারে পাঠাতে পারেন', 'ok'); renderShopAdmin(v);
+  }));
   $$('[data-sf]', sv).forEach((b) => b.onclick = once(b, async () => {
     try { const o = list.find((x) => x.id === b.dataset.sf); await sendToSteadfast(sf, o); toast('কুরিয়ারে পাঠানো হয়েছে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
     renderShopAdmin(v);

@@ -3,7 +3,7 @@
 // Pixel sessions, model tests), the orders (real money), carts left behind, the restock list,
 // reviews, landing pages and coupons. Nothing about a visitor is stored except counts; names and
 // phones appear only for people who ordered, made an account, or asked to be told.
-import { $$, esc, toBn, toast, ic, once, fmtDate } from './ui.js';
+import { $, $$, esc, toBn, toast, ic, once, fmtDate } from './ui.js';
 
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
@@ -16,7 +16,7 @@ export async function renderInsight(v, X) {
   const S = X.S;
   v.innerHTML = '<div class="spinner"></div>';
   const safe = (p) => p.catch(() => []);
-  const [stats, orders, guests, prods, lps, carts, reviews, wait, cfg] = await Promise.all([safe(S.list('stats')), safe(S.list('orders')), safe(S.list('guestOrders')), safe(S.list('products')), safe(S.list('landings')), safe(S.list('carts')), safe(S.list('reviews')), safe(S.list('waitlist')), S.getAppSettings().catch(() => ({}))]);
+  const [stats, orders, guests, prods, lps, carts, reviews, wait, cfg, costs] = await Promise.all([safe(S.list('stats')), safe(S.list('orders')), safe(S.list('guestOrders')), safe(S.list('products')), safe(S.list('landings')), safe(S.list('carts')), safe(S.list('reviews')), safe(S.list('waitlist')), S.getAppSettings().catch(() => ({})), S.getOne('secrets', 'costs').catch(() => null)]);
   const now = Date.now();
   const today0 = new Date(); today0.setHours(0, 0, 0, 0);
   const from = today0.getTime() - (days - 1) * 86400000;
@@ -70,6 +70,22 @@ export async function renderInsight(v, X) {
   if (canc + done >= 5 && canc / (canc + done) > 0.2) tips.push(['bad', `ক্যাশ অন ডেলিভারির ${toBn(Math.round((canc / (canc + done)) * 100))}% বাতিল হচ্ছে — পাঠানোর আগে ফোনে নিশ্চিত করুন।`]);
   if (fbS >= 20 && !fbO.length) tips.push(['warn', `Facebook থেকে ${toBn(fbS)} ভিজিট এসেছে কিন্তু অর্ডার হয়নি — বিজ্ঞাপনের লিংক সরাসরি ল্যান্ডিং পেজে দিন, অফার স্পষ্ট করুন।`]);
   if (mt >= 10 && pct(mtp, mt) < 25) tips.push(['warn', `মডেল টেস্টে পাসের হার মাত্র ${toBn(pct(mtp, mt))}% — ছাত্রদের জন্য রিভিশন/সহজ অধ্যায় দিয়ে শুরু করার পরামর্শ দিন।`]);
+  // profit: sales − cost of the books − courier − ads (ads spread over the days of each month)
+  const costMap = (costs && costs.c) || {};
+  const costOf = (id) => { if (costMap[id] != null) return costMap[id]; const p = prods.find((x) => x.id === id); return p && p.type === 'bundle' ? (p.includes || []).reduce((s, x) => s + (costMap[x] || 0), 0) : 0; };
+  const liveC = oc.filter(live);
+  const cogs = liveC.reduce((s, o) => s + (o.items || []).reduce((t, i) => t + costOf(i.id) * (i.qty || 1), 0), 0);
+  const courier = liveC.length * (cfg.courierCost || 0);
+  let ads = 0;
+  for (let t = from; t <= now; t += 86400000) { const d = new Date(t); const mk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); ads += ((cfg.adSpend || {})[mk] || 0) / dim; }
+  const profit = rev(oc) - cogs - courier - ads;
+  const noCost = prods.filter((p) => !p.demo && p.published && p.type !== 'bundle' && costMap[p.id] == null).length;
+  const thisMonth = dk(now).slice(0, 7);
+  // stock running out: days left at the last 30 days' pace
+  const sold30 = {}; for (const o of all.filter(live).filter((o) => (o.createdAt || 0) > now - 30 * 86400000)) for (const i of (o.items || [])) sold30[i.id] = (sold30[i.id] || 0) + (i.qty || 0);
+  const low = prods.filter((p) => !p.demo && p.published && p.stock >= 0 && p.type !== 'bundle').map((p) => { const perDay = (sold30[p.id] || 0) / 30; return { p, perDay, left: perDay ? Math.floor(p.stock / perDay) : null }; }).filter((x) => x.p.stock <= 5 || (x.left != null && x.left <= 14)).sort((a, b) => (a.left ?? 999) - (b.left ?? 999) || a.p.stock - b.p.stock);
+  if (low.length) tips.unshift(['bad', `${toBn(low.length)}টি বইয়ের স্টক শেষের দিকে — "স্টক ফুরিয়ে আসছে" কার্ড দেখে এখনই অর্ডার দিন।`]);
+  const months = Array.from({ length: 12 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
   if (!tips.length) tips.push(['ok', 'এখনো বড় কোনো সমস্যা চোখে পড়েনি। ডেটা যত বাড়বে, পরামর্শ তত নির্দিষ্ট হবে।']);
 
   v.innerHTML = `<div class="pills days in-range">${RANGES.map(([d, n]) => `<button data-r="${d}" class="${days === d ? 'on' : ''}">${n}</button>`).join('')}</div>
@@ -99,7 +115,16 @@ export async function renderInsight(v, X) {
         <p class="small muted">বিজ্ঞাপনে কত টাকা খরচ হলো তা Facebook Ads Manager-এ দেখুন; এখানে দেখাচ্ছে সাইটে এসে কী হলো। খরচ ÷ এখানের অর্ডার = প্রতি অর্ডারে খরচ। ${g('ses') && g('px') < g('ses') * 0.6 && cfg.metaPixel ? 'অনেক ভিজিটে Pixel চলেনি — কিছু ব্রাউজার/অ্যাড-ব্লকার Pixel আটকায়, এটা স্বাভাবিক।' : ''}</p>
         ${lps.length ? `<table class="tbl"><thead><tr><th>ল্যান্ডিং পেজ</th><th>ভিজিট</th><th>অর্ডার</th><th>বিক্রি</th></tr></thead><tbody>${lps.map((l) => { const os = oc.filter((o) => o.src === l.id); return `<tr><td>${esc(l.name || l.headline || '')}</td><td>${toBn(g('l_' + l.id))}</td><td>${toBn(os.length)}</td><td>${fmtTk(rev(os))}</td></tr>`; }).join('')}</tbody></table>` : ''}</div>
     </div>
-    <div class="card"><h3>📚 প্রতিটা বইয়ের হিসাব</h3><p class="small muted">দেখেছে → কার্টে → বিক্রি। লাল = অনেকে দেখছে কিন্তু কিনছে না।</p>
+    <div class="in-grid">
+      <div class="card"><h3>💰 লাভ-ক্ষতি (আনুমানিক)</h3>
+        <table class="tbl in-pl"><tbody><tr><td>বিক্রি</td><td>${fmtTk(rev(oc))}</td></tr><tr><td>বইয়ের কেনা দাম</td><td>−${fmtTk(cogs)}</td></tr><tr><td>কুরিয়ার খরচ</td><td>−${fmtTk(courier)}</td></tr><tr><td>বিজ্ঞাপন খরচ</td><td>−${fmtTk(ads)}</td></tr><tr class="in-profit"><td>লাভ</td><td class="${profit >= 0 ? 'ok-text' : 'bad-text'}">${fmtTk(profit)}</td></tr></tbody></table>
+        <p class="small muted">${fbO.length && ads ? `Facebook থেকে প্রতি অর্ডারে বিজ্ঞাপন খরচ ≈ <b>${fmtTk(ads / fbO.length)}</b>। ` : ''}${noCost ? `<span class="bad-text">${toBn(noCost)}টি বইয়ের কেনা দাম দেওয়া নেই</span> — বই এডিট করে "কেনা দাম" দিন।` : ''}</p>
+        <div class="form-row"><label class="field"><span>এই মাসের বিজ্ঞাপন খরচ (৳)</span><input id="adM" type="number" min="0" value="${(cfg.adSpend || {})[thisMonth] || ''}"></label><label class="field"><span>কুরিয়ার খরচ / অর্ডার (৳)</span><input id="crC" type="number" min="0" value="${cfg.courierCost || ''}"></label></div>
+        <div class="row-end"><button class="btn small" id="plSave">${ic('check')} সংরক্ষণ</button></div></div>
+      <div class="card"><h3>📦 স্টক ফুরিয়ে আসছে</h3>${low.length ? low.slice(0, 12).map((x) => `<div class="txrow"><span><b>${esc(x.p.title)}</b><br><span class="small muted">স্টক ${toBn(x.p.stock)} · গত ৩০ দিনে দিনে গড়ে ${toBn(Math.round(x.perDay * 10) / 10)} কপি</span></span><b class="${x.left != null && x.left <= 7 ? 'bad-text' : ''}">${x.p.stock === 0 ? 'শেষ' : x.left != null ? `~${toBn(x.left)} দিন` : 'কম'}</b></div>`).join('') : '<p class="muted small" style="margin:0">সব বইয়ের যথেষ্ট স্টক আছে। 👍</p>'}</div>
+    </div>
+    <div class="card row-between"><div><h3 style="margin:0">🗓️ মাসিক রিপোর্ট</h3><span class="small muted">এক পাতায় মাসের সব হিসাব — প্রিন্ট বা PDF করে রাখুন</span></div><span class="row"><select class="input" id="mrM" style="width:auto">${months.map((mm) => `<option>${mm}</option>`).join('')}</select><button class="btn" id="mrGo">🖨️ রিপোর্ট</button></span></div>
+    <div class="card"><div class="row-between"><h3 style="margin:0">📚 প্রতিটা বইয়ের হিসাব</h3><button class="btn small ghost" id="mkPairs">🤝 একসাথে কেনা জুটি বানাও</button></div><p class="small muted">দেখেছে → কার্টে → বিক্রি। লাল = অনেকে দেখছে কিন্তু কিনছে না। জুটি বানালে বইয়ের পাতা ও কার্টে "অনেকে একসাথে কেনে" দেখাবে।</p>
       ${books.length ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>বই</th><th>দেখেছে</th><th>কার্টে</th><th>বিক্রি (কপি)</th><th>টাকা</th><th>দেখা→কেনা</th><th>রেটিং</th><th>অপেক্ষায়</th><th>স্টক</th></tr></thead><tbody>
         ${books.map((b) => `<tr class="${b.v >= 20 && b.s / Math.max(1, b.v) < 0.02 ? 'in-bad' : ''}"><td><b>${esc(b.p.title)}</b>${b.p.published ? '' : ' <span class="chip">খসড়া</span>'}</td><td>${toBn(b.v)}</td><td>${toBn(b.a)}</td><td>${toBn(b.s)}</td><td>${fmtTk(b.m)}</td><td>${toBn(pct(b.s, b.v))}%</td><td>${b.r[1] ? `${toBn(b.r[0].toFixed(1))}★ (${toBn(b.r[1])})` : '—'}</td><td>${b.w ? toBn(b.w) : '—'}</td><td>${b.p.stock < 0 || b.p.stock == null ? '∞' : `<span class="${b.p.stock <= 5 ? 'bad-text' : ''}">${toBn(b.p.stock)}</span>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">কোনো বই নেই।</p>'}</div>
     <div class="in-grid">
@@ -113,6 +138,30 @@ export async function renderInsight(v, X) {
         <span class="row">${c.phone ? `<a class="btn small ghost" href="tel:${esc(c.phone)}">${ic('phone')}</a><a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/88${esc(String(c.phone).replace(/^\+?88/, ''))}?text=${encodeURIComponent(`আসসালামু আলাইকুম ${c.name || ''}, Orbit Academy থেকে বলছি। আপনার কার্টে ${(c.items || []).map((i) => i.title).join(', ')} রাখা আছে — অর্ডার করতে কোনো সমস্যা হলে জানাবেন, আমরা সাহায্য করব।`)}">WhatsApp</a>` : ''}<button class="btn small ghost" data-ct="${esc(c.id)}">${c.contacted ? 'আবার' : '✓ যোগাযোগ হয়েছে'}</button></span></div>`).join('') : '<p class="muted small" style="margin:0">এখন কেউ নেই। 👍</p>'}</div>
     <div class="card"><h3>⭐ সাম্প্রতিক রিভিউ</h3>${reviews.length ? reviews.sort((a, b) => b.at - a.at).slice(0, 20).map((r) => `<div class="txrow"><span><b>${'★'.repeat(r.stars)}</b> ${esc((prods.find((p) => p.id === r.pid) || {}).title || '')} — ${esc(r.name || '')}${r.hidden ? ' <span class="chip">লুকানো</span>' : ''}<br><span class="small muted">${esc(r.text || '')}</span></span><button class="btn small ghost" data-rh="${esc(r.id)}">${r.hidden ? 'দেখাও' : 'লুকাও'}</button></div>`).join('') : '<p class="muted small" style="margin:0">এখনো রিভিউ নেই। বই পৌঁছানোর পর ছাত্ররা "আমার অর্ডার" থেকে দিতে পারে।</p>'}</div>
     <p class="small muted" style="text-align:center">টিমের নিজের (অ্যাডমিন/শিক্ষক) ভিজিট গোনা হয় না। ভিজিটরের নাম/ফোন রাখা হয় না — শুধু সংখ্যা।</p>`;
+  // "bought together": from every order, which books went out together; when a book has no history
+  // yet, books of the same subject and level fill in. Saved on each product (pairs: up to 3 ids).
+  if ($('#mkPairs', v)) $('#mkPairs', v).onclick = once($('#mkPairs', v), async () => {
+    const real = prods.filter((p) => p.published && !p.demo && p.type !== 'bundle');
+    const co = {};
+    for (const o of all.filter(live)) {
+      const ids = [...new Set((o.items || []).map((i) => i.id))];
+      for (const a of ids) for (const b of ids) if (a !== b) { co[a] = co[a] || {}; co[a][b] = (co[a][b] || 0) + 1; }
+    }
+    let n = 0;
+    for (const p of real) {
+      const fromOrders = Object.entries(co[p.id] || {}).sort((a, b) => b[1] - a[1]).map(([id]) => id).filter((id) => real.some((q) => q.id === id));
+      const alike = real.filter((q) => q.id !== p.id && q.subject && q.subject === p.subject && (q.level || '') === (p.level || '')).map((q) => q.id);
+      const sameLevel = real.filter((q) => q.id !== p.id && p.level && q.level === p.level).map((q) => q.id);
+      const pairs = [...new Set([...fromOrders, ...alike, ...sameLevel])].slice(0, 3);
+      if (JSON.stringify(pairs) !== JSON.stringify(p.pairs || [])) { await S.setOne('products', p.id, { pairs }); n++; }
+    }
+    toast(`${toBn(n)}টি বইয়ের জুটি হালনাগাদ হলো — বইয়ের পাতা ও কার্টে দেখাবে`, 'ok');
+  });
+  $('#plSave', v).onclick = once($('#plSave', v), async () => {
+    await S.saveAppSettings({ adSpend: { ...(cfg.adSpend || {}), [thisMonth]: Math.max(0, Math.round(+$('#adM', v).value || 0)) }, courierCost: Math.max(0, Math.round(+$('#crC', v).value || 0)) });
+    toast('সংরক্ষণ হয়েছে', 'ok'); renderInsight(v, X);
+  });
+  $('#mrGo', v).onclick = () => import('./admin-tools.js').then((m) => m.monthlyReport({ month: $('#mrM', v).value, orders: all, stats, prods, costs: costMap, cfg }));
   $$('[data-r]', v).forEach((b) => b.onclick = () => { days = +b.dataset.r; renderInsight(v, X); });
   $$('[data-ct]', v).forEach((b) => b.onclick = once(b, async () => { const c = carts.find((x) => x.id === b.dataset.ct); await S.setOne('carts', c.id, { contacted: !c.contacted }); renderInsight(v, X); }));
   $$('[data-rh]', v).forEach((b) => b.onclick = once(b, async () => { const r = reviews.find((x) => x.id === b.dataset.rh); await S.setOne('reviews', r.id, { hidden: !r.hidden }); toast(r.hidden ? 'আবার দেখানো হচ্ছে' : 'লুকানো হলো', 'ok'); renderInsight(v, X); }));

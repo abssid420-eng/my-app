@@ -1,0 +1,93 @@
+// Admin tools: printable invoices / packing slips, CSV (opens in Excel) downloads, the monthly report.
+// Everything is made in the browser from data the admin already sees; nothing is sent anywhere.
+import { esc, toBn, toast } from './ui.js';
+
+const tk = (n) => `৳${toBn(Math.round(n || 0))}`;
+const dt = (t) => (t ? new Date(t).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+const PAY = { cod: 'ক্যাশ অন ডেলিভারি', wallet: 'ওয়ালেটে পরিশোধিত', advance: 'অগ্রিম (বিকাশ/নগদ)' };
+
+function printWin(title, body) {
+  const w = window.open('', '_blank');
+  if (!w) { toast('পপ-আপ আটকানো — ব্রাউজারে এই সাইটের পপ-আপ চালু করুন', 'bad'); return; }
+  w.document.write(`<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+    body{font-family:'Noto Sans Bengali','Hind Siliguri',system-ui,sans-serif;color:#111;margin:0;padding:18px;font-size:13px}
+    .inv{border:1.5px solid #111;border-radius:10px;padding:14px 16px;margin:0 0 16px;page-break-inside:avoid}
+    .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:1px dashed #999;padding-bottom:8px;margin-bottom:8px}
+    .brand{font-size:18px;font-weight:800}.code{font-size:16px;font-weight:800;letter-spacing:1px;border:1.5px solid #111;padding:2px 8px;border-radius:6px}
+    table{width:100%;border-collapse:collapse;margin:6px 0}th,td{border-bottom:1px solid #ddd;padding:5px 4px;text-align:left}th:last-child,td:last-child{text-align:right}
+    .sum td{border:0;padding:2px 4px}.big{font-size:16px;font-weight:800}.cod{margin-top:8px;padding:8px;border:2px solid #111;border-radius:8px;text-align:center;font-size:17px;font-weight:800}
+    .muted{color:#555}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.box{border:1px solid #ccc;border-radius:8px;padding:8px}.box b{display:block;font-size:18px}
+    h1{margin:0 0 4px}h2{margin:18px 0 6px;font-size:15px}@media print{body{padding:0}.noprint{display:none}}</style></head><body>
+    <button class="noprint" onclick="print()" style="padding:8px 14px;margin-bottom:12px">🖨️ প্রিন্ট করুন</button>${body}</body></html>`);
+  w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch { /* the button is there */ } }, 400);
+}
+
+// one invoice / packing slip per order (several on one print)
+export function printInvoices(orders, brand = 'Orbit Academy') {
+  if (!orders.length) return toast('প্রিন্ট করার মতো অর্ডার নেই', 'bad');
+  const body = orders.map((o) => {
+    const items = Array.isArray(o.items) && o.items.length ? o.items : [{ title: o.title, qty: o.qty, price: o.price }];
+    const collect = o.payment === 'cod' || (o.payment === 'advance' && !o.advOk) ? o.total : 0;
+    return `<div class="inv"><div class="top"><div><div class="brand">${esc(brand)}</div><div class="muted">বই ও পড়াশোনার সাথী · ${dt(o.createdAt)}</div></div><div class="code">${esc(o.code || String(o.id).slice(-8).toUpperCase())}</div></div>
+      <div><b>প্রাপক:</b> ${esc(o.name || '')} · <b>${esc(o.phone || '')}</b><br>${esc(o.address || '')}, ${esc(o.district || '')}</div>
+      <table><thead><tr><th>বই</th><th>সংখ্যা</th><th>দাম</th><th>মোট</th></tr></thead><tbody>${items.map((i) => `<tr><td>${esc(i.title || '')}</td><td>${toBn(i.qty || 1)}</td><td>${tk(i.price)}</td><td>${tk((i.price || 0) * (i.qty || 1))}</td></tr>`).join('')}</tbody></table>
+      <table class="sum"><tr><td>বইয়ের দাম</td><td>${tk(o.subtotal)}</td></tr>${o.discount ? `<tr><td>কুপন ছাড় (${esc(o.coupon || '')})</td><td>−${tk(o.discount)}</td></tr>` : ''}<tr><td>ডেলিভারি</td><td>${o.delivery ? tk(o.delivery) : 'ফ্রি'}</td></tr><tr class="big"><td>সর্বমোট</td><td>${tk(o.total)}</td></tr></table>
+      <div class="muted">পেমেন্ট: ${PAY[o.payment] || esc(o.payment || '')}${o.trx ? ` · TrxID ${esc(o.trx)}` : ''}</div>
+      <div class="cod">${collect ? `ডেলিভারিতে নিতে হবে: ${tk(collect)}` : 'টাকা পরিশোধিত — কিছু নিতে হবে না'}</div></div>`;
+  }).join('');
+  printWin(`ইনভয়েস (${toBn(orders.length)})`, body);
+}
+
+// CSV with a BOM so Excel shows Bangla correctly
+export function downloadCSV(name, header, rows) {
+  const cell = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const csv = '﻿' + [header, ...rows].map((r) => r.map(cell).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+export function ordersCSV(orders) {
+  downloadCSV(`orders-${new Date().toISOString().slice(0, 10)}.csv`,
+    ['তারিখ', 'অর্ডার নম্বর', 'নাম', 'মোবাইল', 'জেলা', 'ঠিকানা', 'বই', 'সংখ্যা', 'বইয়ের দাম', 'ছাড়', 'কুপন', 'ডেলিভারি', 'সর্বমোট', 'পেমেন্ট', 'অবস্থা', 'উৎস', 'কুরিয়ার ট্র্যাকিং', 'ধরন'],
+    orders.map((o) => [new Date(o.createdAt || 0).toLocaleString('en-GB'), o.code || o.id, o.name, o.phone, o.district, o.address, (o.items || []).map((i) => `${i.title} x${i.qty}`).join('; '), o.qty, o.subtotal, o.discount || 0, o.coupon || '', o.delivery, o.total, o.payment, o.status, o.ch || '', o.tracking || '', o._col === 'guestOrders' ? 'অ্যাকাউন্ট ছাড়া' : 'অ্যাকাউন্ট']));
+}
+export function customersCSV(orders) {
+  const m = {};
+  for (const o of orders.filter((x) => x.status !== 'cancelled')) {
+    const k = String(o.phone || '').slice(-10); if (!k) continue;
+    const c = m[k] || (m[k] = { name: o.name, phone: o.phone, district: o.district, n: 0, spent: 0, first: o.createdAt, last: o.createdAt });
+    c.n++; c.spent += o.total || 0; c.first = Math.min(c.first, o.createdAt || 0); c.last = Math.max(c.last, o.createdAt || 0); c.name = o.name || c.name;
+  }
+  const rows = Object.values(m).sort((a, b) => b.spent - a.spent);
+  downloadCSV(`customers-${new Date().toISOString().slice(0, 10)}.csv`, ['নাম', 'মোবাইল', 'জেলা', 'অর্ডার', 'মোট কেনা (৳)', 'প্রথম অর্ডার', 'শেষ অর্ডার'],
+    rows.map((c) => [c.name, c.phone, c.district, c.n, c.spent, new Date(c.first).toLocaleDateString('en-GB'), new Date(c.last).toLocaleDateString('en-GB')]));
+}
+
+// one printable page for a month
+export function monthlyReport({ month, orders, stats, prods, costs, cfg }) {
+  const [y, m] = month.split('-').map(Number);
+  const a = new Date(y, m - 1, 1).getTime(); const b = new Date(y, m, 1).getTime();
+  const os = orders.filter((o) => (o.createdAt || 0) >= a && (o.createdAt || 0) < b);
+  const live = os.filter((o) => o.status !== 'cancelled');
+  const rev = live.reduce((s, o) => s + (o.total || 0), 0);
+  const c = {}; for (const s of stats) { const t = new Date(s.id + 'T00:00:00').getTime(); if (t >= a && t < b) for (const [k, n] of Object.entries(s.c || {})) c[k] = (c[k] || 0) + n; }
+  const costOf = (id) => { const v = (costs || {})[id]; if (v != null) return v; const p = prods.find((x) => x.id === id); return p && p.type === 'bundle' ? (p.includes || []).reduce((s, x) => s + ((costs || {})[x] || 0), 0) : 0; };
+  const cogs = live.reduce((s, o) => s + (o.items || []).reduce((t, i) => t + costOf(i.id) * (i.qty || 1), 0), 0);
+  const courier = live.length * (cfg.courierCost || 0);
+  const ads = (cfg.adSpend || {})[month] || 0;
+  const sold = {}; for (const o of live) for (const i of (o.items || [])) sold[i.title] = (sold[i.title] || 0) + (i.qty || 0);
+  const top = Object.entries(sold).sort((p, q) => q[1] - p[1]).slice(0, 10);
+  const dist = {}; for (const o of live) dist[o.district || '—'] = (dist[o.district || '—'] || 0) + 1;
+  const mName = new Date(y, m - 1, 1).toLocaleDateString('bn-BD', { month: 'long', year: 'numeric' });
+  const box = (n, v) => `<div class="box">${n}<b>${v}</b></div>`;
+  printWin(`মাসিক রিপোর্ট — ${mName}`, `<h1>মাসিক রিপোর্ট — ${mName}</h1><div class="muted">${esc(cfg.brand || 'Orbit Academy')} · তৈরি ${dt(Date.now())}</div>
+    <h2>বিক্রি</h2><div class="grid">${box('অর্ডার', toBn(os.length))}${box('বাতিল', toBn(os.length - live.length))}${box('বিক্রি', tk(rev))}${box('গড় অর্ডার', tk(live.length ? rev / live.length : 0))}${box('পৌঁছেছে', toBn(os.filter((o) => o.status === 'delivered').length))}${box('কুপন ছাড়', tk(live.reduce((s, o) => s + (o.discount || 0), 0)))}</div>
+    <h2>লাভ-ক্ষতি (আনুমানিক)</h2><table class="sum"><tr><td>বিক্রি</td><td>${tk(rev)}</td></tr><tr><td>বইয়ের কেনা দাম</td><td>−${tk(cogs)}</td></tr><tr><td>কুরিয়ার খরচ (${toBn(live.length)} × ${tk(cfg.courierCost || 0)})</td><td>−${tk(courier)}</td></tr><tr><td>বিজ্ঞাপন খরচ</td><td>−${tk(ads)}</td></tr><tr class="big"><td>লাভ</td><td>${tk(rev - cogs - courier - ads)}</td></tr></table>
+    <h2>ভিজিট ও ফানেল</h2><div class="grid">${box('ভিজিট', toBn(c.ses || 0))}${box('বই দেখা', toBn((c.pv_book || 0) + (c.pv_lp || 0)))}${box('কার্টে যোগ', toBn(c.add || 0))}${box('ফর্ম শুরু', toBn(c.chk || 0))}${box('কনভার্সন', toBn(c.ses ? Math.round((os.length / c.ses) * 1000) / 10 : 0) + '%')}${box('Facebook থেকে ভিজিট', toBn((c.ch_fb || 0) + (c.ch_fbad || 0)))}</div>
+    <h2>সেরা বই</h2><table><thead><tr><th>বই</th><th>কপি</th></tr></thead><tbody>${top.map(([t, n]) => `<tr><td>${esc(t)}</td><td>${toBn(n)}</td></tr>`).join('') || '<tr><td colspan="2">—</td></tr>'}</tbody></table>
+    <h2>জেলা</h2><table><tbody>${Object.entries(dist).sort((p, q) => q[1] - p[1]).slice(0, 10).map(([d, n]) => `<tr><td>${esc(d)}</td><td>${toBn(n)}</td></tr>`).join('') || '<tr><td>—</td></tr>'}</tbody></table>
+    <h2>ছাত্রদের প্র্যাকটিস</h2><div class="grid">${box('নতুন অ্যাকাউন্ট', toBn(c.signup || 0))}${box('মডেল টেস্ট', toBn(c.mt || 0))}${box('পাস', toBn(c.mtpass || 0))}${box('পুরো বইয়ের পরীক্ষা', toBn(c.fbx || 0))}${box('কুইজ', toBn(c.quiz || 0))}${box('পাসের হার', toBn(c.mt ? Math.round(((c.mtpass || 0) / c.mt) * 100) : 0) + '%')}</div>`);
+}

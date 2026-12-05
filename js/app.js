@@ -14,6 +14,7 @@ import * as tex from './texam.js';
 import * as landing from './landing.js';
 import * as lpage from './lpage.js';
 import * as shopx from './shopx.js';
+import * as growth from './growth.js';
 import * as an from './analytics.js';
 import * as pixel from './pixel.js';
 import { celebrate, celebrateOnce } from './celebrate.js';
@@ -55,6 +56,25 @@ study.setStudyCtx({
   openTicket: (key, q, p) => openTicket(key, q, p), openReport: (key, q, p) => openReport(key, q, p),
   weakTopics: () => weakSpots(profile.level || 'ssc', curTrack(), 8),
 });
+// growth page (level, badges, leaderboard, weak chapters, parent report, exam plan, challenges)
+growth.setGrowthCtx({
+  get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get prog() { return prog; },
+  get cur() { return cur; }, get root() { return root; }, get staff() { return !!user && staffUser; },
+  curTrack: () => curTrack(), levelSubjects: (lv, tr) => levelSubjects(lv, tr),
+  keyOf: (level, sid, cid) => bankKey(chapterKey(level, sid, cid), curTrack(), curVer()),
+  access: (key) => !plusReady || plus.access(key).ok, getQs: (key) => getQs(key),
+  go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), saveNow: () => saveNow(),
+});
+// the small card on the home page
+function growthCard(el) {
+  if (!el || !prog) return;
+  const st = growth.statsOf(prog);
+  const lv = growth.levelOf(st);
+  el.innerHTML = `<button class="gr-card" id="grGo"><span class="gr-lv sm"><span>লেভেল</span><b>${toBn(lv.n)}</b></span><span class="grow"><b>${esc(lv.name)} · ${toBn(lv.xp)} XP</b><span class="gr-xp"><i style="width:${lv.pct}%"></i></span><small>🔥 ${toBn(st.streak)} দিন · এই সপ্তাহে ${toBn(st.week)} MCQ · 🏆 লিডারবোর্ড, ব্যাজ ও পরীক্ষার প্ল্যান</small></span><span class="continue-go">→</span></button>`;
+  $('#grGo').onclick = () => go('#/growth');
+  growth.checkBadges();
+  growth.pushWeek();
+}
 // full-book exam: the study context plus what an exam needs
 full.setFullCtx({
   get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get prog() { return prog; },
@@ -655,6 +675,8 @@ function route() {
     case 'cart': return bookshop.renderCart();
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);
+    case 'growth': return growth.renderGrowth();
+    case 'ch': return growth.renderChallenge(parts[1]);
     case 'orders': return shop.renderOrders();
     case 'tutors': return shop.renderTutors();
     case 'tutor': return shop.renderTutor(parts[1]);
@@ -670,7 +692,7 @@ function route() {
 
 // ---------------- bottom navigation (phone-app style) ----------------
 const NAV_ITEMS = { home: ['home', 'হোম'], review: ['refresh', 'রিভিশন'], learn: ['sparkle', 'শিখো'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
-const NAV_OF = { '': 'home', s: 'home', c: 'home', full: 'home', tex: 'home', review: 'review', learn: 'learn', events: 'learn', ev: 'learn', hall: 'learn', courses: 'learn', course: 'learn', shop: 'learn', book: 'learn', cart: 'learn', orders: 'learn', tutors: 'learn', tutor: 'learn', classes: 'learn', notifs: 'home', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
+const NAV_OF = { '': 'home', growth: 'home', ch: 'home', s: 'home', c: 'home', full: 'home', tex: 'home', review: 'review', learn: 'learn', events: 'learn', ev: 'learn', hall: 'learn', courses: 'learn', course: 'learn', shop: 'learn', book: 'learn', cart: 'learn', orders: 'learn', tutors: 'learn', tutor: 'learn', classes: 'learn', notifs: 'home', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
 function setNav(page) {
   const nav = $('#bnav');
   if (!nav) return;
@@ -764,6 +786,7 @@ function renderHome() {
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     <div id="texSlot"></div>
+    <div id="growSlot"></div>
     ${study.dailyCard()}
     ${trackBar()}
     ${plus.homeTop()}
@@ -783,6 +806,7 @@ function renderHome() {
   bindTrackBar(() => renderHome());
   plus.bindHomeTop();
   tex.fillCard($('#texSlot'));
+  growthCard($('#growSlot'));
   study.bindDaily();
   study.bindCountdown(() => renderHome());
   $$('[data-s]').forEach((b) => b.onclick = () => go(`#/s/${level}/${b.dataset.s}`));
@@ -1542,6 +1566,7 @@ function renderResult(key, mode, qs, state, score, { wasPassed, passedNow, dur }
   const e = exProg(key, mode);
   setTop('ফলাফল', false);
   an.hit(score >= m.pass ? ['mt', 'mtpass'] : ['mt'], { always: true });
+  setTimeout(() => { growth.checkBadges(); growth.pushWeek(true); }, 2500);
   // a reward moment: passed (e.g. 23/25), reached the target, or all right; close misses get a cheer
   setTimeout(() => {
     const perfect = score === qs.length;

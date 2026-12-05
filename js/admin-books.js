@@ -73,6 +73,7 @@ async function editBook(sv, X, p0, reload) {
   sv.innerHTML = '<div class="spinner"></div>';
   const srcPages = p.id || p.copyFrom ? (await S.list('productPages', 'pid', p.id || p.copyFrom).catch(() => [])).sort((a, b) => a.i - b.i) : [];
   const allP = await S.list('products').catch(() => []);
+  const costs = (await S.getOne('secrets', 'costs').catch(() => null)) || {};
   let pages = srcPages.map((x) => x.img);
   let cover = coverOf(p);
   const subjects = [...new Set(Object.values(X.cur.levels || {}).flatMap((lv) => (lv.subjects || []).map((s) => s.name.replace(/\s*(১ম|২য়)\s*পত্র\s*$/, '').trim())))];
@@ -101,7 +102,7 @@ async function editBook(sv, X, p0, reload) {
       <div class="card"><h3>${ic('wallet')} দাম ও স্টক</h3>
         <div class="form-row3"><label class="field"><span>মুদ্রিত মূল্য (৳)</span><input id="bM" type="number" min="0" value="${p.mrp || ''}" placeholder="বইয়ের গায়ে লেখা"></label>
           <label class="field"><span>বিক্রয় মূল্য (৳) *</span><input id="bR" type="number" min="1" value="${p.price || ''}"></label>
-          <label class="field"><span>স্টক (খালি = অসীম)</span><input id="bK" type="number" min="0" value="${p.stock >= 0 ? p.stock : ''}"></label></div>
+          <label class="field"><span>কেনা দাম (৳, শুধু আপনি দেখবেন — লাভের হিসাবে)</span><input id="bC" type="number" min="0" value="${(costs.c || {})[p.id] ?? ''}"></label><label class="field"><span>স্টক (খালি = অসীম)</span><input id="bK" type="number" min="0" value="${p.stock >= 0 ? p.stock : ''}"></label></div>
         <p class="small" id="offLine"></p></div>
       <div class="card" id="bunCard" style="display:none"><h3>📦 এই সেটে যে বইগুলো থাকবে</h3><p class="small muted">সেট কিনলে সবগুলো একসাথে যাবে; স্টক থেকে প্রতিটা বই কমবে। কভারে সব বইয়ের ছবি একসাথে দিন।</p>
         <div class="lp-extras" id="bunList">${allP.filter((q) => q.id !== p.id && q.type !== 'bundle' && !q.demo).map((q) => `<label class="check"><input type="checkbox" value="${esc(q.id)}" ${(p.includes || []).includes(q.id) ? 'checked' : ''}> ${esc(q.title)} <span class="muted small">${fmtTk(q.price)}</span></label>`).join('') || '<span class="muted small">আগে আলাদা বই যোগ করুন।</span>'}</div><p class="small" id="bunSum"></p></div>
@@ -186,6 +187,7 @@ async function editBook(sv, X, p0, reload) {
     try {
       for (let i = 0; i < pages.length; i++) if (!old[i] || old[i].img !== pages[i] || isNew) await S.setOne('productPages', `${id}_${i}`, { pid: id, i, img: pages[i] }, false);
       for (let i = pages.length; i < old.length; i++) await S.delOne('productPages', `${id}_${i}`).catch(() => {});
+      if ($('#bC', sv).value.trim() !== '') await S.setOne('secrets', 'costs', { c: { ...(costs.c || {}), [id]: Math.max(0, Math.round(+$('#bC', sv).value || 0)) } });
       await S.setOne('products', id, { ...d, cover: $('#cvUrl', sv).value.trim() || cover, image: '', previewCount: pages.length, ...(p.demo ? { demo: true } : {}), createdAt: (!isNew && p.createdAt) || Date.now() }, false);
       // back in stock: tell everyone who asked
       if (!isNew && p.stock === 0 && d.stock !== 0) {

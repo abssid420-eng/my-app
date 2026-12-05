@@ -4,6 +4,7 @@
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, openVideo, fmtDate, progressBar } from './ui.js';
 import { normalizePhone } from './store.js';
 import * as pixel from './pixel.js';
+import { effective } from './coupon.js';
 
 let C = null;
 export const setShopCtx = (ctx) => { C = ctx; };
@@ -35,7 +36,7 @@ export const courseCard = (c) => { const off = offOf(c); return `<button class="
   <span class="course-foot">${owns('course_' + c.id) ? `<span class="chip ok">${ic('check')} কেনা হয়েছে</span>` : `<span><b class="price-tag">${c.price ? fmtTk(c.price) : 'ফ্রি'}</b>${off ? ` <s class="small muted">${fmtTk(c.mrp)}</s>` : ''}</span>${off ? `<span class="off-chip">${toBn(off)}%</span>` : ''}`}</span></span></button>`; };
 const tutorMini = (t) => `<button class="tutor-mini" data-tu="${esc(t.id)}"><span class="tutor-av" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}${onDot(t)}</span>${isOnline(t) ? '<span class="on-text">এখন অনলাইনে</span>' : ''}
   <b>${esc(t.name || 'শিক্ষক')}</b><span class="small muted">${esc(subjList(t).slice(0, 2).join(' · '))}</span>${demoTag(t)}</button>`;
-export const bookMini = (p) => { const off = offOf(p); return `<button class="bk-card" data-bk="${esc(p.id)}">${off ? `<span class="bk-off">${toBn(off)}%<br>ছাড়</span>` : ''}
+export const bookMini = (p0) => { const p = effective(p0); const off = offOf(p); return `<button class="bk-card" data-bk="${esc(p.id)}">${off ? `<span class="bk-off">${toBn(off)}%<br>ছাড়</span>` : ''}
   <span class="bk-cover" style="${p.cover || p.image ? `background-image:url('${esc(p.cover || p.image)}')` : ''}">${p.cover || p.image ? '' : icon('book')}${demoTag(p)}</span>
   <span class="bk-info"><b class="bk-title">${esc(p.title)}</b><span class="bk-price">${off ? `<s>${fmtTk(p.mrp)}</s> ` : ''}<b>${fmtTk(p.price)}</b></span></span></button>`; };
 
@@ -158,7 +159,7 @@ export async function renderOrders() {
     const step = ORDER_STEPS.findIndex(([k]) => k === o.status);
     const items = Array.isArray(o.items) && o.items.length ? o.items : [{ title: o.title, qty: o.qty }];
     return `<div class="card order"><div class="row-between"><div>${items.map((it) => `<b>${esc(it.title)}</b> × ${toBn(it.qty)}`).join('<br>')}</div><b>${fmtTk(o.total)}</b></div>
-      <p class="muted small">${fmtDate(o.createdAt)} · ${o.payment === 'wallet' ? 'ওয়ালেটে পরিশোধিত' : 'ক্যাশ অন ডেলিভারি'} · ${esc(o.district || '')}</p>
+      <p class="muted small">${fmtDate(o.createdAt)} · ${o.payment === 'wallet' ? 'ওয়ালেটে পরিশোধিত' : o.payment === 'advance' ? (o.advOk ? 'অগ্রিম পাওয়া গেছে ✅' : 'অগ্রিম — TrxID মিলিয়ে দেখা হচ্ছে ⏳') : 'ক্যাশ অন ডেলিভারি'} · ${esc(o.district || '')}</p>
       ${o.status === 'cancelled' ? `<p class="bad-text">${ic('xCircle')} বাতিল${o.refunded ? ' — টাকা ওয়ালেটে ফেরত এসেছে' : ''}${o.note ? ` · ${esc(o.note)}` : ''}</p>`
         : `<div class="steps">${ORDER_STEPS.map(([, n], i) => `<span class="${i <= step ? 'on' : ''}"><i></i>${n}</span>`).join('')}</div>`}
       ${o.tracking && o.status !== 'cancelled' ? `<a class="btn block ghost" style="margin-top:10px" href="https://steadfast.com.bd/t/${encodeURIComponent(o.tracking)}" target="_blank" rel="noopener">${ic('send')} কুরিয়ারে ট্র্যাক করো (Steadfast ${esc(o.tracking)})</a>` : ''}</div>`;
