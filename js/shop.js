@@ -164,6 +164,18 @@ export async function renderOrders() {
       ${o.tracking && o.status !== 'cancelled' ? `<a class="btn block ghost" style="margin-top:10px" href="https://steadfast.com.bd/t/${encodeURIComponent(o.tracking)}" target="_blank" rel="noopener">${ic('send')} কুরিয়ারে ট্র্যাক করো (Steadfast ${esc(o.tracking)})</a>` : ''}</div>`;
   }).join('') : `<div class="card empty-state"><div class="big">${icon('book')}</div>এখনো কোনো অর্ডার নেই।<div class="spacer"></div><button class="btn" id="toShop">বই ও ম্যাটেরিয়াল দেখো</button></div>`;
   if ($('#toShop')) $('#toShop').onclick = () => C.go('#/shop');
+  // a delivered order: rate each book (only real buyers can)
+  const cards = [...C.root.querySelectorAll('.card.order')];
+  list.forEach((o, i) => {
+    if (o.status !== 'delivered' || !cards[i]) return;
+    const its = (o.items || []).filter((it) => it.id);
+    if (!its.length) return;
+    const row = document.createElement('div');
+    row.className = 'rv-ask';
+    row.innerHTML = '<span>⭐ বই কেমন লাগল? রিভিউ দিলে অন্যরা উপকৃত হবে</span>' + its.map((it, k) => `<button class="btn small ghost" data-rk="${k}">${esc(it.title.slice(0, 26))} — রিভিউ</button>`).join('');
+    cards[i].appendChild(row);
+    row.querySelectorAll('[data-rk]').forEach((b) => b.onclick = () => import('./shopx.js').then((m) => m.reviewForm(o, its[+b.dataset.rk], () => { b.disabled = true; b.textContent = '✅ ধন্যবাদ'; })));
+  });
 }
 
 // ---------------- live teachers ----------------

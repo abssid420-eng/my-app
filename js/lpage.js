@@ -10,6 +10,8 @@ import { normalizePhone } from './store.js';
 import { shopCtx } from './shop.js';
 import { placeGuestOrder, orderDone, openReader } from './bookshop.js';
 import * as pixel from './pixel.js';
+import * as an from './analytics.js';
+import { couponBox } from './coupon.js';
 
 const C = () => shopCtx();
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
@@ -17,7 +19,7 @@ const offPct = (p) => (p.mrp > p.price ? Math.round((p.mrp - p.price) / p.mrp * 
 const coverOf = (p) => p.cover || p.image || '';
 const ytId = (u) => { const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; };
 export const LP_COLORS = { blue: '#2563eb', green: '#059669', red: '#dc2626', purple: '#7c3aed', orange: '#ea580c', teal: '#0d9488' };
-const TYPES = { book: 'বই', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', accessory: 'স্টেশনারি', other: 'পণ্য' };
+const TYPES = { book: 'বই', bundle: 'বইয়ের সেট', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', accessory: 'স্টেশনারি', other: 'পণ্য' };
 // all 64 districts, for the quick picker
 const DISTRICTS = ['ঢাকা', 'গাজীপুর', 'নারায়ণগঞ্জ', 'নরসিংদী', 'মানিকগঞ্জ', 'মুন্সিগঞ্জ', 'টাঙ্গাইল', 'কিশোরগঞ্জ', 'ফরিদপুর', 'গোপালগঞ্জ', 'মাদারীপুর', 'রাজবাড়ী', 'শরীয়তপুর',
   'চট্টগ্রাম', 'কক্সবাজার', 'কুমিল্লা', 'ব্রাহ্মণবাড়িয়া', 'চাঁদপুর', 'ফেনী', 'লক্ষ্মীপুর', 'নোয়াখালী', 'খাগড়াছড়ি', 'রাঙ্গামাটি', 'বান্দরবান',
@@ -130,6 +132,7 @@ export async function renderLp(id, { preview } = {}) {
         </div>
         <aside class="lpg-summary">
           <div class="lpg-sumtop"><span class="lpg-sumcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}">${coverOf(main) ? '' : icon('book')}</span><div><small>তোমার অর্ডার</small><b>${esc(main.title)}</b></div></div>
+          <div class="cpn-card" id="lpCpn"></div>
           <div class="order-sum" id="lpSum"></div>
           <button class="btn big block lpg-cta" id="lpGo"></button>
           <p class="lpg-safe">${ic('lock')} অগ্রিম টাকা লাগবে না — বই হাতে পেয়ে টাকা দাও</p>
@@ -168,17 +171,22 @@ export async function renderLp(id, { preview } = {}) {
   const qty = all.map((_, k) => (k === 0 ? 1 : 0));
   const maxOf = (p) => Math.min(20, p.stock >= 0 ? p.stock : 20);
   const lines = () => all.map((p, k) => ({ p, qty: qty[k] })).filter((x) => x.qty > 0);
-  const sum = () => {
+  let disc = 0;
+  let cp = null;
+  const subOf = () => lines().reduce((a, x) => a + x.p.price * x.qty, 0);
+  const sum = (redo = true) => {
     const ls = lines();
-    const sub = ls.reduce((a, x) => a + x.p.price * x.qty, 0);
+    const sub = subOf();
+    if (redo && cp) disc = cp.refresh();
     const save = ls.reduce((a, x) => a + Math.max(0, (x.p.mrp || 0) - x.p.price) * x.qty, 0);
     $('#q0').textContent = toBn(qty[0]);
     $('#lpSum').innerHTML = ls.map((x) => `<div><span>${esc(x.p.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.p.price * x.qty)}</span></div>`).join('')
-      + `<div><span>ডেলিভারি চার্জ</span><span>${fmtTk(fee)}</span></div>${save ? `<div class="ok-text"><span>🎉 মোট সাশ্রয়</span><span>${fmtTk(save)}</span></div>` : ''}<div><span>সর্বমোট</span><span>${fmtTk(sub + fee)}</span></div>`;
-    $('#lpGo').innerHTML = `${ic('check')} অর্ডার কনফার্ম করো — ${fmtTk(sub + fee)}`;
+      + `${disc ? `<div class="ok-text"><span>🎟️ কুপন ছাড়</span><span>−${fmtTk(disc)}</span></div>` : ''}<div><span>ডেলিভারি চার্জ</span><span>${fmtTk(fee)}</span></div>${save + disc ? `<div class="ok-text"><span>🎉 মোট সাশ্রয়</span><span>${fmtTk(save + disc)}</span></div>` : ''}<div><span>সর্বমোট</span><span>${fmtTk(sub + fee - disc)}</span></div>`;
+    $('#lpGo').innerHTML = `${ic('check')} অর্ডার কনফার্ম করো — ${fmtTk(sub + fee - disc)}`;
     return sub;
   };
   sum();
+  cp = couponBox($('#lpCpn'), { S: C().S, uid: C().user && C().user.uid, getSub: subOf, onChange: (d) => { disc = d; sum(false); } });
   const bump = () => { const b = $('#q0'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); };
   $$('[data-m]').forEach((b) => b.onclick = () => { qty[0] = Math.max(1, qty[0] - 1); sum(); bump(); });
   $$('[data-p]').forEach((b) => b.onclick = () => { if (qty[0] >= maxOf(main)) return toast(`সর্বোচ্চ ${toBn(maxOf(main))}টি`, 'bad'); qty[0] += 1; sum(); bump(); });
@@ -195,14 +203,15 @@ export async function renderLp(id, { preview } = {}) {
   let started = false;
   $$('#lpOrder input, #lpOrder textarea').forEach((el) => el.addEventListener('focus', () => {
     if (started || preview) return; started = true;
-    pixel.checkout(lines().map((x) => ({ id: x.p.id, qty: x.qty, price: x.p.price })), sum() + fee);
+    pixel.checkout(lines().map((x) => ({ id: x.p.id, qty: x.qty, price: x.p.price })), subOf() + fee);
+    an.checkoutStarted();
   }));
   $('#lpGo').onclick = once($('#lpGo'), async () => {
     if (preview) return toast('প্রিভিউতে অর্ডার হয় না', 'bad');
     const bad = Object.keys(okOf).find((fid) => !okOf[fid]($('#' + fid).value));
     if (bad) { $('#' + bad).focus(); $('#' + bad).closest('.lpg-f').classList.add('shake'); setTimeout(() => $('#' + bad).closest('.lpg-f').classList.remove('shake'), 500); }
     const items = lines().map((x) => ({ id: x.p.id, title: x.p.title, qty: x.qty, price: x.p.price }));
-    const o = await placeGuestOrder({ name: $('#lpN').value.trim(), phone: normalizePhone($('#lpP').value), district: $('#lpD').value.trim(), address: $('#lpA').value.trim(), items, fee, src: lp.id });
+    const o = await placeGuestOrder({ name: $('#lpN').value.trim(), phone: normalizePhone($('#lpP').value), district: $('#lpD').value.trim(), address: $('#lpA').value.trim(), items, fee, src: lp.id, ...cp.get() });
     if (!o) return;
     stopLp();
     orderDone(o, root);

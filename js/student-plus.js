@@ -168,7 +168,7 @@ export async function renderWallet() {
   try { await refresh(); [tx, tops] = await Promise.all([C.S.myTx(C.user.uid).catch(() => []), C.S.myTopups(C.user.uid).catch(() => [])]); } catch { /* show what we have */ }
   const st = C.settings;
   const ps = plans(st);
-  const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইনে অংশগ্রহণ' };
+  const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইনে অংশগ্রহণ', refer: 'রেফার পুরস্কার 🎁' };
   const active = planActive();
   const daysLeft = active ? Math.ceil((wallet.planUntil - Date.now()) / DAY) : 0;
   const curPlan = ps.find((p) => p.id === wallet.plan) || ps[0];
@@ -205,9 +205,11 @@ export async function renderWallet() {
       <button class="btn" id="tGo">${ic('send')} রিচার্জের অনুরোধ পাঠাও</button>
     </div>
     ${tops.length ? `<div class="card"><h3>${ic('clock')} আমার রিচার্জ অনুরোধ</h3>${tops.slice(0, 10).map((t) => `<div class="txrow"><span><b>${fmtTk(t.amount)}</b> · ${esc(t.way || '')} · <span class="code">${esc(t.trx || '')}</span><br><span class="muted small">${fmtDT(t.at)}${t.status === 'rejected' && t.note ? ` · ${esc(t.note)}` : ''}</span></span><span class="chip ${t.status === 'done' ? 'ok' : t.status === 'rejected' ? 'bad' : 'warn'}">${t.status === 'done' ? 'যোগ হয়েছে' : t.status === 'rejected' ? 'বাতিল' : 'যাচাই চলছে'}</span></div>`).join('')}</div>` : ''}
+    <div id="refSlot"></div>
     <div class="card"><h3>${ic('list')} লেনদেনের ইতিহাস</h3>${tx.length ? tx.map((t) => `<div class="txrow"><span><b>${esc(kindName[t.kind] || t.kind)}</b>${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}</span></span>
       <span class="amt ${t.amount >= 0 ? 'in' : 'out'}">${t.amount >= 0 ? '+' : '−'}${fmtTk(Math.abs(t.amount))}</span></div>`).join('') : '<p class="muted">এখনো কোনো লেনদেন নেই।</p>'}</div>`;
   // every money button works once at a time (a double tap can't buy twice)
+  if ($('#refSlot')) import('./coupon.js').then((m) => m.referCard($('#refSlot'), { S: C.S, user: C.user, sid: (C.profile || {}).sid, settings: C.settings })).catch(() => {});
   const allBuy = () => $$('[data-buy]');
   $$('[data-buy]').forEach((b) => b.onclick = once(b, async () => {
     const p = ps.find((x) => x.id === b.dataset.buy);

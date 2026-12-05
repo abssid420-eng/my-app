@@ -212,6 +212,7 @@ function finishFull(state, qs) {
   e.hist = [{ s: score, n: qs.length, p: pct, c: Object.keys(byCh).length, at: Date.now(), d: Math.round(dur / 1000) }, ...e.hist].slice(0, 20);
   C.prog.tot.t++;
   C.saveNow();
+  import('./analytics.js').then((a) => a.hit('fbx', { always: true }));
   renderFullResult(state, qs, score, byCh, dur);
 }
 

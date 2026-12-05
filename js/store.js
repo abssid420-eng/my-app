@@ -372,6 +372,8 @@ async function firebaseStore() {
       return out;
     },
     // documents whose list field holds a value (e.g. exams sent to this student)
+    // the day's visit/sales counters (analytics.js): add to several at once
+    async bumpStats(day, add) { const c = {}; for (const [k, n] of Object.entries(add)) c[k] = fsM.increment(n); await setDoc(doc(db, 'stats', day), { c }, { merge: true }); },
     // a counter anyone may raise by one (landing page visits)
     async bumpCount(col, id) { try { await setDoc(doc(db, col, id), { v: fsM.increment(1), updatedAt: now() }, { merge: true }); } catch { /* not counted, no harm */ } },
     async listHas(col, field, value) {
@@ -913,6 +915,7 @@ async function localStore() {
       const all = await s.listStudents();
       return all.filter((u) => (/^OA-/i.test(q) ? u.sid === q.toUpperCase() : u.phone === q)).slice(0, 5);
     },
+    async bumpStats(day, add) { const all = (await get('col:stats')) || {}; const d = all[day] || { c: {} }; for (const [k, n] of Object.entries(add)) d.c[k] = (d.c[k] || 0) + n; all[day] = d; await put('col:stats', all); },
     async bumpCount(col, id) { const all = (await get('col:' + col)) || {}; all[id] = { v: ((all[id] || {}).v || 0) + 1, updatedAt: now() }; await put('col:' + col, all); },
     async listHas(col, field, value) {
       const all = Object.entries((await get('col:' + col)) || {}).map(([id, v]) => ({ id, ...v }));

@@ -1,10 +1,10 @@
 // Admin: the bookshop. A list of books/materials with cover, price, stock and sales, and a full
 // editor: cover and "look inside" pages uploaded from the computer, all book details, printed and
 // selling price with the discount worked out, and a live preview of how students will see it.
-import { $, $$, esc, toBn, toast, ic, icon, once, compressImage } from './ui.js';
+import { $, $$, esc, toBn, toast, ic, icon, once, compressImage, modal, fmtDate } from './ui.js';
 import { typeDelete, toBin } from './admin-plus.js';
 
-export const TYPES = { book: 'বই', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', accessory: 'স্টেশনারি ও এক্সেসরিজ', other: 'অন্যান্য' };
+export const TYPES = { book: 'বই', bundle: 'বইয়ের সেট (বান্ডেল)', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', accessory: 'স্টেশনারি ও এক্সেসরিজ', other: 'অন্যান্য' };
 const BINDING = ['পেপারব্যাক', 'হার্ডকভার', 'স্পাইরাল বাইন্ডিং'];
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const offPct = (p) => (p.mrp > p.price ? Math.round((p.mrp - p.price) / p.mrp * 100) : 0);
@@ -22,7 +22,8 @@ function soldMap(orders) {
 export async function renderProducts(sv, X, reload) {
   const S = X.S;
   sv.innerHTML = '<div class="spinner"></div>';
-  const [list, cfg, orders] = await Promise.all([S.list('products').catch(() => []), S.getAppSettings(), S.list('orders').catch(() => [])]);
+  const [list, cfg, orders, wait] = await Promise.all([S.list('products').catch(() => []), S.getAppSettings(), Promise.all([S.list('orders').catch(() => []), S.list('guestOrders').catch(() => [])]).then(([a, b]) => [...a, ...b]), S.list('waitlist').catch(() => [])]);
+  const waitN = (pid) => wait.filter((w) => w.pid === pid).length;
   const sold = soldMap(orders);
   list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const low = list.filter((p) => p.published && p.stock >= 0 && p.stock <= 5);
@@ -37,11 +38,12 @@ export async function renderProducts(sv, X, reload) {
       <span class="bk-thumb" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}</span>
       <div class="grow"><b>${esc(p.title)}</b> ${p.demo ? '<span class="demo-tag">নমুনা</span> ' : ''}${p.published ? '<span class="chip ok">প্রকাশিত</span>' : '<span class="chip">খসড়া</span>'}${p.featured ? ' <span class="chip warn">বিশেষ</span>' : ''}
         <br><span class="small muted">${esc(TYPES[p.type] || '')}${p.author ? ' · ' + esc(p.author) : ''}${p.publisher ? ' · ' + esc(p.publisher) : ''}</span>
-        <br><span class="small"><b>${fmtTk(p.price)}</b>${offPct(p) ? ` <s class="muted">${fmtTk(p.mrp)}</s> <span class="off-chip">${toBn(offPct(p))}% ছাড়</span>` : ''} · স্টক ${p.stock === -1 || p.stock == null ? 'অসীম' : `<b class="${p.stock <= 5 ? 'bad-text' : ''}">${toBn(p.stock)}</b>`} · বিক্রি ${toBn(sold[p.id] || 0)} · প্রিভিউ ${toBn(p.previewCount || 0)} পৃষ্ঠা</span></div>
+        <br><span class="small"><b>${fmtTk(p.price)}</b>${offPct(p) ? ` <s class="muted">${fmtTk(p.mrp)}</s> <span class="off-chip">${toBn(offPct(p))}% ছাড়</span>` : ''} · স্টক ${p.stock === -1 || p.stock == null ? 'অসীম' : `<b class="${p.stock <= 5 ? 'bad-text' : ''}">${toBn(p.stock)}</b>`} · বিক্রি ${toBn(sold[p.id] || 0)} · প্রিভিউ ${toBn(p.previewCount || 0)} পৃষ্ঠা</span>${waitN(p.id) ? ` <button class="chip warn" data-wl="${esc(p.id)}">🔔 ${toBn(waitN(p.id))} জন অপেক্ষায়</button>` : ''}</div>
       <span class="row"><button class="btn small" data-pe="${esc(p.id)}">${ic('edit')} এডিট</button><button class="btn small ghost" data-pp="${esc(p.id)}">${p.published ? 'প্রকাশ বন্ধ' : 'প্রকাশ'}</button>${p.published && !p.demo ? `<button class="btn small ghost" data-adl="${esc(p.id)}" title="বিজ্ঞাপনের লিংক কপি">${ic('share')} লিংক</button>` : ''}<button class="btn small ghost" data-pc="${esc(p.id)}" title="কপি">${ic('copy')}</button><button class="btn small ghost" data-pd="${esc(p.id)}" title="মুছুন">${ic('trash')}</button></span></div>`).join('')}</div>`
       : `<div class="card empty-state"><div class="big">${icon('book')}</div>${list.length ? 'কিছু মেলেনি।' : 'এখনো কোনো বই নেই। "নতুন বই/ম্যাটেরিয়াল" চাপুন।'}</div>`;
     const find = (id) => list.find((x) => x.id === id);
     $$('[data-adl]', sv).forEach((b) => b.onclick = () => import('./admin-lp.js').then((m) => m.copyText(m.bookLink(b.dataset.adl))));
+    $$('[data-wl]', sv).forEach((b) => b.onclick = () => { const ws = wait.filter((w) => w.pid === b.dataset.wl).sort((a, c) => a.at - c.at); modal(`<h2>🔔 স্টকে এলে জানতে চেয়েছে</h2><p class="small muted">অ্যাকাউন্ট থাকলে স্টক বাড়ালেই অ্যাপে নোটিফিকেশন যায়। বাকিদের ফোন/SMS দিন।</p>${ws.map((w) => `<div class="txrow"><span>${esc(w.name || (w.uid ? 'ছাত্র' : 'ভিজিটর'))}<br><span class="small muted">${fmtDate(w.at)}${w.uid ? ' · অ্যাকাউন্ট আছে' : ''}</span></span>${w.phone ? `<a class="btn small ghost" href="tel:${esc(w.phone)}">${esc(w.phone)}</a>` : ''}</div>`).join('')}`); });
     $$('[data-pe]', sv).forEach((b) => b.onclick = () => editBook(sv, X, find(b.dataset.pe), reload));
     $$('[data-pp]', sv).forEach((b) => b.onclick = once(b, async () => { const p = find(b.dataset.pp); await S.setOne('products', p.id, { published: !p.published }); reload(); }));
     $$('[data-pc]', sv).forEach((b) => b.onclick = () => { const p = find(b.dataset.pc); editBook(sv, X, { ...p, id: null, title: p.title + ' (কপি)', published: false, copyFrom: p.id }, reload); });
@@ -70,6 +72,7 @@ async function editBook(sv, X, p0, reload) {
   const p = { type: 'book', level: '', language: 'বাংলা', binding: BINDING[0], stock: -1, published: false, ...(p0 || {}) };
   sv.innerHTML = '<div class="spinner"></div>';
   const srcPages = p.id || p.copyFrom ? (await S.list('productPages', 'pid', p.id || p.copyFrom).catch(() => [])).sort((a, b) => a.i - b.i) : [];
+  const allP = await S.list('products').catch(() => []);
   let pages = srcPages.map((x) => x.img);
   let cover = coverOf(p);
   const subjects = [...new Set(Object.values(X.cur.levels || {}).flatMap((lv) => (lv.subjects || []).map((s) => s.name.replace(/\s*(১ম|২য়)\s*পত্র\s*$/, '').trim())))];
@@ -100,6 +103,8 @@ async function editBook(sv, X, p0, reload) {
           <label class="field"><span>বিক্রয় মূল্য (৳) *</span><input id="bR" type="number" min="1" value="${p.price || ''}"></label>
           <label class="field"><span>স্টক (খালি = অসীম)</span><input id="bK" type="number" min="0" value="${p.stock >= 0 ? p.stock : ''}"></label></div>
         <p class="small" id="offLine"></p></div>
+      <div class="card" id="bunCard" style="display:none"><h3>📦 এই সেটে যে বইগুলো থাকবে</h3><p class="small muted">সেট কিনলে সবগুলো একসাথে যাবে; স্টক থেকে প্রতিটা বই কমবে। কভারে সব বইয়ের ছবি একসাথে দিন।</p>
+        <div class="lp-extras" id="bunList">${allP.filter((q) => q.id !== p.id && q.type !== 'bundle' && !q.demo).map((q) => `<label class="check"><input type="checkbox" value="${esc(q.id)}" ${(p.includes || []).includes(q.id) ? 'checked' : ''}> ${esc(q.title)} <span class="muted small">${fmtTk(q.price)}</span></label>`).join('') || '<span class="muted small">আগে আলাদা বই যোগ করুন।</span>'}</div><p class="small" id="bunSum"></p></div>
       <div class="card"><h3>${ic('list')} বিবরণ</h3>
         <label class="field"><span>সারসংক্ষেপ (বইটা কেন কিনবে)</span><textarea id="bD" rows="4">${esc(p.desc || '')}</textarea></label>
         <label class="field"><span>যা থাকছে — প্রতি লাইনে একটা</span><textarea id="bH" rows="4" placeholder="সব অধ্যায়ের বোর্ড প্রশ্ন ও সমাধান&#10;২০টি মডেল টেস্ট&#10;সংক্ষিপ্ত সূত্র ও টিপস">${esc((p.highlights || []).join('\n'))}</textarea></label>
@@ -114,7 +119,7 @@ async function editBook(sv, X, p0, reload) {
     edition: $('#bE', sv).value.trim(), pages: Math.max(0, Math.round(+$('#bN', sv).value || 0)), isbn: $('#bI', sv).value.trim(), language: $('#bG', sv).value, binding: $('#bB', sv).value,
     mrp: Math.max(0, Math.round(+$('#bM', sv).value || 0)), price: Math.max(0, Math.round(+$('#bR', sv).value || 0)), stock: $('#bK', sv).value.trim() === '' ? -1 : Math.max(0, Math.round(+$('#bK', sv).value)),
     desc: $('#bD', sv).value.trim(), highlights: $('#bH', sv).value.split('\n').map((x) => x.trim()).filter(Boolean), featured: $('#bF', sv).checked, published: $('#bPub', sv).checked,
-    previewPdf: $('#pdf', sv).value.trim(), video: $('#bV', sv).value.trim(),
+    previewPdf: $('#pdf', sv).value.trim(), video: $('#bV', sv).value.trim(), includes: $('#bY', sv).value === 'bundle' ? $$('#bunList input:checked', sv).map((x) => x.value) : [],
   });
   const drawCover = () => { const c = $('#cvUrl', sv).value.trim() || cover; $('#cvBox', sv).innerHTML = c ? `<img src="${esc(c)}" alt="">` + `<em>${ic('edit')} বদলান</em>` : `${icon('image')}<b>কভার দিন</b><span class="small muted">ক্লিক করুন বা ছবি টেনে আনুন</span>`; };
   const drawPages = () => {
@@ -155,10 +160,25 @@ async function editBook(sv, X, p0, reload) {
   $$('input,select,textarea', sv).forEach((i) => { if (i.type !== 'file') i.addEventListener('input', () => { if (i.id === 'cvUrl') drawCover(); preview(); }); });
   $('#bkBack', sv).onclick = () => reload();
   drawCover(); drawPages(); preview();
+  // bundle: which books are in the set; the printed price is what they cost one by one
+  const drawBun = () => {
+    const on = $('#bY', sv).value === 'bundle';
+    $('#bunCard', sv).style.display = on ? '' : 'none';
+    if (!on) return;
+    const ids = $$('#bunList input:checked', sv).map((x) => x.value);
+    const sum = ids.reduce((a, x) => a + ((allP.find((q) => q.id === x) || {}).price || 0), 0);
+    $('#bunSum', sv).innerHTML = ids.length ? `${toBn(ids.length)}টি বই · আলাদা কিনলে <b>${fmtTk(sum)}</b>। সেটের বিক্রয় মূল্য এর চেয়ে কম রাখুন — মুদ্রিত মূল্যের ঘরে ${fmtTk(sum)} বসানো হলো।` : 'অন্তত ২টি বই বাছুন।';
+    if (ids.length) $('#bM', sv).value = sum;
+  };
+  $('#bY', sv).addEventListener('change', () => { drawBun(); preview(); });
+  $$('#bunList input', sv).forEach((x) => x.addEventListener('change', () => { drawBun(); preview(); }));
+  drawBun();
   $('#bGo', sv).onclick = once($('#bGo', sv), async () => {
     const d = val();
     if (!d.title) return toast('বইয়ের নাম দিন', 'bad');
     if (d.price < 1) return toast('বিক্রয় মূল্য দিন', 'bad');
+    if (d.type === 'bundle' && d.includes.length < 2) return toast('সেটে অন্তত ২টি বই বাছুন', 'bad');
+    if (d.type === 'bundle' && d.price >= d.includes.reduce((a, x) => a + ((allP.find((q) => q.id === x) || {}).price || 0), 0)) return toast('সেটের দাম আলাদা আলাদা কেনার মোট দামের চেয়ে কম রাখুন — তবেই ছাত্রের লাভ', 'bad');
     if (d.mrp && d.mrp < d.price) return toast('মুদ্রিত মূল্য বিক্রয় মূল্যের চেয়ে কম হতে পারে না', 'bad');
     if (d.published && !(cover || $('#cvUrl', sv).value.trim())) return toast('প্রকাশ করতে কভারের ছবি দিন', 'bad');
     const id = isNew ? S.newId('products') : p.id;
@@ -167,6 +187,13 @@ async function editBook(sv, X, p0, reload) {
       for (let i = 0; i < pages.length; i++) if (!old[i] || old[i].img !== pages[i] || isNew) await S.setOne('productPages', `${id}_${i}`, { pid: id, i, img: pages[i] }, false);
       for (let i = pages.length; i < old.length; i++) await S.delOne('productPages', `${id}_${i}`).catch(() => {});
       await S.setOne('products', id, { ...d, cover: $('#cvUrl', sv).value.trim() || cover, image: '', previewCount: pages.length, ...(p.demo ? { demo: true } : {}), createdAt: (!isNew && p.createdAt) || Date.now() }, false);
+      // back in stock: tell everyone who asked
+      if (!isNew && p.stock === 0 && d.stock !== 0) {
+        const wl = await S.list('waitlist', 'pid', id).catch(() => []);
+        for (const w of wl.filter((x) => x.uid)) S.notify(w.uid, '🔔 বই আবার স্টকে!', `${d.title} এখন পাওয়া যাচ্ছে — দেরি না করে অর্ডার করো।`, '#/book/' + id);
+        const phones = wl.filter((x) => !x.uid && x.phone).map((x) => x.phone);
+        if (wl.length) toast(`${toBn(wl.filter((x) => x.uid).length)} জনকে অ্যাপে জানানো হলো${phones.length ? `; ${toBn(phones.length)}টি নম্বরে ফোন/SMS দিন (বইয়ের তালিকায় "অপেক্ষায়" চাপুন)` : ''}`, 'ok');
+      }
       toast('সংরক্ষণ হয়েছে', 'ok'); reload();
     } catch (e) { toast(e.message, 'bad'); }
   });

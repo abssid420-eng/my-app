@@ -1,0 +1,119 @@
+// Admin: analytics and tracking — one page that answers "how are we doing and what should we fix?"
+// Sources: stats/{day} counters (analytics.js: visits, sources, funnel steps, per-book views/carts,
+// Pixel sessions, model tests), the orders (real money), carts left behind, the restock list,
+// reviews, landing pages and coupons. Nothing about a visitor is stored except counts; names and
+// phones appear only for people who ordered, made an account, or asked to be told.
+import { $$, esc, toBn, toast, ic, once, fmtDate } from './ui.js';
+
+const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
+const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
+const dk = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const CH = { direct: ['🔗', 'সরাসরি / লিংক'], fb: ['📘', 'Facebook'], fbad: ['📢', 'Facebook বিজ্ঞাপন (UTM)'], google: ['🔍', 'Google বিজ্ঞাপন'], search: ['🔍', 'সার্চ'], youtube: ['▶️', 'YouTube'], refer: ['🎁', 'বন্ধুর রেফার'], other: ['🌐', 'অন্য সাইট'] };
+const RANGES = [[1, 'আজ'], [7, '৭ দিন'], [30, '৩০ দিন'], [90, '৯০ দিন']];
+let days = 7;
+
+export async function renderInsight(v, X) {
+  const S = X.S;
+  v.innerHTML = '<div class="spinner"></div>';
+  const safe = (p) => p.catch(() => []);
+  const [stats, orders, guests, prods, lps, carts, reviews, wait, cfg] = await Promise.all([safe(S.list('stats')), safe(S.list('orders')), safe(S.list('guestOrders')), safe(S.list('products')), safe(S.list('landings')), safe(S.list('carts')), safe(S.list('reviews')), safe(S.list('waitlist')), S.getAppSettings().catch(() => ({}))]);
+  const now = Date.now();
+  const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+  const from = today0.getTime() - (days - 1) * 86400000;
+  const prevFrom = from - days * 86400000;
+  const inRange = (t, a, b) => t >= a && t < b;
+  // counters summed over a period
+  const sumStats = (a, b) => { const c = {}; for (const s of stats) { const t = new Date(s.id + 'T00:00:00').getTime(); if (inRange(t, a, b)) for (const [k, n] of Object.entries(s.c || {})) c[k] = (c[k] || 0) + n; } return c; };
+  const cur = sumStats(from, now + 1);
+  const prev = sumStats(prevFrom, from);
+  const all = [...orders.map((o) => ({ ...o, _col: 'orders' })), ...guests.map((o) => ({ ...o, _col: 'guestOrders' }))];
+  const live = (o) => o.status !== 'cancelled';
+  const ordIn = (a, b) => all.filter((o) => inRange(o.createdAt || 0, a, b));
+  const oc = ordIn(from, now + 1); const op = ordIn(prevFrom, from);
+  const rev = (l) => l.filter(live).reduce((a, o) => a + (o.total || 0), 0);
+  const done = oc.filter((o) => o.status === 'delivered').length; const canc = oc.filter((o) => o.status === 'cancelled').length;
+  const g = (k, c = cur) => c[k] || 0;
+  const delta = (a, b) => (!b ? (a ? '<em class="up">▲ নতুন</em>' : '') : `<em class="${a >= b ? 'up' : 'down'}">${a >= b ? '▲' : '▼'} ${toBn(Math.abs(Math.round(((a - b) / b) * 100)))}%</em>`);
+  const kpi = (label, val, a, b, tip) => `<div class="in-kpi" title="${esc(tip || '')}"><span>${label}</span><b>${val}</b>${delta(a, b)}</div>`;
+  // funnel (each step counted once per visit)
+  const steps = [['ভিজিট', g('ses')], ['বই/অফার পাতা দেখেছে', Math.max(g('pv_book'), 0) + g('pv_lp')], ['কার্টে যোগ করেছে', g('add')], ['অর্ডার ফর্ম শুরু করেছে', g('chk')], ['অর্ডার করেছে', oc.length]];
+  const top = Math.max(1, steps[0][1]);
+  let worst = null;
+  for (let i = 1; i < steps.length; i++) { const lost = steps[i - 1][1] ? 1 - steps[i][1] / steps[i - 1][1] : 0; if (steps[i - 1][1] >= 5 && (!worst || lost > worst.lost)) worst = { i, lost }; }
+  // per-day bars
+  const dayList = Array.from({ length: Math.min(days, 90) }, (_, i) => dk(from + i * 86400000));
+  const byDay = dayList.map((d) => { const s = stats.find((x) => x.id === d) || { c: {} }; const os = all.filter((o) => dk(o.createdAt || 0) === d); return { d, v: (s.c || {}).ses || 0, o: os.length, r: rev(os) }; });
+  const maxV = Math.max(1, ...byDay.map((x) => x.v)); const maxO = Math.max(1, ...byDay.map((x) => x.o));
+  // sources
+  const chs = Object.keys(CH).map((k) => ({ k, s: g('ch_' + k), o: oc.filter((o) => (o.ch || 'direct') === k).length, r: rev(oc.filter((o) => (o.ch || 'direct') === k)) })).filter((x) => x.s || x.o).sort((a, b) => b.s - a.s);
+  const fbS = g('ch_fb') + g('ch_fbad'); const fbO = oc.filter((o) => o.ch === 'fb' || o.ch === 'fbad'); const fbR = rev(fbO);
+  // books
+  const sold = {}; const money = {};
+  for (const o of oc.filter(live)) for (const it of (o.items || [])) { sold[it.id] = (sold[it.id] || 0) + (it.qty || 0); money[it.id] = (money[it.id] || 0) + (it.price || 0) * (it.qty || 0); }
+  const rate = (pid) => { const l = reviews.filter((r) => r.pid === pid && !r.hidden); return l.length ? [l.reduce((a, r) => a + r.stars, 0) / l.length, l.length] : [0, 0]; };
+  const books = prods.filter((p) => !p.demo).map((p) => ({ p, v: g('b_' + p.id), a: g('a_' + p.id), s: sold[p.id] || 0, m: money[p.id] || 0, w: wait.filter((x) => x.pid === p.id).length, r: rate(p.id) })).sort((a, b) => b.v - a.v || b.s - a.s);
+  // districts
+  const dist = {}; for (const o of oc.filter(live)) { const k = (o.district || '—').trim(); dist[k] = (dist[k] || 0) + 1; }
+  const distL = Object.entries(dist).sort((a, b) => b[1] - a[1]).slice(0, 10); const maxD = Math.max(1, ...distL.map((x) => x[1]));
+  // carts left behind: a student put books in the cart, did not order after that, 30+ minutes ago
+  const lastOrd = {}; for (const o of orders) if (o.uid) lastOrd[o.uid] = Math.max(lastOrd[o.uid] || 0, o.createdAt || 0);
+  const left = carts.filter((c) => (c.items || []).length && now - (c.at || 0) > 30 * 60000 && (lastOrd[c.uid] || 0) < (c.at || 0)).sort((a, b) => b.value - a.value);
+  // practice
+  const mt = g('mt'), mtp = g('mtpass');
+  // suggestions from the numbers
+  const tips = [];
+  if (!cfg.metaPixel) tips.push(['bad', 'Meta Pixel যুক্ত নেই — Facebook বিজ্ঞাপন কে কিনল জানবে না। "বই ও অর্ডার → ল্যান্ডিং পেজ ও Pixel"-এ Pixel ID দিন।']);
+  if (worst && worst.lost > 0.6) tips.push(['warn', `সবচেয়ে বেশি মানুষ হারাচ্ছেন "${steps[worst.i - 1][0]}" থেকে "${steps[worst.i][0]}" ধাপে (${toBn(Math.round(worst.lost * 100))}% থেমে যাচ্ছে)। ${worst.i === 2 ? 'বইয়ের ছবি, দাম ও "একটু পড়ে দেখুন" পাতা আরও আকর্ষণীয় করুন।' : worst.i === 3 ? 'কার্টে যাওয়ার বোতাম স্পষ্ট করুন, অফার/কুপন দিন।' : worst.i === 4 ? 'ফর্ম ছোট রাখুন; ডেলিভারি চার্জ আগেই দেখান; ফেলে রাখা কার্টে ফোন করুন।' : ''}`]);
+  for (const b of books.filter((x) => x.v >= 20 && x.s / x.v < 0.02).slice(0, 3)) tips.push(['warn', `"${b.p.title}" ${toBn(b.v)} বার দেখা হয়েছে কিন্তু বিক্রি ${toBn(b.s)} — দাম, কভার বা বিবরণ দেখুন; একটা কুপন বা বান্ডেল দিন।`]);
+  for (const b of books.filter((x) => x.w >= 3)) tips.push(['ok', `"${b.p.title}"-এর জন্য ${toBn(b.w)} জন অপেক্ষায় — স্টক আনলে নিশ্চিত বিক্রি।`]);
+  if (left.length) tips.push(['ok', `${toBn(left.length)} জন ছাত্র কার্টে ${fmtTk(left.reduce((a, c) => a + c.value, 0))}-এর বই রেখে চলে গেছে — নিচের তালিকা থেকে ফোন/WhatsApp করুন।`]);
+  if (canc + done >= 5 && canc / (canc + done) > 0.2) tips.push(['bad', `ক্যাশ অন ডেলিভারির ${toBn(Math.round((canc / (canc + done)) * 100))}% বাতিল হচ্ছে — পাঠানোর আগে ফোনে নিশ্চিত করুন।`]);
+  if (fbS >= 20 && !fbO.length) tips.push(['warn', `Facebook থেকে ${toBn(fbS)} ভিজিট এসেছে কিন্তু অর্ডার হয়নি — বিজ্ঞাপনের লিংক সরাসরি ল্যান্ডিং পেজে দিন, অফার স্পষ্ট করুন।`]);
+  if (mt >= 10 && pct(mtp, mt) < 25) tips.push(['warn', `মডেল টেস্টে পাসের হার মাত্র ${toBn(pct(mtp, mt))}% — ছাত্রদের জন্য রিভিশন/সহজ অধ্যায় দিয়ে শুরু করার পরামর্শ দিন।`]);
+  if (!tips.length) tips.push(['ok', 'এখনো বড় কোনো সমস্যা চোখে পড়েনি। ডেটা যত বাড়বে, পরামর্শ তত নির্দিষ্ট হবে।']);
+
+  v.innerHTML = `<div class="pills days in-range">${RANGES.map(([d, n]) => `<button data-r="${d}" class="${days === d ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div class="in-kpis">
+      ${kpi('ভিজিট', toBn(g('ses')), g('ses'), g('ses', prev), 'একজন একবার সাইট খুললে ১টা ভিজিট')}
+      ${kpi('নতুন ভিজিটর', toBn(g('newv')), g('newv'), g('newv', prev))}
+      ${kpi('অর্ডার', toBn(oc.length), oc.length, op.length)}
+      ${kpi('বিক্রি', fmtTk(rev(oc)), rev(oc), rev(op), 'বাতিল বাদে')}
+      ${kpi('গড় অর্ডার', fmtTk(oc.filter(live).length ? rev(oc) / oc.filter(live).length : 0), 0, 0)}
+      ${kpi('কনভার্সন', toBn(pct(oc.length, g('ses'))) + '%', pct(oc.length, g('ses')), pct(op.length, g('ses', prev)), '১০০ ভিজিটে কয়টা অর্ডার')}
+      ${kpi('ডেলিভারি সফল', done + canc ? toBn(pct(done, done + canc)) + '%' : '—', 0, 0, 'পৌঁছেছে ÷ (পৌঁছেছে + বাতিল)')}
+      ${kpi('নতুন অ্যাকাউন্ট', toBn(g('signup')), g('signup'), g('signup', prev))}
+    </div>
+    <div class="card in-tips"><h3>💡 পরামর্শ — কী করলে বিক্রি বাড়বে</h3>${tips.map(([t, s]) => `<p class="in-tip ${t}">${esc(s)}</p>`).join('')}</div>
+    <div class="in-grid">
+      <div class="card"><h3>🛒 কেনার ধাপ (ফানেল)</h3><p class="small muted">প্রতিটা ধাপে কতজন এগোল — কোথায় মানুষ থেমে যাচ্ছে।</p>
+        ${steps.map(([n, k], i) => `<div class="in-fun"><div class="row-between"><span>${toBn(i + 1)}. ${n}</span><b>${toBn(k)}${i ? ` <small>(${toBn(pct(k, steps[i - 1][1]))}%)</small>` : ''}</b></div><i><em style="width:${Math.max(2, (k / top) * 100)}%"></em></i></div>`).join('')}</div>
+      <div class="card"><h3>📈 প্রতিদিন</h3><p class="small muted"><span class="in-dot v"></span>ভিজিট <span class="in-dot o"></span>অর্ডার — বারে আঙুল রাখলে বিস্তারিত</p>
+        <div class="in-bars">${byDay.map((x) => `<div title="${x.d}: ভিজিট ${x.v}, অর্ডার ${x.o}, বিক্রি ৳${Math.round(x.r)}"><i class="v" style="height:${(x.v / maxV) * 100}%"></i><i class="o" style="height:${(x.o / maxO) * 100}%"></i></div>`).join('')}</div>
+        <div class="row-between small muted"><span>${esc(dayList[0])}</span><span>${esc(dayList[dayList.length - 1])}</span></div></div>
+    </div>
+    <div class="in-grid">
+      <div class="card"><h3>🧭 মানুষ কোথা থেকে আসছে</h3>${chs.length ? `<table class="tbl"><thead><tr><th>উৎস</th><th>ভিজিট</th><th>অর্ডার</th><th>বিক্রি</th><th>কনভার্সন</th></tr></thead><tbody>${chs.map((x) => `<tr><td>${CH[x.k][0]} ${CH[x.k][1]}</td><td>${toBn(x.s)}</td><td>${toBn(x.o)}</td><td>${fmtTk(x.r)}</td><td>${toBn(pct(x.o, x.s))}%</td></tr>`).join('')}</tbody></table>` : '<p class="muted small">এখনো ডেটা নেই।</p>'}
+        <p class="small muted">ফোনে ${toBn(g('dev_m'))} · কম্পিউটারে ${toBn(g('dev_d'))} · আবার এসেছে ${toBn(g('retv'))} জন</p></div>
+      <div class="card in-fb"><h3>📘 Facebook ও Pixel কতটা কাজ করছে</h3>
+        <div class="in-mini"><span>Pixel <b>${cfg.metaPixel ? '✅ চালু' : '❌ যুক্ত নেই'}</b></span><span>Pixel চলেছে <b>${toBn(g('px'))}</b> ভিজিটে</span><span>Facebook থেকে ভিজিট <b>${toBn(fbS)}</b></span><span>Facebook থেকে অর্ডার <b>${toBn(fbO.length)}</b></span><span>Facebook থেকে বিক্রি <b>${fmtTk(fbR)}</b></span><span>Facebook কনভার্সন <b>${toBn(pct(fbO.length, fbS))}%</b></span></div>
+        <p class="small muted">বিজ্ঞাপনে কত টাকা খরচ হলো তা Facebook Ads Manager-এ দেখুন; এখানে দেখাচ্ছে সাইটে এসে কী হলো। খরচ ÷ এখানের অর্ডার = প্রতি অর্ডারে খরচ। ${g('ses') && g('px') < g('ses') * 0.6 && cfg.metaPixel ? 'অনেক ভিজিটে Pixel চলেনি — কিছু ব্রাউজার/অ্যাড-ব্লকার Pixel আটকায়, এটা স্বাভাবিক।' : ''}</p>
+        ${lps.length ? `<table class="tbl"><thead><tr><th>ল্যান্ডিং পেজ</th><th>ভিজিট</th><th>অর্ডার</th><th>বিক্রি</th></tr></thead><tbody>${lps.map((l) => { const os = oc.filter((o) => o.src === l.id); return `<tr><td>${esc(l.name || l.headline || '')}</td><td>${toBn(g('l_' + l.id))}</td><td>${toBn(os.length)}</td><td>${fmtTk(rev(os))}</td></tr>`; }).join('')}</tbody></table>` : ''}</div>
+    </div>
+    <div class="card"><h3>📚 প্রতিটা বইয়ের হিসাব</h3><p class="small muted">দেখেছে → কার্টে → বিক্রি। লাল = অনেকে দেখছে কিন্তু কিনছে না।</p>
+      ${books.length ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>বই</th><th>দেখেছে</th><th>কার্টে</th><th>বিক্রি (কপি)</th><th>টাকা</th><th>দেখা→কেনা</th><th>রেটিং</th><th>অপেক্ষায়</th><th>স্টক</th></tr></thead><tbody>
+        ${books.map((b) => `<tr class="${b.v >= 20 && b.s / Math.max(1, b.v) < 0.02 ? 'in-bad' : ''}"><td><b>${esc(b.p.title)}</b>${b.p.published ? '' : ' <span class="chip">খসড়া</span>'}</td><td>${toBn(b.v)}</td><td>${toBn(b.a)}</td><td>${toBn(b.s)}</td><td>${fmtTk(b.m)}</td><td>${toBn(pct(b.s, b.v))}%</td><td>${b.r[1] ? `${toBn(b.r[0].toFixed(1))}★ (${toBn(b.r[1])})` : '—'}</td><td>${b.w ? toBn(b.w) : '—'}</td><td>${b.p.stock < 0 || b.p.stock == null ? '∞' : `<span class="${b.p.stock <= 5 ? 'bad-text' : ''}">${toBn(b.p.stock)}</span>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">কোনো বই নেই।</p>'}</div>
+    <div class="in-grid">
+      <div class="card"><h3>📍 কোন জেলা থেকে অর্ডার</h3>${distL.length ? distL.map(([d, n]) => `<div class="in-fun"><div class="row-between"><span>${esc(d)}</span><b>${toBn(n)}</b></div><i><em style="width:${(n / maxD) * 100}%"></em></i></div>`).join('') : '<p class="muted small">এই সময়ে অর্ডার নেই।</p>'}</div>
+      <div class="card"><h3>🎓 ছাত্রদের প্র্যাকটিস</h3>
+        <div class="in-mini"><span>মডেল টেস্ট দেওয়া হয়েছে <b>${toBn(mt)}</b></span><span>পাস (যেমন ২৩/২৫) <b>${toBn(mtp)}</b></span><span>পাসের হার <b>${toBn(pct(mtp, mt))}%</b></span><span>পুরো বইয়ের পরীক্ষা <b>${toBn(g('fbx'))}</b></span><span>রিভিশন/চ্যালেঞ্জ কুইজ <b>${toBn(g('quiz'))}</b></span><span>নতুন অ্যাকাউন্ট <b>${toBn(g('signup'))}</b></span></div>
+        <p class="small muted">কে কতক্ষণ পড়ছে, দিনভিত্তিক — "ড্যাশবোর্ড"-এ।</p></div>
+    </div>
+    <div class="card"><h3>🛒 কার্টে বই রেখে চলে গেছে (${toBn(left.length)})</h3><p class="small muted">অ্যাকাউন্ট আছে এমন ছাত্র, ৩০ মিনিটের বেশি আগে কার্টে রেখেছে, তারপর অর্ডার করেনি। একটা ফোন বা WhatsApp-এ অনেকেই কিনে নেয়।</p>
+      ${left.length ? left.slice(0, 50).map((c) => `<div class="txrow"><span><b>${esc(c.name || 'ছাত্র')}</b> · ${esc(c.phone || '')}${c.contacted ? ' <span class="chip ok">যোগাযোগ হয়েছে</span>' : ''}<br><span class="small muted">${(c.items || []).map((i) => `${esc(i.title)} × ${toBn(i.qty)}`).join(', ')} · ${fmtTk(c.value)} · ${fmtDate(c.at)}</span></span>
+        <span class="row">${c.phone ? `<a class="btn small ghost" href="tel:${esc(c.phone)}">${ic('phone')}</a><a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/88${esc(String(c.phone).replace(/^\+?88/, ''))}?text=${encodeURIComponent(`আসসালামু আলাইকুম ${c.name || ''}, Orbit Academy থেকে বলছি। আপনার কার্টে ${(c.items || []).map((i) => i.title).join(', ')} রাখা আছে — অর্ডার করতে কোনো সমস্যা হলে জানাবেন, আমরা সাহায্য করব।`)}">WhatsApp</a>` : ''}<button class="btn small ghost" data-ct="${esc(c.id)}">${c.contacted ? 'আবার' : '✓ যোগাযোগ হয়েছে'}</button></span></div>`).join('') : '<p class="muted small" style="margin:0">এখন কেউ নেই। 👍</p>'}</div>
+    <div class="card"><h3>⭐ সাম্প্রতিক রিভিউ</h3>${reviews.length ? reviews.sort((a, b) => b.at - a.at).slice(0, 20).map((r) => `<div class="txrow"><span><b>${'★'.repeat(r.stars)}</b> ${esc((prods.find((p) => p.id === r.pid) || {}).title || '')} — ${esc(r.name || '')}${r.hidden ? ' <span class="chip">লুকানো</span>' : ''}<br><span class="small muted">${esc(r.text || '')}</span></span><button class="btn small ghost" data-rh="${esc(r.id)}">${r.hidden ? 'দেখাও' : 'লুকাও'}</button></div>`).join('') : '<p class="muted small" style="margin:0">এখনো রিভিউ নেই। বই পৌঁছানোর পর ছাত্ররা "আমার অর্ডার" থেকে দিতে পারে।</p>'}</div>
+    <p class="small muted" style="text-align:center">টিমের নিজের (অ্যাডমিন/শিক্ষক) ভিজিট গোনা হয় না। ভিজিটরের নাম/ফোন রাখা হয় না — শুধু সংখ্যা।</p>`;
+  $$('[data-r]', v).forEach((b) => b.onclick = () => { days = +b.dataset.r; renderInsight(v, X); });
+  $$('[data-ct]', v).forEach((b) => b.onclick = once(b, async () => { const c = carts.find((x) => x.id === b.dataset.ct); await S.setOne('carts', c.id, { contacted: !c.contacted }); renderInsight(v, X); }));
+  $$('[data-rh]', v).forEach((b) => b.onclick = once(b, async () => { const r = reviews.find((x) => x.id === b.dataset.rh); await S.setOne('reviews', r.id, { hidden: !r.hidden }); toast(r.hidden ? 'আবার দেখানো হচ্ছে' : 'লুকানো হলো', 'ok'); renderInsight(v, X); }));
+}

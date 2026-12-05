@@ -179,6 +179,7 @@ function runQuiz(items, { title, onDone, back = '#/' }) {
   };
   const finish = () => {
     if (onDone) onDone(score, items.length);
+    import('./analytics.js').then((a) => a.hit('quiz', { always: true }));
     C.saveNow();
     const pct = Math.round((score / items.length) * 100);
     if (items.length >= 5 && pct >= 80) setTimeout(() => celebrate({ level: pct === 100 ? 'perfect' : pct >= 90 ? 'target' : 'good', score, total: items.length, name: (C.profile || {}).name, sub: title, badges: pct === 100 ? ['💯 সব সঠিক'] : [] }), 300);

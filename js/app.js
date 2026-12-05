@@ -13,6 +13,8 @@ import * as full from './fullbook.js';
 import * as tex from './texam.js';
 import * as landing from './landing.js';
 import * as lpage from './lpage.js';
+import * as shopx from './shopx.js';
+import * as an from './analytics.js';
 import * as pixel from './pixel.js';
 import { celebrate, celebrateOnce } from './celebrate.js';
 import {
@@ -88,7 +90,7 @@ notes.bellBadge($('#bellBtn'), 0);
 
 // ---------------- boot ----------------
 (async function main() {
-  try { S = await initStore(); } catch (e) {
+  try { S = await initStore(); an.setAnalyticsStore(S); } catch (e) {
     root.innerHTML = `<div class="card"><h2>সংযোগ হয়নি</h2><p>${esc(e.message)}</p><p class="muted">ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p></div>`;
     return;
   }
@@ -112,6 +114,7 @@ notes.bellBadge($('#bellBtn'), 0);
     if (!user) return;
     const staffRole = await S.isAdmin(u).catch(() => null);
     staffUser = !!staffRole; // staff also see sample items (marked নমুনা)
+    an.markStaff(!!staffRole);
     // a teacher's / staff member's account is not a student's: no exams from it
     if (staffRole === 'teacher') return renderStaffAccount();
     notes.startNotes(S, u.uid, { onChange: (n) => notes.bellBadge($('#bellBtn'), n), open: (link) => go(link && link.startsWith('#') ? link : '#/notifs') });
@@ -154,6 +157,11 @@ window.addEventListener('hashchange', () => { if (user) route(); else if (S) gue
 // to the page they were on, cart included.
 let guestSettings = null;
 const AFTER_LOGIN = 'orbit_after_login';
+// a link like …#/book/ID?c=SSC25 (ads, a friend's refer link) keeps the code for the cart / order form
+function rememberCoupon() {
+  const m = (location.hash + location.search).match(/[?&]c=([A-Za-z0-9-]{3,20})/);
+  if (m) sessionStorage.setItem('orbit_coupon', m[1].toUpperCase());
+}
 function askLogin(back, why) {
   sessionStorage.setItem(AFTER_LOGIN, back || location.hash || '#/');
   if (why) toast(why);
@@ -170,7 +178,9 @@ async function guestRoute() {
   if (!guestSettings) guestSettings = await S.getAppSettings().catch(() => ({}));
   pixel.initPixel(guestSettings.metaPixel);
   pixel.pageView();
-  const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  rememberCoupon();
+  const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean).map(decodeURIComponent);
+  an.page(parts);
   $('#loginBtn').classList.toggle('hidden', parts[0] === 'login' || parts[0] === 'signup');
   switch (parts[0]) {
     case 'login': return renderAuth('login');
@@ -181,6 +191,7 @@ async function guestRoute() {
     case 'book': return bookshop.renderBook(parts[1]);
     case 'cart': return bookshop.renderCart();
     case 'lp': return lpage.renderLp(parts[1]);
+    case 'track': return shopx.renderTrack(parts[1]);
     default:
       // anything else (classes, wallet, exams…) needs an account
       if (parts[0]) { askLogin('#/' + parts.join('/'), 'এই অংশ দেখতে লগইন করো'); return; }
@@ -524,6 +535,7 @@ function renderAuth(mode = 'login') {
         const u = await S.signUp(nm, em, pw);
         await S.saveProfile(u.uid, { name: nm, email: em, createdAt: Date.now() });
         pixel.registered();
+        an.hit('signup', { always: true });
       } else {
         await S.signIn(await toEmail(em), pw);
       }
@@ -604,7 +616,9 @@ function route() {
     });
     return;
   }
-  const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  rememberCoupon();
+  const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean).map(decodeURIComponent);
+  if (!staffUser) an.page(parts);
   setNav(parts[0] || '');
   const resumeExam =JSON.parse(localStorage.getItem('mcqpro_exam_' + user.uid) || 'null');
   if (resumeExam && parts[0] !== 'exam') { go(`#/exam/${resumeExam.key}/${resumeExam.mode}`); return; }
@@ -640,6 +654,7 @@ function route() {
     case 'book': return bookshop.renderBook(parts[1]);
     case 'cart': return bookshop.renderCart();
     case 'lp': return lpage.renderLp(parts[1]);
+    case 'track': return shopx.renderTrack(parts[1]);
     case 'orders': return shop.renderOrders();
     case 'tutors': return shop.renderTutors();
     case 'tutor': return shop.renderTutor(parts[1]);
@@ -1526,6 +1541,7 @@ function renderResult(key, mode, qs, state, score, { wasPassed, passedNow, dur }
   const m = EXAM(mode);
   const e = exProg(key, mode);
   setTop('ফলাফল', false);
+  an.hit(score >= m.pass ? ['mt', 'mtpass'] : ['mt'], { always: true });
   // a reward moment: passed (e.g. 23/25), reached the target, or all right; close misses get a cheer
   setTimeout(() => {
     const perfect = score === qs.length;

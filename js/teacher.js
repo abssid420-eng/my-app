@@ -36,6 +36,7 @@ $('#outBtn').onclick = async () => { await S.signOut(); location.hash = ''; };
     root.innerHTML = '<div class="spinner"></div>';
     role = await S.isAdmin(u);
     if (!role) return renderNotTeacher();
+    localStorage.setItem('orbit_is_staff', '1'); // this browser's visits no longer count in analytics
     me = role === 'teacher' ? await S.getStaff(u.uid).catch(() => null) : { name: u.name, perms: null };
     [cur, index] = await Promise.all([S.getCurriculum(), S.getIndex().catch(() => ({}))]);
     shopA.setShopAdminCtx({

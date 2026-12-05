@@ -20,6 +20,7 @@ export function initPixel(pixelId) {
   }
   window.fbq('init', pixelId);
   ids.add(pixelId);
+  import('./analytics.js').then((a) => a.pixelSent()).catch(() => {});
   ready = true;
   lastPage = '';
   pageView();

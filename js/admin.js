@@ -66,6 +66,7 @@ $('#outBtn').onclick = async () => { await S.signOut(); };
     root.innerHTML = '<div class="spinner"></div>';
     role = await S.isAdmin(u);
     if (!role) return renderNotAdmin();
+    localStorage.setItem('orbit_is_staff', '1'); // this browser's visits no longer count in analytics
     myStaff = role === 'teacher' ? await S.getStaff(u.uid).catch(() => null) : null;
     // teachers have their own portal; the admin panel stays open for their other duties via ?stay
     if (role === 'teacher' && staffM.permsOf(myStaff).includes('tutor') && !/[?&]stay/.test(location.search)) { location.replace('teacher.html' + (S.mode === 'local' ? '?demo' : '')); return; }
@@ -147,7 +148,7 @@ function renderNotAdmin() {
 // ---------------- main ----------------
 // Left menu in groups (a drawer on phones); a red number shows waiting work.
 const NAV = [
-  ['সারসংক্ষেপ', [['dash', 'grid', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে'], ['notifs', 'bell', 'নোটিফিকেশন', 'নতুন বুকিং, অনুরোধ ও টাকার খবর']]],
+  ['সারসংক্ষেপ', [['dash', 'grid', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে'], ['insight', 'chart', 'অ্যানালিটিক্স ও ট্র্যাকিং', 'ভিজিট, বিক্রির ধাপ, Pixel, প্র্যাকটিস ও পরামর্শ'], ['notifs', 'bell', 'নোটিফিকেশন', 'নতুন বুকিং, অনুরোধ ও টাকার খবর']]],
   ['প্রশ্ন ও কনটেন্ট', [
     ['chapters', 'layers', 'অধ্যায় ও আপলোড', 'Word আপলোড, প্রশ্ন দেখা ও এডিট, ভিডিও, প্রকাশ', true],
     ['dupes', 'compare', 'মিল রিভিউ', 'প্রায় একই প্রশ্ন — কোনটা থাকবে ঠিক করুন'],
@@ -160,6 +161,7 @@ const NAV = [
   ]],
   ['আয় ও প্রচার', [
     ['money', 'wallet', 'ওয়ালেট ও রিচার্জ', 'রিচার্জের অনুরোধ, লেনদেন, দাম ও ফ্রি অধ্যায়', true],
+    ['coupons', 'ticket', 'কুপন ও রেফার', 'ছাড়ের কোড, বন্ধুকে রেফার করে আয়'],
     ['campaigns', 'megaphone', 'ক্যাম্পেইন ও ঘোষণা', 'বিশেষ পরীক্ষা, চ্যালেঞ্জ, পুরস্কার ও ঘোষণা', true],
   ]],
   ['কোর্স, বই ও লাইভ ক্লাস', [
@@ -228,6 +230,8 @@ function render() {
   else if (tab === 'trash') plus.renderTrash(v);
   else if (tab === 'courses') shopA.renderCoursesAdmin(v);
   else if (tab === 'shop') shopA.renderShopAdmin(v);
+  else if (tab === 'insight') import('./admin-insight.js').then((m) => m.renderInsight(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
+  else if (tab === 'coupons') import('./admin-coupons.js').then((m) => m.renderCoupons(v, { S }));
   else if (tab === 'tutoring') shopA.renderTutoringAdmin(v);
   else if (tab === 'mytutor') shopA.renderMyTutor(v);
   else if (tab === 'myclasses') shopA.renderMyClasses(v);
