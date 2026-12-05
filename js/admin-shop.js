@@ -1,7 +1,7 @@
 // Admin & teachers: courses, books/materials and orders, live classes (teacher profiles, free
 // time, bookings, monthly tuition requests, refunds and earnings).
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, fmtDate, compressImage } from './ui.js';
-import { WEEK, DURS, durName, hhmm, subjList } from './shop.js';
+import { WEEK, DURS, durName, hhmm, subjList, tutorProfileHtml, bindTutorProfile } from './shop.js';
 import * as books from './admin-books.js';
 
 let C = null; // { S, user, role, adminName, cur }
@@ -280,57 +280,107 @@ const baseSubject = (n) => n.replace(/\s*(১ম|২য়|১|২)\s*পত্�
 export async function renderMyTutor(v) {
   v.innerHTML = '<div class="spinner"></div>';
   const me = C.user.uid;
-  const t = (await S().getOne('tutors', me).catch(() => null)) || { name: C.user.name || '', prices: {}, monthly: {}, avail: {}, tuitionMinutes: 60, levels: [], active: false };
-  const mine = subjList(t);
+  const t0 = (await S().getOne('tutors', me).catch(() => null)) || { name: C.user.name || '', prices: {}, monthly: {}, avail: {}, tuitionMinutes: 60, levels: [], active: false };
+  const cut = cutOf(await S().getAppSettings());
+  const t = { ...t0, education: lines2(t0.education), achievements: lines2(t0.achievements) };
   const known = [...new Set(Object.values(C.cur.levels || {}).flatMap((lv) => (lv.subjects || []).map((s) => baseSubject(s.name))))];
+  const mine = subjList(t0);
   const extra = mine.filter((x) => !known.includes(x));
   const avail = {};
-  for (let d = 0; d < 7; d++) avail[d] = ((t.avail || {})[d] || []).map((w) => ({ ...w }));
+  for (let d = 0; d < 7; d++) avail[d] = ((t0.avail || {})[d] || []).map((w) => ({ ...w }));
+  let photo = t0.photo || '';
   const tOpt = (sel) => Array.from({ length: 73 }, (_, i) => 360 + i * 15).filter((m) => m <= 1440).map((m) => `<option value="${m}" ${m === sel ? 'selected' : ''}>${hhmm(m)}</option>`).join('');
-  const drawAvail = () => {
-    $('#avail', v).innerHTML = WEEK.map((w, d) => `<div class="av-row"><b>${w}বার</b><div class="grow">${avail[d].map((win, k) => `<span class="av-win"><select class="input" data-aa="${d}_${k}">${tOpt(win.a)}</select> — <select class="input" data-ab="${d}_${k}">${tOpt(win.b)}</select><button class="linkbtn" data-ax="${d}_${k}" aria-label="সরান">${ic('close')}</button></span>`).join('') || '<span class="muted small">ফাঁকা নেই</span>'}</div>
-      <button class="btn small ghost" data-add="${d}">${ic('plus')} সময়</button></div>`).join('');
-    $$('[data-add]', v).forEach((b) => b.onclick = () => { const d = +b.dataset.add; const last = avail[d][avail[d].length - 1]; avail[d].push(last ? { a: Math.min(1380, last.b + 60), b: Math.min(1440, last.b + 180) } : { a: 960, b: 1200 }); drawAvail(); });
-    $$('[data-ax]', v).forEach((b) => b.onclick = () => { const [d, k] = b.dataset.ax.split('_').map(Number); avail[d].splice(k, 1); drawAvail(); });
-    $$('[data-aa]', v).forEach((s) => s.onchange = () => { const [d, k] = s.dataset.aa.split('_').map(Number); avail[d][k].a = +s.value; });
-    $$('[data-ab]', v).forEach((s) => s.onchange = () => { const [d, k] = s.dataset.ab.split('_').map(Number); avail[d][k].b = +s.value; });
-  };
-  v.innerHTML = `<div class="card tip"><b>${ic('sparkle')} তিন ধাপে শুরু:</b> (১) বিষয় ও পরিচয় দিন → (২) নিজের দাম ঠিক করুন → (৩) সপ্তাহের ফাঁকা সময় দিয়ে "চালু" করে সংরক্ষণ করুন। কোনো দিন বিরতি নিতে "আমার ক্লাস" → "বিরতি নিন"।</div>
-    <div class="card"><h3>${ic('book')} আমি যেসব বিষয় পড়াই</h3><p class="muted small">একাধিক বাছাই করা যায়। ছাত্ররা বিষয় দিয়ে শিক্ষক খোঁজে।</p>
-      <div class="pills" id="subjP">${known.map((x) => `<button type="button" data-sb="${esc(x)}" class="${mine.includes(x) ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>
-      <label class="field" style="margin-top:10px"><span>অন্য বিষয় (কমা দিয়ে, ঐচ্ছিক)</span><input id="uX" value="${esc(extra.join(', '))}" placeholder="যেমন: স্পোকেন ইংলিশ"></label>
-      <div class="row"><span class="small muted">কোন লেভেল:</span><label class="check"><input type="checkbox" data-lv="ssc" ${(t.levels || []).includes('ssc') ? 'checked' : ''}> SSC</label><label class="check"><input type="checkbox" data-lv="hsc" ${(t.levels || []).includes('hsc') ? 'checked' : ''}> HSC</label></div></div>
-    <div class="card"><h3>${ic('user')} আমার পরিচয়</h3>
-      <div class="form-row"><label class="field"><span>নাম (ছাত্ররা দেখবে)</span><input id="uN" value="${esc(t.name || '')}"></label>
-        <label class="field"><span>ছবির লিংক (ঐচ্ছিক)</span><input id="uP" value="${esc(t.photo || '')}" placeholder="https://..."></label></div>
-      <label class="field"><span>নিজের সম্পর্কে</span><textarea id="uB" rows="3" placeholder="অভিজ্ঞতা, পড়ানোর ধরন…">${esc(t.bio || '')}</textarea></label>
-      <div class="form-row"><label class="field"><span>মাধ্যম</span><select id="uM">${['Google Meet', 'Zoom', 'Google Meet / Zoom'].map((x) => `<option ${t.platform === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-        <label class="field"><span>ক্লাসের লিংক (Meet/Zoom)</span><input id="uL" value="${esc(t.meet || '')}" placeholder="https://meet.google.com/..."></label></div></div>
-    <div class="card"><h3>${ic('clock')} একবারের ক্লাসের দাম (৳) — আপনি নিজেই ঠিক করুন</h3><p class="muted small">যে দৈর্ঘ্য দিতে চান না সেটা খালি রাখুন। একাডেমি রাখে ${toBn(cutOf(await S().getAppSettings()))}%, বাকিটা আপনার।</p>
-      <div class="price-grid">${DURS.map((d) => `<label class="field"><span>${durName(d)}</span><input type="number" min="0" data-pr="${d}" value="${(t.prices || {})[d] || ''}"></label>`).join('')}</div></div>
-    <div class="card"><h3>${ic('calendar')} মাসিক টিউশন (৳/মাস)</h3>
-      <div class="form-row"><label class="field"><span>সপ্তাহে ৩ দিন</span><input type="number" min="0" id="m3" value="${(t.monthly || {})['3'] || ''}"></label><label class="field"><span>সপ্তাহে ৪ দিন</span><input type="number" min="0" id="m4" value="${(t.monthly || {})['4'] || ''}"></label></div>
-      <label class="field"><span>প্রতি ক্লাস কত সময়</span><select id="tm">${DURS.map((d) => `<option value="${d}" ${d === (t.tuitionMinutes || 60) ? 'selected' : ''}>${durName(d)}</option>`).join('')}</select></label></div>
-    <div class="card"><h3>${ic('calendar')} সপ্তাহে কখন ফাঁকা</h3><p class="muted small">এই সময়ের মধ্যেই ছাত্ররা বুক করতে পারবে (সামনের ১৪ দিন)। একই সময় দুজন কখনো পাবে না। মাঝে বিরতি রাখতে একই দিনে দুটি আলাদা সময় দিন (যেমন বিকাল ৪–৬ আর সন্ধ্যা ৭–৯)।</p><div id="avail"></div></div>
-    <div class="card"><label class="check"><input type="checkbox" id="uA" ${t.active ? 'checked' : ''}> ছাত্রদের কাছে আমার প্রোফাইল দেখাও (চালু)</label>
-      <div class="row-end"><button class="btn big" id="uGo">${ic('check')} সংরক্ষণ</button></div></div>`;
-  drawAvail();
-  $$('[data-sb]', v).forEach((b) => b.onclick = () => b.classList.toggle('on'));
-  $('#uGo', v).onclick = once($('#uGo', v), async () => {
-    const name = $('#uN', v).value.trim();
-    if (!name) return toast('নাম দিন', 'bad');
-    const subjects = [...$$('[data-sb].on', v).map((b) => b.dataset.sb), ...$('#uX', v).value.split(/[,،]/).map((x) => x.trim()).filter(Boolean)];
-    if (!subjects.length) return toast('অন্তত একটি বিষয় বাছুন', 'bad');
+  v.innerHTML = `<div class="tp-prof">
+    <div class="tp-form">
+      <div class="card"><h3>${ic('user')} ছবি ও পরিচয়</h3>
+        <div class="tp-photo"><label class="tp-ph" id="phBox" title="ছবি দিন"><input type="file" accept="image/*" id="phIn" hidden><span id="phImg"></span><em>${ic('image')} ছবি বদলান</em></label>
+          <div class="grow"><label class="field"><span>নাম (ছাত্ররা দেখবে) *</span><input id="uN" value="${esc(t0.name || '')}"></label>
+            <label class="field"><span>এক লাইনে পরিচয়</span><input id="uH" maxlength="90" value="${esc(t0.headline || '')}" placeholder="যেমন: বুয়েট (EEE) · HSC পদার্থবিজ্ঞানে ৮ বছর"></label>
+            <button class="linkbtn small" id="phDel" ${photo ? '' : 'hidden'}>ছবি সরান</button></div></div>
+        <div class="form-row3"><label class="field"><span>অভিজ্ঞতা (বছর)</span><input id="uY" type="number" min="0" max="60" value="${t0.expYears || ''}"></label>
+          <label class="field" style="grid-column:span 2"><span>বর্তমান প্রতিষ্ঠান / কর্মস্থল</span><input id="uI" value="${esc(t0.institution || '')}" placeholder="যেমন: ঢাকা কলেজ (প্রভাষক)"></label></div>
+        <label class="field"><span>নিজের সম্পর্কে — কীভাবে পড়ান, কেন আপনার কাছে পড়বে</span><textarea id="uB" rows="4" placeholder="সহজ ভাষায় ধারণা পরিষ্কার করি, প্রতিটি ক্লাসে ছোট পরীক্ষা…">${esc(t0.bio || '')}</textarea></label></div>
+      <div class="card"><h3>${ic('book')} যোগ্যতা ও সাফল্য</h3>
+        <label class="field"><span>শিক্ষাগত যোগ্যতা — প্রতি লাইনে একটা</span><textarea id="uE" rows="3" placeholder="বিএসসি (EEE), বুয়েট — ২০১৬&#10;এইচএসসি, নটর ডেম কলেজ — জিপিএ ৫">${esc(t.education.join('\n'))}</textarea></label>
+        <label class="field"><span>সাফল্য — প্রতি লাইনে একটা (ঐচ্ছিক)</span><textarea id="uS2" rows="3" placeholder="আমার ৪০+ ছাত্র মেডিকেল/বুয়েটে চান্স পেয়েছে&#10;জাতীয় বিজ্ঞান অলিম্পিয়াড — বিচারক">${esc(t.achievements.join('\n'))}</textarea></label>
+        <label class="field"><span>${ic('video')} পরিচিতি ভিডিও (YouTube লিংক, ঐচ্ছিক) — ১–২ মিনিটে নিজেকে পরিচয় করিয়ে দিন</span><input id="uV" value="${esc(t0.video || '')}" placeholder="https://youtu.be/..."></label></div>
+      <div class="card"><h3>${ic('book')} আমি যেসব বিষয় পড়াই *</h3><p class="muted small">একাধিক বাছাই করা যায়। ছাত্ররা বিষয় দিয়ে শিক্ষক খোঁজে।</p>
+        <div class="pills" id="subjP">${known.map((x) => `<button type="button" data-sb="${esc(x)}" class="${mine.includes(x) ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>
+        <label class="field" style="margin-top:10px"><span>অন্য বিষয় (কমা দিয়ে, ঐচ্ছিক)</span><input id="uX" value="${esc(extra.join(', '))}" placeholder="যেমন: স্পোকেন ইংলিশ"></label>
+        <div class="row"><span class="small muted">কোন লেভেল:</span><label class="check"><input type="checkbox" data-lv="ssc" ${(t0.levels || []).includes('ssc') ? 'checked' : ''}> SSC</label><label class="check"><input type="checkbox" data-lv="hsc" ${(t0.levels || []).includes('hsc') ? 'checked' : ''}> HSC</label></div></div>
+      <div class="card"><h3>${ic('video')} ক্লাস কোথায় হবে</h3>
+        <div class="form-row"><label class="field"><span>মাধ্যম</span><select id="uM">${['Google Meet', 'Zoom', 'Google Meet / Zoom'].map((x) => `<option ${t0.platform === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+          <label class="field"><span>ক্লাসের লিংক (Meet/Zoom) *</span><input id="uL" value="${esc(t0.meet || '')}" placeholder="https://meet.google.com/..."></label></div>
+        <p class="small muted" style="margin:0">বুক করা ছাত্ররা ক্লাসের সময় এই লিংকে ঢুকবে।</p></div>
+      <div class="card"><h3>${ic('clock')} একবারের ক্লাসের দাম (৳) — আপনি নিজেই ঠিক করুন</h3><p class="muted small">যে দৈর্ঘ্য দিতে চান না সেটা খালি রাখুন। একাডেমি রাখে ${toBn(cut)}%, বাকিটা আপনার — নিচে দেখাবে আপনি কত পাবেন।</p>
+        <div class="price-grid">${DURS.map((d) => `<label class="field"><span>${durName(d)}</span><input type="number" min="0" data-pr="${d}" value="${(t0.prices || {})[d] || ''}"><small class="muted" data-pn="${d}"></small></label>`).join('')}</div></div>
+      <div class="card"><h3>${ic('calendar')} মাসিক টিউশন (৳/মাস)</h3>
+        <div class="form-row3"><label class="field"><span>সপ্তাহে ৩ দিন</span><input type="number" min="0" id="m3" value="${(t0.monthly || {})['3'] || ''}"></label><label class="field"><span>সপ্তাহে ৪ দিন</span><input type="number" min="0" id="m4" value="${(t0.monthly || {})['4'] || ''}"></label>
+          <label class="field"><span>প্রতি ক্লাস কত সময়</span><select id="tm">${DURS.map((d) => `<option value="${d}" ${d === (t0.tuitionMinutes || 60) ? 'selected' : ''}>${durName(d)}</option>`).join('')}</select></label></div></div>
+      <div class="card"><h3>${ic('calendar')} সপ্তাহে কখন ফাঁকা *</h3><p class="muted small">এই সময়ের মধ্যেই ছাত্ররা বুক করতে পারবে (সামনের ১৪ দিন)। একই সময় দুজন কখনো পাবে না। মাঝে বিরতি রাখতে একই দিনে দুটি আলাদা সময় দিন। কোনো এক দিনের ছুটি "ক্লাস" পাতার "বিরতি নিন" থেকে।</p><div id="avail"></div></div>
+    </div>
+    <aside class="tp-side"><div class="tp-sticky">
+      <div class="card tp-score"><div class="row-between"><b>${ic('sparkle')} প্রোফাইল <span id="pct"></span> সম্পূর্ণ</b></div><div class="bar"><i id="pctBar"></i></div><div class="t-checks" id="checks"></div></div>
+      <p class="small muted" style="margin:10px 2px 6px">${ic('eye')} ছাত্ররা যেমন দেখবে</p>
+      <div class="tp-preview" id="pv"></div>
+      <div class="card tp-save"><label class="check"><input type="checkbox" id="uA" ${t0.active ? 'checked' : ''}> ছাত্রদের কাছে আমার প্রোফাইল দেখাও (চালু)</label>
+        <button class="btn big block" id="uGo">${ic('check')} সংরক্ষণ</button></div>
+    </div></aside></div>`;
+  const val = () => {
+    const subjects = [...new Set([...$$('[data-sb].on', v).map((b) => b.dataset.sb), ...$('#uX', v).value.split(/[,،]/).map((x) => x.trim()).filter(Boolean)])];
     const prices = {};
     $$('[data-pr]', v).forEach((i) => { const n = Math.round(+i.value || 0); if (n > 0) prices[i.dataset.pr] = n; });
     const monthly = {};
     for (const n of ['3', '4']) { const x = Math.round(+$('#m' + n, v).value || 0); if (x > 0) monthly[n] = x; }
-    for (let d = 0; d < 7; d++) if (avail[d].some((w) => w.b <= w.a)) return toast(`${WEEK[d]}বারের সময়ে শেষ সময় শুরুর পরে হতে হবে`, 'bad');
-    if ($('#uA', v).checked && !Object.keys(prices).length && !Object.keys(monthly).length) return toast('চালু করতে অন্তত একটা দাম দিন', 'bad');
-    await S().setOne('tutors', me, { name, photo: $('#uP', v).value.trim(), subjects: [...new Set(subjects)], levels: $$('[data-lv]', v).filter((x) => x.checked).map((x) => x.dataset.lv), bio: $('#uB', v).value.trim(), platform: $('#uM', v).value, meet: $('#uL', v).value.trim(), prices, monthly, tuitionMinutes: +$('#tm', v).value, avail, active: $('#uA', v).checked }, false);
-    toast('সংরক্ষণ হয়েছে', 'ok');
+    return { name: $('#uN', v).value.trim(), headline: $('#uH', v).value.trim(), photo, expYears: Math.max(0, Math.min(60, Math.round(+$('#uY', v).value || 0))), institution: $('#uI', v).value.trim(),
+      bio: $('#uB', v).value.trim(), education: lines2($('#uE', v).value), achievements: lines2($('#uS2', v).value), video: $('#uV', v).value.trim(), subjects,
+      levels: $$('[data-lv]', v).filter((x) => x.checked).map((x) => x.dataset.lv), platform: $('#uM', v).value, meet: $('#uL', v).value.trim(), prices, monthly, tuitionMinutes: +$('#tm', v).value, avail, active: $('#uA', v).checked };
+  };
+  // what makes a profile students trust, and how much is done
+  const CHECK = [['ছবি', (d) => !!d.photo, 15], ['এক লাইনে পরিচয়', (d) => !!d.headline, 10], ['বিষয়', (d) => d.subjects.length > 0, 15], ['নিজের সম্পর্কে', (d) => d.bio.length >= 40, 10], ['যোগ্যতা', (d) => d.education.length > 0, 10], ['অভিজ্ঞতা', (d) => d.expYears > 0, 5], ['দাম', (d) => Object.keys(d.prices).length > 0 || Object.keys(d.monthly).length > 0, 15], ['ফাঁকা সময়', (d) => Object.values(d.avail).some((w) => w.length), 10], ['ক্লাসের লিংক', (d) => /^https?:\/\//.test(d.meet), 5], ['পরিচিতি ভিডিও', (d) => !!d.video, 5]];
+  const refresh = () => {
+    const d = val();
+    const pct = CHECK.reduce((a, [, f, w]) => a + (f(d) ? w : 0), 0);
+    $('#pct', v).textContent = `${toBn(pct)}%`;
+    $('#pctBar', v).style.width = pct + '%';
+    $('#pctBar', v).style.background = pct >= 80 ? 'var(--ok)' : pct >= 50 ? 'var(--warn)' : 'var(--bad)';
+    $('#checks', v).innerHTML = CHECK.map(([n, f]) => `<span class="${f(d) ? 'ok' : ''}">${ic(f(d) ? 'check' : 'close')} ${n}</span>`).join('');
+    $('#phImg', v).innerHTML = photo ? `<img src="${esc(photo)}" alt="">` : `<span class="tp-ph-empty">${icon('user')}<b>ছবি দিন</b></span>`;
+    $('#phDel', v).hidden = !photo;
+    $$('[data-pn]', v).forEach((s) => { const p = d.prices[s.dataset.pn]; s.textContent = p ? `আপনি পাবেন ${fmtTk(Math.floor(p * (100 - cut) / 100))}` : ''; });
+    $('#pv', v).innerHTML = `${tutorProfileHtml(d, { preview: true })}
+      <div class="card small"><b>দাম:</b> ${Object.keys(d.prices).length ? Object.entries(d.prices).map(([m, p]) => `${durName(+m)} ${fmtTk(p)}`).join(' · ') : '—'}${Object.keys(d.monthly).length ? `<br><b>মাসিক টিউশন:</b> ${Object.entries(d.monthly).map(([n, p]) => `সপ্তাহে ${toBn(n)} দিন ${fmtTk(p)}`).join(' · ')}` : ''}</div>`;
+    bindTutorProfile($('#pv', v), d);
+  };
+  const drawAvail = () => {
+    $('#avail', v).innerHTML = WEEK.map((w, d) => `<div class="av-row"><b>${w}বার</b><div class="grow">${avail[d].map((win, k) => `<span class="av-win"><select class="input" data-aa="${d}_${k}">${tOpt(win.a)}</select> — <select class="input" data-ab="${d}_${k}">${tOpt(win.b)}</select><button class="linkbtn" data-ax="${d}_${k}" aria-label="সরান">${ic('close')}</button></span>`).join('') || '<span class="muted small">ফাঁকা নেই</span>'}</div>
+      <button class="btn small ghost" data-add="${d}">${ic('plus')} সময়</button></div>`).join('') + `<div class="row" style="margin-top:8px"><button class="btn small ghost" id="copyMon">${ic('copy')} সোমবারের সময় সব কর্মদিবসে বসান</button></div>`;
+    $$('[data-add]', v).forEach((b) => b.onclick = () => { const d = +b.dataset.add; const last = avail[d][avail[d].length - 1]; avail[d].push(last ? { a: Math.min(1380, last.b + 60), b: Math.min(1440, last.b + 180) } : { a: 960, b: 1200 }); drawAvail(); refresh(); });
+    $$('[data-ax]', v).forEach((b) => b.onclick = () => { const [d, k] = b.dataset.ax.split('_').map(Number); avail[d].splice(k, 1); drawAvail(); refresh(); });
+    $$('[data-aa]', v).forEach((s) => s.onchange = () => { const [d, k] = s.dataset.aa.split('_').map(Number); avail[d][k].a = +s.value; });
+    $$('[data-ab]', v).forEach((s) => s.onchange = () => { const [d, k] = s.dataset.ab.split('_').map(Number); avail[d][k].b = +s.value; });
+    $('#copyMon', v).onclick = () => { if (!avail[1].length) return toast('আগে সোমবারের সময় দিন', 'bad'); for (const d of [0, 2, 3, 4, 6]) avail[d] = avail[1].map((w) => ({ ...w })); drawAvail(); refresh(); toast('শুক্রবার বাদে সব দিনে বসানো হয়েছে', 'ok'); };
+  };
+  drawAvail();
+  refresh();
+  $$('input,textarea,select', v).forEach((i) => { if (i.type !== 'file') i.addEventListener('input', refresh); i.addEventListener('change', refresh); });
+  $$('[data-sb]', v).forEach((b) => b.onclick = () => { b.classList.toggle('on'); refresh(); });
+  $('#phIn', v).onchange = async (e) => { try { photo = await compressImage(e.target.files[0], 400, 70000); refresh(); } catch (er) { toast(er.message, 'bad'); } };
+  $('#phDel', v).onclick = () => { photo = ''; refresh(); };
+  $('#uGo', v).onclick = once($('#uGo', v), async () => {
+    const d = val();
+    if (!d.name) return toast('নাম দিন', 'bad');
+    if (!d.subjects.length) return toast('অন্তত একটি বিষয় বাছুন', 'bad');
+    for (let k = 0; k < 7; k++) if (avail[k].some((w) => w.b <= w.a)) return toast(`${WEEK[k]}বারের সময়ে শেষ সময় শুরুর পরে হতে হবে`, 'bad');
+    if (d.active && !Object.keys(d.prices).length && !Object.keys(d.monthly).length) return toast('চালু করতে অন্তত একটা দাম দিন', 'bad');
+    if (d.video && !/^https?:\/\//.test(d.video)) return toast('পরিচিতি ভিডিওর পুরো লিংক দিন', 'bad');
+    // keep what is not edited here (sample flags, "online" time)
+    const keep = {};
+    for (const k of ['demo', 'demoOnline', 'lastSeen']) if (t0[k] !== undefined) keep[k] = t0[k];
+    try { await S().setOne('tutors', me, { ...keep, ...d }, false); toast('সংরক্ষণ হয়েছে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
   });
 }
+const lines2 = (x) => (Array.isArray(x) ? x : String(x || '').split('\n')).map((s) => s.trim()).filter(Boolean);
 
 // =================== a teacher's classes & breaks ===================
 export async function renderMyClasses(v) {

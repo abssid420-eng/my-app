@@ -182,7 +182,8 @@ export async function renderTutors() {
     ${shown.length ? shown.map((t) => `<button class="tutor" data-t="${esc(t.id)}">
       <span class="tutor-av" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}${onDot(t)}</span>
       <span class="grow"><b>${esc(t.name || 'শিক্ষক')}</b> ${isOnline(t) ? '<span class="on-text">এখন অনলাইনে</span> ' : ''}${demoTag(t)}<span class="tags">${subjList(t).map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</span>
-        <span class="small">${isFinite(minPrice(t)) ? `${fmtTk(minPrice(t))} থেকে` : ''}${t.monthly && (t.monthly['3'] || t.monthly['4']) ? ' · মাসিক টিউশন' : ''}</span></span>${ic('next')}</button>`).join('')
+        ${t.headline ? `<span class="small t-head">${esc(t.headline)}</span>` : ''}
+        <span class="small">${t.expYears ? `${toBn(t.expYears)} বছরের অভিজ্ঞতা · ` : ''}${isFinite(minPrice(t)) ? `${fmtTk(minPrice(t))} থেকে` : ''}${t.monthly && (t.monthly['3'] || t.monthly['4']) ? ' · মাসিক টিউশন' : ''}</span></span>${ic('next')}</button>`).join('')
       : `<div class="card empty-state"><div class="big">${icon('users')}</div>শিগগিরই শিক্ষকরা যোগ দিচ্ছেন!</div>`}`;
   $('#myCls').onclick = () => C.go('#/classes');
   $$('[data-sj]').forEach((b) => b.onclick = () => { tSubj = b.dataset.sj; renderTutors(); });
@@ -207,6 +208,26 @@ function freeStarts(t, date, dur, taken) {
   return out;
 }
 let tState = { tab: 'session', date: '', dur: 60 };
+// a teacher as students see them: photo, headline, experience, institution, intro video, about,
+// qualifications and achievements. Also the live preview in the teacher's own profile editor.
+const lines = (x) => (Array.isArray(x) ? x : String(x || '').split('\n')).map((s) => s.trim()).filter(Boolean);
+export function tutorProfileHtml(t, { preview = false } = {}) {
+  const edu = lines(t.education);
+  const ach = lines(t.achievements);
+  const facts = [t.expYears ? [ic('award'), `${toBn(t.expYears)} বছরের অভিজ্ঞতা`] : null, t.institution ? [ic('book'), esc(t.institution)] : null, (t.levels || []).length ? [ic('users'), (t.levels || []).map((l) => l.toUpperCase()).join(' ও ')] : null, [ic('video'), esc(t.platform || 'Google Meet / Zoom')]].filter(Boolean);
+  return `<section class="tutor-hero tp-hero"><span class="tutor-av big" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}${preview ? '' : onDot(t)}</span>
+      <div class="grow"><h2>${esc(t.name || 'আপনার নাম')} ${preview ? '' : demoTag(t)}</h2>${t.headline ? `<p class="t-headline">${esc(t.headline)}</p>` : ''}
+        <div class="tags light">${subjList(t).map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>
+        ${!preview && isOnline(t) ? '<p class="small"><span class="on-text light">এখন অনলাইনে</span></p>' : ''}</div></section>
+    <div class="t-facts">${facts.map(([i, s]) => `<span>${i} ${s}</span>`).join('')}</div>
+    ${t.video ? `<button class="card vid-card t-vid" data-tvid="1"><span class="vid-thumb" style="${ytThumb(t.video)}"><span class="vid-play">${icon('play')}</span></span><div><h3 style="margin:0 0 4px">পরিচিতি ভিডিও</h3><p class="small muted" style="margin:0">স্যার/ম্যাডাম কীভাবে পড়ান — একবার দেখে নাও</p></div></button>` : ''}
+    ${t.bio ? `<div class="card"><h3>${ic('user')} পরিচিতি</h3><p style="white-space:pre-line;margin:0">${esc(t.bio)}</p></div>` : ''}
+    ${edu.length ? `<div class="card"><h3>${ic('book')} শিক্ষাগত যোগ্যতা</h3><ul class="t-list">${edu.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+    ${ach.length ? `<div class="card"><h3>${ic('trophy')} সাফল্য</h3><ul class="t-list ach">${ach.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}`;
+}
+const ytThumb = (u) => { const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? `background-image:url('https://img.youtube.com/vi/${m[1]}/hqdefault.jpg')` : ''; };
+export function bindTutorProfile(root, t) { const b = $('[data-tvid]', root); if (b) b.onclick = () => openVideo(t.video, `${t.name || 'শিক্ষক'} — পরিচিতি`); }
+
 // one profile view per student per teacher per day, for the teacher's "how many saw, how many booked"
 async function countView(tid) {
   const day = dk(Date.now());
@@ -232,9 +253,7 @@ export async function renderTutor(id) {
     const taken = new Set(locks.filter((l) => l.date === tState.date).map((l) => l.min));
     const starts = tState.date ? freeStarts(t, tState.date, tState.dur, taken) : [];
     C.root.innerHTML = `
-      <section class="tutor-hero"><span class="tutor-av big" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}${onDot(t)}</span>
-        <div class="grow"><h2>${esc(t.name || '')} ${demoTag(t)}</h2><p>${esc(subjList(t).join(' · '))}</p>${isOnline(t) ? '<p class="small"><span class="on-text light">এখন অনলাইনে</span></p>' : ''}<p class="small">${ic('video')} ${esc(t.platform || 'Google Meet / Zoom')}</p></div></section>
-      ${t.bio ? `<div class="card">${esc(t.bio).replace(/\n/g, '<br>')}</div>` : ''}
+      ${tutorProfileHtml(t)}
       <div class="seg"><button data-tab="session" class="${tState.tab === 'session' ? 'on' : ''}">${ic('clock')} একবারের ক্লাস</button>${monthly['3'] || monthly['4'] ? `<button data-tab="tuition" class="${tState.tab === 'tuition' ? 'on' : ''}">${ic('calendar')} মাসিক টিউশন</button>` : ''}</div>
       ${tState.tab === 'session' ? `
         ${durs.length ? `<div class="card"><h3>কত সময়?</h3><div class="pills">${durs.map((d) => `<button data-dur="${d}" class="${d === tState.dur ? 'on' : ''}">${durName(d)}<em>${fmtTk(prices[d])}</em></button>`).join('')}</div></div>
@@ -246,6 +265,7 @@ export async function renderTutor(id) {
         ${tState.days ? `<p class="small" style="margin-top:10px">কোন ${toBn(tState.days)} দিন?</p><div class="pills">${WEEK.map((w, i) => `<button data-wd="${i}" class="${(tState.wd || []).includes(i) ? 'on' : ''}">${w}</button>`).join('')}</div>
           <label class="field" style="margin-top:10px"><span>কোন সময়?</span><select id="tuT">${Array.from({ length: 64 }, (_, i) => 360 + i * 15).map((m) => `<option value="${m}" ${tState.tt === m ? 'selected' : ''}>${hhmm(m)}</option>`).join('')}</select></label>
           <button class="btn block big" id="tuGo">${ic('send')} অনুরোধ পাঠাও — ${fmtTk(monthly[tState.days])}</button>` : ''}</div>`}`;
+    bindTutorProfile(C.root, t);
     $$('[data-tab]').forEach((b) => b.onclick = () => { tState.tab = b.dataset.tab; draw(); });
     $$('[data-dur]').forEach((b) => b.onclick = () => { tState.dur = +b.dataset.dur; draw(); });
     $$('[data-day]').forEach((b) => b.onclick = () => { tState.date = b.dataset.day; draw(); });
