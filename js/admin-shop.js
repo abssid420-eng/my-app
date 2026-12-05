@@ -76,7 +76,7 @@ async function takeStock(o) {
     const p = await S().getOne('products', it.id).catch(() => null);
     if (p && p.stock >= 0) await S().setOne('products', p.id, { stock: Math.max(0, p.stock - (it.qty || 0)) });
   }
-  await S().setOne('orders', o.id, { stockTaken: true });
+  await S().setOne(o._col || 'orders', o.id, { stockTaken: true });
 }
 
 // ----- Steadfast courier (portal.packzy.com). The keys live in secrets/courier, which only the
@@ -95,7 +95,9 @@ async function sfCall(k, path, body) {
   return j;
 }
 async function sendToSteadfast(k, o) {
-  const fresh = await S().getOne('orders', o.id);
+  const col = o._col || 'orders';
+  const fresh0 = await S().getOne(col, o.id);
+  const fresh = fresh0 && { ...fresh0, _col: col };
   if (!fresh || fresh.cid) throw new Error('আগেই কুরিয়ারে গেছে');
   if (fresh.status === 'cancelled') throw new Error('অর্ডারটা বাতিল');
   const phone = String(fresh.phone || '').replace(/\D/g, '').replace(/^88/, '');
@@ -108,7 +110,7 @@ async function sendToSteadfast(k, o) {
   const c = j.consignment || {};
   if (!c.consignment_id) throw new Error(j.message || 'Steadfast কনসাইনমেন্ট দেয়নি');
   await takeStock(fresh);
-  await S().setOne('orders', fresh.id, { courier: 'steadfast', cid: c.consignment_id, tracking: c.tracking_code || '', courierStatus: c.status || 'pending', status: 'shipped' });
+  await S().setOne(col, fresh.id, { courier: 'steadfast', cid: c.consignment_id, tracking: c.tracking_code || '', courierStatus: c.status || 'pending', status: 'shipped' });
   S().notify(fresh.uid, 'অর্ডার কুরিয়ারে পাঠানো হয়েছে', `${fresh.title} · Steadfast ট্র্যাকিং ${c.tracking_code || ''}`, '#/orders');
 }
 async function syncSteadfast(k, o) {
@@ -116,7 +118,7 @@ async function syncSteadfast(k, o) {
   const st = j.delivery_status;
   if (!st || st === o.courierStatus) return false;
   const done = st === 'delivered' || st === 'partial_delivered';
-  await S().setOne('orders', o.id, { courierStatus: st, ...(done ? { status: 'delivered' } : {}) });
+  await S().setOne(o._col || 'orders', o.id, { courierStatus: st, ...(done ? { status: 'delivered' } : {}) });
   if (done) S().notify(o.uid, 'অর্ডার পৌঁছেছে', `${o.title} × ${toBn(o.qty)}`, '#/orders');
   return true;
 }
@@ -139,12 +141,16 @@ function courierSettings(cur, done) {
   if ($('#sfDel', md.el)) $('#sfDel', md.el).onclick = once($('#sfDel', md.el), async () => { await S().delOne('secrets', 'courier'); toast('মুছে ফেলা হয়েছে', 'ok'); md.close(); done(); });
 }
 export async function renderShopAdmin(v) {
-  v.innerHTML = `<div class="seg"><button data-ss="orders" class="${shopSub === 'orders' ? 'on' : ''}">${ic('list')} অর্ডার</button><button data-ss="products" class="${shopSub === 'products' ? 'on' : ''}">${ic('book')} বই ও ম্যাটেরিয়াল</button></div><div id="sv"></div>`;
+  v.innerHTML = `<div class="seg"><button data-ss="orders" class="${shopSub === 'orders' ? 'on' : ''}">${ic('list')} অর্ডার</button><button data-ss="products" class="${shopSub === 'products' ? 'on' : ''}">${ic('book')} বই ও ম্যাটেরিয়াল</button><button data-ss="landing" class="${shopSub === 'landing' ? 'on' : ''}">${ic('send')} ল্যান্ডিং পেজ ও Pixel</button></div><div id="sv"></div>`;
   $$('[data-ss]', v).forEach((b) => b.onclick = () => { shopSub = b.dataset.ss; renderShopAdmin(v); });
   const sv = $('#sv', v);
   sv.innerHTML = '<div class="spinner"></div>';
   if (shopSub === 'products') return books.renderProducts(sv, C, () => renderShopAdmin(v));
-  const [list0, cour] = await Promise.all([S().list('orders').catch(() => []), S().getOne('secrets', 'courier').catch(() => null)]);
+  if (shopSub === 'landing') return import('./admin-lp.js').then((m) => m.renderLanding(sv, C, () => renderShopAdmin(v)));
+  const [mine, guests, cour, lps] = await Promise.all([S().list('orders').catch(() => []), S().list('guestOrders').catch(() => []), S().getOne('secrets', 'courier').catch(() => null), S().list('landings').catch(() => [])]);
+  // orders from accounts, and cash-on-delivery orders from visitors / ad landing pages
+  const list0 = [...mine, ...guests.map((o) => ({ ...o, _col: 'guestOrders' }))];
+  const lpName = (id) => { const l = lps.find((x) => x.id === id); return l ? l.name || l.headline : ''; };
   const list = list0.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const open = list.filter((o) => !['delivered', 'cancelled'].includes(o.status));
   const sf = cour && cour.sfKey && cour.sfSecret ? cour : null;
@@ -154,7 +160,7 @@ export async function renderShopAdmin(v) {
       <span class="small muted">${sf ? `এক ক্লিকে অর্ডার কুরিয়ারে যায় — ক্যাশ অন ডেলিভারিতে কুরিয়ার টাকা তুলবে, ওয়ালেটে দেওয়া অর্ডারে ৳০। ট্র্যাকিং লিংক ছাত্র নিজে পায়।` : 'Steadfast মার্চেন্ট প্যানেল → API থেকে API Key ও Secret Key এনে বসান (না পেলে Steadfast সাপোর্টের কাছে চাইবেন)।'}</span></div>
       <span class="row">${sf && toSend.length ? `<button class="btn" id="sfAll">${ic('send')} সব নতুন (${toBn(toSend.length)}) কুরিয়ারে পাঠান</button>` : ''}${sf && onWay.length ? `<button class="btn ghost" id="sfSync">${ic('refresh')} অবস্থা আনুন (${toBn(onWay.length)})</button>` : ''}<button class="btn small ghost" id="sfSet">${ic('sliders')} ${sf ? 'সেটিংস' : 'যুক্ত করুন'}</button></span></div></div>
     <p class="muted small" style="margin:0 2px 10px">চলমান ${toBn(open.length)}টি · মোট ${toBn(list.length)}টি। ওয়ালেটে পরিশোধিত অর্ডার বাতিল করলে টাকা নিজে থেকে একবার ফেরত যায়।</p>
-    ${list.length ? list.map((o) => `<div class="card order"><div class="row-between"><div>${books.itemsOf(o).map((it) => `<b>${esc(it.title)}</b> × ${toBn(it.qty)}`).join('<br>')}<br>মোট <b>${fmtTk(o.total)}</b> <span class="chip ${o.payment === 'wallet' ? 'ok' : 'warn'}">${o.payment === 'wallet' ? 'ওয়ালেটে পরিশোধিত' : 'ক্যাশ অন ডেলিভারি'}</span>
+    ${list.length ? list.map((o) => `<div class="card order"><div class="row-between"><div>${books.itemsOf(o).map((it) => `<b>${esc(it.title)}</b> × ${toBn(it.qty)}`).join('<br>')}<br>মোট <b>${fmtTk(o.total)}</b> <span class="chip ${o.payment === 'wallet' ? 'ok' : 'warn'}">${o.payment === 'wallet' ? 'ওয়ালেটে পরিশোধিত' : 'ক্যাশ অন ডেলিভারি'}</span>${o._col === 'guestOrders' ? ` <span class="chip">${ic('user')} অ্যাকাউন্ট ছাড়া · ${esc(o.code || '')}</span>${o.src ? ` <span class="chip ok">${ic('send')} ল্যান্ডিং: ${esc(lpName(o.src) || 'মুছে ফেলা পেজ')}</span>` : ''}` : ''}
       <br><span class="small">${esc(o.name)} · ${esc(o.phone)} · ${esc(o.district)}<br>${esc(o.address)}</span><br><span class="small muted">${fmtDate(o.createdAt)}${o.refunded ? ' · টাকা ফেরত দেওয়া হয়েছে' : ''}</span>
       ${o.cid ? `<br><span class="small">${ic('send')} Steadfast · কনসাইনমেন্ট ${esc(String(o.cid))} · <a href="${esc(trackUrl(o.tracking))}" target="_blank" rel="noopener">ট্র্যাক ${esc(o.tracking || '')}</a>${o.courierStatus ? ` · ${esc(SF_NAME[o.courierStatus] || o.courierStatus)}` : ''}</span>` : ''}</div>
       <span class="row">${sf && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-sf="${esc(o.id)}">${ic('send')} কুরিয়ারে</button>` : ''}<select class="input" data-os="${esc(o.id)}" style="width:auto" ${o.status === 'cancelled' ? 'disabled' : ''}>${Object.entries(OSTAT).map(([k, n]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
@@ -187,10 +193,10 @@ export async function renderShopAdmin(v) {
         if (note === null) { sel.value = o.status; sel.disabled = false; return; }
         const back = o.payment === 'wallet' && !o.refunded;
         if (back) await refundOnce(o.uid, o.total, `অর্ডার বাতিল: ${o.title}`, 'orders', o.id, { status: 'cancelled', note });
-        else await S().setOne('orders', o.id, { status: 'cancelled', note });
+        else await S().setOne(o._col || 'orders', o.id, { status: 'cancelled', note });
         S().notify(o.uid, 'অর্ডার বাতিল হয়েছে', `${o.title}${note ? ' — ' + note : ''}${back ? ` · ${fmtTk(o.total)} ওয়ালেটে ফেরত এসেছে` : ''}`, '#/orders');
       } else {
-        await S().setOne('orders', o.id, { status: st });
+        await S().setOne(o._col || 'orders', o.id, { status: st });
         if (st !== 'new') await takeStock(o);
         S().notify(o.uid, `অর্ডার: ${OSTAT[st]}`, `${o.title} × ${toBn(o.qty)}`, '#/orders');
       }

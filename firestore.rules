@@ -316,6 +316,30 @@ service cloud.firestore {
         && prod(items[k].id).published == true && prod(items[k].id).get('demo', false) == false && items[k].price == prod(items[k].id).price);
     }
     function lineSum(items, k) { return k < items.size() ? items[k].price * items[k].qty : 0; }
+    // cash-on-delivery orders without an account (visitors, Facebook ad landing pages):
+    // prices, delivery charge and total are checked exactly like account orders
+    match /guestOrders/{id} {
+      allow read, update, delete: if can('shop');
+      allow create: if request.resource.data.keys().hasOnly(['name', 'phone', 'district', 'address', 'items', 'title', 'qty', 'subtotal', 'delivery', 'total', 'payment', 'status', 'guest', 'src', 'code', 'createdAt'])
+        && request.resource.data.status == 'new' && request.resource.data.payment == 'cod' && request.resource.data.guest == true
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.phone is string && request.resource.data.phone.matches('^01[3-9][0-9]{8}$')
+        && request.resource.data.address is string && request.resource.data.address.size() <= 300
+        && request.resource.data.items is list && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 4
+        && itemOk(request.resource.data.items, 0) && itemOk(request.resource.data.items, 1) && itemOk(request.resource.data.items, 2) && itemOk(request.resource.data.items, 3)
+        && request.resource.data.total == lineSum(request.resource.data.items, 0) + lineSum(request.resource.data.items, 1) + lineSum(request.resource.data.items, 2) + lineSum(request.resource.data.items, 3) + appCfg().get('deliveryFee', 60);
+    }
+    // ad landing pages: everyone sees the ones that are on; only the shop staff make them
+    match /landings/{id} {
+      allow read: if resource.data.published == true || can('shop');
+      allow write: if can('shop');
+    }
+    // landing page visits: anyone adds one, only staff read
+    match /lpstats/{id} {
+      allow read, delete: if can('shop');
+      allow create: if request.resource.data.keys().hasOnly(['v', 'updatedAt']) && request.resource.data.v == 1;
+      allow update: if request.resource.data.keys().hasOnly(['v', 'updatedAt']) && request.resource.data.v == resource.data.get('v', 0) + 1;
+    }
     match /orders/{id} {
       allow read: if can('shop') || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'new'

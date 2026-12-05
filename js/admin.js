@@ -184,6 +184,7 @@ async function loadBadges() {
   const safe = (p) => p.catch(() => []);
   const [t, r, d, tp, cl, od, bk, mb] = await Promise.all([safe(S.allTickets()), safe(S.allReports()), safe(S.allDupes()), can('money') ? safe(S.allTopups()) : [], can('campaigns') ? safe(S.allClaims()) : [], can('shop') ? safe(S.list('orders')) : [], can('tutoring') ? safe(S.list('bookings')) : [], safe(S.list('bookings', 'tid', user.uid))]);
   badges = { tickets: open(t), reports: open(r), dupes: open(d), money: open(tp), campaigns: open(cl), shop: od.filter((o) => o.status === 'new').length, tutoring: bk.filter((b) => ['declined', 'cancelled'].includes(b.status) && b.price > 0 && !b.refunded).length, myclasses: mb.filter((b) => b.status === 'pending').length };
+  if (can('shop')) badges.shop += (await safe(S.list('guestOrders', 'status', 'new'))).length;
   if (can('tutoring')) badges.tutoring += (await safe(S.list('withdrawals', 'status', 'open'))).length;
   badges.notifs = notes.unread();
 }

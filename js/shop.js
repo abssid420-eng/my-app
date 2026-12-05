@@ -3,6 +3,7 @@
 // All payments go through S.purchase(): the thing bought and the wallet change together, once.
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, openVideo, fmtDate, progressBar } from './ui.js';
 import { normalizePhone } from './store.js';
+import * as pixel from './pixel.js';
 
 let C = null;
 export const setShopCtx = (ctx) => { C = ctx; };
@@ -118,6 +119,7 @@ export async function renderCourse(id) {
   const c = await C.S.getOne('courses', id).catch(() => null);
   if (!c || !c.published || !visible(c)) { C.root.innerHTML = '<div class="card">কোর্সটি পাওয়া যায়নি।</div>'; return; }
   const ref = 'course_' + id;
+  pixel.viewProduct(c, 'course');
   const mine = owns(ref);
   let content = null;
   if (mine) content = await C.S.getOne('courseContent', id).catch(() => null);
@@ -141,7 +143,7 @@ export async function renderCourse(id) {
     const w = C.wallet();
     if (c.price && (!w || w.balance < c.price)) { toast(`ওয়ালেটে ${fmtTk(c.price - ((w && w.balance) || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
     if (c.price && !(await confirmBox(`<b>${esc(c.title)}</b> — ${fmtTk(c.price)} ওয়ালেট থেকে কাটা হবে। কিনবে?`, 'কিনুন', 'না'))) return;
-    try { await C.S.purchase({ uid: C.user.uid, ref, price: c.price || 0, note: `কোর্স: ${c.title}` }); await C.refreshWallet(); toast('কোর্স খুলে গেছে!', 'ok'); renderCourse(id); }
+    try { await C.S.purchase({ uid: C.user.uid, ref, price: c.price || 0, note: `কোর্স: ${c.title}` }); await C.refreshWallet(); pixel.purchase([{ id: c.id || id, qty: 1, price: c.price || 0 }], c.price || 0, 'course'); toast('কোর্স খুলে গেছে!', 'ok'); renderCourse(id); }
     catch (e) { buyError(e); }
   });
 }

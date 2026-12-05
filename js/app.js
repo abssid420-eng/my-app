@@ -11,6 +11,9 @@ import * as notes from './notes.js';
 import * as bookshop from './bookshop.js';
 import * as full from './fullbook.js';
 import * as tex from './texam.js';
+import * as landing from './landing.js';
+import * as lpage from './lpage.js';
+import * as pixel from './pixel.js';
 import {
   installErrorNet, icon, ic, rankBadge, optionOrder, permuteOpts, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, spreadTopics, stimLayout, openVideo,
@@ -123,6 +126,7 @@ notes.bellBadge($('#bellBtn'), 0);
       profile = { name: u.name || pendingName || (u.email || '').split('@')[0], email: u.email, createdAt: Date.now() };
       await S.saveProfile(u.uid, profile);
     }
+    pixel.initPixel(settings && settings.metaPixel);
     // logged out or switched account while this was loading: the newer login takes over
     if (!user || user.uid !== u.uid || !profile) return;
     // back to the page the visitor was on before logging in (a course, a book, the cart)
@@ -156,11 +160,15 @@ function askLogin(back, why) {
 }
 async function guestRoute() {
   if (user) return;
+  landing.stopLanding();
+  lpage.stopLp();
   document.body.classList.remove('landing');
   root.className = 'wrap';
   hideNav();
   window.scrollTo(0, 0);
   if (!guestSettings) guestSettings = await S.getAppSettings().catch(() => ({}));
+  pixel.initPixel(guestSettings.metaPixel);
+  pixel.pageView();
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   $('#loginBtn').classList.toggle('hidden', parts[0] === 'login' || parts[0] === 'signup');
   switch (parts[0]) {
@@ -171,31 +179,16 @@ async function guestRoute() {
     case 'shop': return bookshop.renderShop();
     case 'book': return bookshop.renderBook(parts[1]);
     case 'cart': return bookshop.renderCart();
+    case 'lp': return lpage.renderLp(parts[1]);
     default:
       // anything else (classes, wallet, exams…) needs an account
       if (parts[0]) { askLogin('#/' + parts.join('/'), 'এই অংশ দেখতে লগইন করো'); return; }
       return renderPublicHome();
   }
 }
-async function renderPublicHome() {
+function renderPublicHome() {
   setTop(APP_NAME, false);
-  root.innerHTML = '<div class="spinner"></div>';
-  const [courses, prods] = await Promise.all([S.listCached('courses', 'published', true).catch(() => []), S.listCached('products', 'published', true).catch(() => [])]);
-  if (user) return;
-  const cs = courses.filter((c) => !c.demo).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 10);
-  const ps = prods.filter((p) => !p.demo).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 12);
-  root.innerHTML = `
-    <section class="pub-hero"><img src="icons/logo.png" alt="" class="pub-logo"><div><h1>${APP_NAME}</h1>
-      <p>SSC ও HSC-এর MCQ প্র্যাকটিস, মডেল টেস্ট, ভিডিও কোর্স, বই ও লাইভ শিক্ষক — এক জায়গায়।</p>
-      <div class="row"><a class="btn big gold" href="#/signup">${ic('sparkle')} বিনামূল্যে শুরু করো</a><a class="btn big ghost light" href="#/login">লগইন</a></div></div></section>
-    <div class="pub-feat"><div>${icon('book')}<b>অধ্যায়ভিত্তিক প্র্যাকটিস</b><span>বোর্ড প্রশ্ন ও ব্যাখ্যাসহ</span></div><div>${icon('exam')}<b>আনলিমিটেড মডেল টেস্ট</b><span>বোর্ড, মেডিকেল, ভর্তি মানের</span></div>
-      <div>${icon('video')}<b>ভিডিও কোর্স</b><span>যতবার খুশি দেখো</span></div><div>${icon('users')}<b>লাইভ শিক্ষক</b><span>Meet/Zoom-এ সরাসরি</span></div></div>
-    ${cs.length ? `<div class="section-h row-between"><h3>${ic('video')} কোর্স</h3><a class="linkbtn" href="#/courses">সব দেখো ${ic('next')}</a></div><div class="h-scroll">${cs.map(shop.courseCard).join('')}</div>` : ''}
-    ${ps.length ? `<div class="section-h row-between"><h3>${ic('book')} বই ও এক্সেসরিজ</h3><a class="linkbtn" href="#/shop">সব দেখো ${ic('next')}</a></div><div class="h-scroll">${ps.map(shop.bookMini).join('')}</div>` : ''}
-    <div class="card pub-join"><div class="grow"><b>${ic('users')} লাইভ শিক্ষকের কাছে পড়তে চাও?</b><p class="small muted" style="margin:4px 0 0">অ্যাকাউন্ট খুলে বিষয় বেছে শিক্ষক খোঁজো, পছন্দের সময়ে ক্লাস বুক করো।</p></div><a class="btn" href="#/signup">অ্যাকাউন্ট খোলো</a></div>
-    <p class="foot">© ${new Date().getFullYear()} Orbit Academy</p>`;
-  $$('[data-c]').forEach((b) => b.onclick = () => go('#/course/' + b.dataset.c));
-  $$('[data-bk]').forEach((b) => b.onclick = () => go('#/book/' + b.dataset.bk));
+  return landing.renderLanding({ S, root, go, settings: guestSettings || {}, courseCard: shop.courseCard, bookMini: shop.bookMini });
 }
 
 // ---------------- one device at a time ----------------
@@ -529,6 +522,7 @@ function renderAuth(mode = 'login') {
         pendingName = nm;
         const u = await S.signUp(nm, em, pw);
         await S.saveProfile(u.uid, { name: nm, email: em, createdAt: Date.now() });
+        pixel.registered();
       } else {
         await S.signIn(await toEmail(em), pw);
       }
@@ -593,6 +587,9 @@ function openMenu() {
 let leaveGuard = null;
 function route() {
   if (leaveGuard) { const g = leaveGuard; leaveGuard = null; g(); }
+  landing.stopLanding();
+  lpage.stopLp();
+  pixel.pageView();
   document.body.classList.remove('landing');
   root.className = 'wrap';
   window.scrollTo(0, 0);
@@ -641,6 +638,7 @@ function route() {
     case 'shop': return bookshop.renderShop();
     case 'book': return bookshop.renderBook(parts[1]);
     case 'cart': return bookshop.renderCart();
+    case 'lp': return lpage.renderLp(parts[1]);
     case 'orders': return shop.renderOrders();
     case 'tutors': return shop.renderTutors();
     case 'tutor': return shop.renderTutor(parts[1]);

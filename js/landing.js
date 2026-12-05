@@ -1,0 +1,243 @@
+// The public home page for visitors: what Orbit Academy offers, shown so a first visit impresses.
+// Hero with a live "phone" demo, real counts from the question bank, feature tabs, a few sample
+// questions to try, courses and books, how to start, real prices, questions & answers.
+// Every number shown is real (from the database or the app's settings) — nothing is made up.
+import { $, $$, esc, toBn, ic, icon } from './ui.js';
+
+const WORDS = ['MCQ প্র্যাকটিস', 'আনলিমিটেড মডেল টেস্ট', 'পুরো বইয়ের পরীক্ষা', 'ভিডিও কোর্স', 'লাইভ শিক্ষক'];
+const FEATURES = [
+  { k: 'practice', icon: 'book', name: 'অধ্যায়ভিত্তিক প্র্যাকটিস', title: 'প্রতিটি অধ্যায়, প্রতিটি টপিক', pts: ['বোর্ড প্রশ্ন — বছর, বোর্ড ও স্কুল ধরে ছাঁটাই', 'প্রতিটি প্রশ্নের ব্যাখ্যা, অনেকগুলোতে সমাধান ভিডিও', 'ভুলগুলো নিজে থেকে "রিভিশন"-এ জমা হয়', 'যেখানে থেমেছিলে সেখান থেকেই আবার শুরু'], demo: 'practice' },
+  { k: 'exam', icon: 'clock', name: 'আনলিমিটেড মডেল টেস্ট', title: 'যতবার খুশি, প্রতিবার নতুন', pts: ['বোর্ড, মেডিকেল, বিশ্ববিদ্যালয় ও ইঞ্জিনিয়ারিং মানের', 'প্রতিবার প্রশ্ন আর অপশনের ক্রম নতুন', 'একই টপিকের প্রশ্ন পাশাপাশি আসে না', 'টাইমার, ফল, ভুলের ব্যাখ্যা — সাথে সাথে'], demo: 'exam' },
+  { k: 'full', icon: 'list', name: 'পুরো বইয়ের পরীক্ষা', title: 'বোর্ড পরীক্ষার আগে আসল প্রস্তুতি', pts: ['সব অধ্যায় মিলিয়ে ২৫, ৫০ বা ১০০ প্রশ্ন', 'বোর্ডের মতো গ্রেড — A+ থেকে F', 'কোন অধ্যায়ে দুর্বল, এক নজরে', 'দুর্বল অধ্যায়ে এক চাপে প্র্যাকটিস'], demo: 'grade' },
+  { k: 'course', icon: 'video', name: 'ভিডিও কোর্স', title: 'বিষয়ভিত্তিক রেকর্ড করা কোর্স', pts: ['লেসন ধরে ভিডিও ও PDF নোট', 'যতবার খুশি দেখো', 'কেনার আগে সব লেসনের নাম দেখে নাও'], demo: 'course' },
+  { k: 'book', icon: 'cart', name: 'বই ও এক্সেসরিজ', title: 'ঘরে বসে অর্ডার, সারাদেশে ডেলিভারি', pts: ['কেনার আগে "একটু পড়ে দেখুন"', 'ক্যাশ অন ডেলিভারি বা ওয়ালেটে', 'কুরিয়ারে ট্র্যাকিং — কোথায় আছে দেখো'], demo: 'book' },
+  { k: 'live', icon: 'users', name: 'লাইভ শিক্ষক', title: 'পছন্দের শিক্ষকের কাছে সরাসরি', pts: ['বিষয় দিয়ে শিক্ষক খোঁজো, কে এখন অনলাইনে দেখো', '১৫ মিনিট থেকে ২ ঘণ্টা, বা মাসিক টিউশন', 'Google Meet / Zoom-এ ক্লাস', 'শিক্ষক পরীক্ষা পাঠান, খাতা দেখে নম্বর দেন'], demo: 'live' },
+];
+// sample questions written for this page (correct facts, with explanations)
+const SAMPLES = [
+  { s: 'পদার্থবিজ্ঞান', q: 'কোনো বস্তুর বেগ দ্বিগুণ করলে তার গতিশক্তি কত গুণ হয়?', o: ['২ গুণ', '৪ গুণ', '৮ গুণ', 'অপরিবর্তিত থাকে'], a: 1, e: 'গতিশক্তি = ½mv²। বেগ v দ্বিগুণ হলে v² হয় ৪ গুণ, তাই গতিশক্তিও ৪ গুণ।' },
+  { s: 'জীববিজ্ঞান', q: 'কোষের "শক্তিঘর" বলা হয় কোনটিকে?', o: ['রাইবোজোম', 'মাইটোকন্ড্রিয়া', 'গলজি বস্তু', 'লাইসোসোম'], a: 1, e: 'মাইটোকন্ড্রিয়ায় শ্বসনের মাধ্যমে ATP তৈরি হয়, যা কোষের কাজের শক্তি জোগায়।' },
+  { s: 'গণিত', q: 'x² − 5x + 6 = 0 সমীকরণের মূলদ্বয় কোনটি?', o: ['2, 3', '−2, −3', '1, 6', '−1, −6'], a: 0, e: '(x − 2)(x − 3) = 0, তাই x = 2 অথবা x = 3। যোগফল 5 ও গুণফল 6 মিলে যায়।' },
+  { s: 'রসায়ন', q: 'পর্যায় সারণির কোন গ্রুপের মৌলগুলো নিষ্ক্রিয় গ্যাস?', o: ['গ্রুপ ১', 'গ্রুপ ২', 'গ্রুপ ১৭', 'গ্রুপ ১৮'], a: 3, e: 'গ্রুপ ১৮-এর মৌলগুলোর (He, Ne, Ar…) বাইরের শেল পূর্ণ, তাই এরা সহজে বিক্রিয়া করে না।' },
+];
+const LABELS = ['ক', 'খ', 'গ', 'ঘ'];
+
+let X = null; // { S, root, go, settings, courseCard, bookMini }
+let timers = [];
+const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+const every = (fn, ms) => { const t = setInterval(fn, ms); timers.push(t); return t; };
+export function stopLanding() { timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); timers = []; }
+
+export async function renderLanding(ctx) {
+  X = ctx;
+  stopLanding();
+  const { S, root } = X;
+  root.className = 'lp-root';
+  root.innerHTML = '<div class="spinner"></div>';
+  const safe = (p, d) => p.catch(() => d);
+  const [index, courses, prods] = await Promise.all([safe(S.getIndex(), {}), safe(S.listCached('courses', 'published', true), []), safe(S.listCached('products', 'published', true), [])]);
+  const st = X.settings || {};
+  // real numbers from the question bank
+  const keys = Object.keys(index || {});
+  const mcq = keys.reduce((a, k) => a + (index[k].count || 0), 0);
+  const chapters = new Set(keys.map((k) => k.split('.')[0])).size;
+  const subjects = new Set(keys.map((k) => k.split('.')[0].split('_').slice(0, 2).join('_'))).size;
+  const cs = courses.filter((c) => !c.demo).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 10);
+  const ps = prods.filter((p) => !p.demo).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 12);
+  const monthly = (st.prices && st.prices.monthly) || 500;
+  const yearly = (st.prices && st.prices.yearly) || monthly * 6;
+  const free = st.freeChapters ?? 3;
+  const tk = (n) => `৳${toBn(n)}`;
+
+  root.innerHTML = `
+  <section class="lp-hero">
+    <div class="lp-blob b1"></div><div class="lp-blob b2"></div><div class="lp-grid"></div>
+    <div class="lp-hero-in">
+      <div class="lp-hero-text reveal">
+        <span class="lp-pill">${ic('sparkle')} SSC ও HSC শিক্ষার্থীদের জন্য</span>
+        <h1>এক জায়গায় সব —<br><span class="lp-rot" id="rot">${WORDS[0]}</span></h1>
+        <p class="lp-sub">বোর্ড প্রশ্নের অধ্যায়ভিত্তিক প্র্যাকটিস, যতবার খুশি মডেল টেস্ট, পুরো বইয়ের পরীক্ষা, ভিডিও কোর্স, বই আর লাইভ শিক্ষক। প্রস্তুতি হোক গোছানো, ফল হোক সেরা।</p>
+        <div class="lp-cta"><a class="lp-btn gold" href="#/signup">${ic('sparkle')} বিনামূল্যে শুরু করো</a><button class="lp-btn ghost" id="seeAll">কী কী আছে দেখো ${ic('next')}</button></div>
+        <div class="lp-trust"><span>${ic('check')} ${toBn(free)}টি অধ্যায় একদম ফ্রি</span><span>${ic('check')} কার্ড লাগবে না</span><span>${ic('check')} ফোন ও কম্পিউটারে</span></div>
+      </div>
+      <div class="lp-phone reveal" aria-hidden="true">
+        <div class="lp-orbit o1"><i></i></div><div class="lp-orbit o2"><i></i></div>
+        <div class="lp-screen">
+          <div class="lp-sbar"><b>মডেল টেস্ট</b><span class="lp-timer" id="ptimer">২৪:৫৯</span></div>
+          <div class="lp-sprog"><i id="pprog"></i></div>
+          <p class="lp-sq" id="pq"></p>
+          <div class="lp-sopts" id="popts"></div>
+          <div class="lp-sfoot"><span id="pscore">সঠিক ০</span><span>${ic('check')} ব্যাখ্যাসহ</span></div>
+        </div>
+        <div class="lp-float f1">${ic('trophy')} ২৫/২৫ — অসাধারণ!</div>
+        <div class="lp-float f2">${ic('users')} লাইভ শিক্ষক অনলাইনে</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-stats reveal">
+    <div><b data-count="${mcq}">০</b><span>MCQ প্রশ্নব্যাংকে</span></div>
+    <div><b data-count="${chapters}">০</b><span>অধ্যায়</span></div>
+    <div><b data-count="${subjects}">০</b><span>বিষয়</span></div>
+    <div><b class="inf">∞</b><span>মডেল টেস্ট — আনলিমিটেড</span></div>
+  </section>
+
+  <section class="lp-sec" id="features">
+    <div class="lp-head reveal"><span class="lp-kicker">আমরা যা দিই</span><h2>প্রস্তুতির জন্য যা যা দরকার, সব এখানে</h2><p>একটা বেছে দেখো — প্রতিটি অংশ কীভাবে কাজ করে।</p></div>
+    <div class="lp-tabs reveal" role="tablist">${FEATURES.map((f, i) => `<button role="tab" data-f="${i}" class="${i === 0 ? 'on' : ''}"><span class="lp-ti">${icon(f.icon)}</span><span>${f.name}</span><i class="lp-tbar"></i></button>`).join('')}</div>
+    <div class="lp-panel reveal" id="fpanel"></div>
+  </section>
+
+  <section class="lp-sec lp-try" id="try">
+    <div class="lp-head reveal"><span class="lp-kicker">নিজে চেষ্টা করো</span><h2>এখনই কয়েকটা প্রশ্নের উত্তর দাও</h2><p>অ্যাপের প্রশ্ন ঠিক এভাবেই আসে — উত্তর দিলেই সাথে সাথে ব্যাখ্যা।</p></div>
+    <div class="lp-quiz reveal" id="quiz"></div>
+  </section>
+
+  ${cs.length ? `<section class="lp-sec"><div class="lp-head row reveal"><div><span class="lp-kicker">কোর্স</span><h2>জনপ্রিয় ভিডিও কোর্স</h2></div><a class="lp-link" href="#/courses">সব কোর্স ${ic('next')}</a></div><div class="h-scroll reveal">${cs.map(X.courseCard).join('')}</div></section>` : ''}
+  ${ps.length ? `<section class="lp-sec"><div class="lp-head row reveal"><div><span class="lp-kicker">বই ও এক্সেসরিজ</span><h2>ঘরে বসে অর্ডার করো</h2></div><a class="lp-link" href="#/shop">সব দেখো ${ic('next')}</a></div><div class="h-scroll reveal">${ps.map(X.bookMini).join('')}</div></section>` : ''}
+
+  <section class="lp-sec">
+    <div class="lp-head reveal"><span class="lp-kicker">শুরু করা সহজ</span><h2>তিন ধাপে শুরু</h2></div>
+    <div class="lp-steps">
+      <div class="reveal"><em>১</em><b>অ্যাকাউন্ট খোলো</b><span>ইমেইল বা Google দিয়ে, এক মিনিটে। লেভেল, বিভাগ আর লক্ষ্য বেছে নাও।</span></div>
+      <div class="reveal"><em>২</em><b>${toBn(free)}টি অধ্যায় ফ্রিতে করো</b><span>প্র্যাকটিস, মডেল টেস্ট — সব ফিচার নিজে দেখে নাও।</span></div>
+      <div class="reveal"><em>৩</em><b>পছন্দ হলে প্ল্যান নাও</b><span>বিকাশ/নগদে রিচার্জ করে মাসিক বা বাৎসরিক — সব অধ্যায় খুলে যাবে।</span></div>
+    </div>
+  </section>
+
+  <section class="lp-sec" id="price">
+    <div class="lp-head reveal"><span class="lp-kicker">দাম</span><h2>সহজ দাম, লুকানো কিছু নেই</h2></div>
+    <div class="lp-prices">
+      <div class="lp-price reveal"><span class="lp-pname">ফ্রি</span><b>৳০</b><small>সবসময়</small><ul><li>${ic('check')} ${toBn(free)}টি অধ্যায় সম্পূর্ণ</li><li>${ic('check')} প্র্যাকটিস ও মডেল টেস্ট</li><li>${ic('check')} আজকের চ্যালেঞ্জ</li></ul><a class="lp-btn ghost dark" href="#/signup">শুরু করো</a></div>
+      <div class="lp-price reveal"><span class="lp-pname">মাসিক</span><b>${tk(monthly)}</b><small>৩০ দিন</small><ul><li>${ic('check')} সব অধ্যায়, সব স্ট্যান্ডার্ড</li><li>${ic('check')} আনলিমিটেড মডেল টেস্ট</li><li>${ic('check')} পুরো বইয়ের পরীক্ষা</li></ul><a class="lp-btn blue" href="#/signup">মাসিক নাও</a></div>
+      <div class="lp-price best reveal"><span class="lp-badge">সেরা মূল্য</span><span class="lp-pname">বাৎসরিক</span><b>${tk(yearly)}</b><small>৩৬৫ দিন · মাসে ${tk(Math.round(yearly / 12))}${monthly * 12 > yearly ? ` · ${tk(monthly * 12 - yearly)} সাশ্রয়` : ''}</small><ul><li>${ic('check')} মাসিকের সব সুবিধা</li><li>${ic('check')} পুরো বছর নিশ্চিন্ত প্রস্তুতি</li><li>${ic('check')} মেয়াদ থাকতে নিলে শেষে যোগ হয়</li></ul><a class="lp-btn gold" href="#/signup">বাৎসরিক নাও</a></div>
+    </div>
+    <p class="lp-note reveal">কোর্স, বই ও লাইভ ক্লাসের দাম আলাদা — প্রতিটির পাতায় লেখা থাকে।</p>
+  </section>
+
+  <section class="lp-sec">
+    <div class="lp-head reveal"><span class="lp-kicker">প্রশ্নোত্তর</span><h2>যা সবাই জানতে চায়</h2></div>
+    <div class="lp-faq reveal">${[
+      ['টাকা কীভাবে দেব?', 'বিকাশ বা নগদে টাকা পাঠিয়ে অ্যাপে ট্রানজেকশন আইডি দাও — যাচাইয়ের পর টাকা তোমার ওয়ালেটে যোগ হয়। সেখান থেকে প্ল্যান, কোর্স বা বই কেনো। বই ক্যাশ অন ডেলিভারিতেও নেওয়া যায়।'],
+      ['ফ্রিতে কী কী পাব?', `যেকোনো ${toBn(free)}টি অধ্যায় পুরোপুরি — প্র্যাকটিস, মডেল টেস্ট, ব্যাখ্যা সব। আজকের চ্যালেঞ্জ ও রিভিশনও চালু থাকে।`],
+      ['ফোনে চলবে?', 'হ্যাঁ। ব্রাউজারে খুলে "Add to Home screen" দিলে অ্যাপের মতো ইনস্টল হয়ে যায়। কম্পিউটারেও চলে, অগ্রগতি সব জায়গায় একই থাকে।'],
+      ['বাংলা না English ভার্সন?', 'দুটোই আছে। শুরুতে নিজের ভার্সন বেছে নাও — প্রশ্ন সেই ভার্সনে আসবে।'],
+      ['লাইভ শিক্ষকের ক্লাস কীভাবে হয়?', 'বিষয় দিয়ে শিক্ষক খুঁজে পছন্দের ফাঁকা সময়ে বুক করো। ক্লাস হয় Google Meet বা Zoom-এ। শিক্ষক না নিলে বা বাতিল করলে টাকা ফেরত আসে।'],
+      ['বই কতদিনে পাব?', 'অর্ডারের পর কুরিয়ারে পাঠানো হয়; ট্র্যাকিং লিংক অ্যাপে দেখা যায়, আর প্রতিটি ধাপে নোটিফিকেশন আসে।'],
+    ].map(([q, a], i) => `<details ${i === 0 ? 'open' : ''}><summary>${esc(q)}<i>${ic('plus')}</i></summary><p>${esc(a)}</p></details>`).join('')}</div>
+  </section>
+
+  <section class="lp-final reveal"><h2>আজই শুরু করো — প্রথম ${toBn(free)}টি অধ্যায় ফ্রি</h2><p>প্রতিদিন একটু করে, নিয়ম করে। ফল আসবেই।</p>
+    <div class="lp-cta center"><a class="lp-btn gold" href="#/signup">${ic('sparkle')} বিনামূল্যে অ্যাকাউন্ট খোলো</a><a class="lp-btn ghost" href="#/login">আগের অ্যাকাউন্টে লগইন</a></div></section>
+
+  <footer class="lp-foot"><div><b>Orbit Academy</b><span>SSC ও HSC-এর গোছানো প্রস্তুতি</span></div>
+    <nav><a href="#/courses">কোর্স</a><a href="#/shop">বই ও এক্সেসরিজ</a><a href="#/signup">অ্যাকাউন্ট খোলো</a><a href="#/login">লগইন</a><a href="teacher.html">শিক্ষক লগইন</a></nav>
+    <small>© ${new Date().getFullYear()} Orbit Academy</small></footer>`;
+
+  // links inside the page
+  $$('[data-c]', root).forEach((b) => b.onclick = () => X.go('#/course/' + b.dataset.c));
+  $$('[data-bk]', root).forEach((b) => b.onclick = () => X.go('#/book/' + b.dataset.bk));
+  $('#seeAll').onclick = () => $('#features').scrollIntoView({ behavior: 'smooth' });
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  rotateWords(still);
+  phoneDemo(still);
+  featureTabs(still);
+  sampleQuiz();
+  reveal(still);
+}
+
+// the headline word changes every few seconds
+function rotateWords(still) {
+  const el = $('#rot');
+  if (!el || still) return;
+  let i = 0;
+  every(() => { i = (i + 1) % WORDS.length; el.classList.add('out'); later(() => { el.textContent = WORDS[i]; el.classList.remove('out'); }, 300); }, 2600);
+}
+
+// the phone in the hero answers its own questions, like a real test
+function phoneDemo(still) {
+  let qi = 0, score = 0, sec = 24 * 60 + 59;
+  const show = () => {
+    const s = SAMPLES[qi % SAMPLES.length];
+    if (!$('#pq')) return;
+    $('#pq').textContent = s.q;
+    $('#popts').innerHTML = s.o.map((o, k) => `<span data-o="${k}"><b>${LABELS[k]}</b>${esc(o)}</span>`).join('');
+    $('#pprog').style.width = `${((qi % 25) + 1) / 25 * 100}%`;
+    if (still) return;
+    later(() => { const el = $(`#popts [data-o="${s.a}"]`); if (el) { el.classList.add('ok'); score++; $('#pscore').textContent = `সঠিক ${toBn(score)}`; } }, 1600);
+    later(() => { qi++; show(); }, 3400);
+  };
+  show();
+  if (!still) every(() => { sec = Math.max(0, sec - 1); const t = $('#ptimer'); if (t) t.textContent = toBn(`${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`); }, 1000);
+}
+
+// feature tabs: click to see; they also move on by themselves until the visitor clicks one
+function featureTabs(still) {
+  let cur = 0, auto = !still;
+  const draw = () => {
+    const f = FEATURES[cur];
+    $$('.lp-tabs [data-f]').forEach((b) => b.classList.toggle('on', +b.dataset.f === cur));
+    $('#fpanel').innerHTML = `<div class="lp-ptext"><span class="lp-picon">${icon(f.icon)}</span><h3>${f.title}</h3><ul>${f.pts.map((p) => `<li>${ic('check')} ${p}</li>`).join('')}</ul>
+      <a class="lp-btn blue sm" href="${f.k === 'book' ? '#/shop' : f.k === 'course' ? '#/courses' : '#/signup'}">${f.k === 'book' ? 'বই দেখো' : f.k === 'course' ? 'কোর্স দেখো' : 'শুরু করো'} ${ic('next')}</a></div>
+      <div class="lp-pvis">${demoVisual(f.demo)}</div>`;
+  };
+  $$('.lp-tabs [data-f]').forEach((b) => b.onclick = () => { auto = false; cur = +b.dataset.f; draw(); });
+  draw();
+  every(() => { if (!auto || document.hidden) return; const panel = $('#fpanel'); if (!panel) return; const r = panel.getBoundingClientRect(); if (r.top > innerHeight || r.bottom < 0) return; cur = (cur + 1) % FEATURES.length; draw(); }, 5000);
+}
+function demoVisual(kind) {
+  if (kind === 'practice') return `<div class="dv-card"><span class="dv-chip">টপিক: ভেক্টর</span><p>দুটি ভেক্টরের লব্ধি সর্বোচ্চ হয় যখন তাদের মধ্যবর্তী কোণ—</p><span class="dv-opt">ক) 90°</span><span class="dv-opt ok">খ) 0° ✓</span><div class="dv-expl"><b>ব্যাখ্যা:</b> একই দিকে হলে মান যোগ হয়</div></div>`;
+  if (kind === 'exam') return `<div class="dv-card"><div class="dv-ring"><b>২৩</b><small>/২৫</small></div><div class="dv-row"><span>সঠিক ২৩</span><span>ভুল ২</span><span>সময় ১৮:৪০</span></div><div class="dv-bar"><i style="width:92%"></i></div><p class="dv-muted">প্রতিবার প্রশ্ন ও অপশন নতুন ক্রমে</p></div>`;
+  if (kind === 'grade') return `<div class="dv-card"><div class="dv-grade">A+</div>${[['ভেক্টর', 92], ['গতিবিদ্যা', 80], ['নিউটনিয়ান বলবিদ্যা', 64], ['কাজ, শক্তি ও ক্ষমতা', 48]].map(([n, p]) => `<div class="dv-ch"><span>${n}</span><i><b style="width:${p}%;background:${p >= 80 ? 'var(--ok)' : p >= 50 ? 'var(--warn)' : 'var(--bad)'}"></b></i></div>`).join('')}</div>`;
+  if (kind === 'course') return `<div class="dv-card"><div class="dv-video">${icon('play')}</div><div class="dv-lesson on">১ · পরিচিতি</div><div class="dv-lesson">২ · ভেক্টরের ধারণা</div><div class="dv-lesson">৩ · লব্ধি নির্ণয়</div></div>`;
+  if (kind === 'book') return `<div class="dv-card dv-books"><span class="dv-book" style="--c:#0b65bb">পদার্থ<br>১ম পত্র</span><span class="dv-book" style="--c:#16a34a">জীব<br>বিজ্ঞান</span><span class="dv-book" style="--c:#7c3aed">উচ্চতর<br>গণিত</span><div class="dv-track">${ic('send')} পাঠানো হয়েছে → পৌঁছেছে</div></div>`;
+  return `<div class="dv-card"><div class="dv-tutor"><span class="dv-av">স<i></i></span><div><b>পদার্থবিজ্ঞান · উচ্চতর গণিত</b><small>এখন অনলাইনে</small></div></div><div class="dv-slots"><span>বিকাল ৪:০০</span><span class="on">বিকাল ৪:৩০</span><span>সন্ধ্যা ৬:০০</span><span>সন্ধ্যা ৭:১৫</span></div><div class="dv-btn">${ic('video')} Meet-এ ক্লাস</div></div>`;
+}
+
+// a few questions to answer right here
+function sampleQuiz() {
+  let i = 0, score = 0;
+  const picks = [];
+  const draw = () => {
+    const box = $('#quiz');
+    if (!box) return;
+    if (i >= SAMPLES.length) {
+      box.innerHTML = `<div class="lp-qdone"><div class="lp-qring" style="--p:${score / SAMPLES.length * 100}"><b>${toBn(score)}/${toBn(SAMPLES.length)}</b></div>
+        <h3>${score === SAMPLES.length ? 'অসাধারণ! সবগুলো সঠিক' : score >= 2 ? 'দারুণ! আরেকটু অনুশীলনেই হবে' : 'চিন্তা নেই — অনুশীলনেই উন্নতি'}</h3>
+        <p>অ্যাপে এমন হাজারো প্রশ্ন, প্রতিটির ব্যাখ্যাসহ। ভুলগুলো নিজে থেকে রিভিশনে জমা হয়।</p>
+        <div class="lp-cta center"><a class="lp-btn gold" href="#/signup">${ic('sparkle')} ফ্রিতে প্র্যাকটিস শুরু করো</a><button class="lp-btn ghost dark" id="qAgain">${ic('refresh')} আবার</button></div></div>`;
+      $('#qAgain').onclick = () => { i = 0; score = 0; picks.length = 0; draw(); };
+      return;
+    }
+    const s = SAMPLES[i];
+    const p = picks[i];
+    box.innerHTML = `<div class="lp-qtop"><span class="lp-qsub">${esc(s.s)}</span><span>প্রশ্ন ${toBn(i + 1)}/${toBn(SAMPLES.length)}</span></div>
+      <div class="lp-qbar"><i style="width:${(i / SAMPLES.length) * 100}%"></i></div>
+      <h3>${esc(s.q)}</h3>
+      <div class="lp-qopts">${s.o.map((o, k) => `<button data-k="${k}" class="${p == null ? '' : k === s.a ? 'ok' : k === p ? 'bad' : 'dim'}" ${p == null ? '' : 'disabled'}><b>${LABELS[k]}</b>${esc(o)}</button>`).join('')}</div>
+      ${p == null ? '<p class="lp-qhint">একটি উত্তর বেছে নাও</p>' : `<div class="lp-qexp ${p === s.a ? 'ok' : 'bad'}"><b>${p === s.a ? `${ic('check')} সঠিক!` : `${ic('close')} হয়নি — সঠিক উত্তর (${LABELS[s.a]})`}</b><p>${esc(s.e)}</p></div><button class="lp-btn blue sm" id="qNext">${i === SAMPLES.length - 1 ? 'ফল দেখো' : 'পরের প্রশ্ন'} ${ic('next')}</button>`}`;
+    $$('[data-k]', box).forEach((b) => b.onclick = () => { picks[i] = +b.dataset.k; if (picks[i] === s.a) score++; draw(); });
+    if ($('#qNext')) $('#qNext').onclick = () => { i++; draw(); };
+  };
+  draw();
+}
+
+// sections slide in as they come into view; numbers count up
+function reveal(still) {
+  const items = $$('.reveal', X.root);
+  const countUp = (el) => {
+    const end = +el.dataset.count || 0;
+    if (still || !end) { el.textContent = toBn(end); return; }
+    const t0 = performance.now(), dur = 1400;
+    const step = (t) => { const k = Math.min(1, (t - t0) / dur); el.textContent = toBn(Math.round(end * (1 - Math.pow(1 - k, 3)))); if (k < 1 && document.body.contains(el)) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  };
+  if (still || !('IntersectionObserver' in window)) { items.forEach((e) => e.classList.add('in')); $$('[data-count]', X.root).forEach(countUp); return; }
+  const io = new IntersectionObserver((ents) => ents.forEach((en) => {
+    if (!en.isIntersecting) return;
+    en.target.classList.add('in');
+    $$('[data-count]', en.target).forEach(countUp);
+    io.unobserve(en.target);
+  }), { threshold: 0.15 });
+  items.forEach((e) => io.observe(e));
+}

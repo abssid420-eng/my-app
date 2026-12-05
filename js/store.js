@@ -372,6 +372,8 @@ async function firebaseStore() {
       return out;
     },
     // documents whose list field holds a value (e.g. exams sent to this student)
+    // a counter anyone may raise by one (landing page visits)
+    async bumpCount(col, id) { try { await setDoc(doc(db, col, id), { v: fsM.increment(1), updatedAt: now() }, { merge: true }); } catch { /* not counted, no harm */ } },
     async listHas(col, field, value) {
       const snap = await getDocs(query(collection(db, col), where(field, 'array-contains', value)));
       const out = [];
@@ -911,6 +913,7 @@ async function localStore() {
       const all = await s.listStudents();
       return all.filter((u) => (/^OA-/i.test(q) ? u.sid === q.toUpperCase() : u.phone === q)).slice(0, 5);
     },
+    async bumpCount(col, id) { const all = (await get('col:' + col)) || {}; all[id] = { v: ((all[id] || {}).v || 0) + 1, updatedAt: now() }; await put('col:' + col, all); },
     async listHas(col, field, value) {
       const all = Object.entries((await get('col:' + col)) || {}).map(([id, v]) => ({ id, ...v }));
       return all.filter((x) => Array.isArray(x[field]) && x[field].includes(value));

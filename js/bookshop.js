@@ -4,6 +4,7 @@
 import { $, $$, esc, toBn, toast, ic, icon, once, openVideo } from './ui.js';
 import { normalizePhone } from './store.js';
 import { shopCtx, visible, demoTag } from './shop.js';
+import * as pixel from './pixel.js';
 
 const C = () => shopCtx();
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
@@ -48,6 +49,7 @@ function addToCart(p, qty = 1) {
   const max = p.stock >= 0 ? p.stock : 20;
   if (it) it.qty = Math.min(max, Math.min(20, it.qty + qty)); else c.push({ id: p.id, qty: Math.min(max, qty) });
   setCart(c);
+  pixel.addToCart(p, qty);
   return true;
 }
 function drawFab() {
@@ -108,6 +110,7 @@ export async function renderBook(id) {
   const p = list.find((x) => x.id === id) || await C().S.getOne('products', id).catch(() => null);
   if (!p || !p.published) { C().root.innerHTML = '<div class="card">বইটা পাওয়া যায়নি।</div>'; return; }
   C().setTop(TYPES[p.type] || 'বই', true);
+  pixel.viewProduct(p);
   const off = offPct(p);
   const fee = Number((C().settings || {}).deliveryFee ?? 60);
   const related = list.filter((x) => x.id !== p.id && ((p.subject && x.subject === p.subject) || x.type === p.type)).slice(0, 8);
@@ -145,7 +148,7 @@ export async function renderBook(id) {
 }
 
 // ---------------- "look inside" reader ----------------
-async function openReader(p) {
+export async function openReader(p) {
   if (!p.previewCount && p.previewPdf) { window.open(p.previewPdf, '_blank', 'noopener'); return; }
   const ov = document.createElement('div');
   ov.className = 'reader';
@@ -207,7 +210,8 @@ export async function renderCart() {
       <div class="form-row"><label class="field"><span>নাম</span><input id="on" value="${esc(last.name || prof.name || '')}"></label><label class="field"><span>মোবাইল</span><input id="oph" type="tel" value="${esc(last.phone || prof.phone || '')}"></label></div>
       <label class="field"><span>জেলা</span><input id="od" value="${esc(last.district || '')}"></label>
       <label class="field"><span>পূর্ণ ঠিকানা (বাড়ি, রোড, এলাকা, থানা)</span><textarea id="oa" rows="2">${esc(last.address || '')}</textarea></label>
-      <div class="pay-pick"><label><input type="radio" name="pay" value="wallet" checked><span>${ic('wallet')} ওয়ালেট থেকে<small>ব্যালেন্স ${fmtTk((C().wallet() || {}).balance || 0)}</small></span></label><label><input type="radio" name="pay" value="cod"><span>${ic('truck')} ক্যাশ অন ডেলিভারি<small>বই হাতে পেয়ে টাকা দাও</small></span></label></div></div>
+      ${C().user ? `<div class="pay-pick"><label><input type="radio" name="pay" value="wallet" checked><span>${ic('wallet')} ওয়ালেট থেকে<small>ব্যালেন্স ${fmtTk((C().wallet() || {}).balance || 0)}</small></span></label><label><input type="radio" name="pay" value="cod"><span>${ic('truck')} ক্যাশ অন ডেলিভারি<small>বই হাতে পেয়ে টাকা দাও</small></span></label></div>`
+    : `<div class="pay-pick"><label><input type="radio" name="pay" value="cod" checked><span>${ic('truck')} ক্যাশ অন ডেলিভারি<small>লগইন লাগবে না — বই হাতে পেয়ে টাকা দিন</small></span></label></div><button class="linkbtn small" id="oLogin" type="button">${ic('wallet')} ওয়ালেট থেকে দিতে চাইলে লগইন করুন</button>`}</div>
     <div class="card order-sum" id="osum"></div>
     <button class="btn block big" id="oGo">${ic('check')} অর্ডার নিশ্চিত করো</button>`;
   const sub = cart.reduce((a, x) => a + x.p.price * x.qty, 0);
@@ -217,9 +221,17 @@ export async function renderCart() {
   $$('[data-m]').forEach((b) => b.onclick = () => change(b.dataset.m, -1));
   $$('[data-p]').forEach((b) => b.onclick = () => change(b.dataset.p, 1));
   $$('[data-x]').forEach((b) => b.onclick = () => { setCart(getCart().filter((x) => x.id !== b.dataset.x)); renderCart(); });
+  pixel.checkout(cart.map((x) => ({ id: x.id, qty: x.qty, price: x.p.price })), sub + fee);
+  // visitors (often from a Facebook ad) order cash on delivery without an account
+  if ($('#oLogin')) $('#oLogin').onclick = () => hooks.needLogin && hooks.needLogin('#/cart', 'লগইন করো — তোমার কার্ট রাখা থাকবে');
   $('#oGo').onclick = once($('#oGo'), async () => {
-    // visitors log in here; the cart waits for them
-    if (hooks.needLogin && hooks.needLogin('#/cart', 'অর্ডার করতে লগইন করো — তোমার কার্ট রাখা থাকবে')) return;
+    if (!C().user) {
+      const f = { name: $('#on').value.trim(), phone: normalizePhone($('#oph').value), district: $('#od').value.trim(), address: $('#oa').value.trim() };
+      const items = cart.map((x) => ({ id: x.id, title: x.p.title, qty: x.qty, price: x.p.price }));
+      const done = await placeGuestOrder({ ...f, items, fee });
+      if (done) { setCart([]); orderDone(done); }
+      return;
+    }
     const name = $('#on').value.trim();
     const phone = normalizePhone($('#oph').value);
     const district = $('#od').value.trim();
@@ -239,9 +251,37 @@ export async function renderCart() {
         await C().S.purchase({ uid: C().user.uid, ref: 'order_' + id, price: total, note: `অর্ডার: ${title}`, create: [{ col: 'orders', id, data }] });
         await C().refreshWallet();
       } else await C().S.createWithLocks({ create: [{ col: 'orders', id, data }] });
+      pixel.purchase(items, total);
       setCart([]);
       toast('অর্ডার হয়েছে! অবস্থা "আমার অর্ডার"-এ দেখবে।', 'ok');
       C().go('#/orders');
     } catch (e) { toast(e.message, 'bad'); }
   });
+}
+
+// ---------------- cash on delivery without an account ----------------
+// Used by the cart for visitors and by the product landing pages (Facebook ads). The database
+// checks every price, the delivery charge and the total, so a changed page cannot order cheaper.
+export async function placeGuestOrder({ name, phone, district, address, items, fee, src = '' }) {
+  if (!name || name.length > 80 || !phone || !district || address.length < 8 || address.length > 300) { toast('নাম, সঠিক মোবাইল নম্বর, জেলা ও পূর্ণ ঠিকানা দিন', 'bad'); return null; }
+  localStorage.setItem('orbit_addr', JSON.stringify({ name, phone, district, address }));
+  const sub = items.reduce((a, x) => a + x.price * x.qty, 0);
+  const total = sub + fee;
+  const title = items.length > 1 ? `${items[0].title} + আরও ${toBn(items.length - 1)}টি` : items[0].title;
+  const id = C().S.newId('guestOrders');
+  const code = 'OA' + Date.now().toString(36).slice(-5).toUpperCase();
+  const data = { name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment: 'cod', status: 'new', guest: true, src: String(src).slice(0, 40), code };
+  try { await C().S.createWithLocks({ create: [{ col: 'guestOrders', id, data }] }); } catch (e) { toast('অর্ডার করা গেল না: ' + e.message, 'bad'); return null; }
+  pixel.purchase(items, total);
+  return { id, ...data };
+}
+export function orderDone(o, root = C().root) {
+  window.scrollTo(0, 0);
+  root.innerHTML = `<div class="card od-done"><div class="od-tick">${icon('check')}</div><h2>অর্ডার হয়েছে, ধন্যবাদ!</h2>
+    <p>অর্ডার নম্বর <b class="od-code">${esc(o.code)}</b></p>
+    <p class="muted">আমাদের প্রতিনিধি শিগগিরই <b>${esc(o.phone)}</b> নম্বরে ফোন করে অর্ডারটা নিশ্চিত করবেন। তারপর কুরিয়ারে পাঠানো হবে — বই হাতে পেয়ে টাকা দেবেন।</p>
+    <div class="order-sum">${o.items.map((x) => `<div><span>${esc(x.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.price * x.qty)}</span></div>`).join('')}<div><span>ডেলিভারি</span><span>${fmtTk(o.delivery)}</span></div><div><span>সর্বমোট (ক্যাশ অন ডেলিভারি)</span><span>${fmtTk(o.total)}</span></div></div>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="odShop">${ic('book')} আরও বই দেখুন</button><button class="btn ghost" id="odHome">হোমে যান</button></div></div>`;
+  $('#odShop', root).onclick = () => C().go('#/shop');
+  $('#odHome', root).onclick = () => C().go('#/');
 }
