@@ -3,6 +3,8 @@
 // no account needed. Each page may carry its own Meta Pixel ID on top of the site-wide one, so
 // every ad campaign sees its own visits, checkouts and purchases. Pages are made in the admin panel
 // (বই ও অর্ডার → ল্যান্ডিং পেজ).
+// Look: modern and student-friendly — the book stands in 3D in the middle of an orbit ring and turns
+// with the mouse/finger; cards appear as you scroll; the order form shows its steps lighting up.
 import { $, $$, esc, toBn, toast, ic, icon, once, openVideo } from './ui.js';
 import { normalizePhone } from './store.js';
 import { shopCtx } from './shop.js';
@@ -15,10 +17,30 @@ const offPct = (p) => (p.mrp > p.price ? Math.round((p.mrp - p.price) / p.mrp * 
 const coverOf = (p) => p.cover || p.image || '';
 const ytId = (u) => { const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; };
 export const LP_COLORS = { blue: '#2563eb', green: '#059669', red: '#dc2626', purple: '#7c3aed', orange: '#ea580c', teal: '#0d9488' };
+const TYPES = { book: 'বই', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', accessory: 'স্টেশনারি', other: 'পণ্য' };
+// all 64 districts, for the quick picker
+const DISTRICTS = ['ঢাকা', 'গাজীপুর', 'নারায়ণগঞ্জ', 'নরসিংদী', 'মানিকগঞ্জ', 'মুন্সিগঞ্জ', 'টাঙ্গাইল', 'কিশোরগঞ্জ', 'ফরিদপুর', 'গোপালগঞ্জ', 'মাদারীপুর', 'রাজবাড়ী', 'শরীয়তপুর',
+  'চট্টগ্রাম', 'কক্সবাজার', 'কুমিল্লা', 'ব্রাহ্মণবাড়িয়া', 'চাঁদপুর', 'ফেনী', 'লক্ষ্মীপুর', 'নোয়াখালী', 'খাগড়াছড়ি', 'রাঙ্গামাটি', 'বান্দরবান',
+  'রাজশাহী', 'নাটোর', 'নওগাঁ', 'চাঁপাইনবাবগঞ্জ', 'পাবনা', 'সিরাজগঞ্জ', 'বগুড়া', 'জয়পুরহাট',
+  'খুলনা', 'বাগেরহাট', 'সাতক্ষীরা', 'যশোর', 'ঝিনাইদহ', 'মাগুরা', 'নড়াইল', 'কুষ্টিয়া', 'চুয়াডাঙ্গা', 'মেহেরপুর',
+  'বরিশাল', 'পটুয়াখালী', 'ভোলা', 'পিরোজপুর', 'বরগুনা', 'ঝালকাঠি', 'সিলেট', 'মৌলভীবাজার', 'হবিগঞ্জ', 'সুনামগঞ্জ',
+  'রংপুর', 'দিনাজপুর', 'কুড়িগ্রাম', 'গাইবান্ধা', 'নীলফামারী', 'লালমনিরহাট', 'ঠাকুরগাঁও', 'পঞ্চগড়', 'ময়মনসিংহ', 'জামালপুর', 'নেত্রকোণা', 'শেরপুর'];
 let timer = null;
-export const stopLp = () => { if (timer) clearInterval(timer); timer = null; document.body.classList.remove('adpage'); };
-
+let cleanups = [];
+export const stopLp = () => {
+  if (timer) clearInterval(timer); timer = null;
+  cleanups.forEach((f) => { try { f(); } catch { /* gone */ } }); cleanups = [];
+  document.body.classList.remove('adpage');
+};
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const left = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60]; };
+
+// the book in 3D: real cover if there is one, else a drawn cover with the title
+function book3d(p, img) {
+  const face = img ? `<img src="${esc(img)}" alt="${esc(p.title)}">`
+    : `<div class="b-drawn"><span class="b-kick">${esc(TYPES[p.type] || 'বই')}</span><b>${esc(p.title)}</b>${p.author ? `<span>${esc(p.author)}</span>` : ''}<i>${icon('book')}</i></div>`;
+  return `<div class="b3d" id="lpBook"><div class="b-front">${face}<span class="b-shine"></span></div><div class="b-pages"></div><div class="b-back"></div></div>`;
+}
 
 export async function renderLp(id, { preview } = {}) {
   stopLp();
@@ -42,59 +64,104 @@ export async function renderLp(id, { preview } = {}) {
   const off = offPct(main);
   const img = lp.image || coverOf(main);
   const bullets = (lp.bullets || []).filter(Boolean);
-  const faqs = (lp.faqs || []).filter((f) => f.q && f.a);
+  // the owner's questions first, then the plain facts about how ordering works
+  const faqs = [...(lp.faqs || []).filter((f) => f.q && f.a),
+    { q: 'টাকা কখন দিতে হবে?', a: 'কোনো অগ্রিম টাকা লাগবে না। বই হাতে পাওয়ার পর ডেলিভারিম্যানকে টাকা দেবেন (ক্যাশ অন ডেলিভারি)।' },
+    { q: 'ডেলিভারি চার্জ কত?', a: `সারাদেশে ডেলিভারি চার্জ ${fmtTk(fee)}। অর্ডার ফর্মে মোট টাকা আগেই দেখতে পাবেন।` },
+    { q: 'অর্ডার কীভাবে নিশ্চিত হবে?', a: 'অর্ডার দেওয়ার পর আমাদের প্রতিনিধি আপনার নম্বরে ফোন করে নিশ্চিত করবেন, তারপর কুরিয়ারে পাঠানো হবে।' }];
   const color = LP_COLORS[lp.color] || LP_COLORS.blue;
   const deadline = lp.deadline && lp.deadline > Date.now() ? lp.deadline : 0;
   const last = JSON.parse(localStorage.getItem('orbit_addr') || '{}');
   const prof = C().profile || {};
   const out = main.stock === 0;
+  const few = main.stock > 0 && main.stock <= 10;
+  const facts = [['📄', main.pages ? `${toBn(main.pages)} পৃষ্ঠা` : ''], ['🏷️', main.edition], ['🏢', main.publisher], ['🎓', main.level ? main.level.toUpperCase() : ''], ['📚', main.subject], ['🌐', main.language]].filter(([, x]) => x);
   root.innerHTML = `<div class="lpg" style="--lp:${color}">
+    <div class="lpg-blobs" aria-hidden="true"><i></i><i></i><i></i></div>
     ${preview ? '<div class="lpg-prev">প্রিভিউ — এভাবেই দেখাবে। অর্ডার বোতাম এখানে কাজ করবে না।</div>' : ''}
+    ${lp.offer || deadline ? `<div class="lpg-strip">${ic('sparkle')} <b>${esc(lp.offer || 'বিশেষ অফার চলছে')}</b>${deadline ? ' · শেষ হবে <span id="lpCdMini"></span>' : ''}</div>` : ''}
     <section class="lpg-hero">
-      <div class="lpg-img">${img ? `<img src="${esc(img)}" alt="${esc(main.title)}">` : icon('book')}${off ? `<span class="lpg-off">${toBn(off)}%<br>ছাড়</span>` : ''}</div>
+      <div class="lpg-stage" id="lpStage">
+        <div class="lpg-glow"></div>
+        <div class="lpg-orbit o1"><span>📘</span><span>⭐</span></div>
+        <div class="lpg-orbit o2"><span>✏️</span><span>🎯</span></div>
+        ${book3d(main, img)}
+        <div class="lpg-floor"></div>
+        ${off ? `<span class="lpg-sticker"><b>${toBn(off)}%</b>ছাড়</span>` : ''}
+        <span class="lpg-chip c1">${out ? '⛔ স্টক শেষ' : few ? `🔥 মাত্র ${toBn(main.stock)}টি বাকি` : '✅ স্টকে আছে'}</span>
+        <span class="lpg-chip c2">🚚 ঘরে বসেই পাবে</span>
+        <span class="lpg-hint">${ic('refresh')} ঘুরিয়ে দেখো</span>
+      </div>
       <div class="lpg-copy">
-        ${lp.offer ? `<span class="lpg-badge">${ic('sparkle')} ${esc(lp.offer)}</span>` : ''}
+        <span class="lpg-kicker">${esc(TYPES[main.type] || 'বই')}${main.level ? ' · ' + esc(main.level.toUpperCase()) : ''}${main.subject ? ' · ' + esc(main.subject) : ''}</span>
         <h1>${esc(lp.headline || main.title)}</h1>
         ${lp.sub ? `<p class="lpg-sub">${esc(lp.sub)}</p>` : ''}
-        <div class="lpg-price"><b>${fmtTk(main.price)}</b>${off ? `<s>${fmtTk(main.mrp)}</s><span>${fmtTk(main.mrp - main.price)} সাশ্রয়</span>` : ''}</div>
-        ${deadline ? `<div class="lpg-count"><span>অফার শেষ হতে বাকি</span><div id="lpCd"></div></div>` : ''}
-        ${out ? '<p class="bad-text"><b>স্টক শেষ — শিগগিরই আবার আসছে।</b></p>' : `<button class="btn big lpg-cta" data-go>${ic('cart')} এখনই অর্ডার করুন</button>`}
-        <div class="lpg-trust"><span>${ic('truck')} সারাদেশে ডেলিভারি</span><span>${ic('wallet')} বই হাতে পেয়ে টাকা</span><span>${ic('phone')} ফোনে নিশ্চিতকরণ</span></div>
+        ${main.author ? `<p class="lpg-by">${main.type === 'accessory' ? 'ব্র্যান্ড' : 'লেখক'}: <b>${esc(main.author)}</b></p>` : ''}
+        ${facts.length ? `<div class="lpg-facts">${facts.map(([e, x]) => `<span>${e} ${esc(String(x))}</span>`).join('')}</div>` : ''}
+        <div class="lpg-pricecard">
+          <div><small>অফার মূল্য</small><b class="lpg-now">${fmtTk(main.price)}</b>${off ? `<s>${fmtTk(main.mrp)}</s>` : ''}</div>
+          ${off ? `<div class="lpg-save"><small>তুমি বাঁচাচ্ছ</small><b id="lpSave">৳০</b></div>` : ''}
+        </div>
+        ${deadline ? `<div class="lpg-count"><span>⏰ অফার শেষ হতে বাকি</span><div id="lpCd"></div></div>` : ''}
+        ${out ? '<p class="lpg-out">স্টক শেষ — শিগগিরই আবার আসছে।</p>' : `<button class="btn big lpg-cta" data-go><span>${ic('cart')} এখনই অর্ডার করো</span><i class="lpg-shine"></i></button>`}
+        <div class="lpg-trust"><span><em>💵</em>অগ্রিম টাকা লাগবে না</span><span><em>🚚</em>সারাদেশে ডেলিভারি</span><span><em>📞</em>ফোনে নিশ্চিতকরণ</span></div>
       </div>
     </section>
-    ${lp.video && ytId(lp.video) ? `<section class="lpg-sec"><h2>${ic('play')} ভিডিওতে দেখুন</h2><button class="lpg-vid" id="lpVid" style="background-image:url('https://img.youtube.com/vi/${ytId(lp.video)}/hqdefault.jpg')"><span>${icon('play')}</span></button></section>` : ''}
-    ${bullets.length ? `<section class="lpg-sec"><h2>${esc(lp.bulletsTitle || 'এই বইয়ে যা পাবেন')}</h2><ul class="lpg-list">${bullets.map((b) => `<li>${ic('check')}<span>${esc(b)}</span></li>`).join('')}</ul></section>` : ''}
-    ${main.previewCount ? `<section class="lpg-sec"><h2>${ic('eye')} ভেতরের পাতা দেখুন</h2><div class="lpg-pages" id="lpPages"><div class="spinner"></div></div><button class="btn ghost" id="lpRead">${ic('book')} ${toBn(main.previewCount)} পৃষ্ঠা পড়ে দেখুন</button></section>` : ''}
-    ${lp.body || main.desc ? `<section class="lpg-sec"><h2>বইটি সম্পর্কে</h2><p class="lpg-body">${esc(lp.body || main.desc)}</p></section>` : ''}
-    ${out ? '' : `<section class="lpg-sec lpg-order" id="lpOrder"><h2>${ic('truck')} অর্ডার করতে নিচের ফর্মটি পূরণ করুন</h2>
-      <div class="lpg-lines">
-        <div class="lpg-line on"><span class="lpg-th" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${esc(main.title)}</b><span>${fmtTk(main.price)}</span></div>
-          <div class="qty small"><button data-m="0" type="button">${ic('minus')}</button><b id="q0">১</b><button data-p="0" type="button">${ic('plus')}</button></div></div>
-        ${extras.length ? `<p class="small muted" style="margin:10px 0 4px">${esc(lp.extrasTitle || 'সাথে নিতে পারেন (একই ডেলিভারিতে)')}</p>` : ''}
-        ${extras.map((p, k) => `<label class="lpg-line"><input type="checkbox" data-x="${k + 1}"><span class="lpg-th" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}"></span><div class="grow"><b>${esc(p.title)}</b><span>${fmtTk(p.price)}${offPct(p) ? ` <s class="muted">${fmtTk(p.mrp)}</s>` : ''}</span></div></label>`).join('')}
-      </div>
-      <div class="form-row"><label class="field"><span>আপনার নাম *</span><input id="lpN" autocomplete="name" value="${esc(last.name || prof.name || '')}"></label><label class="field"><span>মোবাইল নম্বর *</span><input id="lpP" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(last.phone || prof.phone || '')}"></label></div>
-      <label class="field"><span>জেলা *</span><input id="lpD" value="${esc(last.district || '')}"></label>
-      <label class="field"><span>পূর্ণ ঠিকানা * (বাড়ি, রোড, এলাকা, থানা)</span><textarea id="lpA" rows="2">${esc(last.address || '')}</textarea></label>
-      <div class="order-sum" id="lpSum"></div>
-      <button class="btn big block lpg-cta" id="lpGo"></button>
-      <p class="small muted" style="text-align:center;margin:8px 0 0">${ic('lock')} অগ্রিম টাকা লাগবে না — ক্যাশ অন ডেলিভারি</p></section>`}
-    ${faqs.length ? `<section class="lpg-sec"><h2>সাধারণ প্রশ্ন</h2>${faqs.map((f) => `<details class="lpg-faq"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</section>` : ''}
+    ${bullets.length ? `<section class="lpg-sec rv"><span class="lpg-tag">কেন এই ${esc(TYPES[main.type] || 'বই')}?</span><h2>${esc(lp.bulletsTitle || 'এই বইয়ে যা পাবে')}</h2>
+      <div class="lpg-cards">${bullets.map((b, i) => `<div class="lpg-card" style="--d:${i * 70}ms"><span class="n">${toBn(i + 1)}</span><p>${esc(b)}</p></div>`).join('')}</div></section>` : ''}
+    ${lp.video && ytId(lp.video) ? `<section class="lpg-sec rv"><span class="lpg-tag">ভিডিও</span><h2>এক ভিডিওতে পুরো বই</h2><button class="lpg-vid" id="lpVid" style="background-image:url('https://img.youtube.com/vi/${ytId(lp.video)}/hqdefault.jpg')"><span>${icon('play')}</span><em>ভিডিও চালাও</em></button></section>` : ''}
+    ${main.previewCount ? `<section class="lpg-sec rv"><span class="lpg-tag">ভেতরে উঁকি</span><h2>কেনার আগে পড়ে দেখো</h2><div class="lpg-fan" id="lpPages"><div class="spinner"></div></div><button class="btn ghost lpg-readbtn" id="lpRead">${ic('eye')} ${toBn(main.previewCount)} পৃষ্ঠা খুলে পড়ো</button></section>` : ''}
+    ${lp.body || main.desc ? `<section class="lpg-sec rv"><span class="lpg-tag">বিস্তারিত</span><h2>বইটি সম্পর্কে</h2><p class="lpg-body">${esc(lp.body || main.desc)}</p></section>` : ''}
+    ${out ? '' : `<section class="lpg-sec lpg-order rv" id="lpOrder"><span class="lpg-tag">অর্ডার</span><h2>৩ ধাপে অর্ডার — ১ মিনিটও লাগবে না</h2>
+      <ol class="lpg-steps"><li class="on" data-s="1"><b>১</b>বই বাছাই</li><li data-s="2"><b>২</b>ঠিকানা</li><li data-s="3"><b>৩</b>কনফার্ম</li></ol>
+      <div class="lpg-ogrid">
+        <div class="lpg-form">
+          <h3>📦 কী নেবে?</h3>
+          <div class="lpg-line on"><span class="lpg-th" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${esc(main.title)}</b><span>${fmtTk(main.price)}</span></div>
+            <div class="lpg-qty"><button data-m="0" type="button" aria-label="কমাও">${ic('minus')}</button><b id="q0">১</b><button data-p="0" type="button" aria-label="বাড়াও">${ic('plus')}</button></div></div>
+          ${extras.length ? `<p class="lpg-also">${esc(lp.extrasTitle || '➕ সাথে নিতে পারো — একই ডেলিভারিতে, আলাদা চার্জ নেই')}</p>` : ''}
+          ${extras.map((p, k) => `<label class="lpg-line pick"><input type="checkbox" data-x="${k + 1}"><span class="lpg-tick">${ic('check')}</span><span class="lpg-th" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}"></span><div class="grow"><b>${esc(p.title)}</b><span>${fmtTk(p.price)}${offPct(p) ? ` <s class="muted">${fmtTk(p.mrp)}</s>` : ''}</span></div></label>`).join('')}
+          <h3>🏠 কোথায় পাঠাব?</h3>
+          <div class="form-row"><label class="field lpg-f"><span>তোমার নাম</span><input id="lpN" autocomplete="name" placeholder="পুরো নাম" value="${esc(last.name || prof.name || '')}"><i>${ic('check')}</i></label>
+            <label class="field lpg-f"><span>মোবাইল নম্বর</span><input id="lpP" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(last.phone || prof.phone || '')}"><i>${ic('check')}</i></label></div>
+          <label class="field lpg-f"><span>জেলা</span><input id="lpD" list="lpDl" placeholder="লিখতে শুরু করো — যেমন: ঢাকা" value="${esc(last.district || '')}"><i>${ic('check')}</i></label>
+          <datalist id="lpDl">${DISTRICTS.map((d) => `<option value="${d}">`).join('')}</datalist>
+          <label class="field lpg-f"><span>পূর্ণ ঠিকানা</span><textarea id="lpA" rows="2" placeholder="বাসা/বাড়ি, রোড, এলাকা, থানা">${esc(last.address || '')}</textarea><i>${ic('check')}</i></label>
+        </div>
+        <aside class="lpg-summary">
+          <div class="lpg-sumtop"><span class="lpg-sumcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}">${coverOf(main) ? '' : icon('book')}</span><div><small>তোমার অর্ডার</small><b>${esc(main.title)}</b></div></div>
+          <div class="order-sum" id="lpSum"></div>
+          <button class="btn big block lpg-cta" id="lpGo"></button>
+          <p class="lpg-safe">${ic('lock')} অগ্রিম টাকা লাগবে না — বই হাতে পেয়ে টাকা দাও</p>
+        </aside>
+      </div></section>`}
+    <section class="lpg-sec rv"><span class="lpg-tag">প্রশ্ন আছে?</span><h2>সাধারণ প্রশ্ন</h2>${faqs.map((f) => `<details class="lpg-faq"><summary>${esc(f.q)}<i>${ic('plus')}</i></summary><p>${esc(f.a)}</p></details>`).join('')}</section>
     <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/">হোম</a></footer>
-    ${out ? '' : `<div class="lpg-bar"><div><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}</div><button class="btn lpg-cta" data-go>অর্ডার করুন</button></div>`}
+    ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div><button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
   </div>`;
   window.scrollTo(0, 0);
+  bindMotion(off ? main.mrp - main.price : 0);
   // countdown to the real end date the owner set
   if (deadline) {
-    const draw = () => { const el = $('#lpCd'); if (!el) return stopLp(); const [d, h, m, s] = left(deadline - Date.now()); el.innerHTML = [[d, 'দিন'], [h, 'ঘণ্টা'], [m, 'মিনিট'], [s, 'সেকেন্ড']].map(([n, l]) => `<span><b>${toBn(String(n).padStart(2, '0'))}</b>${l}</span>`).join(''); };
+    const draw = () => {
+      const el = $('#lpCd'); if (!el) return stopLp();
+      const [d, h, m, s] = left(deadline - Date.now());
+      el.innerHTML = [[d, 'দিন'], [h, 'ঘণ্টা'], [m, 'মিনিট'], [s, 'সেকেন্ড']].map(([n, l]) => `<span><b>${toBn(String(n).padStart(2, '0'))}</b>${l}</span>`).join('');
+      const mini = $('#lpCdMini'); if (mini) mini.textContent = d ? `${toBn(d)} দিন ${toBn(h)} ঘণ্টা পরে` : `${toBn(String(h).padStart(2, '0'))}:${toBn(String(m).padStart(2, '0'))}:${toBn(String(s).padStart(2, '0'))}`;
+    };
     draw(); timer = setInterval(draw, 1000);
   }
   if ($('#lpVid')) $('#lpVid').onclick = () => openVideo(lp.video, main.title);
   if ($('#lpRead')) {
     $('#lpRead').onclick = () => openReader(main);
-    C().S.listCached('productPages', 'pid', main.id).then((pg) => { const el = $('#lpPages'); if (el) { el.innerHTML = pg.sort((a, b) => a.i - b.i).slice(0, 6).map((x) => `<button><img src="${esc(x.img)}" alt="" loading="lazy"></button>`).join(''); $$('button', el).forEach((b) => b.onclick = () => openReader(main)); } }).catch(() => { const el = $('#lpPages'); if (el) el.remove(); });
+    C().S.listCached('productPages', 'pid', main.id).then((pg) => {
+      const el = $('#lpPages'); if (!el) return;
+      const list = pg.sort((a, b) => a.i - b.i).slice(0, 5);
+      el.innerHTML = list.map((x, i) => `<button style="--i:${i - (list.length - 1) / 2}"><img src="${esc(x.img)}" alt="পৃষ্ঠা ${toBn(i + 1)}" loading="lazy"><span>পৃষ্ঠা ${toBn(i + 1)}</span></button>`).join('');
+      $$('button', el).forEach((b) => b.onclick = () => openReader(main));
+    }).catch(() => { const el = $('#lpPages'); if (el) el.remove(); });
   }
-  $$('[data-go]').forEach((b) => b.onclick = () => { $('#lpOrder').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => $('#lpN').focus({ preventScroll: true }), 500); });
+  $$('[data-go]').forEach((b) => b.onclick = () => { $('#lpOrder').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); setTimeout(() => $('#lpN').focus({ preventScroll: true }), 600); });
   if (out) return;
   // ----- the order form -----
   const all = [main, ...extras];
@@ -104,15 +171,27 @@ export async function renderLp(id, { preview } = {}) {
   const sum = () => {
     const ls = lines();
     const sub = ls.reduce((a, x) => a + x.p.price * x.qty, 0);
+    const save = ls.reduce((a, x) => a + Math.max(0, (x.p.mrp || 0) - x.p.price) * x.qty, 0);
     $('#q0').textContent = toBn(qty[0]);
-    $('#lpSum').innerHTML = ls.map((x) => `<div><span>${esc(x.p.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.p.price * x.qty)}</span></div>`).join('') + `<div><span>ডেলিভারি চার্জ</span><span>${fmtTk(fee)}</span></div><div><span>সর্বমোট</span><span>${fmtTk(sub + fee)}</span></div>`;
-    $('#lpGo').innerHTML = `${ic('check')} অর্ডার কনফার্ম করুন — ${fmtTk(sub + fee)}`;
+    $('#lpSum').innerHTML = ls.map((x) => `<div><span>${esc(x.p.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.p.price * x.qty)}</span></div>`).join('')
+      + `<div><span>ডেলিভারি চার্জ</span><span>${fmtTk(fee)}</span></div>${save ? `<div class="ok-text"><span>🎉 মোট সাশ্রয়</span><span>${fmtTk(save)}</span></div>` : ''}<div><span>সর্বমোট</span><span>${fmtTk(sub + fee)}</span></div>`;
+    $('#lpGo').innerHTML = `${ic('check')} অর্ডার কনফার্ম করো — ${fmtTk(sub + fee)}`;
     return sub;
   };
   sum();
-  $$('[data-m]').forEach((b) => b.onclick = () => { qty[0] = Math.max(1, qty[0] - 1); sum(); });
-  $$('[data-p]').forEach((b) => b.onclick = () => { qty[0] = Math.min(maxOf(main), qty[0] + 1); sum(); });
+  const bump = () => { const b = $('#q0'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); };
+  $$('[data-m]').forEach((b) => b.onclick = () => { qty[0] = Math.max(1, qty[0] - 1); sum(); bump(); });
+  $$('[data-p]').forEach((b) => b.onclick = () => { if (qty[0] >= maxOf(main)) return toast(`সর্বোচ্চ ${toBn(maxOf(main))}টি`, 'bad'); qty[0] += 1; sum(); bump(); });
   $$('[data-x]').forEach((cb) => cb.onchange = () => { const k = +cb.dataset.x; qty[k] = cb.checked ? 1 : 0; cb.closest('.lpg-line').classList.toggle('on', cb.checked); if (cb.checked && !preview) pixel.addToCart(all[k], 1); sum(); });
+  // each field turns green when it is right; the steps above light up as the form fills
+  const okOf = { lpN: (v) => v.trim().length >= 2, lpP: (v) => !!normalizePhone(v), lpD: (v) => v.trim().length >= 2, lpA: (v) => v.trim().length >= 8 };
+  const check = () => {
+    let n = 0;
+    for (const [fid, ok] of Object.entries(okOf)) { const good = ok($('#' + fid).value); $('#' + fid).closest('.lpg-f').classList.toggle('good', good); if (good) n++; }
+    $$('.lpg-steps li').forEach((li) => li.classList.toggle('on', +li.dataset.s === 1 || (+li.dataset.s === 2 && n > 0) || (+li.dataset.s === 3 && n === 4)));
+  };
+  Object.keys(okOf).forEach((fid) => $('#' + fid).addEventListener('input', check));
+  check();
   let started = false;
   $$('#lpOrder input, #lpOrder textarea').forEach((el) => el.addEventListener('focus', () => {
     if (started || preview) return; started = true;
@@ -120,10 +199,55 @@ export async function renderLp(id, { preview } = {}) {
   }));
   $('#lpGo').onclick = once($('#lpGo'), async () => {
     if (preview) return toast('প্রিভিউতে অর্ডার হয় না', 'bad');
+    const bad = Object.keys(okOf).find((fid) => !okOf[fid]($('#' + fid).value));
+    if (bad) { $('#' + bad).focus(); $('#' + bad).closest('.lpg-f').classList.add('shake'); setTimeout(() => $('#' + bad).closest('.lpg-f').classList.remove('shake'), 500); }
     const items = lines().map((x) => ({ id: x.p.id, title: x.p.title, qty: x.qty, price: x.p.price }));
     const o = await placeGuestOrder({ name: $('#lpN').value.trim(), phone: normalizePhone($('#lpP').value), district: $('#lpD').value.trim(), address: $('#lpA').value.trim(), items, fee, src: lp.id });
     if (!o) return;
     stopLp();
     orderDone(o, root);
+    confetti(color);
   });
+}
+
+// the 3D book follows the pointer; cards fade in as they scroll into view; the sticky bar hides
+// while the order form is on screen; the saving counts up once
+function bindMotion(save) {
+  const stage = $('#lpStage');
+  const bk = $('#lpBook');
+  if (stage && bk && !calm()) {
+    let raf = 0;
+    const tilt = (x, y) => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { bk.style.setProperty('--ry', `${-24 + x * 34}deg`); bk.style.setProperty('--rx', `${6 - y * 14}deg`); }); };
+    const move = (e) => { const r = stage.getBoundingClientRect(); const t = e.touches ? e.touches[0] : e; tilt(Math.max(0, Math.min(1, (t.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (t.clientY - r.top) / r.height))); stage.classList.add('live'); };
+    const rest = () => { stage.classList.remove('live'); bk.style.removeProperty('--ry'); bk.style.removeProperty('--rx'); };
+    stage.addEventListener('pointermove', move);
+    stage.addEventListener('touchmove', move, { passive: true });
+    stage.addEventListener('pointerleave', rest);
+    stage.addEventListener('touchend', rest);
+  }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
+  $$('.lpg .rv').forEach((el) => (calm() ? el.classList.add('in') : io.observe(el)));
+  const bar = $('#lpBar'); const order = $('#lpOrder'); const hero = $('.lpg-copy .lpg-cta');
+  let seen = { order: false, hero: true };
+  const io2 = new IntersectionObserver((es) => { es.forEach((e) => { if (e.target === order) seen.order = e.isIntersecting; if (e.target === hero) seen.hero = e.isIntersecting; }); if (bar) bar.classList.toggle('show', !seen.order && !seen.hero); }, { threshold: 0, rootMargin: '0px 0px -45% 0px' });
+  if (order) io2.observe(order); if (hero) io2.observe(hero);
+  cleanups.push(() => io.disconnect(), () => io2.disconnect());
+  const sv = $('#lpSave');
+  if (sv && save) {
+    if (calm()) { sv.textContent = fmtTk(save); return; }
+    const t0 = performance.now();
+    const step = (t) => { const k = Math.min(1, (t - t0) / 1200); sv.textContent = fmtTk(save * (1 - Math.pow(1 - k, 3))); if (k < 1 && document.body.contains(sv)) requestAnimationFrame(step); };
+    setTimeout(() => requestAnimationFrame(step), 400);
+  }
+}
+
+// a small celebration when the order is placed
+function confetti(color) {
+  if (calm()) return;
+  const box = document.createElement('div');
+  box.className = 'lpg-confetti';
+  const cols = [color, '#f59e0b', '#ec4899', '#22c55e', '#3b82f6', '#a855f7'];
+  box.innerHTML = Array.from({ length: 70 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-delay:${Math.random() * 0.5}s;animation-duration:${1.8 + Math.random() * 1.4}s;--r:${Math.random() * 720 - 360}deg;--x:${Math.random() * 160 - 80}px"></i>`).join('');
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 4000);
 }
