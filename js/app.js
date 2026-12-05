@@ -953,6 +953,7 @@ async function renderChapter(key, section = '') {
         <span class="d">পাস ${toBn(rules.pass)}/${toBn(rules.questions)}</span></button>
     </div>
     ${section ? '' : '<p class="hint">কী দিয়ে শুরু করবে বেছে নাও। নতুন অধ্যায় হলে আগে ভিডিও, তারপর প্র্যাকটিস, শেষে এক্সাম।</p>'}
+    <div id="chVid"></div>
     <div id="secBox"></div>`;
   $$('[data-sec]').forEach((b) => b.onclick = () => {
     if (section === b.dataset.sec) return;
@@ -960,6 +961,7 @@ async function renderChapter(key, section = '') {
     renderChapter(key, b.dataset.sec);
     setTimeout(() => { const s = $('#secBox'); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 30);
   });
+  import('./shopx.js').then((m) => m.chapterVideos($('#chVid'), ck)).catch(() => {});
   bindTrackBar((tr) => go(`#/c/${bankKey(ck, tr, curVer())}${section ? '/' + section : ''}`));
   const box = $('#secBox');
   if (section === 'video') return renderVideoSection(key, box);

@@ -2087,3 +2087,18 @@ body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .ab-box summary { cursor: pointer; }
 .lpg-swap { margin-top: 10px; }
 .chip.bad { background: var(--bad-soft); color: var(--bad); }
+/* top-five round: call queue, cancel reasons, urgency, chapter videos */
+.call-q { border: 2px solid color-mix(in srgb, var(--warn) 55%, transparent); }
+.call-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }
+.cr-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; margin: 8px 0; }
+.cr-pick label { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.lpg-urgent { margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.lpg-urgent span { font-size: .8rem; }
+.lpg-urgent i { display: block; height: 7px; border-radius: 7px; background: #fecdd3; overflow: hidden; }
+.lpg-urgent em { display: block; height: 100%; background: linear-gradient(90deg, #e11d48, #f97316); animation: lpgPulse 2s infinite; }
+.cv-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.cv-item { flex: none; width: 180px; border: 0; background: none; padding: 0; text-align: left; color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+.cv-th { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 12px; background: #111 center / cover; display: grid; place-items: center; }
+.cv-th i { font-style: normal; width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 0, 0, .9); color: #fff; display: grid; place-items: center; }
+.cv-item b { font-size: .85rem; line-height: 1.35; }
+.vd-ch textarea { width: 100%; margin-top: 6px; font-size: .85rem; }

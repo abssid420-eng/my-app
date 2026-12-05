@@ -151,6 +151,7 @@ const NAV = [
   ['সারসংক্ষেপ', [['dash', 'grid', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে'], ['insight', 'chart', 'অ্যানালিটিক্স ও ট্র্যাকিং', 'ভিজিট, বিক্রির ধাপ, Pixel, প্র্যাকটিস ও পরামর্শ'], ['notifs', 'bell', 'নোটিফিকেশন', 'নতুন বুকিং, অনুরোধ ও টাকার খবর']]],
   ['প্রশ্ন ও কনটেন্ট', [
     ['chapters', 'layers', 'অধ্যায় ও আপলোড', 'Word আপলোড, প্রশ্ন দেখা ও এডিট, ভিডিও, প্রকাশ', true],
+    ['videos', 'video', 'ভিডিও লেকচার', 'অধ্যায়ের পাশে YouTube ভিডিও — কোনো আপলোড খরচ নেই'],
     ['dupes', 'compare', 'মিল রিভিউ', 'প্রায় একই প্রশ্ন — কোনটা থাকবে ঠিক করুন'],
     ['success', 'award', 'পরীক্ষার মিল', 'বোর্ড/মেডিকেল পরীক্ষার সাথে আমাদের প্রশ্নের মিল ও "আমাদের সাফল্য"', true],
   ]],
@@ -235,6 +236,7 @@ function render() {
   else if (tab === 'shop') shopA.renderShopAdmin(v);
   else if (tab === 'insight') import('./admin-insight.js').then((m) => m.renderInsight(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
   else if (tab === 'ledger') import('./admin-ledger.js').then((m) => m.renderLedger(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
+  else if (tab === 'videos') import('./admin-videos.js').then((m) => m.renderVideos(v, { S, cur }));
   else if (tab === 'stories') import('./admin-stories.js').then((m) => m.renderStories(v, { S }));
   else if (tab === 'push') import('./admin-campaign.js').then((m) => m.renderCampaign(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
   else if (tab === 'coupons') import('./admin-coupons.js').then((m) => m.renderCoupons(v, { S }));

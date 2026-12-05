@@ -154,7 +154,7 @@ export async function renderBook(id) {
       ${p.author ? `<p class="bk-by">${p.type === 'accessory' ? 'ব্র্যান্ড' : 'লেখক'}: <b>${esc(p.author)}</b></p>` : ''}
       <p class="small muted">${[TYPES[p.type], p.publisher, p.edition].filter(Boolean).map(esc).join(' · ')}</p>
       ${p.preorder ? `<div class="pre-chip">📅 প্রি-অর্ডার চলছে${p.release ? ' — বই আসবে ' + esc(p.release) : ''}। এখন অর্ডার দিলে বই বের হলেই প্রথমে তোমার কাছে যাবে।</div>` : ''}${p.onSale ? `<div class="flash-chip">⚡ ফ্ল্যাশ সেল চলছে — শেষ হবে <b data-until="${p.saleUntil}"></b></div>` : ''}<div class="bk-pricebox"><div><b class="bk-now">${fmtTk(p.price)}</b>${off ? ` <s class="muted">${fmtTk(p.mrp)}</s><br><span class="off-chip">${toBn(off)}% ছাড়</span> <span class="small ok-text">${fmtTk(p.mrp - p.price)} সাশ্রয়</span>` : ''}</div>
-        <span class="small ${p.stock === 0 ? 'bad-text' : 'ok-text'}">${p.stock === 0 ? `${ic('xCircle')} স্টক শেষ` : p.stock > 0 && p.stock <= 5 ? `${ic('alert')} মাত্র ${toBn(p.stock)}টি বাকি` : `${ic('check')} স্টকে আছে`}</span></div>
+        <span class="small ${p.stock === 0 ? 'bad-text' : 'ok-text'}">${p.stock === 0 ? `${ic('xCircle')} স্টক শেষ` : p.stock > 0 && p.stock <= ((C().settings || {}).lowShow || 10) ? `${ic('alert')} মাত্র ${toBn(p.stock)}টি বাকি` : `${ic('check')} স্টকে আছে`}</span></div>
       ${p.demo ? '<div class="card demo-note">এটা <b>নমুনা</b> — দেখতে কেমন হয় বোঝার জন্য। শুধু আপনি (অ্যাডমিন/শিক্ষক) দেখছেন, ছাত্ররা দেখবে না, কেনাও যাবে না।</div>' : p.stock === 0 ? `<button class="btn big block restock-btn" id="wantBk">🔔 স্টকে এলে আমাকে জানাও</button>` : `<div class="bk-buy"><div class="qty"><button id="qm" aria-label="কমাও">${ic('minus')}</button><b id="qv">১</b><button id="qp" aria-label="বাড়াও">${ic('plus')}</button></div>
         <button class="btn ghost big grow" id="addC">${ic('cart')} কার্টে যোগ করো</button><button class="btn big grow" id="buyNow">${p.preorder ? "📅 প্রি-অর্ডার করো" : "এখনই কিনুন"}</button></div>`}
       ${p.demo || p.stock === 0 ? "" : `<button class="linkbtn small pw-btn" id="pwBtn" ${localStorage.getItem("orbit_pw_" + p.id) ? "disabled" : ""}>${localStorage.getItem("orbit_pw_" + p.id) ? "✅ দাম কমলে জানাব" : "🔔 দাম কমলে বা সেল এলে জানাও"}</button>`}
@@ -268,7 +268,7 @@ export async function renderCart() {
     <button class="btn block big" id="oGo">${ic('check')} অর্ডার নিশ্চিত করো</button>`;
   let disc = 0;
   const payNow = () => ($('input[name=pay]:checked') || {}).value || 'cod';
-  const feeNow = () => feeFor(sub, cfg, payNow());
+  const feeNow = () => feeFor(sub, cfg, payNow(), ($('#od') || {}).value);
   // combo discount applies only when no coupon/voucher is used (one discount per order)
   const lines = cart.map((x) => ({ qty: x.qty, price: x.p.price }));
   const cmbNow = () => (disc ? 0 : comboOf(lines, cfg));
@@ -282,6 +282,7 @@ export async function renderCart() {
     if ($('#advBox')) { $('#advBox').classList.toggle('hidden', payNow() !== 'advance'); $('#advAmt').textContent = fmtTk(pay); }
   };
   drawSum(0);
+  $('#od').addEventListener('input', () => drawSum());
   $$('input[name=pay]').forEach((r) => r.onchange = () => { drawSum(); if (r.value === 'advance' && r.checked) pixel.payInfo(sub); });
   const cp = couponBox($('#cpnBox'), { S: C().S, uid: C().user && C().user.uid, getSub: () => sub, onChange: drawSum });
   ['#on', '#oph', '#od', '#oa'].forEach((s) => $(s).addEventListener('focus', () => an.checkoutStarted(), { once: true }));

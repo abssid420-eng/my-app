@@ -46,7 +46,8 @@ export async function renderCoupons(v, X) {
         ${gifts.length ? `<p class="small" style="margin:8px 0 0">মোট ${toBn(gifts.length)}টি · ব্যবহার হয়েছে <b>${toBn(gifts.filter((g) => g.used).length)}</b> · বাকি ${toBn(gifts.filter((g) => !g.used).length)} <button class="linkbtn small" id="gvPr">অব্যবহৃতগুলো আবার প্রিন্ট</button></p>` : ''}</div>
     </div>
     <div class="card"><h3>🚚 ডেলিভারি ও অগ্রিম পেমেন্ট</h3>
-      <div class="form-row"><label class="field"><span>এত টাকার বেশি অর্ডারে ডেলিভারি ফ্রি (০ = বন্ধ)</span><input id="dFree" type="number" min="0" value="${cfg.freeOver || 0}"></label><label class="field"><span>ডেলিভারি চার্জ (৳)</span><input id="dFee2" type="number" min="0" value="${cfg.deliveryFee ?? 60}"></label></div>
+      <div class="form-row"><label class="field"><span>এত টাকার বেশি অর্ডারে ডেলিভারি ফ্রি (০ = বন্ধ)</span><input id="dFree" type="number" min="0" value="${cfg.freeOver || 0}"></label><label class="field"><span>ডেলিভারি চার্জ — ঢাকার বাইরে / সারাদেশ (৳)</span><input id="dFee2" type="number" min="0" value="${cfg.deliveryFee ?? 60}"></label></div>
+      <label class="field"><span>ঢাকার ভেতরে ডেলিভারি চার্জ (৳, ০ = সব জায়গায় একই)</span><input id="dIn" type="number" min="0" value="${cfg.feeIn || 0}"></label>
       <label class="check"><input type="checkbox" id="aOn" ${cfg.advOn ? 'checked' : ''}> বিকাশ/নগদে অগ্রিম পেমেন্ট চালু (Send Money + TrxID; আপনি মিলিয়ে দেখবেন)</label>
       <div class="form-row"><label class="field"><span>যে নম্বরে টাকা পাঠাবে (বিকাশ/নগদ)</span><input id="aNum" value="${esc(cfg.advNumber || '')}" placeholder="01XXXXXXXXX"></label><label class="check" style="align-self:end"><input type="checkbox" id="aShip" ${cfg.advFreeShip ? 'checked' : ''}> অগ্রিম দিলে ডেলিভারি ফ্রি (বাতিল কমে)</label></div>
       <div class="row-end"><button class="btn small" id="dSave2">${ic('check')} সংরক্ষণ</button></div></div>
@@ -91,7 +92,7 @@ export async function renderCoupons(v, X) {
     const advOn = $('#aOn', v).checked;
     const num = $('#aNum', v).value.replace(/\s/g, '');
     if (advOn && !/^01\d{9}$/.test(num)) return toast('অগ্রিম পেমেন্টের জন্য সঠিক বিকাশ/নগদ নম্বর দিন', 'bad');
-    await S.saveAppSettings({ freeOver: Math.max(0, Math.round(+$('#dFree', v).value || 0)), deliveryFee: Math.max(0, Math.round(+$('#dFee2', v).value || 0)), advOn, advNumber: num, advFreeShip: $('#aShip', v).checked });
+    await S.saveAppSettings({ freeOver: Math.max(0, Math.round(+$('#dFree', v).value || 0)), deliveryFee: Math.max(0, Math.round(+$('#dFee2', v).value || 0)), feeIn: Math.max(0, Math.round(+$('#dIn', v).value || 0)), advOn, advNumber: num, advFreeShip: $('#aShip', v).checked });
     toast('সংরক্ষণ হয়েছে', 'ok'); reload();
   });
   $('#kbSave', v).onclick = once($('#kbSave', v), async () => {

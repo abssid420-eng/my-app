@@ -9,7 +9,8 @@ export async function renderStories(v, X) {
   const [list, cfg] = await Promise.all([S.list('stories').catch(() => []), S.getAppSettings()]);
   list.sort((a, b) => (b.at || 0) - (a.at || 0));
   v.innerHTML = `<div class="card"><div class="row-between"><div><h3 style="margin:0">🛒 "এইমাত্র কিনেছেন" পপআপ</h3><span class="small muted">দোকান, বই ও ল্যান্ডিং পেজে আসল অর্ডার থেকে ছোট নোটিফিকেশন — শুধু জেলা আর নামের প্রথম অক্ষর (যেমন "খুলনা থেকে স. কিনেছেন")। গত ৩ দিনের অর্ডার থাকলেই দেখায়।</span></div>
-      <label class="check"><input type="checkbox" id="bpOn" ${cfg.buyPop !== false ? 'checked' : ''}> চালু</label></div></div>
+      <label class="check"><input type="checkbox" id="bpOn" ${cfg.buyPop !== false ? "checked" : ""}> চালু</label></div>
+      <div class="row" style="margin-top:10px"><label class="field" style="margin:0"><span>⚠️ "মাত্র Xটি বাকি" দেখাবে যখন স্টক এর সমান বা কম</span><input id="lowS" type="number" min="1" max="100" value="${cfg.lowShow || 10}" style="max-width:120px"></label><button class="btn small ghost" id="lowGo" style="align-self:end">সংরক্ষণ</button></div></div>
     <div class="row-between" style="margin:12px 2px"><h3 style="margin:0">⭐ ছাত্রদের সাফল্যের গল্প</h3><button class="btn" id="stNew">${ic('plus')} নতুন গল্প</button></div>
     <p class="small muted" style="margin:0 2px 10px">আসল ছাত্রদের ফল, কয়েক লাইনের কথা আর চাইলে ভিডিও (YouTube লিংক)। হোমপেজ ও প্রতিটা ল্যান্ডিং পেজে দেখায় — Facebook থেকে আসা মানুষের আস্থার সবচেয়ে বড় কারণ। মনগড়া গল্প দেবেন না।</p>
     ${list.length ? `<div class="bk-admin">${list.map((s) => `<div class="bk-row"><span class="bk-thumb" style="${s.photo ? `background-image:url('${esc(s.photo)}')` : ''}"></span>
@@ -17,6 +18,7 @@ export async function renderStories(v, X) {
       <span class="row"><button class="btn small ghost" data-se="${esc(s.id)}">${ic('edit')}</button><button class="btn small ghost" data-sp="${esc(s.id)}">${s.published ? 'লুকাও' : 'দেখাও'}</button><button class="btn small ghost" data-sd="${esc(s.id)}">${ic('trash')}</button></span></div>`).join('')}</div>`
       : '<div class="card empty-state">এখনো কোনো গল্প নেই। ভালো ফল করা ছাত্রদের অনুমতি নিয়ে যোগ করুন।</div>'}`;
   const reload = () => renderStories(v, X);
+  $('#lowGo', v).onclick = once($('#lowGo', v), async () => { await S.saveAppSettings({ lowShow: Math.max(1, Math.round(+$('#lowS', v).value || 10)) }); toast('সংরক্ষণ হয়েছে', 'ok'); });
   $('#bpOn', v).onchange = async (e) => { await S.saveAppSettings({ buyPop: e.target.checked }); toast('সংরক্ষণ হয়েছে', 'ok'); };
   $('#stNew', v).onclick = () => edit(S, null, reload);
   $$('[data-se]', v).forEach((b) => b.onclick = () => edit(S, list.find((x) => x.id === b.dataset.se), reload));

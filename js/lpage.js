@@ -76,14 +76,15 @@ export async function renderLp(id, { preview, swap } = {}) {
   // the owner's questions first, then the plain facts about how ordering works
   const faqs = [...(lp.faqs || []).filter((f) => f.q && f.a),
     { q: 'টাকা কখন দিতে হবে?', a: 'কোনো অগ্রিম টাকা লাগবে না। বই হাতে পাওয়ার পর ডেলিভারিম্যানকে টাকা দেবেন (ক্যাশ অন ডেলিভারি)।' },
-    { q: 'ডেলিভারি চার্জ কত?', a: `সারাদেশে ডেলিভারি চার্জ ${fmtTk(fee)}। অর্ডার ফর্মে মোট টাকা আগেই দেখতে পাবেন।` },
+    { q: 'ডেলিভারি চার্জ কত?', a: `${(C().settings || {}).feeIn > 0 ? `ঢাকার ভেতরে ${fmtTk(C().settings.feeIn)}, ঢাকার বাইরে ${fmtTk(fee)}` : `সারাদেশে ${fmtTk(fee)}`}। অর্ডার ফর্মে মোট টাকা আগেই দেখতে পাবেন।` },
     { q: 'অর্ডার কীভাবে নিশ্চিত হবে?', a: 'অর্ডার দেওয়ার পর আমাদের প্রতিনিধি আপনার নম্বরে ফোন করে নিশ্চিত করবেন, তারপর কুরিয়ারে পাঠানো হবে।' }];
   const color = LP_COLORS[lp.color] || LP_COLORS.blue;
   const deadline = lp.deadline && lp.deadline > Date.now() ? lp.deadline : 0;
   const last = JSON.parse(localStorage.getItem('orbit_addr') || '{}');
   const prof = C().profile || {};
   const out = main.stock === 0;
-  const few = main.stock > 0 && main.stock <= 10;
+  const lowShow = (C().settings || {}).lowShow || 10;
+  const few = !main.preorder && main.stock > 0 && main.stock <= lowShow;
   const facts = [['📄', main.pages ? `${toBn(main.pages)} পৃষ্ঠা` : ''], ['🏷️', main.edition], ['🏢', main.publisher], ['🎓', main.level ? main.level.toUpperCase() : ''], ['📚', main.subject], ['🌐', main.language]].filter(([, x]) => x);
   root.innerHTML = `<div class="lpg" style="--lp:${color}">
     <div class="lpg-blobs" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -112,6 +113,7 @@ export async function renderLp(id, { preview, swap } = {}) {
           ${off ? `<div class="lpg-save"><small>তুমি বাঁচাচ্ছ</small><b id="lpSave">৳০</b></div>` : ''}
         </div>
         ${deadline ? `<div class="lpg-count"><span>⏰ অফার শেষ হতে বাকি</span><div id="lpCd"></div></div>` : ''}
+        ${few ? `<div class="lpg-urgent"><b>⚠️ মাত্র ${toBn(main.stock)}টি কপি বাকি!</b><span>ফুরিয়ে গেলে নতুন ছাপা আসতে সময় লাগে</span><i><em style="width:${Math.max(8, Math.round((main.stock / lowShow) * 100))}%"></em></i></div>` : ''}
         ${out ? '<p class="lpg-out">স্টক শেষ — শিগগিরই আবার আসছে।</p>' : `<button class="btn big lpg-cta" data-go><span>${ic('cart')} এখনই অর্ডার করো</span><i class="lpg-shine"></i></button>`}
         <div class="lpg-trust"><span><em>💵</em>অগ্রিম টাকা লাগবে না</span><span><em>🚚</em>সারাদেশে ডেলিভারি</span><span><em>📞</em>ফোনে নিশ্চিতকরণ</span></div>
       </div>
@@ -185,7 +187,7 @@ export async function renderLp(id, { preview, swap } = {}) {
   let disc = 0;
   let cp = null;
   const subOf = () => lines().reduce((a, x) => a + x.p.price * x.qty, 0);
-  const feeNow = () => feeFor(subOf(), C().settings, 'cod');
+  const feeNow = () => feeFor(subOf(), C().settings, 'cod', ($('#lpD') || {}).value);
   const sum = (redo = true) => {
     const ls = lines();
     const sub = subOf();
@@ -213,6 +215,7 @@ export async function renderLp(id, { preview, swap } = {}) {
     $$('.lpg-steps li').forEach((li) => li.classList.toggle('on', +li.dataset.s === 1 || (+li.dataset.s === 2 && n > 0) || (+li.dataset.s === 3 && n === 4)));
   };
   Object.keys(okOf).forEach((fid) => $('#' + fid).addEventListener('input', check));
+  $('#lpD').addEventListener('input', () => sum());
   check();
   let started = false;
   $$('#lpOrder input, #lpOrder textarea').forEach((el) => el.addEventListener('focus', () => {

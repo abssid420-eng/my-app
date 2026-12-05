@@ -346,7 +346,8 @@ service cloud.firestore {
         : d.get('coupon', '') == '' ? d.get('discount', 0) == 0 : (d.get('discount', 0) > 0 && d.discount == cpnDisc(d.coupon, subOf(d)) && singleOk(d.coupon, col, id));
     }
     // delivery: free over a set amount, or free when paid in advance (if turned on)
-    function feeOf(d) { return (appCfg().get('freeOver', 0) > 0 && subOf(d) >= appCfg().get('freeOver', 0)) || (d.payment == 'advance' && appCfg().get('advOn', false) == true && appCfg().get('advFreeShip', false) == true) ? 0 : appCfg().get('deliveryFee', 60); }
+    function feeOf(d) { return (appCfg().get('freeOver', 0) > 0 && subOf(d) >= appCfg().get('freeOver', 0)) || (d.payment == 'advance' && appCfg().get('advOn', false) == true && appCfg().get('advFreeShip', false) == true) ? 0
+      : (appCfg().get('feeIn', 0) > 0 && d.get('district', '').lower().matches('.*(ঢাকা|dhaka).*') ? appCfg().get('feeIn', 0) : appCfg().get('deliveryFee', 60)); }
     function advOk(d) { return d.payment != 'advance' || (appCfg().get('advOn', false) == true && d.trx is string && d.trx.size() >= 6 && d.trx.size() <= 30 && d.payFrom is string && d.get('advOk', false) == false); }
     function totalOk(d, col, id) { return d.total == subOf(d) + feeOf(d) - d.get('discount', 0) && discOk(d, col, id) && advOk(d); }
     // cash-on-delivery orders without an account (visitors, Facebook ad landing pages):
@@ -490,6 +491,8 @@ service cloud.firestore {
       allow update: if signedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
+    // video lectures per chapter (YouTube links)
+    match /chvideos/{ck} { allow read: if true; allow write: if can('chapters') || can('courses'); }
     match /landings/{id} {
       allow read: if resource.data.published == true || can('shop');
       allow write: if can('shop');

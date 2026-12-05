@@ -5,6 +5,7 @@
 // phones appear only for people who ordered, made an account, or asked to be told.
 import { $, $$, esc, toBn, toast, ic, once, fmtDate } from './ui.js';
 import { cmpKey } from './analytics.js';
+import { CANCEL_REASONS } from './admin-shop.js';
 
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
@@ -160,6 +161,16 @@ export async function renderInsight(v, X) {
     <div class="card"><div class="row-between"><h3 style="margin:0">📚 প্রতিটা বইয়ের হিসাব</h3><button class="btn small ghost" id="mkPairs">🤝 একসাথে কেনা জুটি বানাও</button></div><p class="small muted">দেখেছে → কার্টে → বিক্রি। লাল = অনেকে দেখছে কিন্তু কিনছে না। জুটি বানালে বইয়ের পাতা ও কার্টে "অনেকে একসাথে কেনে" দেখাবে।</p>
       ${books.length ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>বই</th><th>দেখেছে</th><th>কার্টে</th><th>বিক্রি (কপি)</th><th>টাকা</th><th>দেখা→কেনা</th><th>রেটিং</th><th>অপেক্ষায়</th><th>স্টক</th></tr></thead><tbody>
         ${books.map((b) => `<tr class="${b.v >= 20 && b.s / Math.max(1, b.v) < 0.02 ? 'in-bad' : ''}"><td><b>${esc(b.p.title)}</b>${b.p.published ? '' : ' <span class="chip">খসড়া</span>'}</td><td>${toBn(b.v)}</td><td>${toBn(b.a)}</td><td>${toBn(b.s)}</td><td>${fmtTk(b.m)}</td><td>${toBn(pct(b.s, b.v))}%</td><td>${b.r[1] ? `${toBn(b.r[0].toFixed(1))}★ (${toBn(b.r[1])})` : '—'}</td><td>${b.w ? toBn(b.w) : '—'}</td><td>${b.p.stock < 0 || b.p.stock == null ? '∞' : `<span class="${b.p.stock <= 5 ? 'bad-text' : ''}">${toBn(b.p.stock)}</span>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">কোনো বই নেই।</p>'}</div>
+    ${(() => {
+      const cx = oc.filter((o) => o.status === 'cancelled'); const rt = oc.filter((o) => o.status === 'returned');
+      if (!cx.length && !rt.length) return '';
+      const by = {}; for (const o of cx) { const k = o.cancelReason || 'other'; by[k] = (by[k] || 0) + 1; }
+      const rows = Object.entries(by).sort((a, b) => b[1] - a[1]); const mx = Math.max(1, ...rows.map((r) => r[1]));
+      const tip = { nocall: 'ফোনে না পেলে WhatsApp-এ লিখুন; অর্ডার ফর্মে "সঠিক নম্বর দিন" জোর দিন।', fake: 'ভুয়া নম্বর ব্লক করুন; অগ্রিম পেমেন্টে ডেলিভারি ফ্রি দিন।', price: 'কম্বো/কুপন দিন বা বিজ্ঞাপনে দাম আগেই দেখান।', late: 'দ্রুত প্যাক করুন; ডেলিভারির সময় বিজ্ঞাপনে লিখুন।', wrong: 'ল্যান্ডিং পেজে বইয়ের ছবি ও বিবরণ স্পষ্ট করুন।', mind: 'অর্ডারের পরই ধন্যবাদ মেসেজ/ফোন দিন।' }[rows[0] ? rows[0][0] : ''] || '';
+      return `<div class="card"><h3>❌ কেন বাতিল/ফেরত হচ্ছে</h3><div class="in-mini"><span>বাতিল <b>${toBn(cx.length)}</b></span><span>কুরিয়ার থেকে ফেরত <b>${toBn(rt.length)}</b></span><span>বাতিলের হার <b>${toBn(pct(cx.length + rt.length, oc.length))}%</b></span></div>
+        ${rows.map(([k, n]) => `<div class="in-fun"><div class="row-between"><span>${CANCEL_REASONS[k] || k}</span><b>${toBn(n)}</b></div><i><em style="width:${(n / mx) * 100}%;background:var(--bad)"></em></i></div>`).join('')}
+        ${tip ? `<p class="in-tip warn" style="margin-top:8px">💡 সবচেয়ে বেশি: ${CANCEL_REASONS[rows[0][0]]} — ${esc(tip)}</p>` : ''}</div>`;
+    })()}
     <div class="in-grid">
       <div class="card"><h3>📍 কোন জেলা থেকে অর্ডার</h3>${distL.length ? distL.map(([d, n]) => `<div class="in-fun"><div class="row-between"><span>${esc(d)}</span><b>${toBn(n)}</b></div><i><em style="width:${(n / maxD) * 100}%"></em></i></div>`).join('') : '<p class="muted small">এই সময়ে অর্ডার নেই।</p>'}</div>
       <div class="card"><h3>🎓 ছাত্রদের প্র্যাকটিস</h3>

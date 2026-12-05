@@ -166,3 +166,15 @@ export function renderPrivacy() {
     <p><b>আমরা যা করি না:</b> আপনার তথ্য বিক্রি করি না, অন্য কাউকে দিই না (শুধু বই পৌঁছাতে কুরিয়ারকে নাম-ঠিকানা-ফোন দেওয়া হয়)।</p>
     <p><b>মুছে ফেলতে চাইলে:</b> ${cfg.waNumber ? `WhatsApp ${esc(cfg.waNumber)}-এ` : 'আমাদের পেজে'} জানান — আপনার অ্যাকাউন্ট ও তথ্য মুছে দেওয়া হবে।</p></div>`;
 }
+
+// ---------------- video lectures for a chapter (YouTube links the team adds) ----------------
+// chvideos/{level_subject_chapter} = { list: [{ t: title, url }] }
+export async function chapterVideos(el, ck) {
+  if (!el) return;
+  const d = await C().S.getOne('chvideos', ck).catch(() => null);
+  const list = ((d && d.list) || []).filter((x) => x.url);
+  if (!list.length || !document.body.contains(el)) return;
+  const yt = (u) => { const m = String(u).match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; };
+  el.innerHTML = `<div class="card cv-card"><h3>🎬 ভিডিও লেকচার (${toBn(list.length)})</h3><div class="cv-row">${list.map((x, i) => `<button class="cv-item" data-vi="${i}"><span class="cv-th" style="${yt(x.url) ? `background-image:url('https://img.youtube.com/vi/${yt(x.url)}/mqdefault.jpg')` : ''}"><i>▶</i></span><b>${esc(x.t || 'ভিডিও ' + toBn(i + 1))}</b></button>`).join('')}</div></div>`;
+  $$('[data-vi]', el).forEach((b) => b.onclick = () => { const x = list[+b.dataset.vi]; import('./ui.js').then((u) => u.openVideo(x.url, x.t || 'ভিডিও লেকচার')); an.hit('vid', { always: true }); });
+}

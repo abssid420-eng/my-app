@@ -90,10 +90,12 @@ export async function referCard(el, { S, user, sid, settings }) {
 export const saleOn = (p) => !!p && p.salePrice > 0 && (p.saleFrom || 0) <= Date.now() && Date.now() < (p.saleUntil || 0);
 export const effective = (p) => (saleOn(p) ? { ...p, mrp: Math.max(p.mrp || 0, p.price), price: p.salePrice, onSale: true } : p);
 // delivery: free over a set amount, or free when paid in advance (if the shop turned that on)
-export function feeFor(sub, cfg, payment) {
+export const inDhaka = (d) => /ঢাকা|dhaka/i.test(String(d || ''));
+export function feeFor(sub, cfg, payment, district) {
   const c = cfg || {};
   if (c.freeOver > 0 && sub >= c.freeOver) return 0;
   if (payment === 'advance' && c.advOn && c.advFreeShip) return 0;
+  if (c.feeIn > 0 && inDhaka(district)) return Number(c.feeIn);
   return Number(c.deliveryFee ?? 60);
 }
 // "আর ৳X হলে ফ্রি ডেলিভারি" bar
