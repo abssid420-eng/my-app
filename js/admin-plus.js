@@ -206,7 +206,7 @@ export async function renderMoney(v) {
   const now = Date.now();
   const ps = plans(cfg);
   const open = tops.filter((t) => t.status === 'open');
-  const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইন', refer: 'রেফার পুরস্কার' };
+  const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইন', refer: 'রেফার পুরস্কার', cashback: 'ক্যাশব্যাক' };
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
   const sumK = (kinds, from = 0) => tx.filter((x) => kinds.includes(x.kind) && x.at >= from).reduce((a, x) => a + Math.abs(x.amount), 0);
   let txFilter = 'recharge';
@@ -924,7 +924,7 @@ export async function studentDetail(u, w) {
     return { key, name: `${chName(key)} · ${(TRACKS[track] || {}).short || track}${key.endsWith('.en') ? ' · EN' : ''}`, pct: meta.count ? Math.min(100, Math.round((solved / meta.count) * 100)) : 0, wrong: Object.keys(c.w || {}).length, tests: ex.n || 0, best: ex.best || 0, passed: !!ex.passed, last: c.t1 || 0 };
   }).sort((a, b) => b.last - a.last);
   const wa = u.whatsapp || u.phone;
-  const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইন', refer: 'রেফার পুরস্কার' };
+  const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইন', refer: 'রেফার পুরস্কার', cashback: 'ক্যাশব্যাক' };
   md.el.innerHTML = `<button class="modal-x" aria-label="বন্ধ করুন">${ic('close')}</button>
     <div class="sd-head"><div class="sd-av">${esc((u.name || '?').trim().slice(0, 1))}</div>
       <div class="grow"><h2 style="margin:0">${esc(u.name || '—')}</h2>

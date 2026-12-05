@@ -13,6 +13,7 @@ export const referCodeOf = (sid) => 'R' + String(sid || '').replace(/^OA-/, '').
 export function discountOf(c, sub, uid) {
   if (!c || c.active !== true) return [0, 'কোডটা চালু নেই'];
   if (c.until && Date.now() > c.until) return [0, 'এই কোডের মেয়াদ শেষ'];
+  if (c.single && c.used) return [0, 'এই ভাউচার আগেই ব্যবহার হয়েছে'];
   if (sub < (c.min || 0)) return [0, `কমপক্ষে ${fmtTk(c.min)} টাকার অর্ডারে এই কোড চলে`];
   if (c.ref && uid && c.ref === uid) return [0, 'নিজের রেফার কোড নিজে ব্যবহার করা যায় না — বন্ধুদের দাও!'];
   const raw = c.kind === 'pct' ? Math.floor((sub * c.value) / 100) : c.value;
@@ -59,7 +60,7 @@ export function couponBox(box, { S, uid, getSub, onChange }) {
   return {
     // the subtotal changed (more books, fewer books): work the discount out again
     refresh() { if (!applied) return 0; const [d] = discountOf(applied.c, getSub(), uid); if (!d) { applied = null; draw(true); toast('কুপনটা এই অর্ডারে আর খাটছে না', 'bad'); return 0; } applied.d = d; draw(); return d; },
-    get() { return applied ? { coupon: applied.code, discount: applied.d } : { coupon: '', discount: 0 }; },
+    get() { return applied ? { coupon: applied.code, discount: applied.d, single: !!applied.c.single } : { coupon: '', discount: 0, single: false }; },
   };
 }
 
@@ -105,3 +106,25 @@ export function freeShipBar(sub, cfg) {
 // any element with data-until="<ms>" shows the time left, every second
 const leftTxt = (ms) => { const s = Math.floor(ms / 1000); const d = Math.floor(s / 86400); const h = Math.floor(s / 3600) % 24; const m = Math.floor(s / 60) % 60; const x = s % 60; const p = (n) => toBn(String(n).padStart(2, '0')); return d ? `${toBn(d)} দিন ${p(h)}:${p(m)}:${p(x)}` : `${p(h)}:${p(m)}:${p(x)}`; };
 setInterval(() => document.querySelectorAll('[data-until]').forEach((el) => { const ms = +el.dataset.until - Date.now(); el.textContent = ms <= 0 ? 'শেষ' : leftTxt(ms); }), 1000);
+
+// ---------------- combo, cashback ----------------
+// "any N books → X% off" (the database works it out the same way); used only when no coupon is applied
+export function comboOf(lines, cfg) {
+  const c = (cfg || {}).combo || {};
+  if (!c.on || !(c.n > 1) || !(c.pct > 0)) return 0;
+  const qty = lines.reduce((a, x) => a + (x.qty || 0), 0);
+  const sub = lines.reduce((a, x) => a + (x.price || 0) * (x.qty || 0), 0);
+  return qty >= c.n ? Math.floor((sub * c.pct) / 100) : 0;
+}
+export function comboHint(lines, cfg) {
+  const c = (cfg || {}).combo || {};
+  if (!c.on || !(c.n > 1)) return '';
+  const qty = lines.reduce((a, x) => a + (x.qty || 0), 0);
+  return qty >= c.n ? `<div class="fs-bar done"><span>🎁 কম্বো ছাড় পেয়ে গেছ — ${toBn(c.pct)}%!</span></div>` : `<div class="fs-bar"><span>🎁 আর <b>${toBn(c.n - qty)}টি</b> বই নিলে পুরো অর্ডারে <b>${toBn(c.pct)}% ছাড়</b></span><i><em style="width:${Math.round((qty / c.n) * 100)}%"></em></i></div>`;
+}
+export function cashbackOf(sub, cfg) {
+  const c = (cfg || {}).cashback || {};
+  if (!c.on || !(c.pct > 0)) return 0;
+  const v = Math.floor((sub * c.pct) / 100);
+  return c.max > 0 ? Math.min(v, c.max) : v;
+}

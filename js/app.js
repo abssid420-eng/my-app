@@ -65,6 +65,12 @@ growth.setGrowthCtx({
   access: (key) => !plusReady || plus.access(key).ok, getQs: (key) => getQs(key),
   go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), saveNow: () => saveNow(),
 });
+import('./growth-more.js').then((m) => m.setMoreCtx({
+  get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get prog() { return prog; },
+  get cur() { return cur; }, get root() { return root; }, get settings() { return settings || {}; },
+  access: (key) => !plusReady || plus.access(key).ok, getQs: (key) => getQs(key), weekId: () => growth.weekId(),
+  go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), saveNow: () => saveNow(),
+}));
 // the small card on the home page
 function growthCard(el) {
   if (!el || !prog) return;
@@ -677,6 +683,8 @@ function route() {
     case 'track': return shopx.renderTrack(parts[1]);
     case 'growth': return growth.renderGrowth();
     case 'ch': return growth.renderChallenge(parts[1]);
+    case 'focus': return import('./growth-more.js').then((m) => m.renderFocus());
+    case 'group': return import('./growth-more.js').then((m) => m.renderGroup(parts[1]));
     case 'orders': return shop.renderOrders();
     case 'tutors': return shop.renderTutors();
     case 'tutor': return shop.renderTutor(parts[1]);
@@ -692,7 +700,7 @@ function route() {
 
 // ---------------- bottom navigation (phone-app style) ----------------
 const NAV_ITEMS = { home: ['home', 'হোম'], review: ['refresh', 'রিভিশন'], learn: ['sparkle', 'শিখো'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
-const NAV_OF = { '': 'home', growth: 'home', ch: 'home', s: 'home', c: 'home', full: 'home', tex: 'home', review: 'review', learn: 'learn', events: 'learn', ev: 'learn', hall: 'learn', courses: 'learn', course: 'learn', shop: 'learn', book: 'learn', cart: 'learn', orders: 'learn', tutors: 'learn', tutor: 'learn', classes: 'learn', notifs: 'home', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
+const NAV_OF = { '': 'home', growth: 'home', ch: 'home', focus: 'home', group: 'home', s: 'home', c: 'home', full: 'home', tex: 'home', review: 'review', learn: 'learn', events: 'learn', ev: 'learn', hall: 'learn', courses: 'learn', course: 'learn', shop: 'learn', book: 'learn', cart: 'learn', orders: 'learn', tutors: 'learn', tutor: 'learn', classes: 'learn', notifs: 'home', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
 function setNav(page) {
   const nav = $('#bnav');
   if (!nav) return;
@@ -786,6 +794,7 @@ function renderHome() {
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     <div id="texSlot"></div>
+    <div id="instSlot"></div>
     <div id="growSlot"></div>
     ${study.dailyCard()}
     ${trackBar()}
@@ -807,6 +816,7 @@ function renderHome() {
   plus.bindHomeTop();
   tex.fillCard($('#texSlot'));
   growthCard($('#growSlot'));
+  import('./growth-more.js').then((m) => m.installBanner($('#instSlot'))).catch(() => {});
   study.bindDaily();
   study.bindCountdown(() => renderHome());
   $$('[data-s]').forEach((b) => b.onclick = () => go(`#/s/${level}/${b.dataset.s}`));

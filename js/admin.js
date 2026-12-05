@@ -161,6 +161,8 @@ const NAV = [
   ]],
   ['আয় ও প্রচার', [
     ['money', 'wallet', 'ওয়ালেট ও রিচার্জ', 'রিচার্জের অনুরোধ, লেনদেন, দাম ও ফ্রি অধ্যায়', true],
+    ['ledger', 'list', 'খাতা: খরচ ও স্টক', 'খরচ, স্টক কেনা, সরবরাহকারী, স্টাফের কাজ, ফেরত'],
+    ['push', 'bell', 'নোটিফিকেশন পাঠান', 'সবাইকে বা বেছে বেছে — লেভেল, ভার্সন, বিভাগ, কোর্স, কেনাকাটা'],
     ['coupons', 'ticket', 'অফার, কুপন ও রেফার', 'ফ্ল্যাশ সেল, কুপন, রেফার, ফ্রি ডেলিভারি, অগ্রিম পেমেন্ট'],
     ['campaigns', 'megaphone', 'ক্যাম্পেইন ও ঘোষণা', 'বিশেষ পরীক্ষা, চ্যালেঞ্জ, পুরস্কার ও ঘোষণা', true],
   ]],
@@ -231,6 +233,8 @@ function render() {
   else if (tab === 'courses') shopA.renderCoursesAdmin(v);
   else if (tab === 'shop') shopA.renderShopAdmin(v);
   else if (tab === 'insight') import('./admin-insight.js').then((m) => m.renderInsight(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
+  else if (tab === 'ledger') import('./admin-ledger.js').then((m) => m.renderLedger(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
+  else if (tab === 'push') import('./admin-campaign.js').then((m) => m.renderCampaign(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
   else if (tab === 'coupons') import('./admin-coupons.js').then((m) => m.renderCoupons(v, { S }));
   else if (tab === 'tutoring') shopA.renderTutoringAdmin(v);
   else if (tab === 'mytutor') shopA.renderMyTutor(v);

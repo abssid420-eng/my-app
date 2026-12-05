@@ -6,8 +6,8 @@ import { normalizePhone } from './store.js';
 import { shopCtx, visible, demoTag } from './shop.js';
 import * as pixel from './pixel.js';
 import * as an from './analytics.js';
-import { couponBox, effective, feeFor, freeShipBar, saleOn } from './coupon.js';
-import { askRestock, drawReviews } from './shopx.js';
+import { couponBox, effective, feeFor, freeShipBar, saleOn, comboOf, comboHint, cashbackOf } from './coupon.js';
+import { askRestock, drawReviews, askBulk, watchPrice } from './shopx.js';
 
 const C = () => shopCtx();
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
@@ -22,7 +22,7 @@ let state = { q: '', type: '', subj: '', sort: 'pop' };
 async function products(force) {
   if (!cache || force) {
     const all = await C().S.listCached('products', 'published', true);
-    cache = all.filter(visible).filter((p) => !p.level || p.level === C().profile.level || !C().profile.level).map(effective);
+    cache = all.filter(visible).filter((p) => !p.level || p.level === C().profile.level || !C().profile.level).map(effective).map((p) => (p.preorder ? { ...p, stock: -1 } : p)); // a pre-order book can always be ordered
     // a set is sold out when any of its books is
     cache = cache.map((p) => (p.type === 'bundle' && (p.includes || []).some((x) => { const q = all.find((y) => y.id === x); return !q || q.stock === 0; }) ? { ...p, stock: 0 } : p));
   }
@@ -88,7 +88,7 @@ window.addEventListener('hashchange', () => setTimeout(drawFab, 0));
 const card = (p) => { const off = offPct(p); return `<button class="bk-card" data-b="${esc(p.id)}">${off ? `<span class="bk-off">${toBn(off)}%<br>ছাড়</span>` : ''}
   <span class="bk-cover" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}${p.previewCount || p.previewPdf ? '<span class="bk-peek">একটু পড়ে দেখুন</span>' : ''}${p.video ? `<span class="bk-vid">${icon('play')}</span>` : ''}${demoTag(p)}</span>
   <span class="bk-info"><b class="bk-title">${esc(p.title)}</b><span class="bk-author">${esc(p.author || TYPES[p.type] || '')}</span>
-  ${p.onSale ? '<span class="bk-flash">⚡ ফ্ল্যাশ সেল</span>' : ''}<span class="bk-price">${off ? `<s>${fmtTk(p.mrp)}</s> ` : ''}<b>${fmtTk(p.price)}</b></span>${p.stock === 0 ? '<span class="bk-out">স্টক শেষ</span>' : ''}</span>${p.type === 'bundle' ? `<span class="bun-tag">📦 ${toBn((p.includes || []).length)}টি বইয়ের সেট</span>` : ''}</button>`; };
+  ${p.preorder ? '<span class="bk-flash pre">📅 প্রি-অর্ডার</span>' : ''}${p.onSale ? '<span class="bk-flash">⚡ ফ্ল্যাশ সেল</span>' : ''}<span class="bk-price">${off ? `<s>${fmtTk(p.mrp)}</s> ` : ''}<b>${fmtTk(p.price)}</b></span>${p.stock === 0 ? '<span class="bk-out">স্টক শেষ</span>' : ''}</span>${p.type === 'bundle' ? `<span class="bun-tag">📦 ${toBn((p.includes || []).length)}টি বইয়ের সেট</span>` : ''}</button>`; };
 
 // ---------------- store front ----------------
 export async function renderShop() {
@@ -99,7 +99,7 @@ export async function renderShop() {
   const subjects = [...new Set(list.map((p) => p.subject).filter(Boolean))];
   const types = Object.keys(TYPES).filter((t) => list.some((p) => p.type === t));
   C().root.innerHTML = `<div class="shop-top"><label class="shop-search">${ic('search')}<input id="sq" placeholder="বই, লেখক বা বিষয় খোঁজো" value="${esc(state.q)}"></label>
-      <button class="btn ghost" id="toOrders">${ic('truck')} <span class="hide-sm">আমার অর্ডার</span></button></div>
+      <button class="btn ghost" id="toOrders">${ic("truck")} <span class="hide-sm">${C().user ? "আমার অর্ডার" : "অর্ডার ট্র্যাক"}</span></button><button class="btn ghost" id="toBulk" title="স্কুল/কোচিং-এর জন্য বেশি কপি">🏫 <span class="hide-sm">বেশি কপি</span></button></div>
     ${types.length > 1 ? `<div class="pills days subj-pills"><button data-ty="" class="${state.type ? '' : 'on'}">সব</button>${types.map((t) => `<button data-ty="${t}" class="${state.type === t ? 'on' : ''}">${TYPES[t]}</button>`).join('')}</div>` : ''}
     <div class="row-between" style="margin:8px 2px">${subjects.length > 1 ? `<select class="input" id="ssj" style="width:auto"><option value="">সব বিষয়</option>${subjects.map((x) => `<option ${state.subj === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : '<span></span>'}
       <select class="input" id="sso" style="width:auto">${[['pop', 'জনপ্রিয়'], ['new', 'নতুন আগে'], ['low', 'দাম: কম থেকে বেশি'], ['high', 'দাম: বেশি থেকে কম'], ['off', 'সবচেয়ে বেশি ছাড়']].map(([k, n]) => `<option value="${k}" ${state.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -120,6 +120,7 @@ export async function renderShop() {
   if ($('#ssj')) $('#ssj').onchange = (e) => { state.subj = e.target.value; draw(); };
   $('#sso').onchange = (e) => { state.sort = e.target.value; draw(); };
   $('#toOrders').onclick = () => C().go(C().user ? '#/orders' : '#/track'); // visitors track by order number
+  $('#toBulk').onclick = () => askBulk(list.filter((p) => !p.demo && p.type !== 'accessory'));
   draw();
   drawFab();
 }
@@ -147,10 +148,11 @@ export async function renderBook(id) {
       <h1 class="bk-h">${esc(p.title)} ${demoTag(p)}</h1>
       ${p.author ? `<p class="bk-by">${p.type === 'accessory' ? 'ব্র্যান্ড' : 'লেখক'}: <b>${esc(p.author)}</b></p>` : ''}
       <p class="small muted">${[TYPES[p.type], p.publisher, p.edition].filter(Boolean).map(esc).join(' · ')}</p>
-      ${p.onSale ? `<div class="flash-chip">⚡ ফ্ল্যাশ সেল চলছে — শেষ হবে <b data-until="${p.saleUntil}"></b></div>` : ''}<div class="bk-pricebox"><div><b class="bk-now">${fmtTk(p.price)}</b>${off ? ` <s class="muted">${fmtTk(p.mrp)}</s><br><span class="off-chip">${toBn(off)}% ছাড়</span> <span class="small ok-text">${fmtTk(p.mrp - p.price)} সাশ্রয়</span>` : ''}</div>
+      ${p.preorder ? `<div class="pre-chip">📅 প্রি-অর্ডার চলছে${p.release ? ' — বই আসবে ' + esc(p.release) : ''}। এখন অর্ডার দিলে বই বের হলেই প্রথমে তোমার কাছে যাবে।</div>` : ''}${p.onSale ? `<div class="flash-chip">⚡ ফ্ল্যাশ সেল চলছে — শেষ হবে <b data-until="${p.saleUntil}"></b></div>` : ''}<div class="bk-pricebox"><div><b class="bk-now">${fmtTk(p.price)}</b>${off ? ` <s class="muted">${fmtTk(p.mrp)}</s><br><span class="off-chip">${toBn(off)}% ছাড়</span> <span class="small ok-text">${fmtTk(p.mrp - p.price)} সাশ্রয়</span>` : ''}</div>
         <span class="small ${p.stock === 0 ? 'bad-text' : 'ok-text'}">${p.stock === 0 ? `${ic('xCircle')} স্টক শেষ` : p.stock > 0 && p.stock <= 5 ? `${ic('alert')} মাত্র ${toBn(p.stock)}টি বাকি` : `${ic('check')} স্টকে আছে`}</span></div>
       ${p.demo ? '<div class="card demo-note">এটা <b>নমুনা</b> — দেখতে কেমন হয় বোঝার জন্য। শুধু আপনি (অ্যাডমিন/শিক্ষক) দেখছেন, ছাত্ররা দেখবে না, কেনাও যাবে না।</div>' : p.stock === 0 ? `<button class="btn big block restock-btn" id="wantBk">🔔 স্টকে এলে আমাকে জানাও</button>` : `<div class="bk-buy"><div class="qty"><button id="qm" aria-label="কমাও">${ic('minus')}</button><b id="qv">১</b><button id="qp" aria-label="বাড়াও">${ic('plus')}</button></div>
-        <button class="btn ghost big grow" id="addC">${ic('cart')} কার্টে যোগ করো</button><button class="btn big grow" id="buyNow">এখনই কিনুন</button></div>`}
+        <button class="btn ghost big grow" id="addC">${ic('cart')} কার্টে যোগ করো</button><button class="btn big grow" id="buyNow">${p.preorder ? "📅 প্রি-অর্ডার করো" : "এখনই কিনুন"}</button></div>`}
+      ${p.demo || p.stock === 0 ? "" : `<button class="linkbtn small pw-btn" id="pwBtn" ${localStorage.getItem("orbit_pw_" + p.id) ? "disabled" : ""}>${localStorage.getItem("orbit_pw_" + p.id) ? "✅ দাম কমলে জানাব" : "🔔 দাম কমলে বা সেল এলে জানাও"}</button>`}
       <div class="bk-perks"><span>${ic('truck')} সারাদেশে ডেলিভারি ${fmtTk(fee)}</span><span>${ic('wallet')} ওয়ালেট বা ক্যাশ অন ডেলিভারি</span><span>${ic('send')} কুরিয়ারে ট্র্যাকিং</span></div>
     </div></div>
     ${p.video ? `<div class="card vid-card" id="pvid2"><span class="vid-thumb" style="${ytId(p.video) ? `background-image:url('https://img.youtube.com/vi/${ytId(p.video)}/hqdefault.jpg')` : ''}"><span class="vid-play">${icon('play')}</span></span><div><h3 style="margin:0 0 4px">ভিডিওতে বুঝে নাও</h3><p class="small muted" style="margin:0">এই ${TYPES[p.type] || 'পণ্য'}-এ কী আছে, কীভাবে ব্যবহার করবে — এক ভিডিওতে।</p></div></div>` : ''}
@@ -162,6 +164,7 @@ export async function renderBook(id) {
     <div id="rvBox"></div>
     ${related.length ? `<div class="section-h"><h3>এগুলোও দেখতে পারো</h3></div><div class="bk-row-scroll">${related.map(card).join('')}</div>` : ''}`;
   if ($('#wantBk')) $('#wantBk').onclick = () => askRestock(p);
+  if ($('#pwBtn')) $('#pwBtn').onclick = () => watchPrice(p);
   drawReviews(p);
   drawTogether(p, list);
   if ($('#peek')) $('#peek').onclick = () => openReader(p);
@@ -241,7 +244,7 @@ export async function renderCart() {
       <div class="grow"><b>${esc(x.p.title)}</b><span class="small muted">${esc(x.p.author || TYPES[x.p.type] || '')}</span><span>${x.p.onSale ? '⚡ ' : ''}${fmtTk(x.p.price)}${offPct(x.p) ? ` <s class="small muted">${fmtTk(x.p.mrp)}</s>` : ''}</span></div>
       <div class="qty small"><button data-m="${esc(x.id)}">${ic('minus')}</button><b>${toBn(x.qty)}</b><button data-p="${esc(x.id)}">${ic('plus')}</button></div>
       <button class="linkbtn" data-x="${esc(x.id)}" aria-label="সরাও">${ic('trash')}</button></div>`).join('')}</div>
-    ${freeShipBar(sub, cfg)}
+    ${freeShipBar(sub, cfg)}${comboHint(cart.map((x) => ({ qty: x.qty })), cfg)}
     ${sugg.length ? `<div class="card sugg-card"><h3>✨ এগুলোও অনেকে একসাথে নেয়</h3><div class="sugg-row">${sugg.map((p) => `<div class="sugg"><span class="bk-thumb" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}</span><b>${esc(p.title)}</b><span>${fmtTk(p.price)}</span><button class="btn small" data-add="${esc(p.id)}">${ic('plus')} যোগ করো</button></div>`).join('')}</div></div>` : ''}
     <div class="card"><h3>${ic('truck')} কোথায় পাঠাব?</h3>
       <div class="form-row"><label class="field"><span>নাম</span><input id="on" value="${esc(last.name || prof.name || '')}"></label><label class="field"><span>মোবাইল</span><input id="oph" type="tel" value="${esc(last.phone || prof.phone || '')}"></label></div>
@@ -260,11 +263,17 @@ export async function renderCart() {
   let disc = 0;
   const payNow = () => ($('input[name=pay]:checked') || {}).value || 'cod';
   const feeNow = () => feeFor(sub, cfg, payNow());
+  // combo discount applies only when no coupon/voucher is used (one discount per order)
+  const lines = cart.map((x) => ({ qty: x.qty, price: x.p.price }));
+  const cmbNow = () => (disc ? 0 : comboOf(lines, cfg));
+  const cb = C().user ? cashbackOf(sub, cfg) : 0;
   const drawSum = (d) => {
     if (d !== undefined) disc = d;
     const fee = feeNow();
-    $('#osum').innerHTML = `<div><span>${toBn(cart.reduce((a, x) => a + x.qty, 0))}টি বই</span><span>${fmtTk(sub)}</span></div>${save ? `<div class="ok-text"><span>মোট সাশ্রয়</span><span>${fmtTk(save)}</span></div>` : ''}${disc ? `<div class="ok-text"><span>🎟️ কুপন ছাড়</span><span>−${fmtTk(disc)}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${fee ? fmtTk(fee) : '<b class="ok-text">ফ্রি</b>'}</span></div><div><span>সর্বমোট</span><span>${fmtTk(sub + fee - disc)}</span></div>`;
-    if ($('#advBox')) { $('#advBox').classList.toggle('hidden', payNow() !== 'advance'); $('#advAmt').textContent = fmtTk(sub + fee - disc); }
+    const cmb = cmbNow();
+    const pay = sub + fee - disc - cmb;
+    $('#osum').innerHTML = `<div><span>${toBn(cart.reduce((a, x) => a + x.qty, 0))}টি বই</span><span>${fmtTk(sub)}</span></div>${save ? `<div class="ok-text"><span>মোট সাশ্রয়</span><span>${fmtTk(save)}</span></div>` : ''}${disc ? `<div class="ok-text"><span>🎟️ কুপন ছাড়</span><span>−${fmtTk(disc)}</span></div>` : ''}${cmb ? `<div class="ok-text"><span>🎁 কম্বো ছাড়</span><span>−${fmtTk(cmb)}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${fee ? fmtTk(fee) : '<b class="ok-text">ফ্রি</b>'}</span></div><div><span>সর্বমোট</span><span>${fmtTk(pay)}</span></div>${cb ? `<div class="ok-text small"><span>💰 বই পৌঁছালে ওয়ালেটে ক্যাশব্যাক</span><span>+${fmtTk(cb)}</span></div>` : ''}${!C().user && cashbackOf(sub, cfg) ? `<div class="small muted"><span>অ্যাকাউন্ট খুলে কিনলে ${fmtTk(cashbackOf(sub, cfg))} ক্যাশব্যাক পেতে</span></div>` : ''}`;
+    if ($('#advBox')) { $('#advBox').classList.toggle('hidden', payNow() !== 'advance'); $('#advAmt').textContent = fmtTk(pay); }
   };
   drawSum(0);
   $$('input[name=pay]').forEach((r) => r.onchange = () => drawSum());
@@ -291,7 +300,7 @@ export async function renderCart() {
     const items = cart.map((x) => ({ id: x.id, title: x.p.title, qty: x.qty, price: x.p.price }));
     if (!C().user) {
       const f = { name: $('#on').value.trim(), phone: normalizePhone($('#oph').value), district: $('#od').value.trim(), address: $('#oa').value.trim() };
-      const done = await placeGuestOrder({ ...f, items, fee, payment, ...advData, ...cp.get() });
+      const done = await placeGuestOrder({ ...f, items, fee, payment, ...advData, ...cp.get(), combo: cmbNow(), preorder: cart.some((x) => x.p.preorder) });
       if (done) { setCart([]); orderDone(done); }
       return;
     }
@@ -301,18 +310,23 @@ export async function renderCart() {
     const address = $('#oa').value.trim();
     if (!name || !phone || !district || address.length < 8) return toast('নাম, সঠিক মোবাইল, জেলা ও পূর্ণ ঠিকানা দাও', 'bad');
     localStorage.setItem('orbit_addr', JSON.stringify({ name, phone, district, address }));
-    const { coupon, discount } = cp.get();
+    const { coupon, discount: cd, single } = cp.get();
+    const cmb = cmbNow();
+    const discount = cd || cmb;
     const total = sub + fee - discount;
     const title = items.length > 1 ? `${items[0].title} + আরও ${toBn(items.length - 1)}টি` : items[0].title;
     const id = C().S.newId('orders');
-    const data = { uid: C().user.uid, name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, status: 'new', ch: an.channel(), ...advData, ...(coupon ? { coupon, discount } : {}) };
+    const pre = cart.some((x) => x.p.preorder);
+    const data = { uid: C().user.uid, name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, status: 'new', ch: an.channel(), ...advData, ...(coupon ? { coupon, discount } : cmb ? { combo: true, discount } : {}), ...(pre ? { preorder: true } : {}), ...(cashbackOf(sub, cfg) ? { cashback: cashbackOf(sub, cfg) } : {}) };
+    // a gift voucher works once: it is marked used in the same step as the order
+    const update = coupon && single ? [{ col: 'coupons', id: coupon, data: { used: true, usedBy: id, usedCol: 'orders' } }] : [];
     try {
       if (payment === 'wallet') {
         const w = C().wallet();
         if (!w || w.balance < total) { toast(`ওয়ালেটে ${fmtTk(total - ((w && w.balance) || 0))} কম আছে। রিচার্জ করো বা অন্যভাবে দাও।`, 'bad'); return; }
-        await C().S.purchase({ uid: C().user.uid, ref: 'order_' + id, price: total, note: `অর্ডার: ${title}`, create: [{ col: 'orders', id, data }] });
+        await C().S.purchase({ uid: C().user.uid, ref: 'order_' + id, price: total, note: `অর্ডার: ${title}`, create: [{ col: 'orders', id, data }], update });
         await C().refreshWallet();
-      } else await C().S.createWithLocks({ create: [{ col: 'orders', id, data }] });
+      } else await C().S.createWithLocks({ create: [{ col: 'orders', id, data }], update });
       pixel.purchase(items, total);
       an.ordered(total, items, [...(coupon ? ['cpn_' + coupon] : []), 'pay_' + payment]);
       sessionStorage.removeItem('orbit_coupon');
@@ -327,7 +341,8 @@ export async function renderCart() {
 // ---------------- cash on delivery without an account ----------------
 // Used by the cart for visitors and by the product landing pages (Facebook ads). The database
 // checks every price, the delivery charge and the total, so a changed page cannot order cheaper.
-export async function placeGuestOrder({ name, phone, district, address, items, fee, src = '', coupon = '', discount = 0, payment = 'cod', trx = '', payFrom = '' }) {
+export async function placeGuestOrder({ name, phone, district, address, items, fee, src = '', coupon = '', discount: cd = 0, payment = 'cod', trx = '', payFrom = '', single = false, combo = 0, preorder = false }) {
+  const discount = cd || combo;
   if (!name || name.length > 80 || !phone || !district || address.length < 8 || address.length > 300) { toast('নাম, সঠিক মোবাইল নম্বর, জেলা ও পূর্ণ ঠিকানা দিন', 'bad'); return null; }
   localStorage.setItem('orbit_addr', JSON.stringify({ name, phone, district, address }));
   const sub = items.reduce((a, x) => a + x.price * x.qty, 0);
@@ -337,9 +352,10 @@ export async function placeGuestOrder({ name, phone, district, address, items, f
   // the order number is also the key to its public tracking page (no name/phone/address there)
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const code = 'OA' + Array.from(crypto.getRandomValues(new Uint8Array(7)), (b) => A[b % A.length]).join('');
-  const data = { name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, ...(payment === 'advance' ? { trx, payFrom } : {}), status: 'new', guest: true, src: String(src).slice(0, 40), code, ch: an.channel(), ...(coupon ? { coupon, discount } : {}) };
+  const data = { name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, ...(payment === 'advance' ? { trx, payFrom } : {}), status: 'new', guest: true, src: String(src).slice(0, 40), code, ch: an.channel(), ...(coupon ? { coupon, discount } : combo ? { combo: true, discount } : {}), ...(preorder ? { preorder: true } : {}) };
   const track = { title, status: 'new', p2: phone.slice(-2), total };
-  try { await C().S.createWithLocks({ create: [{ col: 'guestOrders', id, data }, { col: 'track', id: code, data: track }] }); } catch (e) { toast('অর্ডার করা গেল না: ' + e.message, 'bad'); return null; }
+  const update = coupon && single ? [{ col: 'coupons', id: coupon, data: { used: true, usedBy: id, usedCol: 'guestOrders' } }] : [];
+  try { await C().S.createWithLocks({ create: [{ col: 'guestOrders', id, data }, { col: 'track', id: code, data: track }], update }); } catch (e) { toast('অর্ডার করা গেল না: ' + e.message, 'bad'); return null; }
   pixel.purchase(items, total);
   an.ordered(total, items, [src ? 'ordlp' : 'ordcart', 'pay_' + payment, ...(coupon ? ['cpn_' + coupon] : [])]);
   sessionStorage.removeItem('orbit_coupon');

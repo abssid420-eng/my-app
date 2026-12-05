@@ -16,7 +16,7 @@ export async function renderInsight(v, X) {
   const S = X.S;
   v.innerHTML = '<div class="spinner"></div>';
   const safe = (p) => p.catch(() => []);
-  const [stats, orders, guests, prods, lps, carts, reviews, wait, cfg, costs] = await Promise.all([safe(S.list('stats')), safe(S.list('orders')), safe(S.list('guestOrders')), safe(S.list('products')), safe(S.list('landings')), safe(S.list('carts')), safe(S.list('reviews')), safe(S.list('waitlist')), S.getAppSettings().catch(() => ({})), S.getOne('secrets', 'costs').catch(() => null)]);
+  const [stats, orders, guests, prods, lps, carts, reviews, wait, cfg, costs, exps] = await Promise.all([safe(S.list('stats')), safe(S.list('orders')), safe(S.list('guestOrders')), safe(S.list('products')), safe(S.list('landings')), safe(S.list('carts')), safe(S.list('reviews')), safe(S.list('waitlist')), S.getAppSettings().catch(() => ({})), S.getOne('secrets', 'costs').catch(() => null), safe(S.list('expenses'))]);
   const now = Date.now();
   const today0 = new Date(); today0.setHours(0, 0, 0, 0);
   const from = today0.getTime() - (days - 1) * 86400000;
@@ -78,7 +78,9 @@ export async function renderInsight(v, X) {
   const courier = liveC.length * (cfg.courierCost || 0);
   let ads = 0;
   for (let t = from; t <= now; t += 86400000) { const d = new Date(t); const mk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); ads += ((cfg.adSpend || {})[mk] || 0) / dim; }
-  const profit = rev(oc) - cogs - courier - ads;
+  const other = exps.filter((e) => e.at >= from && e.at <= now && e.cat !== 'ads').reduce((s, e) => s + e.amount, 0);
+  ads += exps.filter((e) => e.at >= from && e.at <= now && e.cat === 'ads').reduce((s, e) => s + e.amount, 0);
+  const profit = rev(oc) - cogs - courier - ads - other;
   const noCost = prods.filter((p) => !p.demo && p.published && p.type !== 'bundle' && costMap[p.id] == null).length;
   const thisMonth = dk(now).slice(0, 7);
   // stock running out: days left at the last 30 days' pace
@@ -117,7 +119,7 @@ export async function renderInsight(v, X) {
     </div>
     <div class="in-grid">
       <div class="card"><h3>💰 লাভ-ক্ষতি (আনুমানিক)</h3>
-        <table class="tbl in-pl"><tbody><tr><td>বিক্রি</td><td>${fmtTk(rev(oc))}</td></tr><tr><td>বইয়ের কেনা দাম</td><td>−${fmtTk(cogs)}</td></tr><tr><td>কুরিয়ার খরচ</td><td>−${fmtTk(courier)}</td></tr><tr><td>বিজ্ঞাপন খরচ</td><td>−${fmtTk(ads)}</td></tr><tr class="in-profit"><td>লাভ</td><td class="${profit >= 0 ? 'ok-text' : 'bad-text'}">${fmtTk(profit)}</td></tr></tbody></table>
+        <table class="tbl in-pl"><tbody><tr><td>বিক্রি</td><td>${fmtTk(rev(oc))}</td></tr><tr><td>বইয়ের কেনা দাম</td><td>−${fmtTk(cogs)}</td></tr><tr><td>কুরিয়ার খরচ</td><td>−${fmtTk(courier)}</td></tr><tr><td>বিজ্ঞাপন খরচ</td><td>−${fmtTk(ads)}</td></tr><tr><td>অন্যান্য খরচ (খাতা)</td><td>−${fmtTk(other)}</td></tr><tr class="in-profit"><td>লাভ</td><td class="${profit >= 0 ? 'ok-text' : 'bad-text'}">${fmtTk(profit)}</td></tr></tbody></table>
         <p class="small muted">${fbO.length && ads ? `Facebook থেকে প্রতি অর্ডারে বিজ্ঞাপন খরচ ≈ <b>${fmtTk(ads / fbO.length)}</b>। ` : ''}${noCost ? `<span class="bad-text">${toBn(noCost)}টি বইয়ের কেনা দাম দেওয়া নেই</span> — বই এডিট করে "কেনা দাম" দিন।` : ''}</p>
         <div class="form-row"><label class="field"><span>এই মাসের বিজ্ঞাপন খরচ (৳)</span><input id="adM" type="number" min="0" value="${(cfg.adSpend || {})[thisMonth] || ''}"></label><label class="field"><span>কুরিয়ার খরচ / অর্ডার (৳)</span><input id="crC" type="number" min="0" value="${cfg.courierCost || ''}"></label></div>
         <div class="row-end"><button class="btn small" id="plSave">${ic('check')} সংরক্ষণ</button></div></div>

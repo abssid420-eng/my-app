@@ -31,11 +31,12 @@ export function statsOf(prog) {
   const days = Object.keys(p.days || {}).length;
   const ws = weekStart();
   const week = Object.entries(p.days || {}).filter(([d]) => new Date(d + 'T12:00:00').getTime() >= ws).reduce((a, [, n]) => a + n, 0);
-  return { a: tot.a || 0, c: tot.c || 0, t: tot.t || 0, streak: (p.streak || {}).n || 0, best: (p.streak || {}).best || 0, ch, perfect, fb, days, week, acc: tot.a ? (tot.c || 0) / tot.a : 0 };
+  const focus = Object.values(p.focus || {}).reduce((a, n) => a + n, 0);
+  return { focus, a: tot.a || 0, c: tot.c || 0, t: tot.t || 0, streak: (p.streak || {}).n || 0, best: (p.streak || {}).best || 0, ch, perfect, fb, days, week, acc: tot.a ? (tot.c || 0) / tot.a : 0 };
 }
 const LEVELS = [[0, 'নবীন'], [200, 'শিক্ষানবিশ'], [500, 'অনুসন্ধানী'], [1000, 'অধ্যবসায়ী'], [2000, 'দক্ষ'], [3500, 'চৌকস'], [5500, 'বিশেষজ্ঞ'], [8000, 'মাস্টার'], [12000, 'গ্র্যান্ডমাস্টার'], [18000, 'কিংবদন্তি']];
 export function levelOf(st) {
-  const xp = st.c + 20 * st.t + 100 * st.ch + 50 * st.fb;
+  const xp = st.c + 20 * st.t + 100 * st.ch + 50 * st.fb + (st.focus || 0);
   let i = 0; while (i < LEVELS.length - 1 && xp >= LEVELS[i + 1][0]) i++;
   const next = LEVELS[i + 1];
   return { xp, n: i + 1, name: LEVELS[i][1], next: next ? next[0] : null, from: LEVELS[i][0], pct: next ? Math.round(((xp - LEVELS[i][0]) / (next[0] - LEVELS[i][0])) * 100) : 100 };
@@ -57,6 +58,7 @@ const BADGES = [
   ['fb', '📖', 'পুরো বইয়ের বীর', 'একটি পুরো বইয়ের পরীক্ষা', (s) => s.fb >= 1],
   ['acc', '🎖️', 'নিখুঁত নিশানা', '২০০+ উত্তরে ৮০%+ সঠিক', (s) => s.a >= 200 && s.acc >= 0.8],
   ['days20', '⏰', 'নিয়মিত', '২০ দিন প্র্যাকটিস', (s) => s.days >= 20],
+  ['focus', '🧘', 'মনোযোগী', '৩০০ মিনিট মনোযোগ টাইমার', (s) => s.focus >= 300],
 ];
 // new badges since last time: a small celebration (waits if another celebration is open)
 export function checkBadges() {
@@ -83,7 +85,7 @@ export async function pushWeek(force) {
   const prof = C.profile || {};
   const parts = String(prof.name || 'শিক্ষার্থী').trim().split(/\s+/);
   const n = (parts[0] + (parts[1] ? ' ' + parts[1][0] + '.' : '')).slice(0, 24);
-  try { await C.S.setOne('lbw', dk(weekStart()), { u: { [C.user.uid]: { n, p: Math.min(st.week, 20000), lv: prof.level || '' } } }); } catch { /* not shown this time */ }
+  try { await C.S.setOne('lbw', dk(weekStart()), { u: { [C.user.uid]: { n, p: Math.min(st.week, 20000), lv: prof.level || '', s: String(prof.school || '').trim().toLowerCase().slice(0, 60) } } }); } catch { /* not shown this time */ }
 }
 
 // ---------------- the page ----------------
@@ -101,16 +103,17 @@ export async function renderGrowth() {
       <small>${toBn(lv.xp)} XP${lv.next ? ` · পরের লেভেলে আর ${toBn(lv.next - lv.xp)} XP` : ' · সর্বোচ্চ লেভেল!'}</small></div><div class="gr-fire">🔥<b>${toBn(st.streak)}</b><small>দিনের ধারা</small></div></section>
     <div class="gr-stats"><span><b>${toBn(st.week)}</b>এই সপ্তাহে MCQ</span><span><b>${toBn(st.a)}</b>মোট উত্তর</span><span><b>${toBn(Math.round(st.acc * 100))}%</b>সঠিক</span><span><b>${toBn(st.ch)}</b>অধ্যায় জয়</span><span><b>${toBn(st.t)}</b>মডেল টেস্ট</span></div>
     <p class="small muted gr-how">XP = সঠিক উত্তর + প্রতিটি মডেল টেস্টে ২০ + প্রতিটি অধ্যায় পাসে ১০০ + পুরো বইয়ের পরীক্ষায় ৫০</p>
-    <div class="card"><div class="row-between"><h3 style="margin:0">🏆 এই সপ্তাহের লিডারবোর্ড</h3><div class="pills days" id="lbTabs"><button data-lb="all" class="on">সারাদেশ</button><button data-lb="lv">${esc(level.toUpperCase())}</button></div></div><div id="lbBox"><div class="spinner"></div></div><p class="small muted" style="margin:6px 0 0">শনিবার থেকে যত MCQ-এর উত্তর দিয়েছ। প্রতি শনিবার নতুন করে শুরু।</p></div>
+    <div class="card"><div class="row-between"><h3 style="margin:0">🏆 এই সপ্তাহের লিডারবোর্ড</h3><div class="pills days" id="lbTabs"><button data-lb="all" class="on">সারাদেশ</button><button data-lb="lv">${esc(level.toUpperCase())}</button>${prof.school ? '<button data-lb="sc">🏫 আমার স্কুল</button>' : ''}</div></div><div id="lbBox"><div class="spinner"></div></div><p class="small muted" style="margin:6px 0 0">শনিবার থেকে যত MCQ-এর উত্তর দিয়েছ। প্রতি শনিবার নতুন করে শুরু।</p></div>
     <div class="card"><h3>🎖️ ব্যাজ (${toBn(BADGES.filter((b) => have.has(b[0]) || b[4](st)).length)}/${toBn(BADGES.length)})</h3><div class="gr-badges">${BADGES.map((b) => { const on = have.has(b[0]) || b[4](st); return `<div class="gr-badge ${on ? 'on' : ''}" title="${esc(b[3])}"><span>${b[1]}</span><b>${esc(b[2])}</b><small>${esc(b[3])}</small></div>`; }).join('')}</div></div>
     <div class="card" id="planBox"></div>
+    <div id="grMore"></div>
     <div class="card"><h3>📉 যেসব অধ্যায়ে আরেকটু জোর দাও</h3>${weak.length ? weak.map((w) => `<div class="gr-weak"><div class="grow"><b>${esc(w.loc.chapter.name)}</b><span class="small muted">${esc(w.loc.subject.name)} · ${toBn(w.n)}টি উত্তরে ${toBn(w.pct)}% সঠিক</span><i><em style="width:${w.pct}%"></em></i></div><span class="row"><button class="btn small" data-go="${esc(w.k)}">অনুশীলন</button><button class="btn small ghost" data-chal="${esc(w.k)}">🤝 চ্যালেঞ্জ</button></span></div><div class="gr-book" data-bk-sub="${esc(w.loc.subject.name)}"></div>`).join('') : '<p class="muted small" style="margin:0">এখনো এমন কোনো অধ্যায় নেই — দারুণ! (কোনো অধ্যায়ে ১০টির বেশি উত্তর দিলে এখানে হিসাব আসবে)</p>'}</div>
     <div class="card"><h3>👨‍👩‍👧 অভিভাবককে জানাও</h3><p class="small muted">এই সপ্তাহের অগ্রগতি এক ট্যাপে অভিভাবকের WhatsApp-এ পাঠাও।</p>
       <div class="form-row"><label class="field"><span>অভিভাবকের মোবাইল</span><input id="parPh" type="tel" value="${esc(prof.parentPhone || '')}" placeholder="01XXXXXXXXX"></label><div class="field" style="align-self:end"><button class="btn block" id="parGo">🟢 WhatsApp-এ পাঠাও</button></div></div></div>`;
   // the leaderboard
   let lbData = null;
   const drawLb = (mode) => {
-    const rows = Object.entries((lbData && lbData.u) || {}).map(([uid, x]) => ({ uid, ...x })).filter((x) => mode === 'all' || x.lv === level).sort((a, b) => b.p - a.p);
+    const rows = Object.entries((lbData && lbData.u) || {}).map(([uid, x]) => ({ uid, ...x })).filter((x) => mode === 'all' || (mode === 'lv' && x.lv === level) || (mode === 'sc' && x.s && x.s === String(prof.school || '').trim().toLowerCase())).sort((a, b) => b.p - a.p);
     const me = rows.findIndex((x) => x.uid === C.user.uid);
     const medal = (i) => ['🥇', '🥈', '🥉'][i] || toBn(i + 1);
     $('#lbBox').innerHTML = rows.length ? `<ol class="lb-list">${rows.slice(0, 20).map((x, i) => `<li class="${x.uid === C.user.uid ? 'me' : ''}"><span class="lb-r">${medal(i)}</span><b>${esc(x.n)}</b><span>${toBn(x.p)} MCQ</span></li>`).join('')}</ol>${me >= 20 ? `<p class="lb-me">তুমি আছ <b>${toBn(me + 1)}</b> নম্বরে (${toBn(rows[me].p)} MCQ) — আরেকটু চেষ্টায় উপরে উঠবে!</p>` : ''}${me < 0 ? '<p class="small muted">এই সপ্তাহে প্র্যাকটিস করলেই তোমার নাম আসবে।</p>' : ''}`
@@ -118,6 +121,7 @@ export async function renderGrowth() {
   };
   pushWeek(true).then(() => C.S.getOne('lbw', dk(weekStart()))).then((d) => { lbData = d; if ($('#lbBox')) drawLb('all'); }).catch(() => { if ($('#lbBox')) $('#lbBox').innerHTML = '<p class="muted small">এখন দেখা যাচ্ছে না।</p>'; });
   $$('[data-lb]').forEach((b) => b.onclick = () => { $$('[data-lb]').forEach((x) => x.classList.toggle('on', x === b)); drawLb(b.dataset.lb); });
+  import('./growth-more.js').then((m) => m.fill($('#grMore'))).catch(() => {});
   // the exam plan
   drawPlan(subjects, prof);
   // weak chapters: practice, challenge, and a book for that subject
@@ -215,3 +219,4 @@ function runChallenge(id, ch) {
   };
   draw();
 }
+export const weekId = () => dk(weekStart());

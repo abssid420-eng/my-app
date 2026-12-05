@@ -110,7 +110,7 @@ function route() {
   refreshCheckCount().then(() => drawNav('#/' + (parts[0] && ['classes', 'exams', 'check', 'income', 'profile'].includes(parts[0]) ? parts[0] : '')));
   switch (parts[0]) {
     case 'classes': return shopA.renderMyClasses(page('আমার ক্লাস', 'বুকিং, টিউশনের অনুরোধ ও বিরতি', '#/classes'));
-    case 'income': return shopA.renderMyEarnings(page('আমার আয়', 'ব্যালেন্স, কোন ক্লাস থেকে কত, টাকা তোলা', '#/income'));
+    case 'income': { const el = page('আমার আয়', 'ব্যালেন্স, কোন ক্লাস থেকে কত, টাকা তোলা', '#/income'); return Promise.resolve(shopA.renderMyEarnings(el)).then(() => import('./admin-coupons.js')).then((m) => m.myCommissions(el, S, user.uid)).catch(() => {}); }
     case 'profile': return shopA.renderMyTutor(page('আমার প্রোফাইল', 'বিষয়, দাম ও সপ্তাহের ফাঁকা সময়', '#/profile'));
     case 'notifs': return notes.renderNotes(page('নোটিফিকেশন', '', ''));
     case 'exams': return parts[1] === 'new' ? renderBuilder() : parts[1] ? renderExamResults(parts[1]) : renderExams();

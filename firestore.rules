@@ -324,28 +324,41 @@ service cloud.firestore {
       let c = get(/databases/$(database)/documents/coupons/$(code)).data;
       let raw = c.kind == 'pct' ? math.floor(sub * c.value / 100) : c.value;
       let capped = c.get('max', 0) > 0 && raw > c.get('max', 0) ? c.get('max', 0) : raw;
-      return (c.active == true && (c.get('until', 0) == 0 || nowMs() <= c.get('until', 0)) && sub >= c.get('min', 0)
+      return (c.active == true && (c.get('until', 0) == 0 || nowMs() <= c.get('until', 0)) && sub >= c.get('min', 0) && c.get('used', false) == false
         && (request.auth == null || c.get('ref', '') != request.auth.uid)) ? (capped > sub ? sub : capped) : -1;
     }
-    function discOk(d) {
-      return d.get('coupon', '') == '' ? d.get('discount', 0) == 0 : (d.get('discount', 0) > 0 && d.discount == cpnDisc(d.coupon, subOf(d)));
+    function qn(items, k) { return k < items.size() ? items[k].qty : 0; }
+    function qtyOf(d) { return qn(d.items, 0) + qn(d.items, 1) + qn(d.items, 2) + qn(d.items, 3); }
+    // combo: any N books → X% off (only without a coupon)
+    function comboDisc(d) {
+      let cb = appCfg().get('combo', {});
+      return cb.get('on', false) == true && qtyOf(d) >= cb.get('n', 99) ? math.floor(subOf(d) * cb.get('pct', 0) / 100) : -1;
+    }
+    // a single-use gift voucher must be marked used by this very order in the same write
+    function singleOk(code, col, id) {
+      let c = get(/databases/$(database)/documents/coupons/$(code)).data;
+      return c.get('single', false) == false || (getAfter(/databases/$(database)/documents/coupons/$(code)).data.get('usedBy', '') == id && getAfter(/databases/$(database)/documents/coupons/$(code)).data.get('usedCol', '') == col);
+    }
+    function discOk(d, col, id) {
+      return d.get('combo', false) == true ? (d.get('coupon', '') == '' && d.get('discount', 0) > 0 && d.discount == comboDisc(d))
+        : d.get('coupon', '') == '' ? d.get('discount', 0) == 0 : (d.get('discount', 0) > 0 && d.discount == cpnDisc(d.coupon, subOf(d)) && singleOk(d.coupon, col, id));
     }
     // delivery: free over a set amount, or free when paid in advance (if turned on)
     function feeOf(d) { return (appCfg().get('freeOver', 0) > 0 && subOf(d) >= appCfg().get('freeOver', 0)) || (d.payment == 'advance' && appCfg().get('advOn', false) == true && appCfg().get('advFreeShip', false) == true) ? 0 : appCfg().get('deliveryFee', 60); }
     function advOk(d) { return d.payment != 'advance' || (appCfg().get('advOn', false) == true && d.trx is string && d.trx.size() >= 6 && d.trx.size() <= 30 && d.payFrom is string && d.get('advOk', false) == false); }
-    function totalOk(d) { return d.total == subOf(d) + feeOf(d) - d.get('discount', 0) && discOk(d) && advOk(d); }
+    function totalOk(d, col, id) { return d.total == subOf(d) + feeOf(d) - d.get('discount', 0) && discOk(d, col, id) && advOk(d); }
     // cash-on-delivery orders without an account (visitors, Facebook ad landing pages):
     // prices, delivery charge, coupon and total are checked exactly like account orders
     match /guestOrders/{id} {
       allow read, update, delete: if can('shop');
-      allow create: if request.resource.data.keys().hasOnly(['name', 'phone', 'district', 'address', 'items', 'title', 'qty', 'subtotal', 'delivery', 'total', 'payment', 'status', 'guest', 'src', 'code', 'ch', 'coupon', 'discount', 'trx', 'payFrom', 'createdAt'])
+      allow create: if request.resource.data.keys().hasOnly(['name', 'phone', 'district', 'address', 'items', 'title', 'qty', 'subtotal', 'delivery', 'total', 'payment', 'status', 'guest', 'src', 'code', 'ch', 'coupon', 'discount', 'trx', 'payFrom', 'combo', 'preorder', 'createdAt'])
         && request.resource.data.status == 'new' && request.resource.data.payment in ['cod', 'advance'] && request.resource.data.guest == true
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
         && request.resource.data.phone is string && request.resource.data.phone.matches('^01[3-9][0-9]{8}$')
         && request.resource.data.address is string && request.resource.data.address.size() <= 300
         && request.resource.data.items is list && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 4
         && itemOk(request.resource.data.items, 0) && itemOk(request.resource.data.items, 1) && itemOk(request.resource.data.items, 2) && itemOk(request.resource.data.items, 3)
-        && totalOk(request.resource.data);
+        && totalOk(request.resource.data, 'guestOrders', id);
     }
     // coupons: anyone may look a code up; the shop makes them; a student may make their own refer code
     match /coupons/{code} {
@@ -414,6 +427,43 @@ service cloud.firestore {
         && !(request.auth.uid in resource.data.res) && request.resource.data.res[request.auth.uid].s <= resource.data.qs.size();
       allow delete: if isOwner();
     }
+    // marking a gift voucher used, in the same write as the order that used it
+    match /coupons/{code} {
+      allow update: if resource.data.get('single', false) == true && resource.data.get('used', false) == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy', 'usedCol'])
+        && request.resource.data.used == true && request.resource.data.usedCol in ['orders', 'guestOrders']
+        && getAfter(/databases/$(database)/documents/$(request.resource.data.usedCol)/$(request.resource.data.usedBy)).data.get('coupon', '') == code;
+    }
+    // study groups: anyone signed in sees them; members join or leave only themselves (max 30)
+    match /groups/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.by == request.auth.uid && request.resource.data.mem == [request.auth.uid];
+      allow update: if signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mem', 'members', 'updatedAt'])
+        && request.resource.data.mem.size() <= 30
+        && request.resource.data.mem.toSet().difference(resource.data.mem.toSet()).union(resource.data.mem.toSet().difference(request.resource.data.mem.toSet())) == [request.auth.uid].toSet()
+        && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]);
+      allow delete: if signedIn() && (resource.data.by == request.auth.uid || isOwner());
+    }
+    // requests for many copies (schools): anyone sends, the shop reads
+    match /quotes/{id} {
+      allow read, update, delete: if can('shop');
+      allow create: if request.resource.data.status == 'new' && request.resource.data.phone is string && request.resource.data.phone.matches('^01[3-9][0-9]{8}$')
+        && request.resource.data.items is list && request.resource.data.items.size() <= 20 && request.resource.data.keys().hasOnly(['inst', 'name', 'phone', 'district', 'items', 'note', 'status', 'at', 'updatedAt']);
+    }
+    // "tell me when the price drops"
+    match /pricewatch/{id} {
+      allow read, update, delete: if can('shop');
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && id == request.resource.data.pid + '_' + request.auth.uid;
+    }
+    // teachers' commissions from their coupons
+    match /commissions/{id} {
+      allow read: if can('shop') || (signedIn() && resource.data.tid == request.auth.uid);
+      allow write: if can('shop');
+    }
+    // the business book and the notification history: shop/campaign staff only
+    match /expenses/{id} { allow read, write: if can('shop'); }
+    match /purchases/{id} { allow read, write: if can('shop'); }
+    match /pushLog/{id} { allow read, write: if can('campaigns'); }
     match /landings/{id} {
       allow read: if resource.data.published == true || can('shop');
       allow write: if can('shop');
@@ -429,7 +479,7 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'new'
         && request.resource.data.items is list && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 4
         && itemOk(request.resource.data.items, 0) && itemOk(request.resource.data.items, 1) && itemOk(request.resource.data.items, 2) && itemOk(request.resource.data.items, 3)
-        && totalOk(request.resource.data)
+        && totalOk(request.resource.data, 'orders', id)
         && (request.resource.data.payment in ['cod', 'advance']
           || (request.resource.data.payment == 'wallet' && getAfter(walletPath(request.auth.uid)).data.get('paid', {}).keys().hasAny(['order_' + id])));
       allow update, delete: if can('shop');

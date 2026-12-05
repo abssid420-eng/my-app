@@ -560,7 +560,7 @@ async function firebaseStore() {
     // Pay from the wallet and create what is paid for, all in one step: the order/booking, its time
     // locks, the wallet and the history change together, or nothing changes. Paying twice for the
     // same thing is impossible (the wallet remembers "course_ID" etc.).
-    async purchase({ uid, ref, price, note, create = [], locks = [] }) {
+    async purchase({ uid, ref, price, note, create = [], locks = [], update = [] }) {
       const wRef = doc(db, 'wallets', uid);
       // a wallet must exist before money can leave it
       if (!(await getDoc(wRef)).exists()) await setDoc(wRef, blankWallet());
@@ -571,17 +571,19 @@ async function firebaseStore() {
         if (out.same) throw new Error('এটা আগেই কেনা হয়েছে।');
         for (const c of create) t.set(doc(db, c.col, c.id), { ...c.data, createdAt: now() });
         for (const l of locks) t.set(doc(db, 'locks', l.id), { ...l.data, at: now() });
+        for (const u of update) t.update(doc(db, u.col, u.id), u.data);
         t.set(wRef, out.w);
         if (out.tx) t.set(doc(db, 'walletTx', 'pay_' + ref), { uid, ...out.tx, at: now() });
         return out.w;
       });
     },
     // things that need no payment (cash on delivery orders, tuition requests paid later)
-    async createWithLocks({ create = [], locks = [] }) {
+    async createWithLocks({ create = [], locks = [], update = [] }) {
       return fsM.runTransaction(db, async (t) => {
         for (const l of locks) { const ld = await t.get(doc(db, 'locks', l.id)); if (ld.exists()) throw new Error('এই সময়টা এইমাত্র অন্য কেউ নিয়ে ফেলেছে।'); }
         for (const c of create) t.set(doc(db, c.col, c.id), { ...c.data, createdAt: now() });
         for (const l of locks) t.set(doc(db, 'locks', l.id), { ...l.data, at: now() });
+        for (const u of update) t.update(doc(db, u.col, u.id), u.data);
       });
     },
     // ----- one device at a time -----
@@ -591,6 +593,8 @@ async function firebaseStore() {
     },
     // ----- notifications (to a student or a teacher) -----
     async notify(to, title, body, link) { if (!to) return; try { await setDoc(doc(collection(db, 'notes')), { to, title, body: body || '', link: link || '', read: false, at: now() }); } catch { /* a missed note must never stop the real work */ } },
+    // the same note to many students at once (admin campaigns), 400 per write batch
+    async notifyMany(tos, title, body, link) { for (let i = 0; i < tos.length; i += 400) { const b = writeBatch(db); for (const to of tos.slice(i, i + 400)) b.set(doc(collection(db, 'notes')), { to, title, body: body || '', link: link || '', read: false, at: now() }); await b.commit(); } },
     watchNotes(uid, cb) {
       return fsM.onSnapshot(query(collection(db, 'notes'), where('to', '==', uid)), (snap) => { const out = []; snap.forEach((d) => out.push({ id: d.id, ...d.data() })); cb(out.sort((x, y) => y.at - x.at)); }, () => {});
     },
@@ -1041,18 +1045,20 @@ async function localStore() {
     async delOne(col, id) { const all = (await get('col:' + col)) || {}; delete all[id]; await put('col:' + col, all); },
     async listCached(col, field, value) { return s.list(col, field, value); },
     async notify(to, title, body, link) { if (!to) return; const all = (await get('col:notes')) || {}; all['no' + now().toString(36) + Math.random().toString(36).slice(2, 6)] = { to, title, body: body || '', link: link || '', read: false, at: now() }; await put('col:notes', all); localStorage.setItem('orbit_demo_notes', String(now())); },
+    async notifyMany(tos, title, body, link) { for (const to of tos) await s.notify(to, title, body, link); },
     watchNotes(uid, cb) {
       const run = async () => { const all = (await get('col:notes')) || {}; cb(Object.entries(all).map(([id, v]) => ({ id, ...v })).filter((n) => n.to === uid).sort((x, y) => y.at - x.at)); };
       run(); const iv = setInterval(run, 5000); const on = (e) => { if (e.key === 'orbit_demo_notes') run(); }; addEventListener('storage', on);
       return () => { clearInterval(iv); removeEventListener('storage', on); };
     },
-    async purchase({ uid, ref, price, note, create = [], locks = [] }) {
+    async purchase({ uid, ref, price, note, create = [], locks = [], update = [] }) {
       const run = async () => {
         const L = (await get('col:locks')) || {};
         if (locks.some((l) => L[l.id])) throw new Error('এই সময়টা এইমাত্র অন্য কেউ নিয়ে ফেলেছে। আরেকটা সময় বেছে নাও।');
         const out = applySpend(await get('wallet:' + uid), { kind: 'pay', ref, price, note }, now());
         if (out.same) throw new Error('এটা আগেই কেনা হয়েছে।');
         for (const c of create) { const all = (await get('col:' + c.col)) || {}; all[c.id] = { ...c.data, createdAt: now() }; await put('col:' + c.col, all); }
+        for (const u of update) { const all = (await get('col:' + u.col)) || {}; all[u.id] = { ...(all[u.id] || {}), ...u.data }; await put('col:' + u.col, all); }
         for (const l of locks) L[l.id] = { ...l.data, at: now() };
         await put('col:locks', L);
         await put('wallet:' + uid, out.w);
@@ -1061,11 +1067,12 @@ async function localStore() {
       };
       return (creditQueue = creditQueue.then(run, run));
     },
-    async createWithLocks({ create = [], locks = [] }) {
+    async createWithLocks({ create = [], locks = [], update = [] }) {
       const run = async () => {
         const L = (await get('col:locks')) || {};
         if (locks.some((l) => L[l.id])) throw new Error('এই সময়টা এইমাত্র অন্য কেউ নিয়ে ফেলেছে।');
         for (const c of create) { const all = (await get('col:' + c.col)) || {}; all[c.id] = { ...c.data, createdAt: now() }; await put('col:' + c.col, all); }
+        for (const u of update) { const all = (await get('col:' + u.col)) || {}; all[u.id] = { ...(all[u.id] || {}), ...u.data }; await put('col:' + u.col, all); }
         for (const l of locks) L[l.id] = { ...l.data, at: now() };
         await put('col:locks', L);
       };

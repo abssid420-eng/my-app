@@ -109,6 +109,7 @@ async function editBook(sv, X, p0, reload) {
       <div class="card"><h3>${ic('list')} বিবরণ</h3>
         <label class="field"><span>সারসংক্ষেপ (বইটা কেন কিনবে)</span><textarea id="bD" rows="4">${esc(p.desc || '')}</textarea></label>
         <label class="field"><span>যা থাকছে — প্রতি লাইনে একটা</span><textarea id="bH" rows="4" placeholder="সব অধ্যায়ের বোর্ড প্রশ্ন ও সমাধান&#10;২০টি মডেল টেস্ট&#10;সংক্ষিপ্ত সূত্র ও টিপস">${esc((p.highlights || []).join('\n'))}</textarea></label>
+        <div class="form-row"><label class="check"><input type="checkbox" id="bPre" ${p.preorder ? 'checked' : ''}> 📅 প্রি-অর্ডার (বই এখনো আসেনি — স্টক ছাড়াই অর্ডার নেওয়া যাবে)</label><label class="field"><span>কবে আসবে (যেমন: ১৫ জানুয়ারি)</span><input id="bRel" value="${esc(p.release || '')}"></label></div>
         <label class="check"><input type="checkbox" id="bF" ${p.featured ? 'checked' : ''}> "বিশেষ / বেস্টসেলার" সারিতে দেখাও</label>
         <label class="check"><input type="checkbox" id="bPub" ${p.published ? 'checked' : ''}> ছাত্রদের জন্য প্রকাশ করুন</label>
         <div class="row-end"><button class="btn big" id="bGo">${ic('check')} সংরক্ষণ</button></div></div>
@@ -119,7 +120,7 @@ async function editBook(sv, X, p0, reload) {
     title: $('#bT', sv).value.trim(), author: $('#bA', sv).value.trim(), publisher: $('#bP', sv).value.trim(), type: $('#bY', sv).value, level: $('#bL', sv).value, subject: $('#bS', sv).value.trim(),
     edition: $('#bE', sv).value.trim(), pages: Math.max(0, Math.round(+$('#bN', sv).value || 0)), isbn: $('#bI', sv).value.trim(), language: $('#bG', sv).value, binding: $('#bB', sv).value,
     mrp: Math.max(0, Math.round(+$('#bM', sv).value || 0)), price: Math.max(0, Math.round(+$('#bR', sv).value || 0)), stock: $('#bK', sv).value.trim() === '' ? -1 : Math.max(0, Math.round(+$('#bK', sv).value)),
-    desc: $('#bD', sv).value.trim(), highlights: $('#bH', sv).value.split('\n').map((x) => x.trim()).filter(Boolean), featured: $('#bF', sv).checked, published: $('#bPub', sv).checked,
+    preorder: $('#bPre', sv).checked, release: $('#bRel', sv).value.trim().slice(0, 40), desc: $('#bD', sv).value.trim(), highlights: $('#bH', sv).value.split('\n').map((x) => x.trim()).filter(Boolean), featured: $('#bF', sv).checked, published: $('#bPub', sv).checked,
     previewPdf: $('#pdf', sv).value.trim(), video: $('#bV', sv).value.trim(), includes: $('#bY', sv).value === 'bundle' ? $$('#bunList input:checked', sv).map((x) => x.value) : [],
   });
   const drawCover = () => { const c = $('#cvUrl', sv).value.trim() || cover; $('#cvBox', sv).innerHTML = c ? `<img src="${esc(c)}" alt="">` + `<em>${ic('edit')} বদলান</em>` : `${icon('image')}<b>কভার দিন</b><span class="small muted">ক্লিক করুন বা ছবি টেনে আনুন</span>`; };
@@ -189,6 +190,7 @@ async function editBook(sv, X, p0, reload) {
       for (let i = pages.length; i < old.length; i++) await S.delOne('productPages', `${id}_${i}`).catch(() => {});
       if ($('#bC', sv).value.trim() !== '') await S.setOne('secrets', 'costs', { c: { ...(costs.c || {}), [id]: Math.max(0, Math.round(+$('#bC', sv).value || 0)) } });
       await S.setOne('products', id, { ...d, cover: $('#cvUrl', sv).value.trim() || cover, image: '', previewCount: pages.length, ...(p.demo ? { demo: true } : {}), createdAt: (!isNew && p.createdAt) || Date.now() }, false);
+      if (!isNew && d.price < (p.price || 0)) { const n = await (await import('./admin-tools.js')).notifyPriceDrop(S, id, d.price, d.title); if (n) toast(`${toBn(n)} জনকে দাম কমার খবর পাঠানো হলো`, 'ok'); }
       // back in stock: tell everyone who asked
       if (!isNew && p.stock === 0 && d.stock !== 0) {
         const wl = await S.list('waitlist', 'pid', id).catch(() => []);

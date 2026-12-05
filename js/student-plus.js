@@ -168,7 +168,7 @@ export async function renderWallet() {
   try { await refresh(); [tx, tops] = await Promise.all([C.S.myTx(C.user.uid).catch(() => []), C.S.myTopups(C.user.uid).catch(() => [])]); } catch { /* show what we have */ }
   const st = C.settings;
   const ps = plans(st);
-  const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইনে অংশগ্রহণ', refer: 'রেফার পুরস্কার 🎁' };
+  const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইনে অংশগ্রহণ', refer: 'রেফার পুরস্কার 🎁', cashback: 'ক্যাশব্যাক 💰' };
   const active = planActive();
   const daysLeft = active ? Math.ceil((wallet.planUntil - Date.now()) / DAY) : 0;
   const curPlan = ps.find((p) => p.id === wallet.plan) || ps[0];

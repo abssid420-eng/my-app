@@ -2021,3 +2021,33 @@ body.adpage #root { padding-bottom: 90px; overflow-x: clip; }
 .flash-chip { margin-bottom: 8px; padding: 8px 12px; border-radius: 12px; color: #fff; background: linear-gradient(90deg, #ef4444, #f59e0b); font-size: .9rem; }
 .flash-banner { display: flex; gap: 12px; align-items: center; margin: 10px 0; padding: 12px 16px; border-radius: 18px; color: #fff; background: linear-gradient(110deg, #ef4444, #f59e0b, #ef4444); background-size: 200% 100%; animation: lpgSlide 5s linear infinite; box-shadow: 0 10px 24px -12px #ef4444; }
 .flash-banner div { display: flex; flex-direction: column; } .fb-bolt { font-size: 2rem; animation: lpgWobble 2s ease-in-out infinite; }
+
+/* ===== round 3: campaigns, ledger, combo/pre-order, growth extras ===== */
+.cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.cp-count { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--brand-soft); font-size: 1rem; }
+.cp-count b { font-size: 1.5rem; color: var(--brand); }
+.cp-tpl { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.cp-prev { margin: 10px 0; }
+.cp-note { display: flex; gap: 10px; padding: 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 8px 20px -12px rgba(0, 0, 0, .3); max-width: 380px; }
+.cp-note span { font-size: 1.6rem; } .cp-note p { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+.pre-chip { margin-bottom: 8px; padding: 8px 12px; border-radius: 12px; background: #ede9fe; color: #4c1d95; font-size: .9rem; }
+.bk-flash.pre { background: linear-gradient(90deg, #7c3aed, #a855f7); }
+.pw-btn { margin: 6px 0; }
+.bulk-list { display: grid; gap: 6px; max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+.bulk-list label { display: flex; gap: 8px; align-items: center; justify-content: space-between; font-size: .88rem; }
+.bulk-list input { width: 80px; }
+.gm-dots { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.gm-dots span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--line); font-size: .8rem; color: var(--muted); }
+.gm-dots span.on { background: var(--ok); color: #fff; font-weight: 800; }
+.gm-code { padding: 10px 12px; border-radius: 12px; background: var(--ok-soft); border: 1px dashed var(--ok); }
+.gm-certs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.gm-cert { text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, #f59e0b 40%, var(--line)); background: linear-gradient(135deg, #fff8e7, var(--card)); color: var(--text); cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.gm-cert small { color: var(--muted); }
+.gm-focus { text-align: center; }
+.gm-mode { font-size: 1.1rem; font-weight: 700; margin-bottom: 10px; }
+.gm-ring { --p: 0%; width: 220px; height: 220px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--brand) var(--p), var(--line) 0); position: relative; }
+.gm-ring::before { content: ''; position: absolute; inset: 14px; border-radius: 50%; background: var(--card); }
+.gm-ring.rest { background: conic-gradient(var(--ok) var(--p), var(--line) 0); }
+.gm-ring b { position: relative; font-size: 3rem; font-variant-numeric: tabular-nums; }
+.inst-bar { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; padding: 10px 12px; border-radius: 16px; background: linear-gradient(120deg, var(--brand-soft), var(--card)); border: 1px solid var(--line); }
+.inst-bar > span { font-size: 1.6rem; } .inst-bar .grow { display: flex; flex-direction: column; } .inst-bar small { color: var(--muted); }

@@ -91,3 +91,24 @@ export function monthlyReport({ month, orders, stats, prods, costs, cfg }) {
     <h2>জেলা</h2><table><tbody>${Object.entries(dist).sort((p, q) => q[1] - p[1]).slice(0, 10).map(([d, n]) => `<tr><td>${esc(d)}</td><td>${toBn(n)}</td></tr>`).join('') || '<tr><td>—</td></tr>'}</tbody></table>
     <h2>ছাত্রদের প্র্যাকটিস</h2><div class="grid">${box('নতুন অ্যাকাউন্ট', toBn(c.signup || 0))}${box('মডেল টেস্ট', toBn(c.mt || 0))}${box('পাস', toBn(c.mtpass || 0))}${box('পুরো বইয়ের পরীক্ষা', toBn(c.fbx || 0))}${box('কুইজ', toBn(c.quiz || 0))}${box('পাসের হার', toBn(c.mt ? Math.round(((c.mtpass || 0) / c.mt) * 100) : 0) + '%')}</div>`);
 }
+
+// students who asked "tell me when the price drops" for this book: tell those whose price was higher
+export async function notifyPriceDrop(S, pid, price, title) {
+  try {
+    const w = await S.list('pricewatch', 'pid', pid);
+    const hit = w.filter((x) => x.price > price);
+    for (const x of hit) { await S.notify(x.uid, '🔔 দাম কমেছে!', `${title} এখন ${tk(price)} (আগে ছিল ${tk(x.price)}) — এখনই নিয়ে নাও।`, '#/book/' + pid); await S.setOne('pricewatch', x.id, { price }); }
+    return hit.length;
+  } catch { return 0; }
+}
+
+// requests for many copies (schools, coaching centres)
+const QST = { new: 'নতুন', talk: 'কথা হয়েছে', won: 'অর্ডার পেয়েছি', lost: 'হয়নি' };
+export async function quotesPanel(S, modal) {
+  const list = (await S.list('quotes').catch(() => [])).sort((a, b) => b.at - a.at);
+  const md = modal(`<h2>🏫 বেশি কপির অনুরোধ</h2>${list.length ? list.map((q) => `<div class="card" style="margin:8px 0"><div class="row-between"><b>${esc(q.inst)}</b><select class="input" data-qs="${esc(q.id)}" style="width:auto">${Object.entries(QST).map(([k, n]) => `<option value="${k}" ${q.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+    <span class="small">${esc(q.name)} · <a href="tel:${esc(q.phone)}">${esc(q.phone)}</a> · ${esc(q.district || '')} · ${dt(q.at)}</span>
+    <div class="small">${(q.items || []).map((i) => `${esc(i.title)} × <b>${toBn(i.qty)}</b>`).join(' · ')} — মোট <b>${toBn((q.items || []).reduce((a, i) => a + i.qty, 0))}</b> কপি</div>${q.note ? `<p class="small muted" style="margin:4px 0 0">${esc(q.note)}</p>` : ''}
+    <a class="btn small ghost" style="margin-top:6px" target="_blank" rel="noopener" href="https://wa.me/88${esc(String(q.phone).replace(/^\+?88/, ''))}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। ${q.inst}-এর জন্য বইয়ের অনুরোধ পেয়েছি — বিশেষ দাম জানাতে যোগাযোগ করছি।`)}">🟢 WhatsApp</a></div>`).join('') : '<p class="muted">এখনো কোনো অনুরোধ নেই। দোকানের "🏫 বেশি কপি" বোতাম থেকে স্কুল/কোচিং অনুরোধ পাঠাতে পারে।</p>'}`, { wide: true });
+  md.el.querySelectorAll('[data-qs]').forEach((s) => s.onchange = async () => { await S.setOne('quotes', s.dataset.qs, { status: s.value }); toast('বদলানো হয়েছে', 'ok'); });
+}

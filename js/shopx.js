@@ -99,3 +99,37 @@ export function renderTrack(code0) {
   $('#tkP').onkeydown = (e) => { if (e.key === 'Enter') go(); };
   if (code0) $('#tkP').focus();
 }
+
+// ---------------- many copies for a school / coaching centre ----------------
+export function askBulk(books) {
+  const md = modal(`<h2>🏫 স্কুল/কোচিং-এর জন্য বেশি কপি</h2><p class="small muted">১০ কপির বেশি নিলে বিশেষ দাম। তথ্য দিন — আমরা ফোন করে দাম জানাব।</p>
+    <label class="field"><span>প্রতিষ্ঠানের নাম</span><input id="qI"></label>
+    <div class="form-row"><label class="field"><span>আপনার নাম</span><input id="qN"></label><label class="field"><span>মোবাইল</span><input id="qP" type="tel" placeholder="01XXXXXXXXX"></label></div>
+    <label class="field"><span>জেলা</span><input id="qD"></label>
+    <div class="field"><span>কোন বই কত কপি</span><div class="bulk-list">${books.map((p) => `<label><span>${esc(p.title)}</span><input type="number" min="0" placeholder="০" data-q="${esc(p.id)}" data-t="${esc(p.title)}"></label>`).join('')}</div></div>
+    <label class="field"><span>আর কিছু বলার থাকলে</span><textarea id="qNote" rows="2"></textarea></label>
+    <div class="row-end"><button class="btn" id="qGo">অনুরোধ পাঠান</button></div>`, { wide: true });
+  $('#qGo', md.el).onclick = once($('#qGo', md.el), async () => {
+    const phone = normalizePhone($('#qP', md.el).value);
+    const items = $$('[data-q]', md.el).map((i) => ({ id: i.dataset.q, title: i.dataset.t, qty: Math.round(+i.value || 0) })).filter((x) => x.qty > 0).slice(0, 20);
+    const inst = $('#qI', md.el).value.trim(); const name = $('#qN', md.el).value.trim();
+    if (!inst || !name || !phone) return toast('প্রতিষ্ঠান, নাম আর সঠিক মোবাইল দিন', 'bad');
+    if (items.reduce((a, x) => a + x.qty, 0) < 10) return toast('মোট অন্তত ১০ কপি দিন', 'bad');
+    try {
+      await C().S.setOne('quotes', C().S.newId('quotes'), { inst: inst.slice(0, 80), name: name.slice(0, 60), phone, district: $('#qD', md.el).value.trim().slice(0, 30), items, note: $('#qNote', md.el).value.trim().slice(0, 300), status: 'new', at: Date.now() }, false);
+      an.hit('bulk', { always: true });
+      md.close(); toast('অনুরোধ পেয়েছি — শিগগিরই ফোন করব 🙏', 'ok');
+    } catch (e) { toast(e.message, 'bad'); }
+  });
+}
+
+// ---------------- "tell me when the price drops" (needs an account) ----------------
+export async function watchPrice(p) {
+  if (!C().user) { toast('দাম কমলে জানাতে লগইন করো', 'bad'); C().go('#/login'); return; }
+  try {
+    await C().S.setOne('pricewatch', `${p.id}_${C().user.uid}`, { pid: p.id, uid: C().user.uid, title: p.title, price: p.price, at: Date.now() }, false);
+    localStorage.setItem('orbit_pw_' + p.id, '1');
+    const b = $('#pwBtn'); if (b) { b.disabled = true; b.textContent = '✅ দাম কমলে জানাব'; }
+    toast('ঠিক আছে! দাম কমলে বা সেল এলে জানাব 🔔', 'ok');
+  } catch (e) { toast(e.message, 'bad'); }
+}
