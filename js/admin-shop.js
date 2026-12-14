@@ -13,58 +13,8 @@ const levelOpts = (v) => `<option value="">সব লেভেল</option><optio
 const refundOnce = (uid, amount, note, col, id, patch) => S().credit(uid, amount, 'refund', note, C.adminName(), { txId: `refund_${col}_${id}`, mark: { col, id, flag: 'refunded', patch: { refunded: true, ...patch } } });
 
 // =================== courses ===================
-export async function renderCoursesAdmin(v) {
-  v.innerHTML = '<div class="spinner"></div>';
-  const [list, wallets] = await Promise.all([S().list('courses').catch(() => []), S().allWallets().catch(() => ({}))]);
-  const buyers = (id) => Object.values(wallets).filter((w) => w.paid && w.paid['course_' + id]).length;
-  const sold = list.reduce((a, c) => a + buyers(c.id) * (c.price || 0), 0);
-  v.innerHTML = `<div class="kpi-mini"><span>কোর্স <b>${toBn(list.length)}</b></span><span>প্রকাশিত <b>${toBn(list.filter((c) => c.published).length)}</b></span><span>মোট শিক্ষার্থী <b>${toBn(list.reduce((a, c) => a + buyers(c.id), 0))}</b></span><span>আয় <b>${fmtTk(sold)}</b></span></div>
-    <div class="row-between" style="margin:0 2px 12px"><p class="muted small" style="flex:1;min-width:220px">প্রকাশ করলে ছাত্ররা "শিখো → কোর্স"-এ দেখবে। কেনার পরে লেসনের ভিডিও/PDF খোলে (আগে শুধু নাম)।</p><span class="row"><button class="btn ghost" id="cDemo">${ic('sparkle')} নমুনা ডেটা</button><button class="btn" id="cNew">${ic('plus')} নতুন কোর্স</button></span></div>
-    ${list.length ? `<div class="bk-admin">${list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map((c) => `<div class="bk-row"><span class="c-thumb" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.cover ? '' : icon('video')}</span>
-      <div class="grow"><b>${esc(c.title)}</b> ${c.demo ? '<span class="demo-tag">নমুনা</span> ' : ''}${c.published ? '<span class="chip ok">প্রকাশিত</span>' : '<span class="chip">খসড়া</span>'}
-      <br><span class="small muted">${esc(c.subject || '')} · ${c.level ? c.level.toUpperCase() : 'সব লেভেল'} · ${toBn(c.lessonsCount || 0)}টি লেসন${c.hours ? ` · ${toBn(c.hours)} ঘণ্টা` : ''} · ${c.teacher ? esc(c.teacher) : ''}</span>
-      <br><span class="small"><b>${c.price ? fmtTk(c.price) : 'ফ্রি'}</b>${c.mrp > c.price ? ` <s class="muted">${fmtTk(c.mrp)}</s>` : ''} · কিনেছে ${toBn(buyers(c.id))} জন</span></div>
-      <span class="row"><button class="btn small" data-ce="${esc(c.id)}">${ic('edit')} এডিট</button><button class="btn small ghost" data-cp="${esc(c.id)}">${c.published ? 'প্রকাশ বন্ধ' : 'প্রকাশ'}</button></span></div>`).join('')}</div>`
-      : `<div class="card empty-state"><div class="big">${icon('video')}</div>এখনো কোনো কোর্স নেই।</div>`}`;
-  $('#cNew', v).onclick = () => editCourse(null, () => renderCoursesAdmin(v));
-  $('#cDemo', v).onclick = () => demoPanel(() => renderCoursesAdmin(v));
-  $$('[data-ce]', v).forEach((b) => b.onclick = () => editCourse(list.find((x) => x.id === b.dataset.ce), () => renderCoursesAdmin(v)));
-  $$('[data-cp]', v).forEach((b) => b.onclick = once(b, async () => { const c = list.find((x) => x.id === b.dataset.cp); await S().setOne('courses', c.id, { published: !c.published }); renderCoursesAdmin(v); }));
-}
+export const renderCoursesAdmin = (v) => import('./admin-course.js').then((m) => m.renderCourses(v, C));
 export const demoPanel = (done) => import('./admin-demo.js').then((m) => m.demoPanel(C, done));
-async function editCourse(c, done) {
-  const content = c ? await S().getOne('courseContent', c.id).catch(() => null) : null;
-  const lessons = (content && content.lessons) || [];
-  let cover = c ? c.cover || '' : '';
-  const md = modal(`<h2>${c ? 'কোর্স এডিট' : 'নতুন কোর্স'}</h2>
-    <div class="c-edit-top"><label class="drop c-drop" id="kDrop"><input type="file" accept="image/*" id="kF" hidden><span id="kBox"></span></label>
-      <div class="grow"><label class="field"><span>নাম *</span><input id="kT" value="${esc(c ? c.title : '')}"></label>
-        <div class="form-row"><label class="field"><span>বিষয়</span><input id="kS" value="${esc(c ? c.subject || '' : '')}" placeholder="যেমন: পদার্থবিজ্ঞান"></label>
-          <label class="field"><span>লেভেল</span><select id="kL">${levelOpts(c ? c.level : '')}</select></label></div></div></div>
-    <div class="form-row3"><label class="field"><span>দাম (৳, ০ = ফ্রি)</span><input id="kP" type="number" min="0" value="${c ? c.price || 0 : 0}"></label>
-      <label class="field"><span>আগের দাম (কাটা দাম, ঐচ্ছিক)</span><input id="kM" type="number" min="0" value="${c && c.mrp ? c.mrp : ''}"></label>
-      <label class="field"><span>মোট সময় (ঘণ্টা)</span><input id="kH" type="number" min="0" step="0.5" value="${c && c.hours ? c.hours : ''}"></label></div>
-    <label class="field"><span>শিক্ষকের নাম</span><input id="kN" value="${esc(c ? c.teacher || '' : '')}"></label>
-    <label class="field"><span>এই কোর্সে যা শিখবে — প্রতি লাইনে একটা</span><textarea id="kW" rows="3">${esc(((c && c.highlights) || []).join('\n'))}</textarea></label>
-    <label class="field"><span>কোর্স সম্পর্কে</span><textarea id="kD" rows="3">${esc(c ? c.desc || '' : '')}</textarea></label>
-    <label class="field"><span>লেসন — প্রতি লাইনে: নাম | ভিডিও লিংক | PDF লিংক (ঐচ্ছিক)</span><textarea id="kX" rows="7" placeholder="ভেক্টরের ধারণা | https://youtu.be/... | https://drive.google.com/...">${esc(lessons.map((l) => [l.title, l.video || '', l.pdf || ''].join(' | ').replace(/( \| )+$/, '')).join('\n'))}</textarea></label>
-    <label class="check"><input type="checkbox" id="kPub" ${c && c.published ? 'checked' : ''}> ছাত্রদের জন্য প্রকাশ করুন</label>
-    <div class="row-end"><button class="btn" id="kGo">${ic('check')} সংরক্ষণ</button></div>`, { wide: true });
-  const drawCv = () => { $('#kBox', md.el).innerHTML = cover ? `<img src="${esc(cover)}" alt=""><em>${ic('edit')} বদলান</em>` : `${icon('image')}<b>কভার</b><span class="small muted">ছবি দিন (১৬:৯)</span>`; };
-  drawCv();
-  $('#kF', md.el).onchange = async (e) => { try { cover = await compressImage(e.target.files[0], 800, 120000); drawCv(); } catch (er) { toast(er.message, 'bad'); } };
-  $('#kGo', md.el).onclick = once($('#kGo', md.el), async () => {
-    const title = $('#kT', md.el).value.trim();
-    if (!title) return toast('কোর্সের নাম দিন', 'bad');
-    const ls = $('#kX', md.el).value.split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((x) => x[0]).map(([t, vv, p]) => ({ title: t, video: vv || '', pdf: p || '' }));
-    const id = c ? c.id : S().newId('courses');
-    try {
-      await S().setOne('courseContent', id, { lessons: ls }, false);
-      await S().setOne('courses', id, { title, subject: $('#kS', md.el).value.trim(), level: $('#kL', md.el).value, price: Math.max(0, Math.round(+$('#kP', md.el).value || 0)), mrp: Math.max(0, Math.round(+$('#kM', md.el).value || 0)), hours: Math.max(0, +$('#kH', md.el).value || 0), teacher: $('#kN', md.el).value.trim(), cover, highlights: $('#kW', md.el).value.split('\n').map((x) => x.trim()).filter(Boolean), desc: $('#kD', md.el).value.trim(), outline: ls.map((l) => l.title), lessonsCount: ls.length, published: $('#kPub', md.el).checked, ...(c ? {} : { createdAt: Date.now() }) });
-      toast('সংরক্ষণ হয়েছে', 'ok'); md.close(); done();
-    } catch (e) { toast(e.message, 'bad'); }
-  });
-}
 // =================== books, materials & orders ===================
 const TYPES = { book: 'বই', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', other: 'অন্যান্য' };
 const OSTAT = { new: 'নতুন', packed: 'প্যাক হচ্ছে', shipped: 'পাঠানো হয়েছে', delivered: 'পৌঁছেছে', returned: 'ফেরত এসেছে', cancelled: 'বাতিল' };

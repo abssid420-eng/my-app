@@ -1,0 +1,50 @@
+// Shapes of a course, shared by the student pages and the admin builder. Courses made before
+// sections existed (a flat list of lessons) are read the same way.
+export const LEVELS = { '': 'সব শ্রেণি', class6: 'ষষ্ঠ', class7: 'সপ্তম', class8: 'অষ্টম', class9: 'নবম', ssc: 'SSC', hsc: 'HSC', admission: 'ভর্তি প্রস্তুতি' };
+export const GROUPS = { '': 'সব বিভাগ', science: 'বিজ্ঞান', humanities: 'মানবিক', business: 'ব্যবসায় শিক্ষা' };
+export const CTYPES = { recorded: 'রেকর্ডেড', live: 'লাইভ ব্যাচ', mixed: 'লাইভ + রেকর্ডেড', bundle: 'কম্বো প্যাকেজ' };
+
+const lid = (x, i, j) => x.id || `l${i}_${j}`;
+// courseContent/{id} -> [{ t, lessons: [...] }]
+export function sectionsOf(content) {
+  const src = content && content.sections ? content.sections : content && content.lessons ? [{ t: '', lessons: content.lessons }] : [];
+  return src.map((s, i) => ({ t: s.t || '', lessons: (s.lessons || []).map((l, j) => ({ ...l, id: lid(l, i, j) })) }));
+}
+// courses/{id}.outline (public: names only; videos only for free preview lessons)
+export function outlineOf(c) {
+  const o = (c && c.outline) || [];
+  if (!o.length) return [];
+  if (typeof o[0] === 'string') return [{ t: '', lessons: o.map((t, i) => ({ id: `l0_${i}`, title: t })) }];
+  return o.map((s) => ({ t: s.s || '', lessons: (s.l || []).map((x) => ({ id: x.id, title: x.t, dur: x.d, free: x.free, video: x.v, hasQuiz: x.q, hasPdf: x.p, hasTask: x.a })) }));
+}
+export const publicOutline = (secs) => secs.map((s) => ({ s: s.t, l: s.lessons.map((l) => ({ id: l.id, t: l.title, d: l.dur || 0, free: !!l.free, q: !!(l.quiz || []).length, p: !!l.pdf, a: !!l.task, ...(l.free && l.video ? { v: l.video } : {}) })) }));
+export const flat = (secs) => secs.flatMap((s) => s.lessons);
+
+// price right now: the offer price while its deadline has not passed
+export const priceNow = (c) => (c.salePrice > 0 && c.saleUntil > Date.now() && c.salePrice < c.price ? c.salePrice : c.price || 0);
+export const oldPrice = (c) => { const p = priceNow(c); return Math.max(c.mrp || 0, c.price || 0) > p ? Math.max(c.mrp || 0, c.price || 0) : 0; };
+export const couponId = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
+
+// quiz questions pasted as text blocks, or as rows copied from Excel (question, 4 options, answer, explanation)
+const LET = { ক: 0, খ: 1, গ: 2, ঘ: 3, a: 0, b: 1, c: 2, d: 3, 1: 0, 2: 1, 3: 2, 4: 3, '১': 0, '২': 1, '৩': 2, '৪': 3 };
+const ansNo = (s) => LET[String(s || '').trim().replace(/[).।]/g, '').toLowerCase()];
+export function parseQuiz(text) {
+  const out = []; const bad = [];
+  const rows = String(text || '').replace(/\r/g, '');
+  const blocks = rows.includes('\t') ? rows.split('\n').filter((x) => x.trim()) : rows.split(/\n\s*\n/).filter((x) => x.trim());
+  for (const b of blocks) {
+    let q = ''; let o = []; let a; let e = '';
+    if (b.includes('\t')) { const c = b.split('\t').map((x) => x.trim()); [q] = c; o = c.slice(1, 5); a = ansNo(c[5]); e = c[6] || ''; }
+    else for (const line of b.split('\n').map((x) => x.trim()).filter(Boolean)) {
+      let m;
+      if ((m = line.match(/^(?:উত্তর|ans(?:wer)?)\s*[:ঃ=-]\s*(.+)$/i))) a = ansNo(m[1]);
+      else if ((m = line.match(/^(?:ব্যাখ্যা|exp(?:lanation)?)\s*[:ঃ=-]\s*(.+)$/i))) e = m[1];
+      else if ((m = line.match(/^(?:\(?([কখগঘa-dA-D])[).।])\s*(.+)$/))) o.push(m[2]);
+      else if (o.length) o[o.length - 1] += ` ${line}`;
+      else q += (q ? '\n' : '') + line.replace(/^[০-৯\d]+[.)।]\s*/, '');
+    }
+    if (q && o.length === 4 && o.every(Boolean) && a >= 0) out.push({ q, o, a, e }); else bad.push(b.split('\n')[0].slice(0, 40));
+  }
+  return { list: out, bad };
+}
+export const quizText = (list) => (list || []).map((x) => `${x.q}\n${x.o.map((o, i) => `${'কখগঘ'[i]}) ${o}`).join('\n')}\nউত্তর: ${'কখগঘ'[x.a]}${x.e ? `\nব্যাখ্যা: ${x.e}` : ''}`).join('\n\n');

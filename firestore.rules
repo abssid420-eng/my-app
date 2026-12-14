@@ -111,16 +111,29 @@ service cloud.firestore {
       let id = ref.split('_')[1];
       let d = n.paid.diff(o.get('paid', {}));
       return d.addedKeys() == [ref].toSet() && d.removedKeys().size() == 0 && d.changedKeys().size() == 0 && (
-        (kind == 'course' && get(/databases/$(database)/documents/courses/$(id)).data.published == true && get(/databases/$(database)/documents/courses/$(id)).data.get('demo', false) == false
-          && spent == get(/databases/$(database)/documents/courses/$(id)).data.price)
+        (kind == 'course' && courseOk(id, n, spent))
         || (kind == 'order' && docAfter('orders', id).uid == request.auth.uid && docAfter('orders', id).payment == 'wallet' && docAfter('orders', id).total == spent)
         || (kind == 'booking' && docAfter('bookings', id).uid == request.auth.uid && docAfter('bookings', id).price == spent));
+    }
+    // a course is paid at its price, its running offer price, or a coupon's price
+    function courseOk(id, n, spent) {
+      let c = get(/databases/$(database)/documents/courses/$(id)).data;
+      return c.published == true && c.get('demo', false) == false && (spent == c.price
+        || (c.get('salePrice', 0) > 0 && c.get('saleUntil', 0) > request.time.toMillis() && spent == c.get('salePrice', 0))
+        || couponOk(id, n.get('lastCoupon', ''), spent));
+    }
+    function couponOk(id, code, spent) {
+      return code != '' && exists(/databases/$(database)/documents/courseCoupons/$(code))
+        && get(/databases/$(database)/documents/courseCoupons/$(code)).data.cid == id
+        && get(/databases/$(database)/documents/courseCoupons/$(code)).data.price == spent
+        && (get(/databases/$(database)/documents/courseCoupons/$(code)).data.get('until', 0) == 0
+          || get(/databases/$(database)/documents/courseCoupons/$(code)).data.get('until', 0) > request.time.toMillis());
     }
     function payChanged(o, n) { return n.get('paid', {}) != o.get('paid', {}) || n.get('lastPaid', '') != o.get('lastPaid', ''); }
     function studentWalletOk(o, n) {
       let spent = o.balance - n.balance;
       let ch = n.diff(o).affectedKeys();
-      return ch.hasOnly(['balance', 'planUntil', 'plan', 'free', 'joined', 'lastJoin', 'paid', 'lastPaid', 'updatedAt'])
+      return ch.hasOnly(['balance', 'planUntil', 'plan', 'free', 'joined', 'lastJoin', 'paid', 'lastPaid', 'lastCoupon', 'updatedAt'])
         && n.balance is number && n.balance >= 0 && spent >= 0
         && n.free is list && n.free.hasAll(o.free) && n.free.size() <= freeLimit()
         && (!ch.hasAny(['planUntil', 'plan']) || planOk(o, n, spent))
@@ -319,8 +332,60 @@ service cloud.firestore {
       allow write: if can('courses');
     }
     match /courseContent/{id} {
-      allow read: if isStaff() || (signedIn() && exists(walletPath(request.auth.uid)) && myWallet().get('paid', {}).keys().hasAny(['course_' + id]));
+      // 'keys' also lists the packages this course is part of
+      allow read: if isStaff() || (signedIn() && exists(walletPath(request.auth.uid)) && myWallet().get('paid', {}).keys().hasAny(resource.data.get('keys', ['course_' + id])));
       allow write: if can('courses');
+    }
+    function enrolled(cid) {
+      return signedIn() && exists(walletPath(request.auth.uid))
+        && myWallet().get('paid', {}).keys().hasAny(get(/databases/$(database)/documents/courseContent/$(cid)).data.get('keys', ['course_' + cid]));
+    }
+    function mineId(id) { return signedIn() && id.matches('.*_' + request.auth.uid); }
+    function ownNew() { return signedIn() && request.resource.data.uid == request.auth.uid && enrolled(request.resource.data.cid); }
+    match /courseProgress/{id} {
+      allow read: if can('courses') || mineId(id);
+      allow create, update: if ownNew() && id == request.resource.data.cid + '_' + request.auth.uid;
+    }
+    match /courseQA/{id} {
+      allow read: if can('courses') || enrolled(resource.data.cid);
+      allow create: if ownNew() && request.resource.data.keys().hasOnly(['cid', 'lid', 'lt', 'uid', 'name', 'q', 'img', 'at', 'updatedAt'])
+        && request.resource.data.q.size() <= 800;
+      allow update, delete: if can('courses');
+    }
+    match /courseSubs/{id} {
+      allow read: if can('courses') || mineId(id);
+      allow create, update: if can('courses') || (ownNew() && id == request.resource.data.cid + '_' + request.resource.data.lid + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['cid', 'lid', 'lt', 'uid', 'name', 'imgs', 'text', 'checked', 'at', 'updatedAt'])
+        && request.resource.data.checked == false && request.resource.data.imgs.size() <= 3
+        && (resource == null || resource.data.checked == false));
+      allow delete: if can('courses');
+    }
+    // merit list: only the first attempt of each quiz is kept
+    match /courseBoard/{id} {
+      allow read: if can('courses') || enrolled(resource.data.cid);
+      allow create: if ownNew() && id == request.resource.data.cid + '_' + request.resource.data.lid + '_' + request.auth.uid
+        && request.resource.data.s is number && request.resource.data.s >= 0 && request.resource.data.s <= request.resource.data.n;
+      allow delete: if can('courses');
+    }
+    match /courseReviews/{id} {
+      allow read: if true;
+      allow create, update: if can('courses') || (ownNew() && id == request.resource.data.cid + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['cid', 'uid', 'name', 'stars', 'text', 'at', 'updatedAt'])
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.text.size() <= 500);
+      allow delete: if can('courses');
+    }
+    match /courseCoupons/{code} {
+      allow get: if signedIn();
+      allow list, create, update, delete: if can('courses');
+    }
+    // a certificate exists only after every lesson is marked done; anyone with the link can check it
+    match /certs/{id} {
+      allow get: if true;
+      allow create: if ownNew() && id == request.resource.data.cid + '_' + request.auth.uid
+        && get(/databases/$(database)/documents/courseProgress/$(id)).data.done.size()
+          >= get(/databases/$(database)/documents/courses/$(request.resource.data.cid)).data.lessonsCount;
+      allow list, delete: if can('courses');
     }
 
     // courier API keys: only the owner

@@ -217,7 +217,8 @@ async function guestRoute() {
     case 'login': return renderAuth('login');
     case 'signup': return renderAuth('signup');
     case 'courses': return shop.renderCourses(false);
-    case 'course': return shop.renderCourse(parts[1]);
+    case 'course': return shop.renderCourse(parts[1], parts[2]);
+    case 'cert': return shop.renderCert(parts[1]);
     case 'shop': return bookshop.renderShop();
     case 'book': return bookshop.renderBook(parts[1]);
     case 'cart': return bookshop.renderCart();
@@ -684,7 +685,8 @@ function route() {
     case 'daily': return study.renderDaily();
     case 'learn': return shop.renderLearn();
     case 'courses': return shop.renderCourses(parts[1] === 'mine');
-    case 'course': return shop.renderCourse(parts[1]);
+    case 'course': return shop.renderCourse(parts[1], parts[2]);
+    case 'cert': return shop.renderCert(parts[1]);
     case 'shop': return bookshop.renderShop();
     case 'book': return bookshop.renderBook(parts[1]);
     case 'cart': return bookshop.renderCart();
