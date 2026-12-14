@@ -154,3 +154,8 @@ body, body.landing { background: var(--bg); color: var(--text); }
 .hero-search { background: var(--bg) !important; border: 1px solid var(--line); box-shadow: none !important; color: var(--muted); }
 .hero-search input, .learn-hero2 .hero-search input { border: 0 !important; background: transparent !important; box-shadow: none !important; }
 .ph-ico { background: var(--brand-soft); color: var(--brand); }
+.lp-sopts span { border-color: var(--line); background: var(--card); color: var(--text); }
+.lp-sopts b { background: var(--brand-soft); color: var(--brand); }
+.lp-sopts span.ok { border-color: var(--ok); background: var(--ok-soft); transform: none; }
+.lp-sopts span.ok b { background: var(--ok); color: #fff; }
+.lp-sprog, .lp-screen .lp-sprog { background: var(--line); }
