@@ -68,7 +68,7 @@ export const newBlock = (type, c) => ({ id: uid(), type, d: blankData(type, c) }
 export const TEMPLATES = {
   academic: { n: 'একাডেমিক প্রো', for: 'HSC/SSC পূর্ণ কোর্স ও ব্যাচ', color: '#1d4ed8', font: 'hind', blocks: ['hero', 'stats', 'features', 'outcomes', 'curriculum', 'freeclass', 'teacher', 'routine', 'reviews', 'price', 'faq', 'lead'] },
   cinema: { n: 'মাস্টারক্লাস ডার্ক', for: 'ক্র্যাশ কোর্স ও স্পেশাল ব্যাচ', color: '#e8b44c', font: 'hind', blocks: ['hero', 'countdown', 'teacher', 'features', 'video', 'outcomes', 'curriculum', 'reviews', 'price', 'faq', 'cta'] },
-  funnel: { n: 'ভর্তি ফানেল', for: 'পরীক্ষা/মডেল টেস্ট ব্যাচ, Facebook বিজ্ঞাপন', color: '#d9480f', font: 'hind', blocks: ['countdown', 'hero', 'stats', 'compare', 'features', 'cta', 'freeclass', 'gallery', 'teacher', 'reviews', 'price', 'faq', 'lead', 'cta'] },
+  funnel: { n: 'ভর্তি ফানেল', for: 'পরীক্ষা/মডেল টেস্ট ব্যাচ, Facebook বিজ্ঞাপন', color: '#1e40af', font: 'hind', blocks: ['countdown', 'hero', 'stats', 'compare', 'features', 'cta', 'freeclass', 'gallery', 'teacher', 'reviews', 'price', 'faq', 'lead', 'cta'] },
   minimal: { n: 'মিনিমাল', for: 'সিলেবাস দেখে কেনে এমন ছাত্র ও অভিভাবক', color: '#0f766e', font: 'noto', blocks: ['hero', 'outcomes', 'curriculum', 'freeclass', 'teacher', 'forwhom', 'price', 'faq'] },
 };
 export function pageFrom(tpl, c, old) {

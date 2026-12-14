@@ -69,20 +69,19 @@ export async function renderLanding(ctx) {
   const years = [...new Set(cs.flatMap((c) => (`${c.title} ${c.badge || ''}`.match(/(20|২০)(2|২)[5-9৫-৯]/g) || []).map((y) => `${(c.level || '').toUpperCase()} ${y}`.trim())))].slice(0, 3);
   const pills = [['', 'সকল কোর্স'], ...years.map((y) => [y, y]), ['hsc', 'HSC'], ['ssc', 'SSC'], ...(cs.some((c) => c.level === 'admission') ? [['admission', 'ভর্তি প্রস্তুতি']] : [])];
   const gAmt = st.appGift ?? 200; const gMatch = st.appMatch ?? 200; const gMin = st.appMatchMin ?? 200;
-  // the offer for installing the app: the first thing a visitor sees
-  const offer = gAmt > 0 ? `
-  <section class="hp-offer">
-    <div class="hp-offer-in">
-      <div class="hp-offer-amt" aria-hidden="true"><small>নিশ্চিত</small><b>${tk(gAmt)}</b><small>উপহার</small></div>
-      <div class="hp-offer-t"><h2>অ্যাপ ইনস্টল করো, জিতে নাও নিশ্চিত ${tk(gAmt)}</h2>
-        <p>${gMatch > 0 ? `সাথে আরেকটা ভাউচার: ${tk(gMin)} রিচার্জ করলে আরও ${tk(gMatch)} — ওয়ালেটে যোগ হবে ${tk(gMin + gMatch)}।` : 'ইনস্টল করা অ্যাপে লগইন করলেই ওয়ালেটে যোগ হবে।'}</p>
-        <small>উপহারের টাকা শুধু কোর্স ও প্ল্যানে খরচ করা যায়; বই কেনা যায় না। প্রতি অ্যাকাউন্টে একবার।</small></div>
-      <a class="lp-btn gold hp-offer-btn" href="#/app">অ্যাপ ইনস্টল করো</a>
-    </div>
-  </section>` : '';
+  // the install gift as a voucher, right in the first screen
+  const voucher = gAmt > 0 ? `
+      <aside class="hp-vou reveal" aria-label="অ্যাপ ইনস্টল উপহার">
+        <div class="hp-vou-top"><span class="hp-vou-tag">নিশ্চিত উপহার</span><div class="hp-vou-amt">${tk(gAmt)}</div>
+          <h2>অ্যাপ ইনস্টল করলেই তোমার ওয়ালেটে</h2></div>
+        <div class="hp-vou-cut" aria-hidden="true"></div>
+        <div class="hp-vou-bot">${gMatch > 0 ? `<p class="hp-vou-more"><b>সাথে আরেকটা ভাউচার</b><span>${tk(gMin)} রিচার্জ করলে আরও ${tk(gMatch)} — ওয়ালেটে যোগ হবে <em>${tk(gMin + gMatch)}</em></span></p>` : ''}
+          <a class="lp-btn gold hp-vou-btn" href="#/app">${ic('download')} অ্যাপ ইনস্টল করো</a>
+          <small>শুধু কোর্স ও প্ল্যানে খরচ করা যায়, বই কেনা যায় না · প্রতি অ্যাকাউন্টে একবার</small></div>
+      </aside>` : '';
   const cat = (href, ico, name, sub) => `<a href="${href}" ${href.includes('courses') ? `data-cf="${sub.cf || ''}"` : ''}><i>${icon(ico)}</i><b>${name}</b><span>${sub.t}</span></a>`;
   const feature = (ico, name, text) => `<div class="hp-feat"><i>${icon(ico)}</i><b>${name}</b><p>${text}</p></div>`;
-  root.innerHTML = `${offer}
+  root.innerHTML = `
   <section class="hp-hero">
     <div class="hp-hero-in">
       <div class="reveal">
@@ -93,7 +92,7 @@ export async function renderLanding(ctx) {
         <ul class="hp-trust"><li>${ic('check')} ${toBn(free)}টি অধ্যায় ফ্রি</li><li>${ic('check')} অভিজ্ঞ শিক্ষকের সহায়তা</li><li>${ic('check')} ফোন ও কম্পিউটারে</li></ul>
         ${mcq ? `<div class="hp-nums"><div><b data-count="${mcq}">০</b><span>MCQ প্রশ্ন</span></div><div><b data-count="${chapters}">০</b><span>অধ্যায়</span></div><div><b data-count="${subjects}">০</b><span>বিষয়</span></div></div>` : ''}
       </div>
-      <div class="lp-phone reveal" aria-hidden="true">
+      ${voucher || `<div class="lp-phone reveal" aria-hidden="true">
         <div class="lp-screen">
           <div class="lp-sbar"><b>মডেল টেস্ট</b><span class="lp-timer" id="ptimer">২৪:৫৯</span></div>
           <div class="lp-sprog"><i id="pprog"></i></div>
@@ -101,7 +100,7 @@ export async function renderLanding(ctx) {
           <div class="lp-sopts" id="popts"></div>
           <div class="lp-sfoot"><span id="pscore">সঠিক ০</span><span>${ic('check')} ব্যাখ্যাসহ</span></div>
         </div>
-      </div>
+      </div>`}
     </div>
   </section>
 
@@ -114,8 +113,8 @@ export async function renderLanding(ctx) {
     ${cat('#/app', 'phone', 'অ্যাপ', { t: 'ফোনে ইনস্টল' })}
   </nav>
 
-  <section class="lp-sec" id="hpCourses"><div class="lp-head row reveal"><div><span class="lp-kicker">কোর্স</span><h2>তোমার জন্য কোর্স</h2></div><a class="lp-link" href="#/courses">সব কোর্স ${ic('next')}</a></div>
-    <div class="ed-pills" role="group" aria-label="শ্রেণি বাছাই">${pills.map(([k, n], x) => `<button type="button" data-pill="${k}" class="${x ? '' : 'on'}">${n}</button>`).join('')}</div><div id="hpGrid"></div></section>
+  ${cs.length ? `<section class="lp-sec" id="hpCourses"><div class="lp-head row reveal"><div><span class="lp-kicker">কোর্স</span><h2>তোমার জন্য কোর্স</h2></div><a class="lp-link" href="#/courses">সব কোর্স ${ic('next')}</a></div>
+    <div class="ed-pills" role="group" aria-label="শ্রেণি বাছাই">${pills.map(([k, n], x) => `<button type="button" data-pill="${k}" class="${x ? '' : 'on'}">${n}</button>`).join('')}</div><div id="hpGrid"></div></section>` : ''}
 
   <section class="hp-band">
     <div class="lp-head reveal"><span class="lp-kicker">কেন Orbit Academy</span><h2>পড়া থেকে পরীক্ষা, সবটাই এক জায়গায়</h2></div>
@@ -182,6 +181,7 @@ export async function renderLanding(ctx) {
     <div class="lf-bot"><small>© ${toBn(new Date().getFullYear())} Orbit Academy</small><small>ক্যাশ অন ডেলিভারি · বিকাশ · নগদ</small></div></footer>`;
 
   const drawCourses = (k) => {
+    if (!$('#hpGrid')) return;
     const list = cs.filter((c) => !k || c.level === k || `${(c.level || '').toUpperCase()} ${c.title} ${c.badge || ''}`.includes(k.split(' ').pop()) && (!k.includes(' ') || (c.level || '').toUpperCase() === k.split(' ')[0])).slice(0, 8);
     $('#hpGrid').innerHTML = list.length ? `<div class="course-grid">${list.map(X.courseCard).join('')}</div>` : '<div class="card empty-state">এই বিভাগের কোর্স শিগগিরই আসছে।</div>';
     $$('#hpGrid [data-c]').forEach((b) => b.onclick = () => X.go('#/course/' + b.dataset.c));
@@ -194,7 +194,7 @@ export async function renderLanding(ctx) {
   $$('[data-bk]', root).forEach((b) => b.onclick = () => X.go('#/book/' + b.dataset.bk));
   $$('[data-scroll]', root).forEach((b) => b.onclick = () => { const t = document.getElementById(b.dataset.scroll); if (t) t.scrollIntoView({ behavior: 'smooth' }); });
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  phoneDemo(still);
+  if ($('#pq')) phoneDemo(still);
   sampleQuiz();
   reveal(still);
   import('./trust.js').then((m) => { m.setTrust(S, X.settings); return m.storiesSection(document.getElementById('hpStories'), 'আমাদের ছাত্রদের সাফল্য'); }).catch(() => {});
