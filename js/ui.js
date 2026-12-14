@@ -2,7 +2,8 @@
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
-export const toBn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+// also never lets a value open an HTML tag: numbers typed by others are printed with this
+export const toBn = (n) => String(n).replace(/</g, '‹').replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 export const LABELS = ['ক', 'খ', 'গ', 'ঘ'];
 export const LABELS_EN = ['a', 'b', 'c', 'd'];
 // option letters: English Version questions use a b c d

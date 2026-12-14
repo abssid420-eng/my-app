@@ -159,3 +159,57 @@ body, body.landing { background: var(--bg); color: var(--text); }
 .lp-sopts span.ok { border-color: var(--ok); background: var(--ok-soft); transform: none; }
 .lp-sopts span.ok b { background: var(--ok); color: #fff; }
 .lp-sprog, .lp-screen .lp-sprog { background: var(--line); }
+
+/* ================= colour: navy frame, one clear blue, the logo's gold only as a small marker ================= */
+:root {
+  --bg: #f3f5f9; --card: #ffffff; --text: #101828; --muted: #5b6577; --line: #e3e8f0;
+  --brand: #2457c5; --brand2: #2457c5; --brand-deep: #13315c; --brand-soft: #eaf0fc; --accent: #2457c5; --on-brand: #ffffff;
+  --navy: #0f2444; --navy-2: #1a3560; --navy-text: #c3cee0; --gold: #f2b63d;
+}
+[data-theme="dark"] {
+  --bg: #0b111c; --card: #131b29; --text: #e8edf5; --muted: #94a0b5; --line: #243149;
+  --brand: #4f86f0; --brand2: #4f86f0; --brand-deep: #9dbcf7; --brand-soft: #17263f; --accent: #4f86f0; --on-brand: #ffffff;
+  --navy: #0e1726; --navy-2: #1a2840; --navy-text: #aab6cb;
+}
+.btn.ghost, .lp-btn.ghost { color: var(--brand-deep) !important; background: var(--card) !important; }
+[data-theme="dark"] .btn.ghost, [data-theme="dark"] .lp-btn.ghost { background: transparent !important; color: var(--text) !important; }
+.btn svg.i { width: 17px; height: 17px; flex: none; }
+.btn, .btn.small { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.btn.block { display: flex; }
+
+/* ---- admin and teacher: navy side menu with plain icons ---- */
+.side { background: var(--navy); border-right: 0; }
+.side-g { color: #7f8fab; font-weight: 600; margin-top: 18px; }
+.side button, [data-theme="dark"] .side button { color: var(--navy-text); border-radius: 8px; padding: 9px 12px; position: relative; font-weight: 500; }
+.side button:hover { background: var(--navy-2); color: #fff; }
+.side button.on, [data-theme="dark"] .side button.on { background: var(--navy-2); color: #fff; font-weight: 600; }
+.side button.on::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 3px; background: var(--gold); }
+.side button .e, [data-theme="dark"] .side button .e { width: 20px; height: 20px; border-radius: 0; background: none; color: inherit; }
+.side button .e svg { width: 19px; height: 19px; }
+.side button.on .e { color: var(--gold); }
+.side button.on .badge-n { background: var(--bad); color: #fff; }
+.ph-ico { background: var(--navy); color: var(--gold); border-radius: 10px; }
+[data-theme="dark"] .ph-ico { background: var(--navy-2); }
+.page-h h1 { font-size: 22px; }
+.kpi-mini span { border-radius: 10px; background: var(--card); }
+
+/* ---- admin course cards ---- */
+.bk-row.crow { align-items: flex-start; padding: 16px; }
+.crow .c-thumb { width: 112px; height: 63px; border-radius: 10px; }
+.crow .c-thumb svg { color: var(--brand); }
+.crow-btns { display: flex; flex-wrap: wrap; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); gap: 8px; }
+.more { position: relative; }
+.more > summary { list-style: none; cursor: pointer; }
+.more > summary::-webkit-details-marker { display: none; }
+.more-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 220px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: 0 12px 32px rgba(8, 16, 32, .22); display: flex; flex-direction: column; }
+.more-menu button { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; padding: 9px 10px; border-radius: 8px; cursor: pointer; }
+.more-menu button:hover { background: var(--brand-soft); }
+.more-menu button.danger { color: var(--bad); }
+.more-menu svg.i { width: 17px; height: 17px; color: var(--muted); }
+.more-menu button.danger svg.i { color: var(--bad); }
+.crow .more { margin-left: auto; }
+@media (max-width: 640px) { .crow .c-thumb { display: none; } .more-menu { right: auto; left: 0; } .crow .more { margin-left: 0; } }
+
+/* ---- student side: the same navy for the one place that should stand out ---- */
+.bnav button.on, [data-theme="dark"] .bnav button.on { color: var(--brand); }
+.hub svg { width: 26px; height: 26px; }

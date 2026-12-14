@@ -19,6 +19,8 @@ import * as trust from './trust.js';
 import * as an from './analytics.js';
 import * as pixel from './pixel.js';
 import { celebrate, celebrateOnce } from './celebrate.js';
+// never run inside another site's frame (clickjacking)
+if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
 import {
   installErrorNet, icon, ic, rankBadge, optionOrder, permuteOpts, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, spreadTopics, stimLayout, openVideo,

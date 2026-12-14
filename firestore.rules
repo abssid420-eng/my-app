@@ -63,11 +63,12 @@ service cloud.firestore {
       match /chunks/{i} { allow read: if isStaff(); allow write: if can('chapters'); }
     }
     // nearly-the-same questions waiting for a teacher
-    match /dupes/{id} { allow read, write: if isStaff(); }
+    match /dupes/{id} { allow read, write: if can('dupes') || can('chapters'); }
     // recycle bin: deleted things wait 30 days; only the owner sees or restores them
     match /trash/{id} {
-      allow read, write: if isStaff();
-      match /parts/{i} { allow read, write: if isStaff(); }
+      allow create: if isStaff();
+      allow read, update, delete: if can('trash');
+      match /parts/{i} { allow create: if isStaff(); allow read, update, delete: if can('trash'); }
     }
 
     // mobile number -> account, for "log in with mobile number". One number, one account.
@@ -199,7 +200,12 @@ service cloud.firestore {
     }
     // "I sent money by bKash, please recharge"
     match /topups/{id} {
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open';
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open'
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'phone', 'amount', 'way', 'from', 'trx', 'status', 'at'])
+        && request.resource.data.amount is int && request.resource.data.amount >= 10 && request.resource.data.amount <= 100000
+        && request.resource.data.trx is string && request.resource.data.trx.size() <= 40
+        && request.resource.data.way is string && request.resource.data.way.size() <= 30
+        && request.resource.data.from is string && request.resource.data.from.size() <= 20;
       allow read: if isStaff() || (signedIn() && resource.data.uid == request.auth.uid);
       allow update, delete: if can('money');
     }
@@ -228,6 +234,8 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid
         && rid == request.resource.data.ev + '_' + request.auth.uid
         && request.resource.data.keys().hasOnly(['name', 'score', 'total', 'ms', 'picks', 'qids', 'ev', 'uid', 'at'])
+        && request.resource.data.score is number && request.resource.data.total is number
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
         && request.resource.data.score <= request.resource.data.total
         && evOpen(request.resource.data.ev) && joinedEv(request.resource.data.ev);
       allow update, delete: if can('campaigns');
@@ -331,7 +339,10 @@ service cloud.firestore {
     match /notes/{id} {
       allow create: if signedIn() && request.resource.data.keys().hasOnly(['to', 'title', 'body', 'link', 'read', 'at'])
         && request.resource.data.title is string && request.resource.data.title.size() <= 120
-        && request.resource.data.body is string && request.resource.data.body.size() <= 400 && request.resource.data.read == false;
+        && request.resource.data.body is string && request.resource.data.body.size() <= 400 && request.resource.data.read == false
+        // a student may write only to themself or to the team, and only with a link inside the app
+        && (isStaff() || ((request.resource.data.to == request.auth.uid || exists(/databases/$(database)/documents/admins/$(request.resource.data.to)))
+          && request.resource.data.link.matches('^(#/.*|myclasses|tickets)?$')));
       allow read, delete: if signedIn() && resource.data.to == request.auth.uid;
       allow update: if signedIn() && resource.data.to == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'updatedAt']);
     }
@@ -360,7 +371,8 @@ service cloud.firestore {
     match /courseQA/{id} {
       allow read: if can('courses') || enrolled(resource.data.cid);
       allow create: if ownNew() && request.resource.data.keys().hasOnly(['cid', 'lid', 'lt', 'uid', 'name', 'q', 'img', 'vt', 'at', 'updatedAt'])
-        && request.resource.data.q.size() <= 800;
+        && request.resource.data.q.size() <= 800 && request.resource.data.name.size() <= 60
+        && (request.resource.data.img == '' || (request.resource.data.img.size() <= 400000 && request.resource.data.img.matches('^data:image/.*')));
       // "I have the same question": a classmate may only add their own mark
       allow update: if can('courses') || (enrolled(resource.data.cid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ups', 'updatedAt'])
@@ -387,7 +399,7 @@ service cloud.firestore {
       allow create, update: if can('courses') || (ownNew() && id == request.resource.data.cid + '_' + request.auth.uid
         && request.resource.data.keys().hasOnly(['cid', 'uid', 'name', 'stars', 'text', 'at', 'updatedAt'])
         && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
-        && request.resource.data.text.size() <= 500);
+        && request.resource.data.text.size() <= 500 && request.resource.data.name.size() <= 60);
       allow delete: if can('courses');
     }
     // who enrolled with a friend's code, so the friend's reward can be paid once
@@ -567,7 +579,8 @@ service cloud.firestore {
     match /quotes/{id} {
       allow read, update, delete: if can('shop');
       allow create: if request.resource.data.status == 'new' && request.resource.data.phone is string && request.resource.data.phone.matches('^01[3-9][0-9]{8}$')
-        && request.resource.data.items is list && request.resource.data.items.size() <= 20 && request.resource.data.keys().hasOnly(['inst', 'name', 'phone', 'district', 'items', 'note', 'status', 'at', 'updatedAt']);
+        && request.resource.data.items is list && request.resource.data.items.size() <= 20 && request.resource.data.keys().hasOnly(['inst', 'name', 'phone', 'district', 'items', 'note', 'status', 'at', 'updatedAt'])
+        && request.resource.data.get('name', '').size() <= 80 && request.resource.data.get('inst', '').size() <= 120 && request.resource.data.get('note', '').size() <= 500;
     }
     // "tell me when the price drops"
     match /pricewatch/{id} {

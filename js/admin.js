@@ -22,6 +22,8 @@ function fillMissing(q, url) {
 import { chapterKey, nextChapterId, findChapter } from './curriculum.js';
 import { GROUPS, TRACKS, VERSIONS, tracksFor, trackExam, bankKey } from './config.js';
 import { $, $$, h, esc, toBn, toast, modal, confirmBox, questionHtml, LABELS, fmtDate, setTheme, initTheme, explHtml, installErrorNet, ic } from './ui.js';
+// never run inside another site's frame (clickjacking)
+if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
 
 initTheme();
 const root = $('#root');

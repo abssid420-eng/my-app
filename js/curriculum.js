@@ -3,7 +3,8 @@
 // "অধ্যায় ১, ২ ..." and can be renamed, added or removed from the admin panel.
 
 const gen = (n) => Array.from({ length: n }, (_, i) => `অধ্যায় ${toBn(i + 1)}`);
-export const toBn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+// also never lets a value open an HTML tag: numbers typed by others are printed with this
+export const toBn = (n) => String(n).replace(/</g, '‹').replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
 
 const RAW = {
   ssc: {

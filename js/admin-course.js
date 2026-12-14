@@ -39,8 +39,11 @@ export async function renderCourses(v, ctx) {
       <div class="grow"><b>${esc(c.title)}</b> ${c.demo ? '<span class="demo-tag">নমুনা</span> ' : ''}${c.published ? '<span class="chip ok">প্রকাশিত</span>' : '<span class="chip">খসড়া</span>'}
       <br><span class="small muted">${[c.subject, LEVELS[c.level || ''], CTYPES[c.type || 'recorded'], `${toBn(c.lessonsCount || 0)}টি লেসন`, c.teacher].filter(Boolean).map(esc).join(' · ')}</span>
       <br><span class="small"><b>${priceNow(c) ? fmtTk(priceNow(c)) : 'ফ্রি'}</b> · এনরোল ${toBn(buyers(c.id))} জন · আয় ${fmtTk(earned(c.id))}</span>
-      <span class="row crow-btns"><button class="btn small" data-a="edit" data-id="${esc(c.id)}">${ic('edit')} এডিট</button><button class="btn small ghost" data-a="students" data-id="${esc(c.id)}">শিক্ষার্থী</button><button class="btn small ghost" data-a="qa" data-id="${esc(c.id)}">প্রশ্নোত্তর</button><button class="btn small ghost" data-a="subs" data-id="${esc(c.id)}">খাতা</button><button class="btn small ghost" data-a="reviews" data-id="${esc(c.id)}">রিভিউ</button><button class="btn small ghost" data-a="notice" data-id="${esc(c.id)}">ঘোষণা</button><button class="btn small ghost" data-a="stats" data-id="${esc(c.id)}">বিশ্লেষণ</button><button class="btn small ghost" data-a="copy" data-id="${esc(c.id)}">কপি (নতুন ব্যাচ)</button><button class="btn small ghost" data-a="link" data-id="${esc(c.id)}">বিজ্ঞাপন লিংক</button><button class="btn small ghost" data-a="del" data-id="${esc(c.id)}">${ic('trash')}</button><button class="btn small ghost" data-a="pub" data-id="${esc(c.id)}">${c.published ? 'প্রকাশ বন্ধ' : 'প্রকাশ'}</button></span></div></div>`).join('')}</div>`
+      <span class="row crow-btns"><button class="btn small" data-a="edit" data-id="${esc(c.id)}">${ic('edit')} এডিট</button><button class="btn small ghost" data-a="students" data-id="${esc(c.id)}">${ic('users')} শিক্ষার্থী</button><button class="btn small ghost" data-a="qa" data-id="${esc(c.id)}">${ic('chat')} প্রশ্নোত্তর</button><button class="btn small ghost" data-a="stats" data-id="${esc(c.id)}">${ic('chart')} বিশ্লেষণ</button><button class="btn small ghost" data-a="pub" data-id="${esc(c.id)}">${ic(c.published ? 'hide' : 'eye')} ${c.published ? 'প্রকাশ বন্ধ' : 'প্রকাশ'}</button>
+        <details class="more"><summary class="btn small ghost">আরও ▾</summary><div class="more-menu">${[['subs', 'file', 'লিখিত খাতা দেখা'], ['reviews', 'star', 'রিভিউ'], ['notice', 'megaphone', 'শিক্ষার্থীদের ঘোষণা'], ['link', 'share', 'বিজ্ঞাপনের লিংক'], ['copy', 'copy', 'কপি করে নতুন ব্যাচ'], ['del', 'trash', 'কোর্স মুছুন']].map(([k, i, n]) => `<button data-a="${k}" data-id="${esc(c.id)}" class="${k === 'del' ? 'danger' : ''}">${ic(i)} ${n}</button>`).join('')}</div></details></span></div></div>`).join('')}</div>`
       : `<div class="card empty-state"><div class="big">${icon('video')}</div>এখনো কোনো কোর্স নেই।</div>`}`;
+  // one menu open at a time, closed by a tap anywhere else
+  v.onclick = (e) => $$('details.more[open]', v).forEach((d) => { if (!d.contains(e.target)) d.open = false; });
   $('#cNew', v).onclick = () => editCourse(null, list, reload, staff);
   if ($('#cRef', v)) $('#cRef', v).onclick = once($('#cRef', v), async () => {
     const cfg = await S().getAppSettings(); const amt = Math.max(0, Math.round(cfg.refReward ?? 30));
@@ -56,6 +59,7 @@ export async function renderCourses(v, ctx) {
   $('#cMake', v).onclick = once($('#cMake', v), () => makeFromApp(C, reload));
   $$('[data-a]', v).forEach((b) => b.onclick = once(b, async () => {
     const c = list.find((x) => x.id === b.dataset.id); const a = b.dataset.a;
+    const menu = b.closest('details'); if (menu) menu.open = false;
     if (a === 'edit') return editCourse(c, list, reload, staff);
     if (a === 'copy') return copyCourse(c, reload);
     if (a === 'link') return adLinks(c);
@@ -223,7 +227,8 @@ async function students(c) {
     $('#add', md.el).onclick = once($('#add', md.el), async () => {
       const ph = normalizePhone($('#ph', md.el).value);
       if (!ph) return toast('সঠিক মোবাইল নম্বর দিন', 'bad');
-      const f = await S().findStudent(ph).catch(() => []);
+      const rec = await S().getOne('phones', ph).catch(() => null);
+      const f = rec && rec.uid ? [{ uid: rec.uid }] : await S().findStudent(ph).catch(() => []);
       if (!f.length) return toast('এই নম্বরে কোনো অ্যাকাউন্ট নেই', 'bad');
       await S().grantCourse(f[0].uid, `course_${c.id}`, true);
       S().notify(f[0].uid, 'কোর্সে ভর্তি', `“${c.title}” খুলে দেওয়া হয়েছে।`, `#/course/${c.id}`).catch(() => {});

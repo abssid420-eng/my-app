@@ -18,8 +18,9 @@ export function printWin(title, body) {
     .sum td{border:0;padding:2px 4px}.big{font-size:16px;font-weight:800}.cod{margin-top:8px;padding:8px;border:2px solid #111;border-radius:8px;text-align:center;font-size:17px;font-weight:800}
     .muted{color:#555}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.box{border:1px solid #ccc;border-radius:8px;padding:8px}.box b{display:block;font-size:18px}
     h1{margin:0 0 4px}h2{margin:18px 0 6px;font-size:15px}@media print{body{padding:0}.noprint{display:none}}</style></head><body>
-    <button class="noprint" onclick="print()" style="padding:8px 14px;margin-bottom:12px">প্রিন্ট করুন</button>${body}</body></html>`);
+    <button class="noprint" id="pb" style="padding:8px 14px;margin-bottom:12px">প্রিন্ট করুন</button>${body}</body></html>`);
   w.document.close();
+  const pb = w.document.getElementById('pb'); if (pb) pb.onclick = () => w.print();
   setTimeout(() => { try { w.focus(); w.print(); } catch { /* the button is there */ } }, 400);
 }
 
@@ -41,7 +42,7 @@ export function printInvoices(orders, brand = 'Orbit Academy') {
 
 // CSV with a BOM so Excel shows Bangla correctly
 export function downloadCSV(name, header, rows) {
-  const cell = (v) => { const s = v == null ? '' : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const cell = (v) => { let s = v == null ? '' : String(v); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !/^-?[\d.]+$/.test(s)) s = `'${s}`; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const csv = '﻿' + [header, ...rows].map((r) => r.map(cell).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));

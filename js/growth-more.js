@@ -89,7 +89,7 @@ async function printMistakes() {
   const w = window.open('', '_blank'); if (!w) return toast('পপ-আপ চালু করো', 'bad');
   const L = ['ক', 'খ', 'গ', 'ঘ', 'ঙ'];
   w.document.write(`<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><title>আমার ভুলের খাতা</title><style>body{font-family:'Noto Sans Bengali','Hind Siliguri',system-ui,sans-serif;margin:18px;font-size:13px;color:#111}h1{margin:0}h2{font-size:15px;border-bottom:2px solid #333;padding-bottom:3px;margin-top:18px}.q{page-break-inside:avoid;margin:10px 0;padding:8px 10px;border:1px solid #ccc;border-radius:8px}.o{margin:2px 0 0 10px}.ok{font-weight:700;color:#0a7d33}.x{font-size:12px;color:#444;margin-top:4px;border-top:1px dashed #bbb;padding-top:4px}.n{color:#b91c1c;font-size:11px}img{max-width:260px}@media print{.np{display:none}}</style></head><body>
-    <button class="np" onclick="print()">প্রিন্ট</button><h1>আমার ভুলের খাতা</h1><div>${esc(firstName())} · ${new Date().toLocaleDateString('bn-BD')} · Orbit Academy</div>
+    <button class="np" id="pb">প্রিন্ট</button><h1>আমার ভুলের খাতা</h1><div>${esc(firstName())} · ${new Date().toLocaleDateString('bn-BD')} · Orbit Academy</div>
     ${parts.map((p) => `<h2>${esc(p.title)}</h2>${p.wrong.map((q, i) => `<div class="q"><b>${toBn(i + 1)}.</b> ${q.stem}${q.opts.map((o, j) => `<div class="o ${j === q.ans ? 'ok' : ''}">${L[j] || j + 1}) ${o}${j === q.ans ? ' ✓' : ''}</div>`).join('')}${q.expl ? `<div class="x">ব্যাখ্যা: ${q.expl}</div>` : ''}</div>`).join('')}`).join('')}
     <script>setTimeout(()=>print(),500)<\/script></body></html>`);
   w.document.close();

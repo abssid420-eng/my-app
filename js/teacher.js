@@ -8,6 +8,8 @@ import { bankKey, TRACKS, VERSIONS } from './config.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, fmtDate, fmtTime, questionHtml, setTheme, initTheme, compressImage, installErrorNet } from './ui.js';
 import * as shopA from './admin-shop.js';
 import * as notes from './notes.js';
+// never run inside another site's frame (clickjacking)
+if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
 
 let S = null, user = null, role = null, me = null, cur = null, index = {};
 const root = $('#root');
