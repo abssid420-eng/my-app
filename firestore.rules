@@ -410,6 +410,8 @@ service cloud.firestore {
         && getAfter(walletPath(request.auth.uid)).data.get('lastCoupon', '') == request.resource.data.code
         && getAfter(walletPath(request.auth.uid)).data.get('paid', {}).keys().hasAny(['course_' + request.resource.data.cid]);
     }
+    // the design of a course's landing page: public to read, the team writes it
+    match /courseLanding/{id} { allow read: if true; allow write: if can('courses'); }
     match /courseCoupons/{code} {
       allow get: if signedIn();
       allow list, create, update, delete: if can('courses');

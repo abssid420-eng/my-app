@@ -5,6 +5,7 @@ import { LEVELS, CTYPES, outlineOf, flat, priceNow, oldPrice } from './course-da
 import { qText, qOpt, qExpl } from './course-extra.js';
 import { normalizePhone } from './store.js';
 import * as pixel from './pixel.js';
+import { pageFrom, pageHtml, bindPage, loadFont } from './lp-course.js';
 
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const L = 'কখগঘ';
@@ -28,29 +29,20 @@ function leadForm(el, X, c, { note, button, done }) {
   });
 }
 
-// ---------------- #/cl/<course> : the page a Facebook ad opens ----------------
+// ---------------- #/cl/<course> : the page a Facebook ad opens (designed in the admin's editor) ----------------
 export async function renderCourseLanding(X, id) {
   X.setTop('কোর্স', false);
   const c = await load(X, id);
   if (!c) return;
-  const secs = outlineOf(c); const all = flat(secs);
-  const p = priceNow(c); const old = oldPrice(c);
-  pixel.viewProduct({ ...c, price: p }, 'course');
-  const rv = (await X.S.list('courseReviews', 'cid', c.id).catch(() => [])).filter((r) => !r.hidden && r.stars >= 4).slice(0, 4);
-  const free = all.find((l) => l.free && l.video);
-  const cta = `<a class="btn big block lc-cta" href="#/course/${esc(c.id)}">${ic('unlock')} এখনই ভর্তি হও — ${p ? fmtTk(p) : 'ফ্রি'}${old ? ` <s>${fmtTk(old)}</s>` : ''}</a>`;
-  X.root.innerHTML = `<section class="lc-hero"><span class="chip">${esc(LEVELS[c.level || ''])} · ${esc(CTYPES[c.type || 'recorded'])}</span><h1>${esc(c.title)}</h1><p>${esc(c.teacher || '')}</p>
-      <div class="lc-nums"><span><b>${toBn(all.length)}</b>লেসন</span><span><b>${toBn(all.filter((l) => l.hasQuiz).length)}</b>পরীক্ষা</span><span><b>${toBn(secs.length)}</b>অধ্যায়</span></div>
-      ${c.saleUntil > Date.now() && p < c.price ? `<p>অফার শেষ: ${new Date(c.saleUntil).toLocaleString('bn-BD')}</p>` : ''}${cta}
-      <div class="row" style="justify-content:center">${c.trailer ? '<button class="btn ghost small" id="lcT">▶ পরিচিতি ভিডিও</button>' : ''}${free ? '<button class="btn ghost small" id="lcF">▶ ফ্রি ডেমো ক্লাস</button>' : ''}${(c.sample || []).length ? `<a class="btn ghost small" href="#/free/${esc(c.id)}">ফ্রি মডেল টেস্ট দাও</a>` : ''}</div></section>
-    ${(c.highlights || []).length ? `<div class="card"><h3>যা পাবে</h3><ul class="bk-hl two">${c.highlights.map((h) => `<li>${ic('check')} ${esc(h)}</li>`).join('')}</ul></div>` : ''}
-    <div class="card"><h3>🎓 কোর্সের সাথে</h3><ul class="bk-hl two">${['যতবার খুশি ভিডিও দেখা', 'সময় ধরে MCQ পরীক্ষা ও ভুল খাতা', 'প্রশ্ন করলে শিক্ষকের উত্তর', 'পড়ার প্ল্যান ও অগ্রগতি', ...(c.certificate ? ['সমাপনী সার্টিফিকেট'] : [])].map((h) => `<li>${ic('check')} ${h}</li>`).join('')}</ul></div>
-    ${rv.length ? `<div class="card"><h3>ছাত্রদের কথা</h3>${rv.map((r) => `<div class="rv"><b>${esc(r.name)}</b> ${'★'.repeat(r.stars)}<p>${esc(r.text || '')}</p></div>`).join('')}</div>` : ''}
-    ${(c.faq || []).map((f) => `<details class="card sec"><summary>${esc(f.q)}</summary><p class="pre">${esc(f.a)}</p></details>`).join('')}
-    <h3 class="center">কিছু জানতে চাও? আমরা ফোন করব</h3><div id="lcLead"></div>${cta}`;
-  if ($('#lcT', X.root)) $('#lcT', X.root).onclick = () => openVideo(c.trailer, c.title);
-  if ($('#lcF', X.root)) $('#lcF', X.root).onclick = () => openVideo(free.video, `ফ্রি ডেমো: ${free.title}`);
-  leadForm($('#lcLead', X.root), X, c, { note: () => 'ল্যান্ডিং পেজ থেকে ফোন চেয়েছে', button: 'আমাকে ফোন করুন', done: () => { $('#lcLead', X.root).innerHTML = '<div class="card ok-text center">ধন্যবাদ! শিগগিরই ফোন করব।</div>'; } });
+  loadFont();
+  const [doc, reviews] = await Promise.all([X.S.getOne('courseLanding', c.id).catch(() => null), X.S.list('courseReviews', 'cid', c.id).catch(() => [])]);
+  const page = doc && doc.page ? doc.page : pageFrom('academic', c);
+  pixel.viewProduct({ ...c, price: priceNow(c) }, 'course');
+  X.root.className = 'lpx-root';
+  X.root.innerHTML = pageHtml(page, c, { reviews });
+  bindPage(X.root);
+  const el = $('[data-lead]', X.root);
+  if (el) leadForm(el, X, c, { note: () => 'ল্যান্ডিং পেজ থেকে ফোন চেয়েছে', button: 'আমাকে ফোন করুন', done: () => { el.innerHTML = '<div class="card center">ধন্যবাদ! শিগগিরই ফোন করব।</div>'; } });
 }
 
 // ---------------- #/free/<course> : a free model test, the result, then the course ----------------

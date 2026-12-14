@@ -215,6 +215,7 @@ async function guestRoute() {
   an.page(parts);
   if (/^(shop|book|lp)$/.test(parts[0] || '')) trust.startBuyPopups(); else trust.stopBuyPopups();
   $('#loginBtn').classList.toggle('hidden', parts[0] === 'login' || parts[0] === 'signup');
+  if (parts[0] !== 'cl') root.classList.remove('lpx-root');
   switch (parts[0]) {
     case 'login': return renderAuth('login');
     case 'signup': return renderAuth('signup');

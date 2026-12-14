@@ -39,7 +39,7 @@ export async function renderCourses(v, ctx) {
       <div class="grow"><b>${esc(c.title)}</b> ${c.demo ? '<span class="demo-tag">নমুনা</span> ' : ''}${c.published ? '<span class="chip ok">প্রকাশিত</span>' : '<span class="chip">খসড়া</span>'}
       <br><span class="small muted">${[c.subject, LEVELS[c.level || ''], CTYPES[c.type || 'recorded'], `${toBn(c.lessonsCount || 0)}টি লেসন`, c.teacher].filter(Boolean).map(esc).join(' · ')}</span>
       <br><span class="small"><b>${priceNow(c) ? fmtTk(priceNow(c)) : 'ফ্রি'}</b> · এনরোল ${toBn(buyers(c.id))} জন · আয় ${fmtTk(earned(c.id))}</span>
-      <span class="row crow-btns"><button class="btn small" data-a="edit" data-id="${esc(c.id)}">${ic('edit')} এডিট</button><button class="btn small ghost" data-a="students" data-id="${esc(c.id)}">${ic('users')} শিক্ষার্থী</button><button class="btn small ghost" data-a="qa" data-id="${esc(c.id)}">${ic('chat')} প্রশ্নোত্তর</button><button class="btn small ghost" data-a="stats" data-id="${esc(c.id)}">${ic('chart')} বিশ্লেষণ</button><button class="btn small ghost" data-a="pub" data-id="${esc(c.id)}">${ic(c.published ? 'hide' : 'eye')} ${c.published ? 'প্রকাশ বন্ধ' : 'প্রকাশ'}</button>
+      <span class="row crow-btns"><button class="btn small" data-a="edit" data-id="${esc(c.id)}">${ic('edit')} এডিট</button><button class="btn small ghost" data-a="design" data-id="${esc(c.id)}">${ic('layers')} ল্যান্ডিং পেজ</button><button class="btn small ghost" data-a="students" data-id="${esc(c.id)}">${ic('users')} শিক্ষার্থী</button><button class="btn small ghost" data-a="qa" data-id="${esc(c.id)}">${ic('chat')} প্রশ্নোত্তর</button><button class="btn small ghost" data-a="stats" data-id="${esc(c.id)}">${ic('chart')} বিশ্লেষণ</button><button class="btn small ghost" data-a="pub" data-id="${esc(c.id)}">${ic(c.published ? 'hide' : 'eye')} ${c.published ? 'প্রকাশ বন্ধ' : 'প্রকাশ'}</button>
         <details class="more"><summary class="btn small ghost">আরও ▾</summary><div class="more-menu">${[['subs', 'file', 'লিখিত খাতা দেখা'], ['reviews', 'star', 'রিভিউ'], ['notice', 'megaphone', 'শিক্ষার্থীদের ঘোষণা'], ['link', 'share', 'বিজ্ঞাপনের লিংক'], ['copy', 'copy', 'কপি করে নতুন ব্যাচ'], ['del', 'trash', 'কোর্স মুছুন']].map(([k, i, n]) => `<button data-a="${k}" data-id="${esc(c.id)}" class="${k === 'del' ? 'danger' : ''}">${ic(i)} ${n}</button>`).join('')}</div></details></span></div></div>`).join('')}</div>`
       : `<div class="card empty-state"><div class="big">${icon('video')}</div>এখনো কোনো কোর্স নেই।</div>`}`;
   // one menu open at a time, closed by a tap anywhere else
@@ -64,6 +64,7 @@ export async function renderCourses(v, ctx) {
     if (a === 'copy') return copyCourse(c, reload);
     if (a === 'link') return adLinks(c);
     if (a === 'students') return students(c);
+    if (a === 'design') return import('./admin-landing.js').then((m) => m.editLanding(S(), c));
     if (a === 'qa') return questions(c);
     if (a === 'subs') return scripts(c);
     if (a === 'reviews') return reviews(c);
@@ -341,6 +342,7 @@ async function removeCourse(c, sold, list, done) {
   }
   for (const x of await S().list('courseCoupons', 'cid', c.id).catch(() => [])) await S().delOne('courseCoupons', x.id).catch(() => {});
   await S().delOne('courseContent', c.id).catch(() => {});
+  await S().delOne('courseLanding', c.id).catch(() => {});
   await S().delOne('courses', c.id);
   toast('মুছে ফেলা হলো', 'ok'); return done();
 }
