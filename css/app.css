@@ -2195,3 +2195,8 @@ body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .cert-foot { display: flex; justify-content: space-between; margin-top: 34px; padding: 0 20px; } .cert-v { display: block; margin-top: 16px; color: #667; word-break: break-all; }
 .center { text-align: center; }
 @media print { body:has(.cert) * { visibility: hidden; } body:has(.cert) .cert, body:has(.cert) .cert * { visibility: visible; -webkit-print-color-adjust: exact; print-color-adjust: exact; } body:has(.cert) .cert { position: absolute; left: 0; top: 0; width: 100%; } }
+
+.topics { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.lrow.locked { opacity: .55; }
+.qopt.wide { width: 100%; background: none; color: inherit; font: inherit; text-align: left; }
+.qopt .katex, .qopt math { vertical-align: middle; }

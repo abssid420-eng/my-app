@@ -8,7 +8,7 @@ const lid = (x, i, j) => x.id || `l${i}_${j}`;
 // courseContent/{id} -> [{ t, lessons: [...] }]
 export function sectionsOf(content) {
   const src = content && content.sections ? content.sections : content && content.lessons ? [{ t: '', lessons: content.lessons }] : [];
-  return src.map((s, i) => ({ t: s.t || '', lessons: (s.lessons || []).map((l, j) => ({ ...l, id: lid(l, i, j) })) }));
+  return src.map((s, i) => ({ t: s.t || '', ...(s.open ? { open: s.open } : {}), lessons: (s.lessons || []).map((l, j) => ({ ...l, id: lid(l, i, j) })) }));
 }
 // courses/{id}.outline (public: names only; videos only for free preview lessons)
 export function outlineOf(c) {

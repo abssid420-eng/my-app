@@ -3,6 +3,7 @@
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, openVideo, embedUrl, fmtDate, progressBar, compressImage } from './ui.js';
 import { LEVELS, GROUPS, CTYPES, sectionsOf, outlineOf, flat, priceNow, oldPrice, couponId } from './course-data.js';
 import * as pixel from './pixel.js';
+import { qText, qOpt, qExpl, qKey, wrongList, mistakeBook, planCard, askPlan, calendarFile, lockedMap, topicsOf } from './course-extra.js';
 
 let C = null; // the shop context from app.js
 export const setCardCtx = (ctx) => { C = ctx; };
@@ -87,7 +88,7 @@ function tick() {
 const bindRec = () => $$('[data-rec]', C.root).forEach((b) => b.onclick = () => openVideo(b.dataset.rec, b.dataset.t));
 
 // ---------------- progress (courseProgress/{course}_{student}) ----------------
-const blank = (cid) => ({ cid, uid: C.user.uid, name: myName(), done: {}, last: '', pos: {}, quiz: {}, marks: {} });
+const blank = (cid) => ({ cid, uid: C.user.uid, name: myName(), done: {}, last: '', pos: {}, quiz: {}, marks: {}, wrong: {}, plan: null });
 async function getProg(cid) {
   if (!C.user) return { done: {}, pos: {}, quiz: {}, marks: {}, last: '' };
   const local = JSON.parse(localStorage.getItem(`cp_${cid}_${C.user.uid}`) || 'null');
@@ -190,25 +191,28 @@ async function classroom(c, secs, content, tab) {
   const all = flat(secs);
   const n = all.filter((l) => pg.done[l.id]).length;
   const pct = all.length ? (n / all.length) * 100 : 0;
-  const next = all.find((l) => l.id === pg.last) || all.find((l) => !pg.done[l.id]) || all[0];
+  const locks = C.staff ? {} : lockedMap(c, secs, pg);
+  const next = all.find((l) => l.id === pg.last && !locks[l.id]) || all.find((l) => !pg.done[l.id] && !locks[l.id]) || all[0];
   const lives = (content.live || []).slice().sort((a, b) => b.at - a.at);
   const items = [['cur', 'কারিকুলাম'], ...(lives.length ? [['live', '🔴 লাইভ']] : []), ['res', 'রেজাল্ট'], ['qa', 'প্রশ্নোত্তর'], ['info', 'তথ্য ও রিভিউ']];
   set(`<div class="card dash"><h3>${esc(c.title)}</h3><div class="row-between"><span class="small muted">${toBn(n)}/${toBn(all.length)} লেসন শেষ</span><b>${toBn(Math.round(pct))}%</b></div>${progressBar(pct, 'ok')}
       <div class="row" style="margin-top:10px">${next ? `<button class="btn" data-l="${esc(next.id)}">${ic('play')} ${pg.last ? 'যেখানে ছিলে' : 'শুরু করো'}: ${esc(next.title)}</button>` : ''}
       ${c.certificate && allDone(secs, pg) ? '<button class="btn ghost" id="cert">🏅 সার্টিফিকেট নাও</button>' : c.certificate ? '<span class="small muted">🏅 সব লেসন শেষ করলে সার্টিফিকেট</span>' : ''}</div></div>
-    ${c.includes && c.includes.length ? '<div id="inc"></div>' : ''}${tabs(items, tab && items.some((x) => x[0] === tab) ? tab : 'cur')}`);
+    ${all.length > 1 ? planCard(secs, pg) : ''}${c.includes && c.includes.length ? '<div id="inc"></div>' : ''}${tabs(items, tab && items.some((x) => x[0] === tab) ? tab : 'cur')}`);
   const box = () => $('#tab', C.root);
   const show = (k) => {
-    if (k === 'cur') box().innerHTML = secs.map((s) => { const d = s.lessons.filter((l) => pg.done[l.id]).length; return `<details class="card sec" open><summary>${esc(s.t || 'লেসন')} <span class="small muted">${toBn(d)}/${toBn(s.lessons.length)}</span></summary>${s.lessons.map((l) => `<button class="lesson open lrow" data-l="${esc(l.id)}"><span class="no ${pg.done[l.id] ? 'done' : ''}">${pg.done[l.id] ? '✓' : ic('play')}</span><span class="grow">${esc(l.title)} <small class="muted">${l.dur ? `${toBn(l.dur)} মি.` : ''}${(l.quiz || []).length ? ' 📝' : ''}${l.pdf ? ' 📄' : ''}${l.task ? ' ✍️' : ''}</small></span>${pg.quiz[l.id] ? `<span class="chip ok">${toBn(pg.quiz[l.id].s)}/${toBn(pg.quiz[l.id].n)}</span>` : ''}${ic('next')}</button>`).join('')}</details>`; }).join('') || '<div class="card muted">লেসন শিগগিরই যোগ হবে।</div>';
+    if (k === 'cur') box().innerHTML = secs.map((s) => { const d = s.lessons.filter((l) => pg.done[l.id]).length; return `<details class="card sec" open><summary>${esc(s.t || 'লেসন')} <span class="small muted">${toBn(d)}/${toBn(s.lessons.length)}</span></summary>${s.lessons.map((l) => `<button class="lesson ${locks[l.id] ? 'locked' : 'open'} lrow" data-l="${esc(l.id)}"><span class="no ${pg.done[l.id] ? 'done' : ''}">${pg.done[l.id] ? '✓' : ic(locks[l.id] ? 'lock' : 'play')}</span><span class="grow">${esc(l.title)} <small class="muted">${l.dur ? `${toBn(l.dur)} মি.` : ''}${(l.quiz || []).length ? ' 📝' : ''}${l.pdf ? ' 📄' : ''}${l.task ? ' ✍️' : ''}${locks[l.id] ? ` · ${esc(locks[l.id])}` : ''}</small></span>${pg.quiz[l.id] ? `<span class="chip ok">${toBn(pg.quiz[l.id].s)}/${toBn(pg.quiz[l.id].n)}</span>` : ''}${ic('next')}</button>`).join('')}</details>`; }).join('') || '<div class="card muted">লেসন শিগগিরই যোগ হবে।</div>';
     if (k === 'live') { box().innerHTML = `<div class="card">${lives.map((l) => liveRow(l)).join('')}</div>`; bindRec(); tick(); }
     if (k === 'res') results(box(), c, secs, pg);
     if (k === 'qa') qaBox(box(), c, null);
     if (k === 'info') infoTab(box(), c);
-    $$('[data-l]', box()).forEach((b) => b.onclick = () => C.go(`#/course/${c.id}/${b.dataset.l}`));
+    $$('[data-l]', box()).forEach((b) => b.onclick = () => (locks[b.dataset.l] ? toast(locks[b.dataset.l], 'bad') : C.go(`#/course/${c.id}/${b.dataset.l}`)));
   };
   bindTabs(show);
   show(tab && items.some((x) => x[0] === tab) ? tab : 'cur');
-  $$('.dash [data-l]', C.root).forEach((b) => b.onclick = () => C.go(`#/course/${c.id}/${b.dataset.l}`));
+  $$('.dash [data-l], .plan-c [data-l]', C.root).forEach((b) => b.onclick = () => (locks[b.dataset.l] ? toast(locks[b.dataset.l], 'bad') : C.go(`#/course/${c.id}/${b.dataset.l}`)));
+  $$('[data-plan]', C.root).forEach((b) => b.onclick = () => askPlan(secs, pg, () => saveProg(pg, true), () => classroom(c, secs, content)));
+  $$('[data-ics]', C.root).forEach((b) => b.onclick = () => calendarFile(c, content.live, pg));
   if ($('#cert', C.root)) $('#cert', C.root).onclick = once($('#cert', C.root), () => makeCert(c, pg));
   if ($('#inc', C.root)) { const list = (await C.S.listCached('courses', 'published', true).catch(() => [])).filter((x) => c.includes.includes(x.id)); $('#inc', C.root).innerHTML = `<div class="card"><h3>📦 প্যাকেজের কোর্স</h3><div class="course-grid">${list.map(courseCard).join('')}</div></div>`; bindCards(); }
 }
@@ -234,25 +238,30 @@ async function results(el, c, secs, pg) {
   for (const r of board) { const x = sum[r.uid] || (sum[r.uid] = { uid: r.uid, name: r.name, s: 0, n: 0, k: 0, secs: 0 }); x.s += r.s; x.n += r.n; x.k++; x.secs += r.secs || 0; }
   const rank = Object.values(sum).sort((a, b) => b.s - a.s || a.secs - b.secs);
   const me = rank.findIndex((x) => x.uid === C.user.uid);
-  el.innerHTML = `<div class="card"><h3>📝 আমার পরীক্ষা</h3>${quizzes.map((l) => { const r = pg.quiz[l.id]; return `<div class="row-between qrow"><span>${esc(l.title)}</span>${r ? `<span class="chip ok">সেরা ${toBn(r.s)}/${toBn(r.n)}</span>` : `<button class="btn small" data-l="${esc(l.id)}">দাও</button>`}</div>`; }).join('') || '<p class="muted small">পরীক্ষা শিগগিরই।</p>'}</div>
+  const nw = wrongList(secs, pg).length;
+  el.innerHTML = `${nw ? `<div class="card row-between"><div><b>📕 ভুল খাতা</b><br><span class="small muted">${toBn(nw)}টি প্রশ্ন ভুল হয়েছিল — আবার চেষ্টা করো।</span></div><button class="btn" id="mbook">শুধরে নাও</button></div>` : ''}<div class="card"><h3>📝 আমার পরীক্ষা</h3>${quizzes.map((l) => { const r = pg.quiz[l.id]; return `<div class="row-between qrow"><span>${esc(l.title)}</span>${r ? `<span class="chip ok">সেরা ${toBn(r.s)}/${toBn(r.n)}</span>` : `<button class="btn small" data-l="${esc(l.id)}">দাও</button>`}</div>`; }).join('') || '<p class="muted small">পরীক্ষা শিগগিরই।</p>'}</div>
     ${tasks.length ? `<div class="card"><h3>✍️ লিখিত (CQ) খাতা</h3>${tasks.map((l, i) => { const s = subs[i]; return `<div class="row-between qrow"><span>${esc(l.title)}</span>${s ? s.checked ? `<span class="chip ok">${toBn(s.marks)}/${toBn(s.outOf)}</span>` : '<span class="chip warn">মূল্যায়ন বাকি</span>' : `<button class="btn small" data-l="${esc(l.id)}">জমা দাও</button>`}</div>`; }).join('')}</div>` : ''}
     <div class="card"><h3>🏆 মেরিট লিস্ট</h3><p class="small muted">প্রতিটা পরীক্ষার প্রথম চেষ্টার নম্বর যোগ করে।</p>${rank.slice(0, 20).map((x, i) => `<div class="row-between qrow ${x.uid === C.user.uid ? 'me' : ''}"><span>${toBn(i + 1)}. ${esc(x.name)}</span><b>${toBn(+x.s.toFixed(2))}/${toBn(x.n)}</b></div>`).join('') || '<p class="muted small">প্রথম পরীক্ষাটা তুমিই দাও!</p>'}${me >= 20 ? `<p>তোমার অবস্থান: <b>${toBn(me + 1)}</b></p>` : ''}</div>`;
   $$('[data-l]', el).forEach((b) => b.onclick = () => C.go(`#/course/${c.id}/${b.dataset.l}`));
+  if ($('#mbook', el)) $('#mbook', el).onclick = () => mistakeBook(el, secs, pg, () => saveProg(pg), () => results(el, c, secs, pg));
 }
 
 // ---------- questions & answers ----------
 async function qaBox(el, c, l) {
   el.innerHTML = '<div class="spinner"></div>';
-  const list = (await C.S.list('courseQA', 'cid', c.id).catch(() => [])).filter((x) => !l || x.lid === l.id).sort((a, b) => b.at - a.at);
+  const up = (x) => Object.keys(x.ups || {}).length;
+  const list = (await C.S.list('courseQA', 'cid', c.id).catch(() => [])).filter((x) => !l || x.lid === l.id).sort((a, b) => up(b) - up(a) || b.at - a.at);
   let img = '';
   el.innerHTML = `${l ? `<div class="card"><textarea class="input" id="qq" rows="3" maxlength="800" placeholder="এই লেসন নিয়ে তোমার প্রশ্ন লেখো"></textarea><div class="row-between"><label class="btn small ghost">${ic('image')} ছবি<input type="file" accept="image/*" id="qi" hidden></label><span class="small muted" id="qin"></span><button class="btn small" id="qs">${ic('send')} প্রশ্ন করো</button></div></div>` : ''}
-    ${list.map((x) => `<div class="card qa"><p><b>${esc(x.name)}</b> <span class="small muted">${fmtDate(x.at)}${l ? '' : ` · ${esc(x.lt || '')}`}</span> ${x.resolved ? '<span class="chip ok">সমাধান হয়েছে</span>' : ''}</p><p class="pre">${esc(x.q)}</p>${x.img ? `<img class="qa-img" src="${esc(x.img)}" alt="">` : ''}${x.a ? `<div class="answer"><b>👨‍🏫 ${esc(x.aBy || 'শিক্ষক')}</b><p class="pre">${esc(x.a)}</p></div>` : '<p class="small muted">উত্তরের অপেক্ষায়…</p>'}</div>`).join('') || `<div class="card muted">${l ? 'এখনো কেউ প্রশ্ন করেনি।' : 'প্রশ্ন করতে যেকোনো লেসনে ঢোকো।'}</div>`}`;
+    ${list.map((x) => `<div class="card qa"><p><b>${esc(x.name)}</b> <span class="small muted">${fmtDate(x.at)}${l ? '' : ` · ${esc(x.lt || '')}`}</span> ${x.resolved ? '<span class="chip ok">সমাধান হয়েছে</span>' : ''}</p><p class="pre">${x.vt ? `<button class="btn small ghost" data-vt="${+x.vt}">▶ ${mmss(+x.vt)}</button> ` : ''}${esc(x.q)}</p>${x.img ? `<img class="qa-img" src="${esc(x.img)}" alt="">` : ''}${x.a ? `<div class="answer"><b>👨‍🏫 ${esc(x.aBy || 'শিক্ষক')}</b><p class="pre">${esc(x.a)}</p></div>` : '<p class="small muted">উত্তরের অপেক্ষায়…</p>'}${x.uid !== C.user.uid ? `<button class="btn small ghost" data-up="${esc(x.id)}" ${(x.ups || {})[C.user.uid] ? 'disabled' : ''}>🙋 আমারও একই প্রশ্ন${up(x) ? ` (${toBn(up(x))})` : ''}</button>` : up(x) ? `<span class="small muted">🙋 আরও ${toBn(up(x))} জন জানতে চায়</span>` : ''}</div>`).join('') || `<div class="card muted">${l ? 'এখনো কেউ প্রশ্ন করেনি।' : 'প্রশ্ন করতে যেকোনো লেসনে ঢোকো।'}</div>`}`;
+  $$('[data-up]', el).forEach((b) => b.onclick = once(b, async () => { const x = list.find((y) => y.id === b.dataset.up); try { await C.S.setOne('courseQA', x.id, { ups: { ...(x.ups || {}), [C.user.uid]: true } }); qaBox(el, c, l); } catch (e) { toast(e.message, 'bad'); } }));
+  $$('[data-vt]', el).forEach((b) => b.onclick = () => player && player.jump && player.jump(+b.dataset.vt));
   if (!l) return;
   $('#qi', el).onchange = async (e) => { try { img = await compressImage(e.target.files[0], 900, 150000); $('#qin', el).textContent = 'ছবি যোগ হয়েছে ✓'; } catch (er) { toast(er.message, 'bad'); } };
   $('#qs', el).onclick = once($('#qs', el), async () => {
     const q = $('#qq', el).value.trim();
     if (q.length < 3 && !img) return toast('প্রশ্নটা লেখো', 'bad');
-    try { await C.S.setOne('courseQA', C.S.newId('courseQA'), { cid: c.id, lid: l.id, lt: l.title, uid: C.user.uid, name: myName(), q: q.slice(0, 800), img, at: Date.now() }, false); toast('প্রশ্ন পাঠানো হয়েছে', 'ok'); qaBox(el, c, l); } catch (e) { toast(e.message, 'bad'); }
+    try { await C.S.setOne('courseQA', C.S.newId('courseQA'), { cid: c.id, lid: l.id, lt: l.title, uid: C.user.uid, name: myName(), q: q.slice(0, 800), img, vt: player && player.now ? player.now() : 0, at: Date.now() }, false); toast('প্রশ্ন পাঠানো হয়েছে', 'ok'); qaBox(el, c, l); } catch (e) { toast(e.message, 'bad'); }
   });
 }
 
@@ -264,6 +273,9 @@ const wmText = () => `${(C.profile || {}).phone || (C.user || {}).email || ''} �
 async function lessonPage(c, secs, l) {
   const pg = await getProg(c.id);
   const all = flat(secs); const i = all.findIndex((x) => x.id === l.id);
+  const locks = C.staff ? {} : lockedMap(c, secs, pg);
+  if (locks[l.id]) { toast(locks[l.id], 'bad'); return C.go(`#/course/${c.id}`); }
+  const topics = topicsOf(l.topics);
   pg.last = l.id; saveProg(pg);
   const src = embedUrl(l.video);
   const yt = src && src.includes('youtube');
@@ -271,6 +283,7 @@ async function lessonPage(c, secs, l) {
   set(`<div class="row-between"><button class="btn small ghost" id="back">${ic('back')} কারিকুলাম</button><span class="small muted">${toBn(i + 1)}/${toBn(all.length)}</span></div><h3>${esc(l.title)}</h3>
     ${l.video ? `<div class="player" id="pl">${src ? `<div class="video-box"><iframe id="yt" src="${esc(yt ? `${src}&enablejsapi=1&fs=0&playsinline=1&origin=${encodeURIComponent(location.origin)}` : src)}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe><span class="wm">${esc(wmText())}</span></div>` : `<a class="btn block" href="${esc(l.video)}" target="_blank" rel="noopener">${ic('play')} ভিডিও খোলো</a>`}
       <div class="pctl">${yt ? '<button class="btn small ghost" data-seek="-10">⏪ ১০</button><button class="btn small ghost" data-seek="10">১০ ⏩</button><select class="input" id="spd">' + [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((s) => `<option value="${s}" ${s === 1 ? 'selected' : ''}>${toBn(s)}x</option>`).join('') + '</select><button class="btn small ghost" id="bm">🔖 বুকমার্ক</button>' : ''}<button class="btn small ghost" id="full">⛶ বড় পর্দা</button></div>${yt ? '<p class="small muted">ভিডিওর মান (৩৬০p–১০৮০p) প্লেয়ারের ⚙️ থেকে; নেট ধীর হলে নিজে থেকেই কমে যায়।</p>' : ''}</div>` : ''}
+    ${yt && topics.length ? `<div class="topics">${topics.map((t) => `<button class="btn small ghost" data-tp="${t.t}">${mmss(t.t)} ${esc(t.x)}</button>`).join('')}</div>` : ''}
     <div class="row-between lnav"><button class="btn ghost" id="prev" ${i ? '' : 'disabled'}>আগের</button><button class="btn ${pg.done[l.id] ? 'ghost' : ''}" id="done">${pg.done[l.id] ? '✓ শেষ হয়েছে' : 'লেসন শেষ করলাম'}</button><button class="btn ghost" id="nxt" ${i < all.length - 1 ? '' : 'disabled'}>পরের</button></div>
     ${tabs(items, 'note')}`);
   $('#back', C.root).onclick = () => C.go(`#/course/${c.id}`);
@@ -305,6 +318,8 @@ async function lessonPage(c, secs, l) {
     $('#bm', C.root).onclick = () => { (pg.marks[l.id] = pg.marks[l.id] || []).push({ t: Math.round(st.t), x: '' }); saveProg(pg, true); toast(`${mmss(st.t)} বুকমার্ক হলো`, 'ok'); if ($('[data-tab="mine"]', C.root).classList.contains('on')) show('mine'); };
     st.jump = (t) => { cmd('seekTo', t, true); cmd('playVideo'); frame.scrollIntoView({ behavior: 'smooth' }); };
     player.jump = st.jump;
+    player.now = () => Math.round(st.t);
+    $$('[data-tp]', C.root).forEach((b) => b.onclick = () => st.jump(+b.dataset.tp));
   }
   const box = () => $('#tab', C.root);
   const show = (k) => {
@@ -337,16 +352,18 @@ function quizTab(el, c, l, pg, markDone) {
   el.innerHTML = `<div class="card"><h3>📝 ${toBn(qs.length)}টি প্রশ্ন · ${toBn(mins)} মিনিট</h3><p class="small muted">${l.neg ? `প্রতিটা ভুলে −${toBn(l.neg)} নম্বর।` : 'নেগেটিভ মার্কিং নেই।'} মেরিট লিস্টে প্রথম চেষ্টার নম্বর যায়।</p>${best ? `<p>তোমার সেরা: <b>${toBn(best.s)}/${toBn(best.n)}</b></p>` : ''}<button class="btn" id="qz">${best ? 'আবার দাও' : 'পরীক্ষা শুরু'}</button></div>`;
   $('#qz', el).onclick = () => {
     const pick = []; const t0 = Date.now(); const end = t0 + mins * 60000; let over = false;
-    el.innerHTML = `<div class="card qtimer">⏱ <b id="qt"></b></div>${qs.map((q, i) => `<div class="card"><p class="pre"><b>${toBn(i + 1)}.</b> ${esc(q.q)}</p>${q.o.map((o, j) => `<label class="qopt"><input type="radio" name="q${i}" value="${j}"> ${'কখগঘ'[j]}) ${esc(o)}</label>`).join('')}</div>`).join('')}<button class="btn big block" id="qsub">জমা দাও</button>`;
+    el.innerHTML = `<div class="card qtimer">⏱ <b id="qt"></b></div>${qs.map((q, i) => `<div class="card"><div class="pre"><b>${toBn(i + 1)}.</b> ${qText(q)}</div>${q.o.map((_, j) => `<label class="qopt"><input type="radio" name="q${i}" value="${j}"> ${'কখগঘ'[j]}) ${qOpt(q, j)}</label>`).join('')}</div>`).join('')}<button class="btn big block" id="qsub">জমা দাও</button>`;
     const finish = async () => {
       if (over) return; over = true;
       qs.forEach((q, i) => { const r = $(`input[name="q${i}"]:checked`, el); pick[i] = r ? +r.value : -1; });
       const right = qs.filter((q, i) => pick[i] === q.a).length; const wrong = pick.filter((p, i) => p >= 0 && p !== qs[i].a).length;
       const s = Math.max(0, +(right - wrong * (l.neg || 0)).toFixed(2));
+      pg.wrong = pg.wrong || {};
+      qs.forEach((q, i) => { const k = qKey(l.id, q); if (pick[i] === q.a) delete pg.wrong[k]; else pg.wrong[k] = Date.now(); });
       if (!pg.quiz[l.id] || s > pg.quiz[l.id].s) pg.quiz[l.id] = { s, n: qs.length, at: Date.now() };
       if (s / qs.length >= 0.4 && !pg.done[l.id]) markDone(true); else saveProg(pg, true);
       if (!best) C.S.setOne('courseBoard', `${c.id}_${l.id}_${C.user.uid}`, { cid: c.id, lid: l.id, uid: C.user.uid, name: myName(), s, n: qs.length, secs: Math.round((Date.now() - t0) / 1000), at: Date.now() }, false).catch(() => {});
-      el.innerHTML = `<div class="card qres"><h2>${toBn(s)} / ${toBn(qs.length)}</h2><p>সঠিক ${toBn(right)} · ভুল ${toBn(wrong)} · বাদ ${toBn(qs.length - right - wrong)}</p></div>${qs.map((q, i) => `<div class="card"><p class="pre"><b>${toBn(i + 1)}.</b> ${esc(q.q)}</p>${q.o.map((o, j) => `<div class="qopt ${j === q.a ? 'right' : pick[i] === j ? 'wrong' : ''}">${'কখগঘ'[j]}) ${esc(o)}</div>`).join('')}${q.e ? `<p class="small ex">💡 ${esc(q.e)}</p>` : ''}</div>`).join('')}`;
+      el.innerHTML = `<div class="card qres"><h2>${toBn(s)} / ${toBn(qs.length)}</h2><p>সঠিক ${toBn(right)} · ভুল ${toBn(wrong)} · বাদ ${toBn(qs.length - right - wrong)}</p></div>${qs.map((q, i) => `<div class="card"><div class="pre"><b>${toBn(i + 1)}.</b> ${qText(q)}</div>${q.o.map((_, j) => `<div class="qopt ${j === q.a ? 'right' : pick[i] === j ? 'wrong' : ''}">${'কখগঘ'[j]}) ${qOpt(q, j)}</div>`).join('')}${q.e ? `<div class="small ex">💡 ${qExpl(q)}</div>` : ''}</div>`).join('')}`;
       el.scrollIntoView();
     };
     const clock = () => { const x = $('#qt', el); if (!x || over) return; const s = Math.max(0, Math.round((end - Date.now()) / 1000)); x.textContent = mmss(s); if (!s) return finish(); setTimeout(clock, 500); };

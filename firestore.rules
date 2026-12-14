@@ -348,9 +348,13 @@ service cloud.firestore {
     }
     match /courseQA/{id} {
       allow read: if can('courses') || enrolled(resource.data.cid);
-      allow create: if ownNew() && request.resource.data.keys().hasOnly(['cid', 'lid', 'lt', 'uid', 'name', 'q', 'img', 'at', 'updatedAt'])
+      allow create: if ownNew() && request.resource.data.keys().hasOnly(['cid', 'lid', 'lt', 'uid', 'name', 'q', 'img', 'vt', 'at', 'updatedAt'])
         && request.resource.data.q.size() <= 800;
-      allow update, delete: if can('courses');
+      // "I have the same question": a classmate may only add their own mark
+      allow update: if can('courses') || (enrolled(resource.data.cid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ups', 'updatedAt'])
+        && request.resource.data.ups.diff(resource.data.get('ups', {})).affectedKeys().hasOnly([request.auth.uid]));
+      allow delete: if can('courses');
     }
     match /courseSubs/{id} {
       allow read: if can('courses') || mineId(id);
