@@ -95,6 +95,8 @@ export async function renderLearn() {
 // ---------------- courses (course.js) ----------------
 export const renderCourses = (mine) => import('./course.js').then((m) => m.renderCourses(C, mine));
 export const renderCourse = (id, lesson) => import('./course.js').then((m) => m.renderCourse(C, id, lesson));
+export const renderCourseLanding = (id) => import('./course-more.js').then((m) => m.renderCourseLanding(C, id));
+export const renderFreeTest = (id) => import('./course-more.js').then((m) => m.renderFreeTest(C, id));
 export const renderCert = (id) => import('./course.js').then((m) => m.renderCert(C, id));
 
 // books & study materials: see bookshop.js

@@ -8,7 +8,7 @@ export const cleanCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]
 export const showCode = (c) => cleanCode(c).replace(/^(..)(....)(....)$/, '$1-$2-$3');
 // what the homepage, shop and book pages promise (the admin writes it; default: one free month)
 export const giftText = (st) => ((st || {}).giftText || 'প্রতিটা বইয়ের ভেতরে গিফট কোড — অ্যাপে বসালেই ১ মাস সব অধ্যায় ফ্রি');
-export const giftWhat = (d) => (d.r === 'money' ? `৳${toBn(d.amount)} ওয়ালেটে` : `${toBn(d.days)} দিন সব অধ্যায় ফ্রি`);
+export const giftWhat = (d) => (d.r === 'course' ? `“${d.course || 'কোর্স'}” কোর্স ফ্রি` : d.r === 'money' ? `৳${toBn(d.amount)} ওয়ালেটে` : `${toBn(d.days)} দিন সব অধ্যায় ফ্রি`);
 
 // the redeem box: on the gift page and in the wallet
 export function codeBox(el, X, code = '') {
@@ -25,7 +25,7 @@ export function codeBox(el, X, code = '') {
     try {
       const r = await X.S.redeemCode(X.user.uid, c);
       const d = r.gift;
-      $('#gcOut', el).innerHTML = `<div class="gift-ok"><b>🎉 অভিনন্দন! ${esc(giftWhat(d))}</b><span>${d.r === 'money' ? `এখন ওয়ালেটে ৳${toBn(r.w.balance)} — প্ল্যান, কোর্স বা বইয়ে খরচ করো।` : `${fmtDate(r.w.planUntil)} পর্যন্ত সব বিষয়ের MCQ প্র্যাকটিস, মডেল টেস্ট আর পুরো বইয়ের পরীক্ষা খোলা।`}</span>
+      $('#gcOut', el).innerHTML = `<div class="gift-ok"><b>🎉 অভিনন্দন! ${esc(giftWhat(d))}</b><span>${d.r === 'course' ? `কোর্সটি খুলে গেছে। <a href="#/course/${esc(d.cid)}">ক্লাস শুরু করো →</a>` : d.r === 'money' ? `এখন ওয়ালেটে ৳${toBn(r.w.balance)} — প্ল্যান, কোর্স বা বইয়ে খরচ করো।` : `${fmtDate(r.w.planUntil)} পর্যন্ত সব বিষয়ের MCQ প্র্যাকটিস, মডেল টেস্ট আর পুরো বইয়ের পরীক্ষা খোলা।`}</span>
         <div class="row"><a class="btn small" href="#/">প্র্যাকটিস শুরু করো</a><a class="btn small ghost" href="#/wallet">ওয়ালেট দেখো</a></div></div>`;
       inp.value = ''; inp.disabled = true;
       import('./celebrate.js').then((m) => m.celebrate({ level: 'pass', name: 'উপহার পেয়েছ!', sub: giftWhat(d) })).catch(() => {});

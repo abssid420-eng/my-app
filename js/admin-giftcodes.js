@@ -11,9 +11,9 @@ const base = () => location.origin + location.pathname.replace(/[^/]*$/, '');
 export async function renderGiftCodes(v, X) {
   const S = X.S;
   v.innerHTML = '<div class="spinner"></div>';
-  const [all, cfg] = await Promise.all([S.list('bookcodes').catch(() => []), S.getAppSettings()]);
+  const [all, cfg, courses] = await Promise.all([S.list('bookcodes').catch(() => []), S.getAppSettings(), S.list('courses').catch(() => [])]);
   const batches = {};
-  for (const c of all) { const b = batches[c.batch] || (batches[c.batch] = { name: c.batch, n: 0, used: 0, r: c.r, days: c.days, amount: c.amount, at: c.createdAt || 0, codes: [] }); b.n++; if (c.used) b.used++; b.codes.push(c); }
+  for (const c of all) { const b = batches[c.batch] || (batches[c.batch] = { name: c.batch, n: 0, used: 0, r: c.r, days: c.days, amount: c.amount, course: c.course, at: c.createdAt || 0, codes: [] }); b.n++; if (c.used) b.used++; b.codes.push(c); }
   const bl = Object.values(batches).sort((a, b) => b.at - a.at);
   v.innerHTML = `<div class="card"><h3 style="margin-top:0">🎁 বইয়ের গিফট কোড</h3>
       <p class="small muted" style="margin:0 0 10px">প্রতিটা ছাপা বইয়ের ভেতরে একটা কার্ড/স্টিকার — তাতে একটা কোড আর QR। ছাত্র বই হাতে পেয়ে অ্যাপে কোড বসালে (বা QR স্ক্যান করলে) উপহার পায়। ক্যাশ অন ডেলিভারিতে অর্ডার দিয়ে বই না নিলে কেউ কিছু পায় না — অপব্যবহারের সুযোগ নেই। প্রতিটা কোড একবারই চলে।</p>
@@ -22,7 +22,7 @@ export async function renderGiftCodes(v, X) {
     <div class="card"><h3 style="margin-top:0">${ic('plus')} নতুন কোডের ব্যাচ</h3>
       <div class="form-row"><label class="field"><span>ব্যাচের নাম (যেমন: SSC পদার্থবিজ্ঞান — ২০২৭ ১ম মুদ্রণ)</span><input id="gB" maxlength="60"></label>
         <label class="field"><span>কয়টা কোড (যত কপি ছাপা হবে)</span><input id="gN" type="number" min="1" max="3000" value="500"></label></div>
-      <div class="form-row"><label class="field"><span>উপহার</span><select id="gR"><option value="plan">সব অধ্যায় ফ্রি (দিন)</option><option value="money">ওয়ালেটে টাকা</option></select></label>
+      <div class="form-row"><label class="field"><span>উপহার</span><select id="gR"><option value="plan">সব অধ্যায় ফ্রি (দিন)</option><option value="money">ওয়ালেটে টাকা</option><option value="course">একটা কোর্স ফ্রি</option></select></label><label class="field" id="gCW" hidden><span>কোন কোর্স</span><select id="gC">${courses.filter((x) => !x.demo).map((x) => `<option value="${esc(x.id)}">${esc(x.title)}</option>`).join('')}</select></label>
         <label class="field"><span id="gVL">কত দিন</span><input id="gV" type="number" min="1" max="3650" value="30"></label></div>
       <div class="row-end"><button class="btn" id="gMake">${ic('sparkle')} কোড তৈরি করো</button></div></div>
     <div class="card"><h3 style="margin-top:0">${ic('search')} একটা কোড খোঁজো</h3><div class="gift-in"><input class="input" id="gQ" placeholder="OB-XXXX-XXXX"><button class="btn ghost" id="gQGo">খোঁজো</button></div><div id="gQOut"></div></div>
@@ -32,7 +32,7 @@ export async function renderGiftCodes(v, X) {
         <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn small" data-gp="${i}">🖨️ কার্ড প্রিন্ট (QR সহ)</button><button class="btn small ghost" data-gc="${i}">${ic('download')} CSV (প্রেসের জন্য)</button><button class="btn small ghost" data-gx="${i}">${ic('trash')} অব্যবহৃত কোড মুছো</button></div></div>`).join('')
       : '<div class="card empty-state">এখনো কোনো কোড নেই। উপরে ব্যাচ তৈরি করুন, তারপর কার্ড প্রিন্ট করে বইয়ে দিন।</div>'}`;
   const reload = () => renderGiftCodes(v, X);
-  $('#gR', v).onchange = (e) => { const m = e.target.value === 'money'; $('#gVL', v).textContent = m ? 'কত টাকা' : 'কত দিন'; $('#gV', v).value = m ? 100 : 30; };
+  $('#gR', v).onchange = (e) => { const m = e.target.value === 'money'; $('#gCW', v).hidden = e.target.value !== 'course'; $('#gV', v).closest('.field').hidden = e.target.value === 'course'; $('#gVL', v).textContent = m ? 'কত টাকা' : 'কত দিন'; $('#gV', v).value = m ? 100 : 30; };
   $('#gTGo', v).onclick = once($('#gTGo', v), async () => { await S.saveAppSettings({ giftText: $('#gT', v).value.trim() }); toast('সংরক্ষণ হয়েছে', 'ok'); });
   $('#gMake', v).onclick = once($('#gMake', v), async () => {
     const name = $('#gB', v).value.trim();
@@ -41,10 +41,13 @@ export async function renderGiftCodes(v, X) {
     if (!name) return toast('ব্যাচের নাম দিন', 'bad');
     if (batches[name]) return toast('এই নামে ব্যাচ আছে — অন্য নাম দিন', 'bad');
     if (n < 1 || n > 3000) return toast('১ থেকে ৩০০০টা কোড', 'bad');
-    if (val < 1) return toast(r === 'money' ? 'টাকার পরিমাণ দিন' : 'দিন সংখ্যা দিন', 'bad');
-    if (!(await confirmBox(`<b>${toBn(n)}টি কোড</b> — প্রতিটায় ${esc(giftWhat({ r, days: val, amount: val }))}। তৈরি করবেন?`, 'তৈরি করুন'))) return;
+    const course = r === 'course' ? courses.find((x) => x.id === $('#gC', v).value) : null;
+    if (r === 'course' && !course) return toast('আগে একটা কোর্স বানান', 'bad');
+    const gift = course ? { r, cid: course.id, course: course.title.slice(0, 60) } : { r, ...(r === 'money' ? { amount: val } : { days: val }) };
+    if (!course && val < 1) return toast(r === 'money' ? 'টাকার পরিমাণ দিন' : 'দিন সংখ্যা দিন', 'bad');
+    if (!(await confirmBox(`<b>${toBn(n)}টি কোড</b> — প্রতিটায় ${esc(giftWhat(gift))}। তৈরি করবেন?`, 'তৈরি করুন'))) return;
     const have = new Set(all.map((c) => c.id)); const items = [];
-    while (items.length < n) { const id = newCode(); if (have.has(id)) continue; have.add(id); items.push({ id, data: { r, ...(r === 'money' ? { amount: val } : { days: val }), batch: name, used: false, by: '' } }); }
+    while (items.length < n) { const id = newCode(); if (have.has(id)) continue; have.add(id); items.push({ id, data: { ...gift, batch: name, used: false, by: '' } }); }
     try { await S.setMany('bookcodes', items); toast(`${toBn(n)}টি কোড তৈরি হলো — এখন কার্ড প্রিন্ট করুন`, 'ok'); reload(); } catch (e) { toast(e.message, 'bad'); }
   });
   $('#gQGo', v).onclick = once($('#gQGo', v), async () => {

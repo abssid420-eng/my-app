@@ -94,7 +94,9 @@ const ALREADY_PAID = 'এটার টাকা আগেই যোগ হয়
 // a book's gift code: either days of the full plan or money in the wallet (the database checks the same)
 const CODE_BAD = 'কোডটি সঠিক নয় — বইয়ের ভেতরের কার্ড দেখে আবার লেখো।';
 const CODE_USED = 'এই কোড আগেই ব্যবহার করা হয়েছে।';
-const codePatch = (w, d, code, t) => (d.r === 'money'
+const codePatch = (w, d, code, t) => (d.r === 'course'
+  ? { paid: { ...w.paid, [`course_${d.cid}`]: t }, lastPaid: `course_${d.cid}`, lastCode: code, updatedAt: t }
+  : d.r === 'money'
   ? { balance: w.balance + d.amount, lastCode: code, updatedAt: t }
   : { planUntil: Math.max(w.planUntil || 0, t) + d.days * DAY, plan: w.planUntil > t && w.plan ? w.plan : 'monthly', lastCode: code, updatedAt: t });
 let creditQueue = Promise.resolve(); // demo store: credits run one after another

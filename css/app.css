@@ -2200,3 +2200,15 @@ body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .lrow.locked { opacity: .55; }
 .qopt.wide { width: 100%; background: none; color: inherit; font: inherit; text-align: left; }
 .qopt .katex, .qopt math { vertical-align: middle; }
+
+.lc-hero { text-align: center; background: linear-gradient(160deg, #041c3a, #0b3d73 60%, #3b1a7a); color: #fff; border-radius: 18px; padding: 30px 16px; margin-bottom: 14px; }
+.lc-hero h1 { color: #fff; margin: 12px 0 4px; } .lc-hero .btn.ghost { color: #fff; border-color: rgba(255,255,255,.35); }
+.lc-nums { display: flex; justify-content: center; gap: 26px; margin: 14px 0; } .lc-nums span { display: flex; flex-direction: column; font-size: .85rem; } .lc-nums b { font-size: 1.6rem; color: #ffd667; }
+.btn.lc-cta { background: linear-gradient(135deg, #febf32, #ffd667); color: #062b58; margin: 14px 0; text-decoration: none; }
+.lead { display: flex; flex-direction: column; gap: 8px; }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.bdg { display: flex; flex-direction: column; align-items: center; text-align: center; border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px; opacity: .35; filter: grayscale(1); }
+.bdg.on { opacity: 1; filter: none; border-color: #febf32; } .bdg i { font-style: normal; font-size: 1.6rem; } .bdg small { color: var(--muted); font-size: .7rem; }
+.fcard { width: 100%; min-height: 170px; border: 2px solid #febf32; border-radius: 16px; background: none; color: inherit; font: inherit; font-size: 1.2rem; padding: 20px; cursor: pointer; white-space: pre-line; }
+.fcard.back { border-color: #16a34a; background: rgba(22,163,74,.1); }
+@media print { body:has(.formula) * { visibility: hidden; } body:has(.formula) .formula, body:has(.formula) .formula * { visibility: visible; color: #000; } body:has(.formula) .formula { position: absolute; left: 0; top: 0; width: 100%; } body:has(.formula) .formula .btn { display: none; } }
