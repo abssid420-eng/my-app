@@ -3,16 +3,7 @@
 // questions to try, courses and books, how to start, real prices, questions & answers.
 // Every number shown is real (from the database or the app's settings) — nothing is made up.
 import { $, $$, esc, toBn, ic, icon } from './ui.js';
-import { rotate, ticker } from './motion.js';
 
-const FEATURES = [
-  { k: 'practice', icon: 'book', name: 'অধ্যায়ভিত্তিক প্র্যাকটিস', title: 'প্রতিটি অধ্যায়, প্রতিটি টপিক', pts: ['বোর্ড প্রশ্ন — বছর, বোর্ড ও স্কুল ধরে ছাঁটাই', 'প্রতিটি প্রশ্নের ব্যাখ্যা, অনেকগুলোতে সমাধান ভিডিও', 'ভুলগুলো নিজে থেকে "রিভিশন"-এ জমা হয়', 'যেখানে থেমেছিলে সেখান থেকেই আবার শুরু'], demo: 'practice' },
-  { k: 'exam', icon: 'clock', name: 'আনলিমিটেড মডেল টেস্ট', title: 'যতবার খুশি, প্রতিবার নতুন', pts: ['বোর্ড, মেডিকেল, বিশ্ববিদ্যালয় ও ইঞ্জিনিয়ারিং মানের', 'প্রতিবার প্রশ্ন আর অপশনের ক্রম নতুন', 'একই টপিকের প্রশ্ন পাশাপাশি আসে না', 'টাইমার, ফল, ভুলের ব্যাখ্যা — সাথে সাথে'], demo: 'exam' },
-  { k: 'full', icon: 'list', name: 'পুরো বইয়ের পরীক্ষা', title: 'বোর্ড পরীক্ষার আগে আসল প্রস্তুতি', pts: ['সব অধ্যায় মিলিয়ে ২৫, ৫০ বা ১০০ প্রশ্ন', 'বোর্ডের মতো গ্রেড — A+ থেকে F', 'কোন অধ্যায়ে দুর্বল, এক নজরে', 'দুর্বল অধ্যায়ে এক চাপে প্র্যাকটিস'], demo: 'grade' },
-  { k: 'course', icon: 'video', name: 'ভিডিও কোর্স', title: 'বিষয়ভিত্তিক রেকর্ড করা কোর্স', pts: ['লেসন ধরে ভিডিও ও PDF নোট', 'যতবার খুশি দেখো', 'কেনার আগে সব লেসনের নাম দেখে নাও'], demo: 'course' },
-  { k: 'book', icon: 'cart', name: 'বই ও এক্সেসরিজ', title: 'ঘরে বসে অর্ডার, সারাদেশে ডেলিভারি', pts: ['কেনার আগে "একটু পড়ে দেখুন"', 'ক্যাশ অন ডেলিভারি বা ওয়ালেটে', 'কুরিয়ারে ট্র্যাকিং — কোথায় আছে দেখো'], demo: 'book' },
-  { k: 'live', icon: 'users', name: 'লাইভ শিক্ষক', title: 'পছন্দের শিক্ষকের কাছে সরাসরি', pts: ['বিষয় দিয়ে শিক্ষক খোঁজো, কে এখন অনলাইনে দেখো', '১৫ মিনিট থেকে ২ ঘণ্টা, বা মাসিক টিউশন', 'Google Meet / Zoom-এ ক্লাস', 'শিক্ষক পরীক্ষা পাঠান, খাতা দেখে নম্বর দেন'], demo: 'live' },
-];
 // sample questions written for this page (correct facts, with explanations)
 const SAMPLES = [
   { s: 'পদার্থবিজ্ঞান', q: 'কোনো বস্তুর বেগ দ্বিগুণ করলে তার গতিশক্তি কত গুণ হয়?', o: ['২ গুণ', '৪ গুণ', '৮ গুণ', 'অপরিবর্তিত থাকে'], a: 1, e: 'গতিশক্তি = ½mv²। বেগ v দ্বিগুণ হলে v² হয় ৪ গুণ, তাই গতিশক্তিও ৪ গুণ।' },
@@ -62,7 +53,7 @@ export async function renderLanding(ctx) {
     <div class="lp-bk-in">
       <div class="lp-bk-text reveal">
         <span class="lp-pill">Orbit Academy-র বই</span>
-        <h2>বোর্ড পরীক্ষার গোছানো বই, <span class="lp-bk-hl">সাথে MCQ অ্যাপ ফ্রি</span></h2>
+        <h2>বোর্ড পরীক্ষার গোছানো বই</h2>
         <div class="lp-gift">🎁 <span>${esc(gift)}</span></div>
         <div class="lp-cta"><a class="lp-btn gold" href="#/shop">${ic('book')} সব বই দেখো</a><a class="lp-btn ghost" href="#/book/${esc(top.id)}">${esc(top.title)} ${ic('next')}</a></div>
         <div class="lp-trust"><span>${ic('check')} ক্যাশ অন ডেলিভারি</span><span>${ic('check')} সারা দেশে হোম ডেলিভারি</span><span>${ic('check')} অর্ডার ট্র্যাকিং</span></div>
@@ -74,27 +65,35 @@ export async function renderLanding(ctx) {
     </div>
     ${bs.length > 1 ? `<div class="lp-bk-row reveal">${bs.slice(1, 9).map((p) => `<a class="lp-bk-card" href="#/book/${esc(p.id)}"><span class="lp-bk-cover" ${cover(p)}>${off(p) ? `<em>−${toBn(off(p))}%</em>` : ''}${p.cover ? '' : `<b>${esc(p.title)}</b>`}</span><b>${esc(p.title)}</b><span class="lp-bk-price">${tk(p.price)}${p.mrp > p.price ? ` <s>${tk(p.mrp)}</s>` : ''}</span></a>`).join('')}<a class="lp-bk-card more" href="#/shop"><span>${ic('next')}</span><b>সব বই</b></a></div>` : ''}
   </section>` : '';
-  // the MCQ exams, highlighted right after the books
-  const examStrip = `<section class="lp-ex reveal">
-    <a href="#/signup"><i>${icon('exam')}</i><b>অধ্যায়ভিত্তিক MCQ</b><span>বোর্ড প্রশ্ন, সাথে ব্যাখ্যা</span></a>
-    <a href="#/signup"><i>${icon('clock')}</i><b>মডেল টেস্ট</b><span>টাইমারসহ, আনলিমিটেড</span></a>
-    <a href="#/signup"><i>${icon('book')}</i><b>পুরো বইয়ের পরীক্ষা</b><span>বোর্ডের মতো করে</span></a>
-    <a href="#/signup"><i>${icon('trophy')}</i><b>আজকের চ্যালেঞ্জ</b><span>প্রতিদিন নতুন, র‍্যাংকসহ</span></a></section>`;
 
   const years = [...new Set(cs.flatMap((c) => (`${c.title} ${c.badge || ''}`.match(/(20|২০)(2|২)[5-9৫-৯]/g) || []).map((y) => `${(c.level || '').toUpperCase()} ${y}`.trim())))].slice(0, 3);
   const pills = [['', 'সকল কোর্স'], ...years.map((y) => [y, y]), ['hsc', 'HSC'], ['ssc', 'SSC'], ...(cs.some((c) => c.level === 'admission') ? [['admission', 'ভর্তি প্রস্তুতি']] : [])];
-  root.innerHTML = `
-  <section class="ed-hero">
-    <div class="ed-hero-in">
+  const gAmt = st.appGift ?? 200; const gMatch = st.appMatch ?? 200; const gMin = st.appMatchMin ?? 200;
+  // the offer for installing the app: the first thing a visitor sees
+  const offer = gAmt > 0 ? `
+  <section class="hp-offer">
+    <div class="hp-offer-in">
+      <div class="hp-offer-amt" aria-hidden="true"><small>নিশ্চিত</small><b>${tk(gAmt)}</b><small>উপহার</small></div>
+      <div class="hp-offer-t"><h2>অ্যাপ ইনস্টল করো, জিতে নাও নিশ্চিত ${tk(gAmt)}</h2>
+        <p>${gMatch > 0 ? `সাথে আরেকটা ভাউচার: ${tk(gMin)} রিচার্জ করলে আরও ${tk(gMatch)} — ওয়ালেটে যোগ হবে ${tk(gMin + gMatch)}।` : 'ইনস্টল করা অ্যাপে লগইন করলেই ওয়ালেটে যোগ হবে।'}</p>
+        <small>উপহারের টাকা শুধু কোর্স ও প্ল্যানে খরচ করা যায়; বই কেনা যায় না। প্রতি অ্যাকাউন্টে একবার।</small></div>
+      <a class="lp-btn gold hp-offer-btn" href="#/app">অ্যাপ ইনস্টল করো</a>
+    </div>
+  </section>` : '';
+  const cat = (href, ico, name, sub) => `<a href="${href}" ${href.includes('courses') ? `data-cf="${sub.cf || ''}"` : ''}><i>${icon(ico)}</i><b>${name}</b><span>${sub.t}</span></a>`;
+  const feature = (ico, name, text) => `<div class="hp-feat"><i>${icon(ico)}</i><b>${name}</b><p>${text}</p></div>`;
+  root.innerHTML = `${offer}
+  <section class="hp-hero">
+    <div class="hp-hero-in">
       <div class="reveal">
-        <div class="ed-over">SSC ও HSC শিক্ষার্থীদের জন্য</div>
-        <h1>বোর্ড পরীক্ষার গোছানো প্রস্তুতি,<br><em class="rot" data-rotate="এক জায়গায়|ধাপে ধাপে|নিজের গতিতে|পরীক্ষার মতো করে">এক জায়গায়</em></h1>
-        <p>অধ্যায় ধরে ক্লাস, সময় ধরে MCQ পরীক্ষা, পুরো বইয়ের মডেল টেস্ট আর প্রশ্নের উত্তর। নিজের গতিতে পড়ো, কোথায় আটকাচ্ছ সেটা নিজেই দেখো।</p>
-        <div class="ed-pills" role="group" aria-label="শ্রেণি বাছাই">${pills.map(([k, n], x) => `<button type="button" data-pill="${k}" class="${x ? '' : 'on'}">${n}</button>`).join('')}</div>
-        <div class="ed-cta"><a class="lp-btn gold" href="#/signup">বিনামূল্যে শুরু করো</a><a class="lp-btn ghost" href="#/app">অ্যাপ ডাউনলোড</a></div>
+        <span class="hp-over">SSC ও HSC শিক্ষার্থীদের অনলাইন প্রস্তুতি</span>
+        <h1>বোর্ড পরীক্ষায় A+ এর প্রস্তুতি হোক <em>গোছানো</em></h1>
+        <p>অধ্যায় ধরে ক্লাস, সময় ধরে MCQ পরীক্ষা, পুরো বইয়ের মডেল টেস্ট আর প্রশ্নের উত্তর — সব এক জায়গায়।</p>
+        <div class="hp-cta"><a class="lp-btn gold" href="#/signup">বিনামূল্যে শুরু করো</a><a class="lp-btn hp-light" href="#/courses">কোর্স দেখো</a></div>
+        <ul class="hp-trust"><li>${ic('check')} ${toBn(free)}টি অধ্যায় ফ্রি</li><li>${ic('check')} অভিজ্ঞ শিক্ষকের সহায়তা</li><li>${ic('check')} ফোন ও কম্পিউটারে</li></ul>
+        ${mcq ? `<div class="hp-nums"><div><b data-count="${mcq}">০</b><span>MCQ প্রশ্ন</span></div><div><b data-count="${chapters}">০</b><span>অধ্যায়</span></div><div><b data-count="${subjects}">০</b><span>বিষয়</span></div></div>` : ''}
       </div>
       <div class="lp-phone reveal" aria-hidden="true">
-        <div class="lp-orbit o1"><i></i></div><div class="lp-orbit o2"><i></i></div>
         <div class="lp-screen">
           <div class="lp-sbar"><b>মডেল টেস্ট</b><span class="lp-timer" id="ptimer">২৪:৫৯</span></div>
           <div class="lp-sprog"><i id="pprog"></i></div>
@@ -102,36 +101,35 @@ export async function renderLanding(ctx) {
           <div class="lp-sopts" id="popts"></div>
           <div class="lp-sfoot"><span id="pscore">সঠিক ০</span><span>${ic('check')} ব্যাখ্যাসহ</span></div>
         </div>
-        <div class="lp-float f1">${ic('trophy')} ২৫/২৫ — অসাধারণ!</div>
-        <div class="lp-float f2">${ic('users')} লাইভ শিক্ষক অনলাইনে</div>
       </div>
     </div>
-    <div class="ed-trust"><ul><li>${ic('check')} অভিজ্ঞ শিক্ষকের সহায়তা</li><li>${ic('check')} লাইভ ও রেকর্ডেড ক্লাস</li><li>${ic('check')} অধ্যায়ভিত্তিক পরীক্ষা</li><li>${ic('check')} ${toBn(free)}টি অধ্যায় ফ্রি</li></ul></div>
   </section>
 
-  ${ticker(['অধ্যায়ভিত্তিক MCQ', 'ব্যাখ্যাসহ উত্তর', 'সময় ধরে মডেল টেস্ট', 'পুরো বইয়ের পরীক্ষা', 'ভুল খাতা', 'লাইভ ও রেকর্ডেড ক্লাস', 'প্রশ্ন করার সুযোগ', 'সার্টিফিকেট', 'বিকাশ ও নগদে পেমেন্ট', 'ক্যাশ অন ডেলিভারিতে বই'])}
-  ${mcq ? `<section class="lp-stats reveal">
-    <div><b data-count="${mcq}">০</b><span>MCQ প্রশ্নব্যাংকে</span></div>
-    <div><b data-count="${chapters}">০</b><span>অধ্যায়</span></div>
-    <div><b data-count="${subjects}">০</b><span>বিষয়</span></div>
-    <div><b class="inf">∞</b><span>মডেল টেস্ট — আনলিমিটেড</span></div>
-  </section>` : ''}
-  <section class="lp-app reveal">
-    <img src="icons/icon-192.png" alt="">
-    <div class="lp-app-t"><h2>Orbit Academy অ্যাপ তোমার ফোনে রাখো</h2><p>এক চাপে খুলবে, পুরো পর্দায় চলবে, নিজে থেকে আপডেট হবে। Play Store লাগবে না।</p>
-      <ul><li>${ic('check')} দ্রুত খোলে</li><li>${ic('check')} অল্প জায়গা নেয়</li><li>${ic('check')} দুর্বল নেটেও চলে</li></ul></div>
-    <a class="lp-btn gold" href="#/app">অ্যাপ ইনস্টল করো</a>
+  <nav class="hp-cats reveal" aria-label="কোথা থেকে শুরু করবে">
+    ${cat('#/courses', 'cap', 'HSC', { cf: 'hsc', t: 'কোর্স ও ব্যাচ' })}
+    ${cat('#/courses', 'book', 'SSC', { cf: 'ssc', t: 'কোর্স ও ব্যাচ' })}
+    ${cat('#/courses', 'play', 'ফ্রি ক্লাস', { cf: 'free', t: 'আগে দেখে নাও' })}
+    ${cat('#/signup', 'exam', 'MCQ পরীক্ষা', { t: 'অধ্যায় ধরে' })}
+    ${cat('#/shop', 'cart', 'বই', { t: 'ঘরে বসে অর্ডার' })}
+    ${cat('#/app', 'phone', 'অ্যাপ', { t: 'ফোনে ইনস্টল' })}
+  </nav>
+
+  <section class="lp-sec" id="hpCourses"><div class="lp-head row reveal"><div><span class="lp-kicker">কোর্স</span><h2>তোমার জন্য কোর্স</h2></div><a class="lp-link" href="#/courses">সব কোর্স ${ic('next')}</a></div>
+    <div class="ed-pills" role="group" aria-label="শ্রেণি বাছাই">${pills.map(([k, n], x) => `<button type="button" data-pill="${k}" class="${x ? '' : 'on'}">${n}</button>`).join('')}</div><div id="hpGrid"></div></section>
+
+  <section class="hp-band">
+    <div class="lp-head reveal"><span class="lp-kicker">কেন Orbit Academy</span><h2>পড়া থেকে পরীক্ষা, সবটাই এক জায়গায়</h2></div>
+    <div class="hp-feats">
+      ${feature('video', 'ভিডিও ক্লাস', 'অধ্যায় ধরে সাজানো ক্লাস, যতবার খুশি দেখো।')}
+      ${feature('exam', 'অধ্যায়ভিত্তিক MCQ', 'বোর্ড প্রশ্ন আর প্রতিটা উত্তরের ব্যাখ্যা।')}
+      ${feature('clock', 'মডেল টেস্ট', 'টাইমার ধরে পরীক্ষা, সাথে সাথে ফল।')}
+      ${feature('list', 'ভুল খাতা', 'যা ভুল হলো জমা থাকে, আবার অনুশীলন করো।')}
+      ${feature('chat', 'প্রশ্ন করো', 'আটকে গেলে লেসনের নিচেই জিজ্ঞেস করো।')}
+      ${feature('medal', 'সার্টিফিকেট', 'কোর্স শেষ করলে যাচাইযোগ্য সার্টিফিকেট।')}
+    </div>
   </section>
+
   ${booksHero}
-  <section class="lp-sec" id="hpCourses"><div class="lp-head row reveal"><div><span class="lp-kicker">কোর্স</span><h2>তোমার জন্য কোর্স</h2></div><a class="lp-link" href="#/courses">সব কোর্স ${ic('next')}</a></div><div id="hpGrid"></div></section>
-  ${examStrip}
-
-  <section class="lp-sec" id="features">
-    <div class="lp-head reveal"><span class="lp-kicker">আমরা যা দিই</span><h2>প্রস্তুতির জন্য যা যা দরকার, সব এখানে</h2><p>একটা বেছে দেখো — প্রতিটি অংশ কীভাবে কাজ করে।</p></div>
-    <div class="lp-tabs reveal" role="tablist">${FEATURES.map((f, i) => `<button role="tab" data-f="${i}" class="${i === 0 ? 'on' : ''}"><span class="lp-ti">${icon(f.icon)}</span><span>${f.name}</span><i class="lp-tbar"></i></button>`).join('')}</div>
-    <div class="lp-panel reveal" id="fpanel"></div>
-  </section>
-
   <section class="lp-sec lp-try" id="try">
     <div class="lp-head reveal"><span class="lp-kicker">নিজে চেষ্টা করো</span><h2>এখনই কয়েকটা প্রশ্নের উত্তর দাও</h2><p>অ্যাপের প্রশ্ন ঠিক এভাবেই আসে — উত্তর দিলেই সাথে সাথে ব্যাখ্যা।</p></div>
     <div class="lp-quiz reveal" id="quiz"></div>
@@ -189,15 +187,14 @@ export async function renderLanding(ctx) {
     $$('#hpGrid [data-c]').forEach((b) => b.onclick = () => X.go('#/course/' + b.dataset.c));
   };
   drawCourses('');
-  rotate($('[data-rotate]', root));
   $$('[data-pill]', root).forEach((b) => b.onclick = () => { $$('[data-pill]', root).forEach((x) => x.classList.toggle('on', x === b)); drawCourses(b.dataset.pill); $('#hpCourses').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   // links inside the page
+  $$('.hp-cats [data-cf]', root).forEach((a) => a.addEventListener('click', () => sessionStorage.setItem('orbit_cf', a.dataset.cf)));
   $$('[data-c]', root).forEach((b) => b.onclick = () => X.go('#/course/' + b.dataset.c));
   $$('[data-bk]', root).forEach((b) => b.onclick = () => X.go('#/book/' + b.dataset.bk));
   $$('[data-scroll]', root).forEach((b) => b.onclick = () => { const t = document.getElementById(b.dataset.scroll); if (t) t.scrollIntoView({ behavior: 'smooth' }); });
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   phoneDemo(still);
-  featureTabs(still);
   sampleQuiz();
   reveal(still);
   import('./trust.js').then((m) => { m.setTrust(S, X.settings); return m.storiesSection(document.getElementById('hpStories'), 'আমাদের ছাত্রদের সাফল্য'); }).catch(() => {});
@@ -218,29 +215,6 @@ function phoneDemo(still) {
   };
   show();
   if (!still) every(() => { sec = Math.max(0, sec - 1); const t = $('#ptimer'); if (t) t.textContent = toBn(`${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`); }, 1000);
-}
-
-// feature tabs: click to see; they also move on by themselves until the visitor clicks one
-function featureTabs(still) {
-  let cur = 0, auto = !still;
-  const draw = () => {
-    const f = FEATURES[cur];
-    $$('.lp-tabs [data-f]').forEach((b) => b.classList.toggle('on', +b.dataset.f === cur));
-    $('#fpanel').innerHTML = `<div class="lp-ptext"><span class="lp-picon">${icon(f.icon)}</span><h3>${f.title}</h3><ul>${f.pts.map((p) => `<li>${ic('check')} ${p}</li>`).join('')}</ul>
-      <a class="lp-btn blue sm" href="${f.k === 'book' ? '#/shop' : f.k === 'course' ? '#/courses' : '#/signup'}">${f.k === 'book' ? 'বই দেখো' : f.k === 'course' ? 'কোর্স দেখো' : 'শুরু করো'} ${ic('next')}</a></div>
-      <div class="lp-pvis">${demoVisual(f.demo)}</div>`;
-  };
-  $$('.lp-tabs [data-f]').forEach((b) => b.onclick = () => { auto = false; cur = +b.dataset.f; draw(); });
-  draw();
-  every(() => { if (!auto || document.hidden) return; const panel = $('#fpanel'); if (!panel) return; const r = panel.getBoundingClientRect(); if (r.top > innerHeight || r.bottom < 0) return; cur = (cur + 1) % FEATURES.length; draw(); }, 5000);
-}
-function demoVisual(kind) {
-  if (kind === 'practice') return `<div class="dv-card"><span class="dv-chip">টপিক: ভেক্টর</span><p>দুটি ভেক্টরের লব্ধি সর্বোচ্চ হয় যখন তাদের মধ্যবর্তী কোণ—</p><span class="dv-opt">ক) 90°</span><span class="dv-opt ok">খ) 0° ✓</span><div class="dv-expl"><b>ব্যাখ্যা:</b> একই দিকে হলে মান যোগ হয়</div></div>`;
-  if (kind === 'exam') return `<div class="dv-card"><div class="dv-ring"><b>২৩</b><small>/২৫</small></div><div class="dv-row"><span>সঠিক ২৩</span><span>ভুল ২</span><span>সময় ১৮:৪০</span></div><div class="dv-bar"><i style="width:92%"></i></div><p class="dv-muted">প্রতিবার প্রশ্ন ও অপশন নতুন ক্রমে</p></div>`;
-  if (kind === 'grade') return `<div class="dv-card"><div class="dv-grade">A+</div>${[['ভেক্টর', 92], ['গতিবিদ্যা', 80], ['নিউটনিয়ান বলবিদ্যা', 64], ['কাজ, শক্তি ও ক্ষমতা', 48]].map(([n, p]) => `<div class="dv-ch"><span>${n}</span><i><b style="width:${p}%;background:${p >= 80 ? 'var(--ok)' : p >= 50 ? 'var(--warn)' : 'var(--bad)'}"></b></i></div>`).join('')}</div>`;
-  if (kind === 'course') return `<div class="dv-card"><div class="dv-video">${icon('play')}</div><div class="dv-lesson on">১ · পরিচিতি</div><div class="dv-lesson">২ · ভেক্টরের ধারণা</div><div class="dv-lesson">৩ · লব্ধি নির্ণয়</div></div>`;
-  if (kind === 'book') return `<div class="dv-card dv-books"><span class="dv-book" style="--c:#0b65bb">পদার্থ<br>১ম পত্র</span><span class="dv-book" style="--c:#16a34a">জীব<br>বিজ্ঞান</span><span class="dv-book" style="--c:#7c3aed">উচ্চতর<br>গণিত</span><div class="dv-track">${ic('send')} পাঠানো হয়েছে → পৌঁছেছে</div></div>`;
-  return `<div class="dv-card"><div class="dv-tutor"><span class="dv-av">স<i></i></span><div><b>পদার্থবিজ্ঞান · উচ্চতর গণিত</b><small>এখন অনলাইনে</small></div></div><div class="dv-slots"><span>বিকাল ৪:০০</span><span class="on">বিকাল ৪:৩০</span><span>সন্ধ্যা ৬:০০</span><span>সন্ধ্যা ৭:১৫</span></div><div class="dv-btn">${ic('video')} Meet-এ ক্লাস</div></div>`;
 }
 
 // a few questions to answer right here

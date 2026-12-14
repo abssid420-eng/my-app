@@ -111,6 +111,19 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst
 $('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 $$('#topnav [data-cf]').forEach((x) => x.addEventListener('click', () => sessionStorage.setItem('orbit_cf', x.dataset.cf)));
 import('./motion.js').then((m) => m.initMotion($('#root'))).catch(() => {});
+// opened from the installed icon and signed in: the install gift goes to the wallet, once
+async function claimInstallGift() {
+  const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const amount = (settings || {}).appGift ?? 200;
+  const w = plus.walletInfo();
+  if (!installed || !user || staffUser || !(amount > 0) || !w || w.unavailable || w.appGift) return;
+  try {
+    if (!(await S.claimAppGift(user.uid, amount))) return;
+    await plus.refresh();
+    celebrate({ level: 'pass', name: 'উপহার পেয়েছ!', sub: `৳${toBn(amount)} গিফট বোনাস ওয়ালেটে যোগ হলো` });
+  } catch { /* offline or not allowed: tried again next time */ }
+}
+window.addEventListener('appinstalled', () => setTimeout(() => claimInstallGift(), 1500));
 const installPage = () => import('./install.js').then((m) => m.renderInstall({ root, setTop, get evt() { return installEvt; }, used: () => { installEvt = null; } }));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
@@ -658,6 +671,7 @@ function route() {
   if (!plusReady) {
     root.innerHTML = '<div class="spinner"></div>';
     plus.initPlus(plusCtx).catch((e) => console.warn('plus', e)).finally(() => {
+    claimInstallGift();
       plusReady = true;
       if (!user || !profile) return; // logged out meanwhile
       if (plus.needWhatsApp()) plus.renderWhatsAppStep(); else route();

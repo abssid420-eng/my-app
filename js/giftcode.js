@@ -25,7 +25,7 @@ export function codeBox(el, X, code = '') {
     try {
       const r = await X.S.redeemCode(X.user.uid, c);
       const d = r.gift;
-      $('#gcOut', el).innerHTML = `<div class="gift-ok"><b>অভিনন্দন! ${esc(giftWhat(d))}</b><span>${d.r === 'course' ? `কোর্সটি খুলে গেছে। <a href="#/course/${esc(d.cid)}">ক্লাস শুরু করো →</a>` : d.r === 'money' ? `এখন ওয়ালেটে ৳${toBn(r.w.balance)} — প্ল্যান, কোর্স বা বইয়ে খরচ করো।` : `${fmtDate(r.w.planUntil)} পর্যন্ত সব বিষয়ের MCQ প্র্যাকটিস, মডেল টেস্ট আর পুরো বইয়ের পরীক্ষা খোলা।`}</span>
+      $('#gcOut', el).innerHTML = `<div class="gift-ok"><b>অভিনন্দন! ${esc(giftWhat(d))}</b><span>${d.r === 'course' ? `কোর্সটি খুলে গেছে। <a href="#/course/${esc(d.cid)}">ক্লাস শুরু করো →</a>` : d.r === 'money' ? `গিফট বোনাস ৳${toBn(r.w.bonus || 0)} — প্ল্যান বা কোর্সে খরচ করো (বই কেনা যায় না)।` : `${fmtDate(r.w.planUntil)} পর্যন্ত সব বিষয়ের MCQ প্র্যাকটিস, মডেল টেস্ট আর পুরো বইয়ের পরীক্ষা খোলা।`}</span>
         <div class="row"><a class="btn small" href="#/">প্র্যাকটিস শুরু করো</a><a class="btn small ghost" href="#/wallet">ওয়ালেট দেখো</a></div></div>`;
       inp.value = ''; inp.disabled = true;
       import('./celebrate.js').then((m) => m.celebrate({ level: 'pass', name: 'উপহার পেয়েছ!', sub: giftWhat(d) })).catch(() => {});

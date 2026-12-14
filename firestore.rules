@@ -139,10 +139,13 @@ service cloud.firestore {
     }
     function payChanged(o, n) { return n.get('paid', {}) != o.get('paid', {}) || n.get('lastPaid', '') != o.get('lastPaid', ''); }
     function studentWalletOk(o, n) {
-      let spent = o.balance - n.balance;
+      let spent = (o.balance + o.get('bonus', 0)) - (n.balance + n.get('bonus', 0));
+      let gift = o.get('bonus', 0) - n.get('bonus', 0);
       let ch = n.diff(o).affectedKeys();
-      return ch.hasOnly(['balance', 'planUntil', 'plan', 'free', 'joined', 'lastJoin', 'paid', 'lastPaid', 'lastCoupon', 'updatedAt'])
-        && n.balance is number && n.balance >= 0 && spent >= 0
+      return ch.hasOnly(['balance', 'planUntil', 'plan', 'free', 'joined', 'lastJoin', 'paid', 'lastPaid', 'lastCoupon', 'bonus', 'updatedAt'])
+        && n.balance is number && n.balance >= 0 && n.balance <= o.balance && n.get('bonus', 0) >= 0 && gift >= 0
+        // gift money buys only digital things: a plan, a campaign or a course — never an order
+        && (gift == 0 || ((!payChanged(o, n) || n.lastPaid.matches('^course_.*')) && (payChanged(o, n) || ch.hasAny(['planUntil', 'plan', 'joined', 'lastJoin']))))
         && n.free is list && n.free.hasAll(o.free) && n.free.size() <= freeLimit()
         && (!ch.hasAny(['planUntil', 'plan']) || planOk(o, n, spent))
         && (!ch.hasAny(['joined', 'lastJoin']) || joinOk(o, n, spent))
@@ -156,8 +159,8 @@ service cloud.firestore {
       let c = n.get('lastCode', '');
       return c is string && c.size() > 5 && ch.hasAny(['lastCode']) && exists(codePath(c))
         && get(codePath(c)).data.used == false && getAfter(codePath(c)).data.by == uid
-        && ((get(codePath(c)).data.r == 'money' && ch.hasOnly(['balance', 'lastCode', 'updatedAt'])
-              && n.balance == o.balance + get(codePath(c)).data.amount)
+        && ((get(codePath(c)).data.r == 'money' && ch.hasOnly(['bonus', 'lastCode', 'updatedAt'])
+              && n.bonus == o.get('bonus', 0) + get(codePath(c)).data.amount)
           || (get(codePath(c)).data.r == 'course' && ch.hasOnly(['paid', 'lastPaid', 'lastCode', 'updatedAt'])
               && n.lastPaid == 'course_' + get(codePath(c)).data.cid
               && n.paid.diff(o.get('paid', {})).addedKeys() == [n.lastPaid].toSet()
@@ -175,6 +178,12 @@ service cloud.firestore {
         && request.resource.data.used == true && request.resource.data.by == request.auth.uid
         && getAfter(walletPath(request.auth.uid)).data.get('lastCode', '') == code);
     }
+    // the one-time gift for installing the app (the amount is set by the owner; 0 turns it off)
+    function appGiftOk(o, n) {
+      let g = appCfg().get('appGift', 200);
+      return g > 0 && o.get('appGift', false) == false && n.get('appGift', false) == true
+        && n.diff(o).affectedKeys().hasOnly(['bonus', 'appGift', 'updatedAt']) && n.bonus == o.get('bonus', 0) + g;
+    }
     match /wallets/{uid} {
       allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
       allow create: if canMoney() || (signedIn() && request.auth.uid == uid
@@ -184,7 +193,7 @@ service cloud.firestore {
         && request.resource.data.free.size() <= freeLimit()
         && (request.resource.data.joined.size() == 0 || (request.resource.data.joined.keys().hasOnly([request.resource.data.lastJoin])
           && get(/databases/$(database)/documents/events/$(request.resource.data.lastJoin)).data.get('fee', 0) == 0)));
-      allow update: if canMoney() || (signedIn() && request.auth.uid == uid && (studentWalletOk(resource.data, request.resource.data) || codeOk(resource.data, request.resource.data, uid)));
+      allow update: if canMoney() || (signedIn() && request.auth.uid == uid && (studentWalletOk(resource.data, request.resource.data) || codeOk(resource.data, request.resource.data, uid) || appGiftOk(resource.data, request.resource.data)));
       allow delete: if isOwner();
     }
     // money history: the owner writes recharges/prizes; a student logs only their own spending
@@ -195,7 +204,10 @@ service cloud.firestore {
         || (signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.kind == 'code'
           && id == 'code_' + request.resource.data.ref && get(codePath(request.resource.data.ref)).data.used == false
           && getAfter(codePath(request.resource.data.ref)).data.by == request.auth.uid
-          && request.resource.data.amount == get(codePath(request.resource.data.ref)).data.amount);
+          && request.resource.data.amount == get(codePath(request.resource.data.ref)).data.amount)
+        || (signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.kind == 'gift' && id == 'gift_' + request.auth.uid
+          && request.resource.data.amount == appCfg().get('appGift', 200)
+          && getAfter(walletPath(request.auth.uid)).data.get('appGift', false) == true);
       allow update, delete: if isOwner();
     }
     // "I sent money by bKash, please recharge"

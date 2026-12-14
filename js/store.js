@@ -88,8 +88,13 @@ function friendlyAuthError(e) {
 // ---------------- wallet, the same rules for both stores ----------------
 export const DAY = 86400000;
 export const blankWallet = () => ({ balance: 0, planUntil: 0, plan: '', free: [], joined: {}, lastJoin: '', paid: {}, lastPaid: '', updatedAt: 0 });
+// money in a wallet is of two kinds: balance = paid in by the student (buys anything), and
+// bonus = gifts, rewards, cashback (only digital things: plans, courses, campaigns — never books)
+export const BONUS_KINDS = ['reward', 'cashback', 'refer', 'gift', 'code'];
+export const spendable = (w) => ((w && w.balance) || 0) + ((w && w.bonus) || 0);
 const cleanWallet = (w) => ({ ...blankWallet(), ...(w || {}), free: [...((w && w.free) || [])], joined: { ...((w && w.joined) || {}) }, paid: { ...((w && w.paid) || {}) } });
 const NO_MONEY = 'ওয়ালেটে যথেষ্ট টাকা নেই। আগে রিচার্জ করো।';
+const BONUS_ONLY = 'গিফট/বোনাস টাকা শুধু কোর্স আর প্ল্যানে খরচ করা যায় — বই কিনতে রিচার্জের টাকা লাগবে।';
 const ALREADY_PAID = 'এটার টাকা আগেই যোগ হয়ে গেছে — আবার যোগ করা হয়নি।';
 // a book's gift code: either days of the full plan or money in the wallet (the database checks the same)
 const CODE_BAD = 'কোডটি সঠিক নয় — বইয়ের ভেতরের কার্ড দেখে আবার লেখো।';
@@ -97,7 +102,7 @@ const CODE_USED = 'এই কোড আগেই ব্যবহার করা
 const codePatch = (w, d, code, t) => (d.r === 'course'
   ? { paid: { ...w.paid, [`course_${d.cid}`]: t }, lastPaid: `course_${d.cid}`, lastCode: code, updatedAt: t }
   : d.r === 'money'
-  ? { balance: w.balance + d.amount, lastCode: code, updatedAt: t }
+  ? { bonus: (w.bonus || 0) + d.amount, lastCode: code, updatedAt: t }
   : { planUntil: Math.max(w.planUntil || 0, t) + d.days * DAY, plan: w.planUntil > t && w.plan ? w.plan : 'monthly', lastCode: code, updatedAt: t });
 let creditQueue = Promise.resolve(); // demo store: credits run one after another
 // an id from a bKash/Nagad TrxID, so the same payment can never be added twice
@@ -117,8 +122,12 @@ function applySpend(old, op, t) {
   // a course, an order or a class: paid once, under its own name ("course_ID", "order_ID", "booking_ID")
   if (op.kind === 'pay' && w.paid[op.ref]) return { w, tx: null, same: true };
   const price = Math.max(0, Math.round(op.price || 0));
-  if (price > w.balance) throw new Error(NO_MONEY);
-  w.balance -= price;
+  const digital = op.kind === 'plan' || op.kind === 'join' || (op.kind === 'pay' && String(op.ref).startsWith('course_'));
+  if (price > (digital ? spendable(w) : w.balance)) throw new Error(!digital && w.bonus && price <= spendable(w) ? BONUS_ONLY : NO_MONEY);
+  // a gift is used first, so the student's own money stays for what only it can buy
+  const gift = digital ? Math.min(w.bonus || 0, price) : 0;
+  if (gift) w.bonus -= gift;
+  w.balance -= price - gift;
   if (op.kind === 'plan') { w.planUntil = Math.max(w.planUntil || 0, t) + op.days * DAY; w.plan = op.plan; }
   if (op.kind === 'join') { w.joined[op.ev] = t; w.lastJoin = op.ev; }
   if (op.kind === 'pay') { w.paid[op.ref] = t; w.lastPaid = op.ref; if (op.coupon) w.lastCoupon = op.coupon; }
@@ -126,11 +135,15 @@ function applySpend(old, op, t) {
   return { w, tx: price || op.kind === 'join' || op.kind === 'pay' ? { amount: -price, kind: op.kind, note: op.note || '', ref: op.ev || op.plan || op.ref || '', balance: w.balance } : null };
 }
 // Money the owner adds or takes back (recharge, prize, refund, correction).
-function applyCredit(old, amount, t) {
+function applyCredit(old, amount, t, kind, txId = '') {
   const w = cleanWallet(old);
   const a = Math.round(amount);
-  if (w.balance + a < 0) throw new Error('ব্যালেন্স শূন্যের নিচে যাবে না।');
-  w.balance += a;
+  if (BONUS_KINDS.includes(kind) && a > 0) w.bonus = (w.bonus || 0) + a;
+  else {
+    if (w.balance + a < 0) throw new Error('ব্যালেন্স শূন্যের নিচে যাবে না।');
+    w.balance += a;
+  }
+  if (txId.startsWith('rgift_')) w.rechargeGift = true;
   w.updatedAt = t;
   return w;
 }
@@ -538,7 +551,7 @@ async function firebaseStore() {
           if (mark.flag && m.data()[mark.flag]) throw new Error(ALREADY_PAID);
         }
         const d = await t.get(wRef);
-        const nw = applyCredit(d.exists() ? d.data() : null, amount, now());
+        const nw = applyCredit(d.exists() ? d.data() : null, amount, now(), kind, id);
         t.set(wRef, nw);
         t.set(txRef, { uid, amount: Math.round(amount), kind, note: note || '', by: by || '', balance: nw.balance, at: now() });
         if (mRef) t.update(mRef, { ...mark.patch, updatedAt: now() });
@@ -614,6 +627,19 @@ async function firebaseStore() {
       const wRef = doc(db, 'wallets', uid);
       if (!(await getDoc(wRef)).exists()) await setDoc(wRef, blankWallet());
       await updateDoc(wRef, { [`paid.${ref}`]: on ? now() : deleteField() });
+    },
+    // the gift for installing the app: once per account (the database checks the same)
+    async claimAppGift(uid, amount) {
+      const wRef = doc(db, 'wallets', uid);
+      if (!(await getDoc(wRef)).exists()) await setDoc(wRef, blankWallet());
+      return fsM.runTransaction(db, async (t) => {
+        const w = cleanWallet((await t.get(wRef)).data());
+        if (w.appGift) return null;
+        const p = { bonus: (w.bonus || 0) + amount, appGift: true, updatedAt: now() };
+        t.update(wRef, p);
+        t.set(doc(db, 'walletTx', 'gift_' + uid), { uid, amount, kind: 'gift', note: 'অ্যাপ ইনস্টল উপহার', ref: 'app', balance: w.balance, at: p.updatedAt });
+        return { ...w, ...p };
+      });
     },
     async redeemCode(uid, code) {
       const cRef = doc(db, 'bookcodes', code);
@@ -1060,7 +1086,7 @@ async function localStore() {
           if (mark.flag && m[mark.flag]) throw new Error(ALREADY_PAID);
           marked = { col, all, m };
         }
-        const w = applyCredit(await get('wallet:' + uid), amount, now());
+        const w = applyCredit(await get('wallet:' + uid), amount, now(), kind, id);
         await put('wallet:' + uid, w);
         tx.push({ id, uid, amount: Math.round(amount), kind, note: note || '', by: by || '', balance: w.balance, at: now() });
         await put('walletTx', tx);
@@ -1088,6 +1114,14 @@ async function localStore() {
     async notifyMany(tos, title, body, link) { for (const to of tos) await s.notify(to, title, body, link); },
     async setMany(col, items) { const all = (await get('col:' + col)) || {}; for (const it of items) all[it.id] = { ...it.data, createdAt: now() }; await put('col:' + col, all); },
     async grantCourse(uid, ref, on) { const w = cleanWallet(await get('wallet:' + uid)); if (on) w.paid[ref] = now(); else delete w.paid[ref]; await put('wallet:' + uid, w); },
+    async claimAppGift(uid, amount) {
+      const w = cleanWallet(await get('wallet:' + uid));
+      if (w.appGift) return null;
+      Object.assign(w, { bonus: (w.bonus || 0) + amount, appGift: true, updatedAt: now() });
+      await put('wallet:' + uid, w);
+      const tx = (await get('walletTx')) || []; tx.push({ id: 'gift_' + uid, uid, amount, kind: 'gift', note: 'অ্যাপ ইনস্টল উপহার', balance: w.balance, at: now() }); await put('walletTx', tx);
+      return w;
+    },
     async redeemCode(uid, code) {
       const all = (await get('col:bookcodes')) || {};
       const d = all[code];

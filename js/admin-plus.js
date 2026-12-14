@@ -256,6 +256,7 @@ export async function renderMoney(v) {
       await S().credit(t.uid, t.amount, 'recharge', `${t.way} ${t.trx}`, C.adminName(), {
         txId: 'topup_' + (trxKey(t.trx) || t.id), mark: { col: 'topups', id: t.id, open: true, patch: { status: 'done', by: C.adminName() } },
       });
+        await rechargeBonus(t);
       toast('যোগ হয়েছে', 'ok');
     } catch (e) { toast(e.message, 'bad'); }
     renderMoney(v);
@@ -955,5 +956,19 @@ export async function studentDetail(u, w) {
 }
 
 // student's wallet line for the students table
-export const walletCell = (w) => (w ? `${fmtTk(w.balance)}${w.planUntil > Date.now() ? ` <span class="chip ok">${w.plan === 'yearly' ? 'বাৎসরিক' : 'মাসিক'}</span>` : ''}` : '—');
+export const walletCell = (w) => (w ? `${fmtTk(w.balance)}${w.bonus ? ` + গিফট ${fmtTk(w.bonus)}` : ''}${w.planUntil > Date.now() ? ` <span class="chip ok">${w.plan === 'yearly' ? 'বাৎসরিক' : 'মাসিক'}</span>` : ''}` : '—');
 export { students as loadStudents };
+
+// a student who installed the app gets a one-time bonus on their first recharge of the set amount
+async function rechargeBonus(t) {
+  try {
+    const cfg = await S().getAppSettings();
+    const add = cfg.appMatch ?? 200;
+    if (!(add > 0) || t.amount < (cfg.appMatchMin ?? 200)) return;
+    const w = await S().getWallet(t.uid);
+    if (!w.appGift || w.rechargeGift) return;
+    await S().credit(t.uid, add, 'gift', 'অ্যাপ রিচার্জ বোনাস', C.adminName(), { txId: 'rgift_' + t.uid });
+    S().notify(t.uid, `৳${toBn(add)} রিচার্জ বোনাস যোগ হলো`, 'বোনাস টাকা কোর্স ও প্ল্যানে খরচ করতে পারবে।', '#/wallet');
+    toast(`রিচার্জ বোনাস ৳${toBn(add)} যোগ হয়েছে`, 'ok');
+  } catch { /* already given */ }
+}

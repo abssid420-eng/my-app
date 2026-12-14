@@ -184,7 +184,7 @@ async function salesPage(c) {
   if ($('#buy', C.root)) $('#buy', C.root).onclick = once($('#buy', C.root), async () => {
     if (C.needLogin('#/course/' + c.id, 'কোর্স নিতে লগইন করো')) return;
     const w = C.wallet(); const amt = price();
-    if (amt && (!w || w.balance < amt)) { toast(`ওয়ালেটে ${fmtTk(amt - ((w && w.balance) || 0))} কম আছে। বিকাশ/নগদে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
+    if (amt && (!w || w.balance + (w.bonus || 0) < amt)) { toast(`ওয়ালেটে ${fmtTk(amt - ((w && (w.balance + (w.bonus || 0))) || 0))} কম আছে। বিকাশ/নগদে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
     if (amt && !(await confirmBox(`<b>${esc(c.title)}</b> — ${fmtTk(amt)} ওয়ালেট থেকে কাটা হবে। কিনবে?`, 'কিনুন', 'না'))) return;
     try {
       await C.S.purchase({ uid: C.user.uid, ref: `course_${c.id}`, price: amt, note: `কোর্স: ${c.title}`, coupon: coupon && coupon.code,

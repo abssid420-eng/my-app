@@ -142,7 +142,7 @@ export function showPlans(name = '') {
     <div class="walletline">তোমার ওয়ালেটে আছে <b>${fmtTk(wallet.balance)}</b> <button class="linkbtn" id="toW">রিচার্জ করো →</button></div>`, { wide: true });
   $$('[data-plan]', md.el).forEach((b) => b.onclick = once(b, async () => {
     const p = ps.find((x) => x.id === b.dataset.plan);
-    if (wallet.balance < p.price) { toast(`ওয়ালেটে ${fmtTk(p.price - wallet.balance)} কম আছে। আগে রিচার্জ করো।`, 'bad'); md.close(); C.go('#/wallet'); return; }
+    if (wallet.balance + (wallet.bonus || 0) < p.price) { toast(`ওয়ালেটে ${fmtTk(p.price - wallet.balance - (wallet.bonus || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); md.close(); C.go('#/wallet'); return; }
     if (!(await confirmBox(`<b>${p.name} প্ল্যান</b> — ${fmtTk(p.price)} ওয়ালেট থেকে কাটা হবে। নিশ্চিত?`, 'কিনুন', 'না'))) return;
     try {
       wallet = await C.S.spend(C.user.uid, { kind: 'plan', plan: p.id, price: p.price, days: p.days, note: `${p.name} সাবস্ক্রিপশন` });
@@ -170,7 +170,7 @@ export async function renderWallet() {
   try { await refresh(); [tx, tops] = await Promise.all([C.S.myTx(C.user.uid).catch(() => []), C.S.myTopups(C.user.uid).catch(() => [])]); } catch { /* show what we have */ }
   const st = C.settings;
   const ps = plans(st);
-  const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইনে অংশগ্রহণ', refer: 'রেফার পুরস্কার 🎁', cashback: 'ক্যাশব্যাক 💰', code: 'বইয়ের গিফট কোড 🎁' };
+  const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইনে অংশগ্রহণ', refer: 'রেফার পুরস্কার 🎁', cashback: 'ক্যাশব্যাক 💰', code: 'বইয়ের গিফট কোড', gift: 'গিফট বোনাস' };
   const active = planActive();
   const daysLeft = active ? Math.ceil((wallet.planUntil - Date.now()) / DAY) : 0;
   const curPlan = ps.find((p) => p.id === wallet.plan) || ps[0];
@@ -181,6 +181,9 @@ export async function renderWallet() {
     <div class="hero wallet-hero"><div class="row-between"><div><p class="sub">ওয়ালেট ব্যালেন্স</p><h1 style="margin:2px 0">${fmtTk(wallet.balance)}</h1>
       <p class="sub">${openTops.length ? `${ic('clock')} ${toBn(openTops.length)}টি রিচার্জ অনুরোধ যাচাই চলছে` : 'রিচার্জ করে সাবস্ক্রিপশন বা ক্যাম্পেইনে ব্যবহার করো'}</p></div>
       <div class="wbig">${icon('wallet')}</div></div></div>
+    ${wallet.bonus ? `<div class="card bonus-card"><div class="row-between"><div><b>গিফট বোনাস ${fmtTk(wallet.bonus)}</b><br><span class="small muted">শুধু কোর্স, প্ল্যান ও ক্যাম্পেইনে। বই বা অন্য জিনিস কেনা যাবে না।</span></div><a class="btn small cta" href="#/courses">কোর্স দেখো</a></div></div>` : ''}
+    ${(st.appGift ?? 200) > 0 && !wallet.appGift ? `<div class="card bonus-card"><div class="row-between"><div><b>অ্যাপ ইনস্টল করে ${fmtTk(st.appGift ?? 200)} নাও</b><br><span class="small muted">ইনস্টল করা অ্যাপ থেকে ঢুকলেই ওয়ালেটে যোগ হবে।</span></div><a class="btn small cta" href="#/app">ইনস্টল করো</a></div></div>` : ''}
+    ${wallet.appGift && !wallet.rechargeGift && (st.appMatch ?? 200) > 0 ? `<div class="card bonus-card"><b>${fmtTk(st.appMatchMin ?? 200)} রিচার্জ করো, আরও ${fmtTk(st.appMatch ?? 200)} বোনাস পাও</b><br><span class="small muted">একবারই পাবে। রিচার্জ যাচাই হলে নিজে থেকে যোগ হবে।</span></div>` : ''}
     ${wallet.unavailable ? '<div class="card" style="background:var(--warn-soft)">ওয়ালেট এখন লোড করা যাচ্ছে না। একটু পরে আবার দেখো।</div>' : ''}
     ${!paywallOn(st) ? `<div class="sub-card on"><div class="sub-top"><span class="sub-ico">${icon('unlock')}</span><div class="grow"><span class="sub-k">এখন</span><b>সব অধ্যায় ফ্রি</b></div></div></div>`
       : active ? `<div class="sub-card on">
@@ -216,7 +219,7 @@ export async function renderWallet() {
   const allBuy = () => $$('[data-buy]');
   $$('[data-buy]').forEach((b) => b.onclick = once(b, async () => {
     const p = ps.find((x) => x.id === b.dataset.buy);
-    if (wallet.balance < p.price) return toast(`ওয়ালেটে ${fmtTk(p.price - wallet.balance)} কম আছে। আগে রিচার্জ করো।`, 'bad');
+    if (wallet.balance + (wallet.bonus || 0) < p.price) return toast(`ওয়ালেটে ${fmtTk(p.price - wallet.balance - (wallet.bonus || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad');
     allBuy().forEach((x) => { x.disabled = true; });
     const ok = await confirmBox(`<b>${p.name} প্ল্যান</b> — ${fmtTk(p.price)} ওয়ালেট থেকে কাটা হবে${active ? `, মেয়াদ ${fmtDate(wallet.planUntil)}-এর পর আরও ${toBn(p.days)} দিন বাড়বে` : ''}। নিশ্চিত?`, 'কিনুন', 'না');
     if (!ok) { allBuy().forEach((x) => { x.disabled = false; }); return; }
@@ -357,7 +360,7 @@ export async function renderEvent(id) {
 
   $$('[data-go]').forEach((b) => b.onclick = () => C.go(`#/c/${b.dataset.go}/exam`));
   if ($('#join')) $('#join').onclick = once($('#join'), async () => {
-    if (e.fee && wallet.balance < e.fee) { toast(`ওয়ালেটে ${fmtTk(e.fee - wallet.balance)} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
+    if (e.fee && wallet.balance + (wallet.bonus || 0) < e.fee) { toast(`ওয়ালেটে ${fmtTk(e.fee - wallet.balance - (wallet.bonus || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
     if (e.fee && !(await confirmBox(`${fmtTk(e.fee)} ওয়ালেট থেকে কাটা হবে। অংশ নেবে?`, 'হ্যাঁ', 'না'))) return;
     try { wallet = await C.S.spend(C.user.uid, { kind: 'join', ev: id, price: e.fee || 0, note: e.title }); toast('তুমি নিবন্ধিত হয়েছ', 'ok'); renderEvent(id); }
     catch (er) { toast(er.message, 'bad'); }
