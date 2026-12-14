@@ -110,6 +110,7 @@ window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); inst
 // the bar at the top: theme switch, and links for visitors (students have the bottom menu)
 $('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 $$('#topnav [data-cf]').forEach((x) => x.addEventListener('click', () => sessionStorage.setItem('orbit_cf', x.dataset.cf)));
+import('./motion.js').then((m) => m.initMotion($('#root'))).catch(() => {});
 const installPage = () => import('./install.js').then((m) => m.renderInstall({ root, setTop, get evt() { return installEvt; }, used: () => { installEvt = null; } }));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
@@ -221,6 +222,7 @@ async function guestRoute() {
   $('#loginBtn').classList.toggle('hidden', parts[0] === 'login' || parts[0] === 'signup');
   if (parts[0] !== 'cl') root.classList.remove('lpx-root');
   $('#topnav').classList.toggle('hidden', !!user);
+  document.body.classList.toggle('browse', ['', 'courses', 'shop', 'book', 'app', 'learn', 'cl', 'course'].includes(parts[0] || '') && !(parts[0] === 'course' && parts[2]));
   switch (parts[0]) {
     case 'app': return installPage();
     case 'login': return renderAuth('login');
@@ -678,6 +680,7 @@ function route() {
     plus.guardChapter(parts[1]).then((ok) => { if (ok) route(); else if (history.length > 1) history.back(); else go('#/'); });
     return;
   }
+  document.body.classList.toggle('browse', ['', 'courses', 'shop', 'book', 'app', 'learn', 'cl', 'course'].includes(parts[0] || '') && !(parts[0] === 'course' && parts[2]));
   switch (parts[0]) {
     case 's': return renderSubject(parts[1], parts[2]);
     case 'c': return renderChapter(parts[1], parts[2] || '');

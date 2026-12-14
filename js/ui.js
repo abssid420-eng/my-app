@@ -343,7 +343,8 @@ export function setTheme(t) {
   localStorage.setItem('mcqpro_theme', t);
 }
 export function initTheme() {
-  const t = localStorage.getItem('mcqpro_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  // light unless the person turned dark on themself
+  const t = localStorage.getItem('mcqpro_theme') || 'light';
   document.documentElement.dataset.theme = t;
 }
 

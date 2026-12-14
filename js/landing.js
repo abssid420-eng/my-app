@@ -3,6 +3,7 @@
 // questions to try, courses and books, how to start, real prices, questions & answers.
 // Every number shown is real (from the database or the app's settings) — nothing is made up.
 import { $, $$, esc, toBn, ic, icon } from './ui.js';
+import { rotate, ticker } from './motion.js';
 
 const FEATURES = [
   { k: 'practice', icon: 'book', name: 'অধ্যায়ভিত্তিক প্র্যাকটিস', title: 'প্রতিটি অধ্যায়, প্রতিটি টপিক', pts: ['বোর্ড প্রশ্ন — বছর, বোর্ড ও স্কুল ধরে ছাঁটাই', 'প্রতিটি প্রশ্নের ব্যাখ্যা, অনেকগুলোতে সমাধান ভিডিও', 'ভুলগুলো নিজে থেকে "রিভিশন"-এ জমা হয়', 'যেখানে থেমেছিলে সেখান থেকেই আবার শুরু'], demo: 'practice' },
@@ -87,7 +88,7 @@ export async function renderLanding(ctx) {
     <div class="ed-hero-in">
       <div class="reveal">
         <div class="ed-over">SSC ও HSC শিক্ষার্থীদের জন্য</div>
-        <h1>বোর্ড পরীক্ষার গোছানো প্রস্তুতি,<br><em>এক জায়গায়</em></h1>
+        <h1>বোর্ড পরীক্ষার গোছানো প্রস্তুতি,<br><em class="rot" data-rotate="এক জায়গায়|ধাপে ধাপে|নিজের গতিতে|পরীক্ষার মতো করে">এক জায়গায়</em></h1>
         <p>অধ্যায় ধরে ক্লাস, সময় ধরে MCQ পরীক্ষা, পুরো বইয়ের মডেল টেস্ট আর প্রশ্নের উত্তর। নিজের গতিতে পড়ো, কোথায় আটকাচ্ছ সেটা নিজেই দেখো।</p>
         <div class="ed-pills" role="group" aria-label="শ্রেণি বাছাই">${pills.map(([k, n], x) => `<button type="button" data-pill="${k}" class="${x ? '' : 'on'}">${n}</button>`).join('')}</div>
         <div class="ed-cta"><a class="lp-btn gold" href="#/signup">বিনামূল্যে শুরু করো</a><a class="lp-btn ghost" href="#/app">অ্যাপ ডাউনলোড</a></div>
@@ -108,15 +109,16 @@ export async function renderLanding(ctx) {
     <div class="ed-trust"><ul><li>${ic('check')} অভিজ্ঞ শিক্ষকের সহায়তা</li><li>${ic('check')} লাইভ ও রেকর্ডেড ক্লাস</li><li>${ic('check')} অধ্যায়ভিত্তিক পরীক্ষা</li><li>${ic('check')} ${toBn(free)}টি অধ্যায় ফ্রি</li></ul></div>
   </section>
 
-  ${booksHero}
-  <section class="lp-sec" id="hpCourses"><div class="lp-head row reveal"><div><span class="lp-kicker">কোর্স</span><h2>তোমার জন্য কোর্স</h2></div><a class="lp-link" href="#/courses">সব কোর্স ${ic('next')}</a></div><div id="hpGrid"></div></section>
-  ${examStrip}
-  <section class="lp-stats reveal">
+  ${ticker(['অধ্যায়ভিত্তিক MCQ', 'ব্যাখ্যাসহ উত্তর', 'সময় ধরে মডেল টেস্ট', 'পুরো বইয়ের পরীক্ষা', 'ভুল খাতা', 'লাইভ ও রেকর্ডেড ক্লাস', 'প্রশ্ন করার সুযোগ', 'সার্টিফিকেট', 'বিকাশ ও নগদে পেমেন্ট', 'ক্যাশ অন ডেলিভারিতে বই'])}
+  ${mcq ? `<section class="lp-stats reveal">
     <div><b data-count="${mcq}">০</b><span>MCQ প্রশ্নব্যাংকে</span></div>
     <div><b data-count="${chapters}">০</b><span>অধ্যায়</span></div>
     <div><b data-count="${subjects}">০</b><span>বিষয়</span></div>
     <div><b class="inf">∞</b><span>মডেল টেস্ট — আনলিমিটেড</span></div>
-  </section>
+  </section>` : ''}
+  ${booksHero}
+  <section class="lp-sec" id="hpCourses"><div class="lp-head row reveal"><div><span class="lp-kicker">কোর্স</span><h2>তোমার জন্য কোর্স</h2></div><a class="lp-link" href="#/courses">সব কোর্স ${ic('next')}</a></div><div id="hpGrid"></div></section>
+  ${examStrip}
 
   <section class="lp-sec" id="features">
     <div class="lp-head reveal"><span class="lp-kicker">আমরা যা দিই</span><h2>প্রস্তুতির জন্য যা যা দরকার, সব এখানে</h2><p>একটা বেছে দেখো — প্রতিটি অংশ কীভাবে কাজ করে।</p></div>
@@ -181,6 +183,7 @@ export async function renderLanding(ctx) {
     $$('#hpGrid [data-c]').forEach((b) => b.onclick = () => X.go('#/course/' + b.dataset.c));
   };
   drawCourses('');
+  rotate($('[data-rotate]', root));
   $$('[data-pill]', root).forEach((b) => b.onclick = () => { $$('[data-pill]', root).forEach((x) => x.classList.toggle('on', x === b)); drawCourses(b.dataset.pill); $('#hpCourses').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   // links inside the page
   $$('[data-c]', root).forEach((b) => b.onclick = () => X.go('#/course/' + b.dataset.c));

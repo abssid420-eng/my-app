@@ -296,3 +296,33 @@ h1, h2 { font-weight: 700; letter-spacing: -.1px; }
 .lp-ex i svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .lp-ex a, .lp-ex a:hover { border-top: 1px solid var(--line); }
 .lp-ex { max-width: 1120px; margin-top: 8px; }
+
+/* ================= calm motion ================= */
+.mo { opacity: 0; transform: translateY(18px); }
+.mo.mo-in { opacity: 1; transform: none; transition: opacity .55s ease, transform .6s cubic-bezier(.2, .7, .2, 1); }
+.rot { display: inline-block; transition: opacity .28s ease, transform .28s ease; }
+.rot.rot-out { opacity: 0; transform: translateY(-.45em); }
+.rot.rot-in { opacity: 0; transform: translateY(.45em); transition: none; }
+.ticker { overflow: hidden; background: var(--navy); color: #dbe3f4; padding: 11px 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.ticker-run { display: flex; width: max-content; animation: ticker 40s linear infinite; }
+.ticker:hover .ticker-run { animation-play-state: paused; }
+.ticker-run span { font-family: var(--head); font-weight: 600; font-size: 15px; white-space: nowrap; display: inline-flex; align-items: center; padding: 0 22px; }
+.ticker-run span::after { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); margin-left: 44px; position: relative; left: 22px; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+.ed-hero .lp-phone { animation: bob 7s ease-in-out infinite alternate; }
+@keyframes bob { to { transform: translateY(-10px); } }
+.lp-ex i, .lp-bk-card .lp-bk-cover, .inst-card img { transition: transform .25s ease; }
+.lp-ex a:hover i { transform: scale(1.08); }
+.lp-bk-card:hover .lp-bk-cover { transform: translateY(-4px); }
+.lp-link .i { transition: transform .2s ease; } .lp-link:hover .i { transform: translateX(4px); }
+/* headings carry a short mark that draws itself in */
+.lp-head h2::after { content: ''; display: block; width: 44px; height: 3px; border-radius: 3px; background: var(--brand); margin: 10px auto 0; }
+.lp-head.row h2::after { margin-left: 0; }
+.lpx h2::after { content: ''; display: block; width: 40px; height: 3px; border-radius: 3px; background: var(--lp); margin: 10px auto 0; }
+.tpl-minimal h2::after { margin-left: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .ticker { -webkit-mask-image: none; mask-image: none; } .ticker-run { animation: none; width: auto; flex-wrap: wrap; justify-content: center; }
+  .ticker-run span:nth-child(n + 11) { display: none; }
+  .ed-hero .lp-phone { animation: none; }
+}
+.lp-stats { margin-top: 28px !important; }
