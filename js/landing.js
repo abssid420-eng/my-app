@@ -61,7 +61,7 @@ export async function renderLanding(ctx) {
     <div class="lp-blob b1"></div><div class="lp-blob b2"></div>
     <div class="lp-bk-in">
       <div class="lp-bk-text reveal">
-        <span class="lp-pill">📚 Orbit Academy-র বই</span>
+        <span class="lp-pill">Orbit Academy-র বই</span>
         <h1>বোর্ড পরীক্ষার গোছানো বই<br><span class="lp-bk-hl">সাথে MCQ অ্যাপ ফ্রি</span></h1>
         <div class="lp-gift">🎁 <span>${esc(gift)}</span></div>
         <div class="lp-cta"><a class="lp-btn gold" href="#/shop">${ic('book')} সব বই দেখো</a><a class="lp-btn ghost" href="#/book/${esc(top.id)}">${esc(top.title)} ${ic('next')}</a></div>
@@ -86,7 +86,7 @@ export async function renderLanding(ctx) {
     <div class="lp-blob b1"></div><div class="lp-blob b2"></div><div class="lp-grid"></div>
     <div class="lp-hero-in">
       <div class="lp-hero-text reveal">
-        <span class="lp-pill">${top ? '📝 MCQ পরীক্ষা — SSC ও HSC' : `${ic('sparkle')} SSC ও HSC শিক্ষার্থীদের জন্য`}</span>
+        <span class="lp-pill">${top ? 'MCQ পরীক্ষা — SSC ও HSC' : `${ic('sparkle')} SSC ও HSC শিক্ষার্থীদের জন্য`}</span>
         <h1>এক জায়গায় সব —<br><span class="lp-rot" id="rot">${WORDS[0]}</span></h1>
         <p class="lp-sub">বোর্ড প্রশ্নের অধ্যায়ভিত্তিক প্র্যাকটিস, যতবার খুশি মডেল টেস্ট, পুরো বইয়ের পরীক্ষা, ভিডিও কোর্স, বই আর লাইভ শিক্ষক। প্রস্তুতি হোক গোছানো, ফল হোক সেরা।</p>
         <div class="lp-cta"><a class="lp-btn gold" href="#/signup">${ic('sparkle')} বিনামূল্যে শুরু করো</a><button class="lp-btn ghost" id="seeAll">কী কী আছে দেখো ${ic('next')}</button></div>
@@ -165,11 +165,11 @@ export async function renderLanding(ctx) {
 
   <footer class="lp-foot2">
     <div class="lf-grid">
-      <div class="lf-brand"><b>🪐 Orbit Academy</b><p>SSC ও HSC-এর গোছানো বই আর MCQ প্রস্তুতি — এক জায়গায়।</p>
-        <div class="lf-social">${st.fbPage ? `<a href="https://m.me/${encodeURIComponent(st.fbPage)}" target="_blank" rel="noopener">💬 Messenger</a>` : ''}${st.waNumber ? `<a href="https://wa.me/88${esc(st.waNumber)}" target="_blank" rel="noopener">🟢 WhatsApp</a>` : ''}</div></div>
-      <div><h4>📚 বই ও কোর্স</h4><a href="#/shop">সব বই</a><a href="#/courses">ভিডিও কোর্স</a><a href="#/gift">🎁 বইয়ের গিফট কোড</a></div>
-      <div><h4>📝 MCQ প্রস্তুতি</h4><a href="#/signup">ফ্রি অ্যাকাউন্ট খোলো</a><a href="#/login">লগইন</a><button class="lf-lnk" data-scroll="price">প্ল্যান ও দাম</button></div>
-      <div><h4>🤝 সাহায্য</h4><a href="#/track">অর্ডার ট্র্যাক</a><a href="#/privacy">গোপনীয়তা নীতি</a><a href="teacher.html">শিক্ষক লগইন</a></div>
+      <div class="lf-brand"><b>Orbit Academy</b><p>SSC ও HSC-এর গোছানো বই আর MCQ প্রস্তুতি — এক জায়গায়।</p>
+        <div class="lf-social">${st.fbPage ? `<a href="https://m.me/${encodeURIComponent(st.fbPage)}" target="_blank" rel="noopener">Messenger</a>` : ''}${st.waNumber ? `<a href="https://wa.me/88${esc(st.waNumber)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div></div>
+      <div><h4>বই ও কোর্স</h4><a href="#/shop">সব বই</a><a href="#/courses">ভিডিও কোর্স</a><a href="#/gift">বইয়ের গিফট কোড</a></div>
+      <div><h4>MCQ প্রস্তুতি</h4><a href="#/signup">ফ্রি অ্যাকাউন্ট খোলো</a><a href="#/login">লগইন</a><button class="lf-lnk" data-scroll="price">প্ল্যান ও দাম</button></div>
+      <div><h4>সাহায্য</h4><a href="#/track">অর্ডার ট্র্যাক</a><a href="#/privacy">গোপনীয়তা নীতি</a><a href="teacher.html">শিক্ষক লগইন</a></div>
     </div>
     <div class="lf-bot"><small>© ${toBn(new Date().getFullYear())} Orbit Academy</small><small>ক্যাশ অন ডেলিভারি · বিকাশ · নগদ</small></div></footer>`;
 

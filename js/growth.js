@@ -104,14 +104,14 @@ export async function renderGrowth() {
       <small>${toBn(lv.xp)} XP${lv.next ? ` · পরের লেভেলে আর ${toBn(lv.next - lv.xp)} XP` : ' · সর্বোচ্চ লেভেল!'}</small></div><div class="gr-fire">🔥<b>${toBn(st.streak)}</b><small>দিনের ধারা</small></div></section>
     <div class="gr-stats"><span><b>${toBn(st.week)}</b>এই সপ্তাহে MCQ</span><span><b>${toBn(st.a)}</b>মোট উত্তর</span><span><b>${toBn(Math.round(st.acc * 100))}%</b>সঠিক</span><span><b>${toBn(st.ch)}</b>অধ্যায় জয়</span><span><b>${toBn(st.t)}</b>মডেল টেস্ট</span></div>
     <p class="small muted gr-how">XP = সঠিক উত্তর + প্রতিটি মডেল টেস্টে ২০ + প্রতিটি অধ্যায় পাসে ১০০ + পুরো বইয়ের পরীক্ষায় ৫০</p>
-    <div class="card"><div class="row-between"><h3 style="margin:0">🏆 এই সপ্তাহের লিডারবোর্ড</h3><div class="pills days" id="lbTabs"><button data-lb="all" class="on">সারাদেশ</button><button data-lb="lv">${esc(level.toUpperCase())}</button>${prof.school ? '<button data-lb="sc">🏫 আমার স্কুল</button>' : ''}</div></div><div id="lbBox"><div class="spinner"></div></div><p class="small muted" style="margin:6px 0 0">শনিবার থেকে যত MCQ-এর উত্তর দিয়েছ। প্রতি শনিবার নতুন করে শুরু।</p></div>
-    <div class="card"><h3>🎖️ ব্যাজ (${toBn(BADGES.filter((b) => have.has(b[0]) || b[4](st)).length)}/${toBn(BADGES.length)})</h3><div class="gr-badges">${BADGES.map((b) => { const on = have.has(b[0]) || b[4](st); return `<div class="gr-badge ${on ? 'on' : ''}" title="${esc(b[3])}"><span>${b[1]}</span><b>${esc(b[2])}</b><small>${esc(b[3])}</small></div>`; }).join('')}</div></div>
+    <div class="card"><div class="row-between"><h3 style="margin:0">এই সপ্তাহের লিডারবোর্ড</h3><div class="pills days" id="lbTabs"><button data-lb="all" class="on">সারাদেশ</button><button data-lb="lv">${esc(level.toUpperCase())}</button>${prof.school ? '<button data-lb="sc">আমার স্কুল</button>' : ''}</div></div><div id="lbBox"><div class="spinner"></div></div><p class="small muted" style="margin:6px 0 0">শনিবার থেকে যত MCQ-এর উত্তর দিয়েছ। প্রতি শনিবার নতুন করে শুরু।</p></div>
+    <div class="card"><h3>ব্যাজ (${toBn(BADGES.filter((b) => have.has(b[0]) || b[4](st)).length)}/${toBn(BADGES.length)})</h3><div class="gr-badges">${BADGES.map((b) => { const on = have.has(b[0]) || b[4](st); return `<div class="gr-badge ${on ? 'on' : ''}" title="${esc(b[3])}"><span>${b[1]}</span><b>${esc(b[2])}</b><small>${esc(b[3])}</small></div>`; }).join('')}</div></div>
     <div class="card" id="planBox"></div>
     <div id="grMore"></div>
-    <div class="card"><h3>📉 যেসব অধ্যায়ে আরেকটু জোর দাও</h3>${weak.length ? weak.map((w) => `<div class="gr-weak"><div class="grow"><b>${esc(w.loc.chapter.name)}</b><span class="small muted">${esc(w.loc.subject.name)} · ${toBn(w.n)}টি উত্তরে ${toBn(w.pct)}% সঠিক</span><i><em style="width:${w.pct}%"></em></i></div><span class="row"><button class="btn small" data-go="${esc(w.k)}">অনুশীলন</button><button class="btn small ghost" data-chal="${esc(w.k)}">🤝 চ্যালেঞ্জ</button></span></div><div class="gr-book" data-bk-sub="${esc(w.loc.subject.name)}"></div>`).join('') : '<p class="muted small" style="margin:0">এখনো এমন কোনো অধ্যায় নেই — দারুণ! (কোনো অধ্যায়ে ১০টির বেশি উত্তর দিলে এখানে হিসাব আসবে)</p>'}</div>
-    <div class="card"><h3>👨‍👩‍👧 অভিভাবককে জানাও</h3><p class="small muted">এই সপ্তাহের অগ্রগতি এক ট্যাপে অভিভাবকের WhatsApp-এ পাঠাও।</p>
-      <div class="par-link"><button class="btn small" id="parLink">🔗 অভিভাবকের জন্য লাইভ লিংক</button><span class="small muted">লিংক খুললেই সবসময়ের হালনাগাদ অগ্রগতি দেখবেন — অ্যাকাউন্ট লাগবে না</span></div>
-      <div class="form-row"><label class="field"><span>অভিভাবকের মোবাইল</span><input id="parPh" type="tel" value="${esc(prof.parentPhone || '')}" placeholder="01XXXXXXXXX"></label><div class="field" style="align-self:end"><button class="btn block" id="parGo">🟢 WhatsApp-এ পাঠাও</button></div></div></div>`;
+    <div class="card"><h3>যেসব অধ্যায়ে আরেকটু জোর দাও</h3>${weak.length ? weak.map((w) => `<div class="gr-weak"><div class="grow"><b>${esc(w.loc.chapter.name)}</b><span class="small muted">${esc(w.loc.subject.name)} · ${toBn(w.n)}টি উত্তরে ${toBn(w.pct)}% সঠিক</span><i><em style="width:${w.pct}%"></em></i></div><span class="row"><button class="btn small" data-go="${esc(w.k)}">অনুশীলন</button><button class="btn small ghost" data-chal="${esc(w.k)}">চ্যালেঞ্জ</button></span></div><div class="gr-book" data-bk-sub="${esc(w.loc.subject.name)}"></div>`).join('') : '<p class="muted small" style="margin:0">এখনো এমন কোনো অধ্যায় নেই — দারুণ! (কোনো অধ্যায়ে ১০টির বেশি উত্তর দিলে এখানে হিসাব আসবে)</p>'}</div>
+    <div class="card"><h3>অভিভাবককে জানাও</h3><p class="small muted">এই সপ্তাহের অগ্রগতি এক ট্যাপে অভিভাবকের WhatsApp-এ পাঠাও।</p>
+      <div class="par-link"><button class="btn small" id="parLink">অভিভাবকের জন্য লাইভ লিংক</button><span class="small muted">লিংক খুললেই সবসময়ের হালনাগাদ অগ্রগতি দেখবেন — অ্যাকাউন্ট লাগবে না</span></div>
+      <div class="form-row"><label class="field"><span>অভিভাবকের মোবাইল</span><input id="parPh" type="tel" value="${esc(prof.parentPhone || '')}" placeholder="01XXXXXXXXX"></label><div class="field" style="align-self:end"><button class="btn block" id="parGo">WhatsApp-এ পাঠাও</button></div></div></div>`;
   // the leaderboard
   let lbData = null;
   const drawLb = (mode) => {
@@ -133,7 +133,7 @@ export async function renderGrowth() {
     const base = (s) => String(s || '').replace(/\s*(১ম|২য়)\s*পত্র\s*$/, '').trim();
     $$('[data-bk-sub]').forEach((el) => {
       const p = ps.map(effective).find((x) => !x.demo && x.stock !== 0 && base(x.subject) && base(el.dataset.bkSub).includes(base(x.subject)) && (!x.level || x.level === level));
-      if (p) { el.innerHTML = `<button class="gr-bookbtn" data-b="${esc(p.id)}">📘 এই বিষয়ে সাহায্য করবে: <b>${esc(p.title)}</b> — ${'৳' + toBn(p.price)} →</button>`; el.querySelector('button').onclick = () => C.go('#/book/' + p.id); }
+      if (p) { el.innerHTML = `<button class="gr-bookbtn" data-b="${esc(p.id)}">এই বিষয়ে সাহায্য করবে: <b>${esc(p.title)}</b> — ${'৳' + toBn(p.price)} →</button>`; el.querySelector('button').onclick = () => C.go('#/book/' + p.id); }
     });
   }).catch(() => {});
   // the parent's report
@@ -151,7 +151,7 @@ export async function renderGrowth() {
 // exam plan: chapters not yet passed, spread over the days left (the last week kept for revision)
 function drawPlan(subjects, prof) {
   const box = $('#planBox'); if (!box) return;
-  if (!prof.examDate) { box.innerHTML = `<h3>🗓️ পরীক্ষার প্ল্যান</h3><p class="small muted">পরীক্ষার তারিখ দিলে প্রতিদিন কতগুলো অধ্যায় শেষ করতে হবে, তার প্ল্যান বানিয়ে দেব।</p><button class="btn small" id="planSet">পরীক্ষার তারিখ দাও</button>`; $('#planSet').onclick = () => C.go('#/profile'); return; }
+  if (!prof.examDate) { box.innerHTML = `<h3>পরীক্ষার প্ল্যান</h3><p class="small muted">পরীক্ষার তারিখ দিলে প্রতিদিন কতগুলো অধ্যায় শেষ করতে হবে, তার প্ল্যান বানিয়ে দেব।</p><button class="btn small" id="planSet">পরীক্ষার তারিখ দাও</button>`; $('#planSet').onclick = () => C.go('#/profile'); return; }
   const days = Math.ceil((new Date(prof.examDate + 'T09:00:00').getTime() - Date.now()) / DAY);
   const keyOf = (s, c) => C.keyOf(prof.level || 'ssc', s.id, c.id);
   const all = subjects.flatMap(({ s, chaps }) => chaps.map((c) => ({ s, c, k: keyOf(s, c) })));
@@ -160,8 +160,8 @@ function drawPlan(subjects, prof) {
   const study = Math.max(1, days - 7);
   const perDay = left.length ? Math.ceil(left.length / study) : 0;
   const todayList = left.sort((a, b) => (((C.prog.ch || {})[b.k] || {}).pa || 0) - (((C.prog.ch || {})[a.k] || {}).pa || 0)).slice(0, Math.max(1, perDay));
-  box.innerHTML = days < 0 ? '<h3>🗓️ পরীক্ষার প্ল্যান</h3><p>পরীক্ষার তারিখ পার হয়ে গেছে — প্রোফাইল থেকে নতুন তারিখ দাও।</p>'
-    : `<h3>🗓️ পরীক্ষার প্ল্যান — ${esc(prof.examName || 'পরীক্ষা')} আর <b>${toBn(days)}</b> দিন</h3>
+  box.innerHTML = days < 0 ? '<h3>পরীক্ষার প্ল্যান</h3><p>পরীক্ষার তারিখ পার হয়ে গেছে — প্রোফাইল থেকে নতুন তারিখ দাও।</p>'
+    : `<h3>পরীক্ষার প্ল্যান — ${esc(prof.examName || 'পরীক্ষা')} আর <b>${toBn(days)}</b> দিন</h3>
       <div class="gr-plan"><span><b>${toBn(all.length - left.length)}/${toBn(all.length)}</b>অধ্যায় পাস</span><span><b>${toBn(left.length)}</b>বাকি</span><span><b>${toBn(perDay)}</b>প্রতিদিন</span><span><b>${toBn(Math.min(7, Math.max(0, days)))}</b>দিন রিভিশন</span></div>
       <div class="gr-xp"><i style="width:${all.length ? Math.round(((all.length - left.length) / all.length) * 100) : 0}%"></i></div>
       ${left.length ? `<p style="margin:10px 0 6px"><b>আজকের লক্ষ্য:</b> এই ${toBn(todayList.length)}টি অধ্যায়ের মডেল টেস্টে পাস করো</p>${todayList.map((x) => `<button class="gr-today" data-go="${esc(x.k)}"><span>${esc(x.c.name)}</span><small>${esc(x.s.name)}</small></button>`).join('')}` : '<p class="ok-text"><b>সব অধ্যায় পাস! এখন রিভিশন আর পুরো বইয়ের পরীক্ষা দাও। 🎉</b></p>'}`;
@@ -192,9 +192,9 @@ export async function renderChallenge(id) {
   const board = Object.entries(ch.res || {}).map(([uid, r]) => ({ uid, ...r })).sort((a, b) => b.s - a.s || a.ms - b.ms);
   const share = `${ch.name || 'আমি'} তোমাকে চ্যালেঞ্জ দিয়েছে! "${ch.title}" — ${toBn(ch.qs.length)}টি MCQ, কে বেশি পারে দেখি 😎 ${link}`;
   C.root.innerHTML = `<div class="card ch-head"><span class="ch-vs">⚔️</span><h2>${esc(ch.title)}</h2><p class="muted small">${esc(ch.sub || '')} · ${toBn(ch.qs.length)}টি MCQ · ${esc(ch.name || '')}-এর চ্যালেঞ্জ</p>
-      ${mine ? '' : `<button class="btn big block" id="chGo">🚀 শুরু করো</button>`}
-      <div class="row" style="justify-content:center;margin-top:10px"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(share)}">🟢 বন্ধুকে পাঠাও</a><button class="btn small ghost" id="chCopy">${ic('copy')} লিংক কপি</button></div></div>
-    <div class="card"><h3>🏁 ফলাফল</h3>${board.length ? `<ol class="lb-list">${board.map((r, i) => `<li class="${r.uid === C.user.uid ? 'me' : ''}"><span class="lb-r">${['🥇', '🥈', '🥉'][i] || toBn(i + 1)}</span><b>${esc(r.n)}</b><span>${toBn(r.s)}/${toBn(ch.qs.length)} · ${toBn(Math.round(r.ms / 1000))} সে.</span></li>`).join('')}</ol>` : '<p class="muted small">এখনো কেউ দেয়নি।</p>'}</div>`;
+      ${mine ? '' : `<button class="btn big block" id="chGo">শুরু করো</button>`}
+      <div class="row" style="justify-content:center;margin-top:10px"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(share)}">বন্ধুকে পাঠাও</a><button class="btn small ghost" id="chCopy">${ic('copy')} লিংক কপি</button></div></div>
+    <div class="card"><h3>ফলাফল</h3>${board.length ? `<ol class="lb-list">${board.map((r, i) => `<li class="${r.uid === C.user.uid ? 'me' : ''}"><span class="lb-r">${['🥇', '🥈', '🥉'][i] || toBn(i + 1)}</span><b>${esc(r.n)}</b><span>${toBn(r.s)}/${toBn(ch.qs.length)} · ${toBn(Math.round(r.ms / 1000))} সে.</span></li>`).join('')}</ol>` : '<p class="muted small">এখনো কেউ দেয়নি।</p>'}</div>`;
   $('#chCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('লিংক কপি হয়েছে', 'ok'); } catch { toast(link); } };
   if ($('#chGo')) $('#chGo').onclick = () => runChallenge(id, ch);
 }

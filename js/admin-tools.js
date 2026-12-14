@@ -18,7 +18,7 @@ export function printWin(title, body) {
     .sum td{border:0;padding:2px 4px}.big{font-size:16px;font-weight:800}.cod{margin-top:8px;padding:8px;border:2px solid #111;border-radius:8px;text-align:center;font-size:17px;font-weight:800}
     .muted{color:#555}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.box{border:1px solid #ccc;border-radius:8px;padding:8px}.box b{display:block;font-size:18px}
     h1{margin:0 0 4px}h2{margin:18px 0 6px;font-size:15px}@media print{body{padding:0}.noprint{display:none}}</style></head><body>
-    <button class="noprint" onclick="print()" style="padding:8px 14px;margin-bottom:12px">🖨️ প্রিন্ট করুন</button>${body}</body></html>`);
+    <button class="noprint" onclick="print()" style="padding:8px 14px;margin-bottom:12px">প্রিন্ট করুন</button>${body}</body></html>`);
   w.document.close();
   setTimeout(() => { try { w.focus(); w.print(); } catch { /* the button is there */ } }, 400);
 }
@@ -97,7 +97,7 @@ export async function notifyPriceDrop(S, pid, price, title) {
   try {
     const w = await S.list('pricewatch', 'pid', pid);
     const hit = w.filter((x) => x.price > price);
-    for (const x of hit) { await S.notify(x.uid, '🔔 দাম কমেছে!', `${title} এখন ${tk(price)} (আগে ছিল ${tk(x.price)}) — এখনই নিয়ে নাও।`, '#/book/' + pid); await S.setOne('pricewatch', x.id, { price }); }
+    for (const x of hit) { await S.notify(x.uid, 'দাম কমেছে!', `${title} এখন ${tk(price)} (আগে ছিল ${tk(x.price)}) — এখনই নিয়ে নাও।`, '#/book/' + pid); await S.setOne('pricewatch', x.id, { price }); }
     return hit.length;
   } catch { return 0; }
 }
@@ -106,10 +106,10 @@ export async function notifyPriceDrop(S, pid, price, title) {
 const QST = { new: 'নতুন', talk: 'কথা হয়েছে', won: 'অর্ডার পেয়েছি', lost: 'হয়নি' };
 export async function quotesPanel(S, modal) {
   const list = (await S.list('quotes').catch(() => [])).sort((a, b) => b.at - a.at);
-  const md = modal(`<h2>🏫 বেশি কপির অনুরোধ</h2>${list.length ? list.map((q) => `<div class="card" style="margin:8px 0"><div class="row-between"><b>${esc(q.inst)}</b><select class="input" data-qs="${esc(q.id)}" style="width:auto">${Object.entries(QST).map(([k, n]) => `<option value="${k}" ${q.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  const md = modal(`<h2>বেশি কপির অনুরোধ</h2>${list.length ? list.map((q) => `<div class="card" style="margin:8px 0"><div class="row-between"><b>${esc(q.inst)}</b><select class="input" data-qs="${esc(q.id)}" style="width:auto">${Object.entries(QST).map(([k, n]) => `<option value="${k}" ${q.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     <span class="small">${esc(q.name)} · <a href="tel:${esc(q.phone)}">${esc(q.phone)}</a> · ${esc(q.district || '')} · ${dt(q.at)}</span>
     <div class="small">${(q.items || []).map((i) => `${esc(i.title)} × <b>${toBn(i.qty)}</b>`).join(' · ')} — মোট <b>${toBn((q.items || []).reduce((a, i) => a + i.qty, 0))}</b> কপি</div>${q.note ? `<p class="small muted" style="margin:4px 0 0">${esc(q.note)}</p>` : ''}
-    <a class="btn small ghost" style="margin-top:6px" target="_blank" rel="noopener" href="https://wa.me/88${esc(String(q.phone).replace(/^\+?88/, ''))}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। ${q.inst}-এর জন্য বইয়ের অনুরোধ পেয়েছি — বিশেষ দাম জানাতে যোগাযোগ করছি।`)}">🟢 WhatsApp</a></div>`).join('') : '<p class="muted">এখনো কোনো অনুরোধ নেই। দোকানের "🏫 বেশি কপি" বোতাম থেকে স্কুল/কোচিং অনুরোধ পাঠাতে পারে।</p>'}`, { wide: true });
+    <a class="btn small ghost" style="margin-top:6px" target="_blank" rel="noopener" href="https://wa.me/88${esc(String(q.phone).replace(/^\+?88/, ''))}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। ${q.inst}-এর জন্য বইয়ের অনুরোধ পেয়েছি — বিশেষ দাম জানাতে যোগাযোগ করছি।`)}">WhatsApp</a></div>`).join('') : '<p class="muted">এখনো কোনো অনুরোধ নেই। দোকানের "🏫 বেশি কপি" বোতাম থেকে স্কুল/কোচিং অনুরোধ পাঠাতে পারে।</p>'}`, { wide: true });
   md.el.querySelectorAll('[data-qs]').forEach((s) => s.onchange = async () => { await S.setOne('quotes', s.dataset.qs, { status: s.value }); toast('বদলানো হয়েছে', 'ok'); });
 }
 

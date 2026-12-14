@@ -41,16 +41,16 @@ export async function renderCourseLanding(X, id) {
   const cta = `<a class="btn big block lc-cta" href="#/course/${esc(c.id)}">${ic('unlock')} এখনই ভর্তি হও — ${p ? fmtTk(p) : 'ফ্রি'}${old ? ` <s>${fmtTk(old)}</s>` : ''}</a>`;
   X.root.innerHTML = `<section class="lc-hero"><span class="chip">${esc(LEVELS[c.level || ''])} · ${esc(CTYPES[c.type || 'recorded'])}</span><h1>${esc(c.title)}</h1><p>${esc(c.teacher || '')}</p>
       <div class="lc-nums"><span><b>${toBn(all.length)}</b>লেসন</span><span><b>${toBn(all.filter((l) => l.hasQuiz).length)}</b>পরীক্ষা</span><span><b>${toBn(secs.length)}</b>অধ্যায়</span></div>
-      ${c.saleUntil > Date.now() && p < c.price ? `<p>⏰ অফার শেষ: ${new Date(c.saleUntil).toLocaleString('bn-BD')}</p>` : ''}${cta}
-      <div class="row" style="justify-content:center">${c.trailer ? '<button class="btn ghost small" id="lcT">▶ পরিচিতি ভিডিও</button>' : ''}${free ? '<button class="btn ghost small" id="lcF">▶ ফ্রি ডেমো ক্লাস</button>' : ''}${(c.sample || []).length ? `<a class="btn ghost small" href="#/free/${esc(c.id)}">📝 ফ্রি মডেল টেস্ট দাও</a>` : ''}</div></section>
-    ${(c.highlights || []).length ? `<div class="card"><h3>✨ যা পাবে</h3><ul class="bk-hl two">${c.highlights.map((h) => `<li>${ic('check')} ${esc(h)}</li>`).join('')}</ul></div>` : ''}
+      ${c.saleUntil > Date.now() && p < c.price ? `<p>অফার শেষ: ${new Date(c.saleUntil).toLocaleString('bn-BD')}</p>` : ''}${cta}
+      <div class="row" style="justify-content:center">${c.trailer ? '<button class="btn ghost small" id="lcT">▶ পরিচিতি ভিডিও</button>' : ''}${free ? '<button class="btn ghost small" id="lcF">▶ ফ্রি ডেমো ক্লাস</button>' : ''}${(c.sample || []).length ? `<a class="btn ghost small" href="#/free/${esc(c.id)}">ফ্রি মডেল টেস্ট দাও</a>` : ''}</div></section>
+    ${(c.highlights || []).length ? `<div class="card"><h3>যা পাবে</h3><ul class="bk-hl two">${c.highlights.map((h) => `<li>${ic('check')} ${esc(h)}</li>`).join('')}</ul></div>` : ''}
     <div class="card"><h3>🎓 কোর্সের সাথে</h3><ul class="bk-hl two">${['যতবার খুশি ভিডিও দেখা', 'সময় ধরে MCQ পরীক্ষা ও ভুল খাতা', 'প্রশ্ন করলে শিক্ষকের উত্তর', 'পড়ার প্ল্যান ও অগ্রগতি', ...(c.certificate ? ['সমাপনী সার্টিফিকেট'] : [])].map((h) => `<li>${ic('check')} ${h}</li>`).join('')}</ul></div>
-    ${rv.length ? `<div class="card"><h3>⭐ ছাত্রদের কথা</h3>${rv.map((r) => `<div class="rv"><b>${esc(r.name)}</b> ${'★'.repeat(r.stars)}<p>${esc(r.text || '')}</p></div>`).join('')}</div>` : ''}
+    ${rv.length ? `<div class="card"><h3>ছাত্রদের কথা</h3>${rv.map((r) => `<div class="rv"><b>${esc(r.name)}</b> ${'★'.repeat(r.stars)}<p>${esc(r.text || '')}</p></div>`).join('')}</div>` : ''}
     ${(c.faq || []).map((f) => `<details class="card sec"><summary>${esc(f.q)}</summary><p class="pre">${esc(f.a)}</p></details>`).join('')}
-    <h3 class="center">📞 কিছু জানতে চাও? আমরা ফোন করব</h3><div id="lcLead"></div>${cta}`;
+    <h3 class="center">কিছু জানতে চাও? আমরা ফোন করব</h3><div id="lcLead"></div>${cta}`;
   if ($('#lcT', X.root)) $('#lcT', X.root).onclick = () => openVideo(c.trailer, c.title);
   if ($('#lcF', X.root)) $('#lcF', X.root).onclick = () => openVideo(free.video, `ফ্রি ডেমো: ${free.title}`);
-  leadForm($('#lcLead', X.root), X, c, { note: () => 'ল্যান্ডিং পেজ থেকে ফোন চেয়েছে', button: '📞 আমাকে ফোন করুন', done: () => { $('#lcLead', X.root).innerHTML = '<div class="card ok-text center">✅ ধন্যবাদ! শিগগিরই ফোন করব।</div>'; } });
+  leadForm($('#lcLead', X.root), X, c, { note: () => 'ল্যান্ডিং পেজ থেকে ফোন চেয়েছে', button: 'আমাকে ফোন করুন', done: () => { $('#lcLead', X.root).innerHTML = '<div class="card ok-text center">ধন্যবাদ! শিগগিরই ফোন করব।</div>'; } });
 }
 
 // ---------------- #/free/<course> : a free model test, the result, then the course ----------------
@@ -100,7 +100,7 @@ export function badgesOf(pg, total) {
     ['🏆', 'বিজয়ী', 'পুরো কোর্স শেষ', total > 0 && done.length >= total], ['🎙️', 'হাজির', '৩টি লাইভ ক্লাস', Object.keys(pg.att || {}).length >= 3],
   ];
 }
-export const badgeCard = (pg, total) => `<div class="card"><div class="row-between"><h3>🎖️ আমার ব্যাজ</h3><span class="chip ok">${toBn(pointsOf(pg))} পয়েন্ট</span></div><div class="badges">${badgesOf(pg, total).map(([i, n, how, on]) => `<div class="bdg ${on ? 'on' : ''}" title="${how}"><i>${i}</i><b>${n}</b><small>${how}</small></div>`).join('')}</div></div>`;
+export const badgeCard = (pg, total) => `<div class="card"><div class="row-between"><h3>আমার ব্যাজ</h3><span class="chip ok">${toBn(pointsOf(pg))} পয়েন্ট</span></div><div class="badges">${badgesOf(pg, total).map(([i, n, how, on]) => `<div class="bdg ${on ? 'on' : ''}" title="${how}"><i>${i}</i><b>${n}</b><small>${how}</small></div>`).join('')}</div></div>`;
 // the best of the last seven days, from first attempts on the merit list
 export function weekBest(board) {
   const sum = {};
@@ -113,7 +113,7 @@ export const cardsOf = (text) => String(text || '').split('\n').map((l) => l.spl
 export function flashcards(el, cards) {
   let queue = cards.slice(); let flipped = false; let known = 0;
   const draw = () => {
-    if (!queue.length) { el.innerHTML = `<div class="card center"><h2>🎉 সব কার্ড শেখা হলো!</h2><button class="btn" id="fr">আবার</button></div>`; $('#fr', el).onclick = () => { queue = cards.slice(); known = 0; flipped = false; draw(); }; return; }
+    if (!queue.length) { el.innerHTML = `<div class="card center"><h2>সব কার্ড শেখা হলো!</h2><button class="btn" id="fr">আবার</button></div>`; $('#fr', el).onclick = () => { queue = cards.slice(); known = 0; flipped = false; draw(); }; return; }
     const c = queue[0];
     el.innerHTML = `<div class="card center"><p class="small muted">${toBn(known)}/${toBn(cards.length)} শেখা</p><button class="fcard ${flipped ? 'back' : ''}" id="fc">${esc(flipped ? c.b : c.f)}</button><p class="small muted">${flipped ? '' : 'উত্তর দেখতে কার্ডে চাপো'}</p>${flipped ? '<div class="row" style="justify-content:center"><button class="btn ghost" id="fn">আবার দেখব</button><button class="btn" id="fk">পারি ✓</button></div>' : ''}</div>`;
     $('#fc', el).onclick = () => { flipped = !flipped; draw(); };
@@ -122,6 +122,6 @@ export function flashcards(el, cards) {
   draw();
 }
 export const formulaSheet = (el, c, text) => {
-  el.innerHTML = `<div class="card formula"><div class="row-between"><h3>📐 সূত্র ও সারসংক্ষেপ</h3><button class="btn small ghost" id="fp">🖨️ প্রিন্ট</button></div><h4>${esc(c.title)}</h4><p class="pre">${esc(text)}</p></div>`;
+  el.innerHTML = `<div class="card formula"><div class="row-between"><h3>সূত্র ও সারসংক্ষেপ</h3><button class="btn small ghost" id="fp">প্রিন্ট</button></div><h4>${esc(c.title)}</h4><p class="pre">${esc(text)}</p></div>`;
   $('#fp', el).onclick = () => window.print();
 };

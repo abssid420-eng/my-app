@@ -120,7 +120,7 @@ export async function renderTexRun(id) {
     photos[i] = photos[i] || [];
     for (const f of inp.files) {
       if (photos[i].length >= 6) { toast('একটা প্রশ্নে সর্বোচ্চ ৬টি ছবি', 'bad'); break; }
-      try { photos[i].push(await compressImage(f, 1300, 300000)); toast(`📉 ছবি ছোট করা হলো (${savingText()}) — লেখা পরিষ্কার থাকবে`, 'ok'); } catch (er) { toast(er.message, 'bad'); }
+      try { photos[i].push(await compressImage(f, 1300, 300000)); toast(`ছবি ছোট করা হলো (${savingText()}) — লেখা পরিষ্কার থাকবে`, 'ok'); } catch (er) { toast(er.message, 'bad'); }
     }
     inp.value = '';
     drawKhata(i);
@@ -183,7 +183,7 @@ async function renderResult(e, s) {
     const p = Math.round((s.score / s.total) * 100);
     const card = C.root.querySelector('.card'); if (card) card.classList.add('win-card');
     celebrateOnce('tex_' + s.id, { level: p === 100 ? 'perfect' : p >= 90 ? 'target' : 'pass', score: s.score, total: s.total, name: (C.profile || {}).name,
-      sub: `${e.tname || 'শিক্ষক'}-এর পরীক্ষায় ${toBn(p)}%!`, badges: [p === 100 ? '💯 সব সঠিক' : '', '👩‍🏫 শিক্ষক তোমার ফল দেখবেন'].filter(Boolean) });
+      sub: `${e.tname || 'শিক্ষক'}-এর পরীক্ষায় ${toBn(p)}%!`, badges: [p === 100 ? 'সব সঠিক' : '', 'শিক্ষক তোমার ফল দেখবেন'].filter(Boolean) });
   }, 400);
   const qd = e.showAns !== false || s.status === 'checked' ? await C.S.getOne('texamQs', e.id).catch(() => null) : null;
   const mcq = (qd && qd.mcq) || [];

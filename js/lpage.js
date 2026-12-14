@@ -99,8 +99,8 @@ export async function renderLp(id, { preview, swap } = {}) {
         ${book3d(main, img)}
         <div class="lpg-floor"></div>
         ${off ? `<span class="lpg-sticker"><b>${toBn(off)}%</b>ছাড়</span>` : ''}
-        <span class="lpg-chip c1">${out ? '⛔ স্টক শেষ' : few ? `🔥 মাত্র ${toBn(main.stock)}টি বাকি` : '✅ স্টকে আছে'}</span>
-        <span class="lpg-chip c2">🚚 ঘরে বসেই পাবে</span>
+        <span class="lpg-chip c1">${out ? 'স্টক শেষ' : few ? `মাত্র ${toBn(main.stock)}টি বাকি` : 'স্টকে আছে'}</span>
+        <span class="lpg-chip c2">ঘরে বসেই পাবে</span>
         <span class="lpg-hint">${ic('refresh')} ঘুরিয়ে দেখো</span>
       </div>
       <div class="lpg-copy">
@@ -113,9 +113,9 @@ export async function renderLp(id, { preview, swap } = {}) {
           <div><small>অফার মূল্য</small><b class="lpg-now">${fmtTk(main.price)}</b>${off ? `<s>${fmtTk(main.mrp)}</s>` : ''}</div>
           ${off ? `<div class="lpg-save"><small>তুমি বাঁচাচ্ছ</small><b id="lpSave">৳০</b></div>` : ''}
         </div>
-        ${deadline ? `<div class="lpg-count"><span>⏰ অফার শেষ হতে বাকি</span><div id="lpCd"></div></div>` : ''}
+        ${deadline ? `<div class="lpg-count"><span>অফার শেষ হতে বাকি</span><div id="lpCd"></div></div>` : ''}
         ${['book', 'bundle', 'notes', 'paper'].includes(main.type || 'book') ? `<div class="bk-gift">🎁 <span>${esc(giftText(C().settings))}</span></div>` : ''}
-        ${few ? `<div class="lpg-urgent"><b>⚠️ মাত্র ${toBn(main.stock)}টি কপি বাকি!</b><span>ফুরিয়ে গেলে নতুন ছাপা আসতে সময় লাগে</span><i><em style="width:${Math.max(8, Math.round((main.stock / lowShow) * 100))}%"></em></i></div>` : ''}
+        ${few ? `<div class="lpg-urgent"><b>মাত্র ${toBn(main.stock)}টি কপি বাকি!</b><span>ফুরিয়ে গেলে নতুন ছাপা আসতে সময় লাগে</span><i><em style="width:${Math.max(8, Math.round((main.stock / lowShow) * 100))}%"></em></i></div>` : ''}
         ${out ? '<p class="lpg-out">স্টক শেষ — শিগগিরই আবার আসছে।</p>' : `<button class="btn big lpg-cta" data-go><span>${ic('cart')} এখনই অর্ডার করো</span><i class="lpg-shine"></i></button>`}
         <div class="lpg-trust"><span><em>💵</em>অগ্রিম টাকা লাগবে না</span><span><em>🚚</em>সারাদেশে ডেলিভারি</span><span><em>📞</em>ফোনে নিশ্চিতকরণ</span></div>
       </div>
@@ -129,13 +129,13 @@ export async function renderLp(id, { preview, swap } = {}) {
       <ol class="lpg-steps"><li class="on" data-s="1"><b>১</b>বই বাছাই</li><li data-s="2"><b>২</b>ঠিকানা</li><li data-s="3"><b>৩</b>কনফার্ম</li></ol>
       <div class="lpg-ogrid">
         <div class="lpg-form">
-          <h3>📦 কী নেবে?</h3>
+          <h3>কী নেবে?</h3>
           <div class="lpg-line on"><span class="lpg-th" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${esc(main.title)}</b><span>${fmtTk(main.price)}</span></div>
             <div class="lpg-qty"><button data-m="0" type="button" aria-label="কমাও">${ic('minus')}</button><b id="q0">১</b><button data-p="0" type="button" aria-label="বাড়াও">${ic('plus')}</button></div></div>
-          ${extras.length ? `<p class="lpg-also">${esc(lp.extrasTitle || '➕ সাথে নিতে পারো — একই ডেলিভারিতে, আলাদা চার্জ নেই')}</p>` : ''}
+          ${extras.length ? `<p class="lpg-also">${esc(lp.extrasTitle || 'সাথে নিতে পারো — একই ডেলিভারিতে, আলাদা চার্জ নেই')}</p>` : ''}
           ${extras.map((p, k) => `<label class="lpg-line pick"><input type="checkbox" data-x="${k + 1}"><span class="lpg-tick">${ic('check')}</span><span class="lpg-th" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}"></span><div class="grow"><b>${esc(p.title)}</b><span>${fmtTk(p.price)}${offPct(p) ? ` <s class="muted">${fmtTk(p.mrp)}</s>` : ''}</span></div></label>`).join('')}
           <div id="lpSwapBox"></div>
-          <h3>🏠 কোথায় পাঠাব?</h3>
+          <h3>কোথায় পাঠাব?</h3>
           <div class="form-row"><label class="field lpg-f"><span>তোমার নাম</span><input id="lpN" autocomplete="name" placeholder="পুরো নাম" value="${esc(last.name || prof.name || '')}"><i>${ic('check')}</i></label>
             <label class="field lpg-f"><span>মোবাইল নম্বর</span><input id="lpP" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(last.phone || prof.phone || '')}"><i>${ic('check')}</i></label></div>
           <label class="field lpg-f"><span>জেলা</span><input id="lpD" list="lpDl" placeholder="লিখতে শুরু করো — যেমন: ঢাকা" value="${esc(last.district || '')}"><i>${ic('check')}</i></label>
@@ -197,13 +197,13 @@ export async function renderLp(id, { preview, swap } = {}) {
     const save = ls.reduce((a, x) => a + Math.max(0, (x.p.mrp || 0) - x.p.price) * x.qty, 0);
     $('#q0').textContent = toBn(qty[0]);
     $('#lpSum').innerHTML = freeShipBar(sub, C().settings) + ls.map((x) => `<div><span>${esc(x.p.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.p.price * x.qty)}</span></div>`).join('')
-      + `${disc ? `<div class="ok-text"><span>🎟️ কুপন ছাড়</span><span>−${fmtTk(disc)}</span></div>` : ''}<div><span>ডেলিভারি চার্জ</span><span>${feeNow() ? fmtTk(feeNow()) : 'ফ্রি'}</span></div>${save + disc ? `<div class="ok-text"><span>🎉 মোট সাশ্রয়</span><span>${fmtTk(save + disc)}</span></div>` : ''}<div><span>সর্বমোট</span><span>${fmtTk(sub + feeNow() - disc)}</span></div>`;
+      + `${disc ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(disc)}</span></div>` : ''}<div><span>ডেলিভারি চার্জ</span><span>${feeNow() ? fmtTk(feeNow()) : 'ফ্রি'}</span></div>${save + disc ? `<div class="ok-text"><span>মোট সাশ্রয়</span><span>${fmtTk(save + disc)}</span></div>` : ''}<div><span>সর্বমোট</span><span>${fmtTk(sub + feeNow() - disc)}</span></div>`;
     $('#lpGo').innerHTML = `${ic('check')} অর্ডার কনফার্ম করো — ${fmtTk(sub + feeNow() - disc)}`;
     return sub;
   };
   sum();
   // another book instead (the shop's other books)
-  C().S.listCached('products', 'published', true).then((ps) => { const box = $('#lpSwapBox'); const others = ps.map(effective).filter((p) => !p.demo && p.stock !== 0 && !all.some((q) => q.id === p.id)); if (!box || !others.length) return; box.innerHTML = `<label class="field lpg-swap"><span>📚 অন্য বই নিতে চাও?</span><select class="input" id="lpSwap"><option value="">— এই বইটাই নেব —</option>${others.map((p) => `<option value="${esc(p.id)}">${esc(p.title)} — ৳${toBn(p.price)}</option>`).join('')}</select></label>`; $('#lpSwap').onchange = (e) => { if (e.target.value) renderLp(lp.id, { swap: e.target.value }).then(() => { const o = $('#lpOrder'); if (o) o.scrollIntoView(); }); }; }).catch(() => {});
+  C().S.listCached('products', 'published', true).then((ps) => { const box = $('#lpSwapBox'); const others = ps.map(effective).filter((p) => !p.demo && p.stock !== 0 && !all.some((q) => q.id === p.id)); if (!box || !others.length) return; box.innerHTML = `<label class="field lpg-swap"><span>অন্য বই নিতে চাও?</span><select class="input" id="lpSwap"><option value="">— এই বইটাই নেব —</option>${others.map((p) => `<option value="${esc(p.id)}">${esc(p.title)} — ৳${toBn(p.price)}</option>`).join('')}</select></label>`; $('#lpSwap').onchange = (e) => { if (e.target.value) renderLp(lp.id, { swap: e.target.value }).then(() => { const o = $('#lpOrder'); if (o) o.scrollIntoView(); }); }; }).catch(() => {});
   cp = couponBox($('#lpCpn'), { S: C().S, uid: C().user && C().user.uid, getSub: subOf, onChange: (d) => { disc = d; sum(false); } });
   const bump = () => { const b = $('#q0'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); };
   $$('[data-m]').forEach((b) => b.onclick = () => { qty[0] = Math.max(1, qty[0] - 1); sum(); bump(); });

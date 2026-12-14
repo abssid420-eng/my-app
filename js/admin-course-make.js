@@ -13,7 +13,7 @@ export async function makeFromApp(C, done) {
   const keysOf = (ck) => Object.keys(metas).filter((k) => (k === ck || k.startsWith(`${ck}.`)) && !k.endsWith('.en') && metas[k].published && metas[k].count).sort((a, b) => a.length - b.length);
   const subs = Object.entries(C.cur.levels || {}).flatMap(([lv, L]) => (L.subjects || []).map((s) => ({ lv, s, n: s.chapters.reduce((a, c) => a + keysOf(chapterKey(lv, s.id, c.id)).reduce((x, k) => x + metas[k].count, 0), 0) })))
     .sort((a, b) => b.n - a.n);
-  const md = modal(`<h2>✨ অ্যাপের বিষয় থেকে কোর্স সাজাও</h2>
+  const md = modal(`<h2>অ্যাপের বিষয় থেকে কোর্স সাজাও</h2>
     <p class="small muted">অধ্যায়গুলো থেকে কোর্সের কাঠামো তৈরি হবে; যেসব অধ্যায়ে ভিডিও লেকচার আর MCQ আছে সেগুলো নিজে থেকে বসবে। খসড়া হিসেবে থাকবে — দেখে নিয়ে প্রকাশ করবেন।</p>
     <label class="field"><span>বিষয়</span><select id="mS">${subs.map((x, i) => `<option value="${i}">${x.lv.toUpperCase()} — ${esc(x.s.name)} (${toBn(x.n)}টি MCQ)</option>`).join('')}</select></label>
     <div class="form-row3"><label class="field"><span>দাম (৳)</span><input id="mP" type="number" min="0" value="1200"></label><label class="field"><span>প্রতি অধ্যায়ের পরীক্ষায় প্রশ্ন</span><input id="mQ" type="number" min="5" max="50" value="25"></label><label class="field"><span>শিক্ষকের নাম</span><input id="mT" value="Orbit Academy"></label></div>

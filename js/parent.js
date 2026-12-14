@@ -12,7 +12,7 @@ export async function renderParent(code, { S, root, setTop }) {
   const act = !p.last ? 'এখনো প্র্যাকটিস শুরু করেনি — একটু উৎসাহ দিন' : ago < 86400000 ? '<span class="ok-text">আজ পড়েছে ✅</span>' : ago < 3 * 86400000 ? 'গত ৩ দিনের মধ্যে পড়েছে' : `<span class="bad-text">${toBn(Math.floor(ago / 86400000))} দিন পড়েনি</span>`;
   root.innerHTML = `<div class="card par-head"><span class="par-ic">👨‍👩‍👧</span><h2>${esc(p.name || 'আপনার সন্তান')}-এর পড়াশোনা</h2><p class="small muted">${esc(p.level || '')} · Orbit Academy · হালনাগাদ ${fmtDate(p.updatedAt || p.at || Date.now())}</p><p>${act}</p></div>
     <div class="gr-stats"><span><b>${toBn(p.week || 0)}</b>এই সপ্তাহে MCQ</span><span><b>${toBn(p.acc || 0)}%</b>সঠিক উত্তর</span><span><b>🔥 ${toBn(p.streak || 0)}</b>দিন টানা</span><span><b>${toBn(p.ch || 0)}</b>অধ্যায়ে পাস</span><span><b>${toBn(p.tests || 0)}</b>মডেল টেস্ট</span><span><b>${toBn(p.lv || 1)}</b>লেভেল</span></div>
-    ${(p.weak || []).length ? `<div class="card"><h3>📉 যেখানে আরও জোর দেওয়া দরকার</h3>${p.weak.map((w) => `<div class="txrow"><span>${esc(w.n)}</span><b class="bad-text">${toBn(w.p)}% সঠিক</b></div>`).join('')}</div>` : ''}
-    ${p.exam ? `<div class="card"><h3>🗓️ পরীক্ষা</h3><p>${esc(p.exam)}</p></div>` : ''}
+    ${(p.weak || []).length ? `<div class="card"><h3>যেখানে আরও জোর দেওয়া দরকার</h3>${p.weak.map((w) => `<div class="txrow"><span>${esc(w.n)}</span><b class="bad-text">${toBn(w.p)}% সঠিক</b></div>`).join('')}</div>` : ''}
+    ${p.exam ? `<div class="card"><h3>পরীক্ষা</h3><p>${esc(p.exam)}</p></div>` : ''}
     <div class="card small muted">পরামর্শ: প্রতিদিন ২০–৩০ মিনিট নিয়মিত প্র্যাকটিস সবচেয়ে কাজের। সন্তানকে উৎসাহ দিন — ছোট ছোট সাফল্যের প্রশংসা করুন। 💙</div>`;
 }

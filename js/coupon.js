@@ -35,7 +35,7 @@ export function couponBox(box, { S, uid, getSub, onChange }) {
       inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); apply(inp.value); } };
       box.querySelector('[data-cg]').onclick = () => apply(inp.value);
     } else {
-      box.innerHTML = `<button class="linkbtn cpn-open" type="button">🎟️ কুপন বা বন্ধুর রেফার কোড আছে?</button>`;
+      box.innerHTML = `<button class="linkbtn cpn-open" type="button">কুপন বা বন্ধুর রেফার কোড আছে?</button>`;
       box.querySelector('.cpn-open').onclick = () => { draw(true); box.querySelector('[data-ci]').focus(); };
     }
   };
@@ -102,8 +102,8 @@ export function feeFor(sub, cfg, payment, district) {
 export function freeShipBar(sub, cfg) {
   const over = (cfg || {}).freeOver || 0;
   if (!over) return '';
-  if (sub >= over) return '<div class="fs-bar done"><span>🎉 ফ্রি ডেলিভারি পেয়ে গেছ!</span><i><em style="width:100%"></em></i></div>';
-  return `<div class="fs-bar"><span>🚚 আর <b>${fmtTk(over - sub)}</b>-এর বই নিলে ডেলিভারি <b>ফ্রি</b></span><i><em style="width:${Math.round((sub / over) * 100)}%"></em></i></div>`;
+  if (sub >= over) return '<div class="fs-bar done"><span>ফ্রি ডেলিভারি পেয়ে গেছ!</span><i><em style="width:100%"></em></i></div>';
+  return `<div class="fs-bar"><span>আর <b>${fmtTk(over - sub)}</b>-এর বই নিলে ডেলিভারি <b>ফ্রি</b></span><i><em style="width:${Math.round((sub / over) * 100)}%"></em></i></div>`;
 }
 // any element with data-until="<ms>" shows the time left, every second
 const leftTxt = (ms) => { const s = Math.floor(ms / 1000); const d = Math.floor(s / 86400); const h = Math.floor(s / 3600) % 24; const m = Math.floor(s / 60) % 60; const x = s % 60; const p = (n) => toBn(String(n).padStart(2, '0')); return d ? `${toBn(d)} দিন ${p(h)}:${p(m)}:${p(x)}` : `${p(h)}:${p(m)}:${p(x)}`; };
@@ -122,7 +122,7 @@ export function comboHint(lines, cfg) {
   const c = (cfg || {}).combo || {};
   if (!c.on || !(c.n > 1)) return '';
   const qty = lines.reduce((a, x) => a + (x.qty || 0), 0);
-  return qty >= c.n ? `<div class="fs-bar done"><span>🎁 কম্বো ছাড় পেয়ে গেছ — ${toBn(c.pct)}%!</span></div>` : `<div class="fs-bar"><span>🎁 আর <b>${toBn(c.n - qty)}টি</b> বই নিলে পুরো অর্ডারে <b>${toBn(c.pct)}% ছাড়</b></span><i><em style="width:${Math.round((qty / c.n) * 100)}%"></em></i></div>`;
+  return qty >= c.n ? `<div class="fs-bar done"><span>কম্বো ছাড় পেয়ে গেছ — ${toBn(c.pct)}%!</span></div>` : `<div class="fs-bar"><span>আর <b>${toBn(c.n - qty)}টি</b> বই নিলে পুরো অর্ডারে <b>${toBn(c.pct)}% ছাড়</b></span><i><em style="width:${Math.round((qty / c.n) * 100)}%"></em></i></div>`;
 }
 export function cashbackOf(sub, cfg) {
   const c = (cfg || {}).cashback || {};

@@ -21,17 +21,17 @@ export function fill(el) {
   const need = (cfg.dailyReward || {}).days || 7;
   const code = (cfg.dailyReward || {}).code || '';
   const passed = Object.entries((C.prog && C.prog.ch) || {}).filter(([, c]) => Object.values(c.ex || {}).some((e) => e.passed)).map(([k]) => ({ k, loc: findChapter(C.cur, k) })).filter((x) => x.loc);
-  el.innerHTML = `${code ? `<div class="card gm-daily"><h3>🎁 দৈনিক চ্যালেঞ্জ পুরস্কার</h3><p class="small muted">টানা ${toBn(need)} দিন "আজকের চ্যালেঞ্জ" শেষ করলে বই কেনায় ছাড়ের কোড পাবে।</p>
+  el.innerHTML = `${code ? `<div class="card gm-daily"><h3>দৈনিক চ্যালেঞ্জ পুরস্কার</h3><p class="small muted">টানা ${toBn(need)} দিন "আজকের চ্যালেঞ্জ" শেষ করলে বই কেনায় ছাড়ের কোড পাবে।</p>
       <div class="gm-dots">${Array.from({ length: need }, (_, i) => `<span class="${i < run ? 'on' : ''}">${i < run ? '✓' : toBn(i + 1)}</span>`).join('')}</div>
-      ${run >= need ? `<div class="gm-code">🎉 তোমার পুরস্কার কোড: <b>${esc(code)}</b> <span class="small">(কার্টে দাও)</span></div>` : `<p class="small" style="margin:6px 0 0">আর <b>${toBn(need - run)}</b> দিন!</p>`}</div>` : ''}
+      ${run >= need ? `<div class="gm-code">তোমার পুরস্কার কোড: <b>${esc(code)}</b> <span class="small">(কার্টে দাও)</span></div>` : `<p class="small" style="margin:6px 0 0">আর <b>${toBn(need - run)}</b> দিন!</p>`}</div>` : ''}
     <div class="in-grid">
-      <div class="card"><h3>⏱️ মনোযোগ টাইমার</h3><p class="small muted">২৫ মিনিট পড়া, ৫ মিনিট বিশ্রাম — প্রতি সেশনে XP। আজ ${toBn(((C.prog.focus || {})[dk(Date.now())]) || 0)} মিনিট।</p><button class="btn" id="gmFocus">শুরু করো</button></div>
-      <div class="card"><h3>📕 আমার ভুলের খাতা</h3><p class="small muted">যেসব প্রশ্নে ভুল করেছ, সঠিক উত্তর আর ব্যাখ্যাসহ এক জায়গায় — প্রিন্ট করে পড়ো।</p><button class="btn" id="gmWrong">🖨️ বানাও ও প্রিন্ট</button></div>
+      <div class="card"><h3>মনোযোগ টাইমার</h3><p class="small muted">২৫ মিনিট পড়া, ৫ মিনিট বিশ্রাম — প্রতি সেশনে XP। আজ ${toBn(((C.prog.focus || {})[dk(Date.now())]) || 0)} মিনিট।</p><button class="btn" id="gmFocus">শুরু করো</button></div>
+      <div class="card"><h3>আমার ভুলের খাতা</h3><p class="small muted">যেসব প্রশ্নে ভুল করেছ, সঠিক উত্তর আর ব্যাখ্যাসহ এক জায়গায় — প্রিন্ট করে পড়ো।</p><button class="btn" id="gmWrong">বানাও ও প্রিন্ট</button></div>
     </div>
-    <div class="card"><h3>🎓 আমার সার্টিফিকেট</h3>${passed.length ? `<div class="gm-certs">${passed.slice(0, 30).map((x) => `<button class="gm-cert" data-cert="${esc(x.k)}">🎓 <b>${esc(x.loc.chapter.name)}</b><small>${esc(x.loc.subject.name)}</small></button>`).join('')}</div>` : '<p class="small muted" style="margin:0">কোনো অধ্যায়ের মডেল টেস্টে পাস করলেই নামসহ সার্টিফিকেট পাবে — বন্ধুদের সাথে শেয়ার করতে পারবে।</p>'}</div>
-    <div class="card"><h3>👥 পড়ার গ্রুপ</h3><p class="small muted">বন্ধুদের নিয়ে গ্রুপ বানাও, সপ্তাহের লক্ষ্য ঠিক করো — সবাই মিলে পূরণ করো।</p><div id="gmGroups"><div class="spinner"></div></div>
-      <div class="row" style="margin-top:8px"><button class="btn small" id="gmNewG">➕ নতুন গ্রুপ</button><button class="btn small ghost" id="gmJoinG">🔑 কোড দিয়ে যোগ দাও</button></div></div>
-    <div class="card"><h3>🏫 আমার স্কুল/কলেজ</h3><p class="small muted">দিলে লিডারবোর্ডে নিজের স্কুলের তালিকাও দেখতে পাবে।</p><div class="row"><input class="input" id="gmSchool" value="${esc(prof.school || '')}" placeholder="যেমন: ঢাকা কলেজিয়েট স্কুল"><button class="btn small" id="gmSchoolGo">সংরক্ষণ</button></div></div>`;
+    <div class="card"><h3>আমার সার্টিফিকেট</h3>${passed.length ? `<div class="gm-certs">${passed.slice(0, 30).map((x) => `<button class="gm-cert" data-cert="${esc(x.k)}">🎓 <b>${esc(x.loc.chapter.name)}</b><small>${esc(x.loc.subject.name)}</small></button>`).join('')}</div>` : '<p class="small muted" style="margin:0">কোনো অধ্যায়ের মডেল টেস্টে পাস করলেই নামসহ সার্টিফিকেট পাবে — বন্ধুদের সাথে শেয়ার করতে পারবে।</p>'}</div>
+    <div class="card"><h3>পড়ার গ্রুপ</h3><p class="small muted">বন্ধুদের নিয়ে গ্রুপ বানাও, সপ্তাহের লক্ষ্য ঠিক করো — সবাই মিলে পূরণ করো।</p><div id="gmGroups"><div class="spinner"></div></div>
+      <div class="row" style="margin-top:8px"><button class="btn small" id="gmNewG">নতুন গ্রুপ</button><button class="btn small ghost" id="gmJoinG">কোড দিয়ে যোগ দাও</button></div></div>
+    <div class="card"><h3>আমার স্কুল/কলেজ</h3><p class="small muted">দিলে লিডারবোর্ডে নিজের স্কুলের তালিকাও দেখতে পাবে।</p><div class="row"><input class="input" id="gmSchool" value="${esc(prof.school || '')}" placeholder="যেমন: ঢাকা কলেজিয়েট স্কুল"><button class="btn small" id="gmSchoolGo">সংরক্ষণ</button></div></div>`;
   $('#gmFocus').onclick = () => C.go('#/focus');
   $('#gmWrong').onclick = once($('#gmWrong'), () => printMistakes());
   $$('[data-cert]').forEach((b) => b.onclick = () => { const loc = findChapter(C.cur, b.dataset.cert); certificate(`"${loc.chapter.name}" অধ্যায়ের মডেল টেস্টে সফলভাবে উত্তীর্ণ`, loc.subject.name); });
@@ -47,11 +47,11 @@ export function renderFocus() {
   C.setTop('মনোযোগ টাইমার', true);
   const FOCUS = 25 * 60, REST = 5 * 60;
   let left = FOCUS, mode = 'focus', run = false, done = 0;
-  C.root.innerHTML = `<div class="card gm-focus"><div class="gm-mode" id="fMode">📖 পড়ার সময়</div><div class="gm-ring" id="fRing"><b id="fT">২৫:০০</b></div>
+  C.root.innerHTML = `<div class="card gm-focus"><div class="gm-mode" id="fMode">পড়ার সময়</div><div class="gm-ring" id="fRing"><b id="fT">২৫:০০</b></div>
     <div class="row" style="justify-content:center"><button class="btn big" id="fGo">▶️ শুরু</button><button class="btn ghost" id="fReset">আবার</button></div>
     <p class="small muted">পড়ার সময় ফোন দূরে রাখো 📵 · প্রতি ২৫ মিনিটে +২৫ XP · আজ <b id="fToday">${toBn(((C.prog.focus || {})[dk(Date.now())]) || 0)}</b> মিনিট</p></div>`;
   const fmt = (s) => `${toBn(String(Math.floor(s / 60)).padStart(2, '0'))}:${toBn(String(s % 60).padStart(2, '0'))}`;
-  const draw = () => { $('#fT').textContent = fmt(left); const all = mode === 'focus' ? FOCUS : REST; $('#fRing').style.setProperty('--p', `${(1 - left / all) * 100}%`); $('#fMode').textContent = mode === 'focus' ? '📖 পড়ার সময়' : '☕ বিশ্রাম'; $('#fRing').classList.toggle('rest', mode !== 'focus'); };
+  const draw = () => { $('#fT').textContent = fmt(left); const all = mode === 'focus' ? FOCUS : REST; $('#fRing').style.setProperty('--p', `${(1 - left / all) * 100}%`); $('#fMode').textContent = mode === 'focus' ? 'পড়ার সময়' : 'বিশ্রাম'; $('#fRing').classList.toggle('rest', mode !== 'focus'); };
   const stop = () => { clearInterval(ft); ft = null; run = false; $('#fGo').textContent = '▶️ চালাও'; };
   const tick = () => {
     if (!document.body.contains($('#fT'))) return stop();
@@ -61,7 +61,7 @@ export function renderFocus() {
         done++;
         const d = dk(Date.now()); C.prog.focus = C.prog.focus || {}; C.prog.focus[d] = (C.prog.focus[d] || 0) + 25; C.saveNow();
         $('#fToday').textContent = toBn(C.prog.focus[d]);
-        celebrate({ level: 'good', name: firstName(), sub: `২৫ মিনিট মনোযোগ দিয়ে পড়েছ! এবার ৫ মিনিট বিশ্রাম।`, badges: [`⏱️ আজ ${toBn(C.prog.focus[d])} মিনিট`] });
+        celebrate({ level: 'good', name: firstName(), sub: `২৫ মিনিট মনোযোগ দিয়ে পড়েছ! এবার ৫ মিনিট বিশ্রাম।`, badges: [`আজ ${toBn(C.prog.focus[d])} মিনিট`] });
         mode = 'rest'; left = REST;
       } else { mode = 'focus'; left = FOCUS; toast('বিশ্রাম শেষ — আবার শুরু করো! 💪'); }
       try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch { /* none */ }
@@ -89,7 +89,7 @@ async function printMistakes() {
   const w = window.open('', '_blank'); if (!w) return toast('পপ-আপ চালু করো', 'bad');
   const L = ['ক', 'খ', 'গ', 'ঘ', 'ঙ'];
   w.document.write(`<!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><title>আমার ভুলের খাতা</title><style>body{font-family:'Noto Sans Bengali','Hind Siliguri',system-ui,sans-serif;margin:18px;font-size:13px;color:#111}h1{margin:0}h2{font-size:15px;border-bottom:2px solid #333;padding-bottom:3px;margin-top:18px}.q{page-break-inside:avoid;margin:10px 0;padding:8px 10px;border:1px solid #ccc;border-radius:8px}.o{margin:2px 0 0 10px}.ok{font-weight:700;color:#0a7d33}.x{font-size:12px;color:#444;margin-top:4px;border-top:1px dashed #bbb;padding-top:4px}.n{color:#b91c1c;font-size:11px}img{max-width:260px}@media print{.np{display:none}}</style></head><body>
-    <button class="np" onclick="print()">🖨️ প্রিন্ট</button><h1>📕 আমার ভুলের খাতা</h1><div>${esc(firstName())} · ${new Date().toLocaleDateString('bn-BD')} · Orbit Academy</div>
+    <button class="np" onclick="print()">প্রিন্ট</button><h1>আমার ভুলের খাতা</h1><div>${esc(firstName())} · ${new Date().toLocaleDateString('bn-BD')} · Orbit Academy</div>
     ${parts.map((p) => `<h2>${esc(p.title)}</h2>${p.wrong.map((q, i) => `<div class="q"><b>${toBn(i + 1)}.</b> ${q.stem}${q.opts.map((o, j) => `<div class="o ${j === q.ans ? 'ok' : ''}">${L[j] || j + 1}) ${o}${j === q.ans ? ' ✓' : ''}</div>`).join('')}${q.expl ? `<div class="x">ব্যাখ্যা: ${q.expl}</div>` : ''}</div>`).join('')}`).join('')}
     <script>setTimeout(()=>print(),500)<\/script></body></html>`);
   w.document.close();
@@ -121,7 +121,7 @@ export function certificate(what, sub) {
   g.textAlign = 'right'; g.fillText('সনদ নং ' + code, 1090, 760);
   cv.toBlob((blob) => {
     const url = URL.createObjectURL(blob);
-    const md = modal(`<h2>🎓 তোমার সার্টিফিকেট</h2><img src="${url}" style="width:100%;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2)"><div class="row" style="justify-content:center;margin-top:10px"><a class="btn" href="${url}" download="Orbit-certificate-${code}.png">⬇️ ডাউনলোড</a>${navigator.canShare ? '<button class="btn ghost" id="crtSh">📤 শেয়ার</button>' : ''}</div>`, { wide: true });
+    const md = modal(`<h2>তোমার সার্টিফিকেট</h2><img src="${url}" style="width:100%;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.2)"><div class="row" style="justify-content:center;margin-top:10px"><a class="btn" href="${url}" download="Orbit-certificate-${code}.png">⬇️ ডাউনলোড</a>${navigator.canShare ? '<button class="btn ghost" id="crtSh">শেয়ার</button>' : ''}</div>`, { wide: true });
     const sh = $('#crtSh', md.el);
     if (sh) sh.onclick = () => { const f = new File([blob], `certificate-${code}.png`, { type: 'image/png' }); if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: 'Orbit Academy সার্টিফিকেট', text: `আমি ${what}! 🎓` }).catch(() => {}); };
   }, 'image/png');
@@ -138,7 +138,7 @@ async function drawGroups() {
   $$('[data-grp]', box).forEach((b) => b.onclick = () => C.go('#/group/' + b.dataset.grp));
 }
 function newGroup() {
-  const md = modal(`<h2>👥 নতুন পড়ার গ্রুপ</h2><label class="field"><span>গ্রুপের নাম</span><input id="ngN" maxlength="40" placeholder="যেমন: বিজ্ঞানের যোদ্ধারা"></label><label class="field"><span>সবাই মিলে সপ্তাহে কত MCQ (লক্ষ্য)</span><input id="ngG" type="number" min="50" value="500"></label><div class="row-end"><button class="btn" id="ngGo">বানাও</button></div>`);
+  const md = modal(`<h2>নতুন পড়ার গ্রুপ</h2><label class="field"><span>গ্রুপের নাম</span><input id="ngN" maxlength="40" placeholder="যেমন: বিজ্ঞানের যোদ্ধারা"></label><label class="field"><span>সবাই মিলে সপ্তাহে কত MCQ (লক্ষ্য)</span><input id="ngG" type="number" min="50" value="500"></label><div class="row-end"><button class="btn" id="ngGo">বানাও</button></div>`);
   $('#ngGo', md.el).onclick = once($('#ngGo', md.el), async () => {
     const name = $('#ngN', md.el).value.trim(); if (!name) return toast('নাম দাও', 'bad');
     const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -148,7 +148,7 @@ function newGroup() {
   });
 }
 function joinGroup() {
-  const md = modal(`<h2>🔑 গ্রুপে যোগ দাও</h2><label class="field"><span>বন্ধুর দেওয়া ৬ অক্ষরের কোড</span><input id="jgC" maxlength="6" style="text-transform:uppercase;letter-spacing:3px"></label><div class="row-end"><button class="btn" id="jgGo">যোগ দাও</button></div>`);
+  const md = modal(`<h2>গ্রুপে যোগ দাও</h2><label class="field"><span>বন্ধুর দেওয়া ৬ অক্ষরের কোড</span><input id="jgC" maxlength="6" style="text-transform:uppercase;letter-spacing:3px"></label><div class="row-end"><button class="btn" id="jgGo">যোগ দাও</button></div>`);
   $('#jgGo', md.el).onclick = once($('#jgGo', md.el), async () => {
     const code = $('#jgC', md.el).value.trim().toUpperCase();
     const found = (await C.S.list('groups', 'code', code).catch(() => []))[0];
@@ -169,9 +169,9 @@ export async function renderGroup(id) {
   const link = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}#/growth`;
   C.root.innerHTML = `<div class="card ch-head"><span class="ch-vs">👥</span><h2>${esc(gr.name)}</h2><p class="small muted">কোড <b class="cpn-code">${esc(gr.code)}</b> · ${toBn(rows.length)} জন</p>
       <p style="margin:10px 0 4px">এই সপ্তাহে সবাই মিলে <b>${toBn(tot)}</b> / ${toBn(gr.goal)} MCQ</p><div class="gr-xp"><i style="width:${Math.min(100, Math.round((tot / gr.goal) * 100))}%"></i></div>
-      ${tot >= gr.goal ? '<p class="ok-text"><b>🎉 লক্ষ্য পূরণ! দারুণ টিমওয়ার্ক!</b></p>' : `<p class="small muted">আর ${toBn(gr.goal - tot)}টি — চালিয়ে যাও!</p>`}
-      <div class="row" style="justify-content:center"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`আমাদের পড়ার গ্রুপ "${gr.name}"-এ যোগ দাও! Orbit Academy-তে "আমার অগ্রগতি" → "কোড দিয়ে যোগ দাও" → ${gr.code} ${link}`)}">🟢 বন্ধুকে ডাকো</a><button class="btn small ghost" id="grLeave">গ্রুপ ছাড়ো</button></div></div>
-    <div class="card"><h3>🏆 এই সপ্তাহে কে কত</h3><ol class="lb-list">${rows.map((r, i) => `<li class="${r.uid === C.user.uid ? 'me' : ''}"><span class="lb-r">${['🥇', '🥈', '🥉'][i] || toBn(i + 1)}</span><b>${esc(r.n)}</b><span>${toBn(r.p)} MCQ</span></li>`).join('')}</ol></div>`;
+      ${tot >= gr.goal ? '<p class="ok-text"><b>লক্ষ্য পূরণ! দারুণ টিমওয়ার্ক!</b></p>' : `<p class="small muted">আর ${toBn(gr.goal - tot)}টি — চালিয়ে যাও!</p>`}
+      <div class="row" style="justify-content:center"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`আমাদের পড়ার গ্রুপ "${gr.name}"-এ যোগ দাও! Orbit Academy-তে "আমার অগ্রগতি" → "কোড দিয়ে যোগ দাও" → ${gr.code} ${link}`)}">বন্ধুকে ডাকো</a><button class="btn small ghost" id="grLeave">গ্রুপ ছাড়ো</button></div></div>
+    <div class="card"><h3>এই সপ্তাহে কে কত</h3><ol class="lb-list">${rows.map((r, i) => `<li class="${r.uid === C.user.uid ? 'me' : ''}"><span class="lb-r">${['🥇', '🥈', '🥉'][i] || toBn(i + 1)}</span><b>${esc(r.n)}</b><span>${toBn(r.p)} MCQ</span></li>`).join('')}</ol></div>`;
   $('#grLeave').onclick = once($('#grLeave'), async () => {
     const m = { ...(gr.members || {}) }; delete m[C.user.uid];
     const { id: _i, ...rest } = gr; void _i;

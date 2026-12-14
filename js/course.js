@@ -66,7 +66,7 @@ async function myCourses(list) {
   const total = list.reduce((a, c) => a + (c.lessonsCount || 0), 0);
   const done = progs.reduce((a, p) => a + Object.keys(p.done).length, 0);
   set(`<div class="card dash"><div class="row-between"><b>তোমার মোট অগ্রগতি</b><span>${toBn(done)}/${toBn(total)} লেসন</span></div>${progressBar(total ? (done / total) * 100 : 0, 'ok')}</div>
-    ${lives.length ? `<div class="card"><h3>🔴 সামনের লাইভ ক্লাস</h3>${lives.map((l) => liveRow(l, l.c)).join('')}</div>` : ''}
+    ${lives.length ? `<div class="card"><h3>সামনের লাইভ ক্লাস</h3>${lives.map((l) => liveRow(l, l.c)).join('')}</div>` : ''}
     ${list.map((c, i) => { const n = Object.keys(progs[i].done).length; const pct = c.lessonsCount ? (n / c.lessonsCount) * 100 : 0; return `<div class="card mc"><span class="mc-cv" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}"></span><div class="grow"><b>${esc(c.title)}</b><span class="small muted">${toBn(Math.round(pct))}% শেষ · ${toBn(n)}/${toBn(c.lessonsCount || 0)} লেসন</span>${progressBar(pct, pct >= 100 ? 'ok' : '')}</div>
       <button class="btn small" data-go="#/course/${esc(c.id)}${progs[i].last ? `/${esc(progs[i].last)}` : ''}">${ic('play')} ${progs[i].last ? 'যেখানে ছিলে' : 'শুরু করো'}</button></div>`; }).join('')}`);
   $$('[data-go]', C.root).forEach((b) => b.onclick = () => C.go(b.dataset.go));
@@ -75,7 +75,7 @@ const liveRow = (l, c) => {
   const soon = l.at - Date.now();
   const on = soon < 15 * 60000 && soon > -3 * 3600e3;
   return `<div class="live-row ${on ? 'on' : ''}"><div class="grow"><b>${esc(l.title)}</b><span class="small muted">${c ? `${esc(c.title)} · ` : ''}${fmtDT(l.at)}${soon > 0 ? ` · বাকি <b data-cd="${l.at}"></b>` : ''}</span></div>
-    ${l.rec ? `<button class="btn small ghost" data-rec="${esc(l.rec)}" data-t="${esc(l.title)}">${ic('play')} রেকর্ডিং</button>` : on && l.link ? `<a class="btn small" href="${esc(l.link)}" target="_blank" rel="noopener" data-att="${l.at}">🔴 ক্লাসে ঢোকো</a>` : soon > 0 ? '<span class="chip warn">শুরু হয়নি</span>' : '<span class="chip">শেষ</span>'}</div>`;
+    ${l.rec ? `<button class="btn small ghost" data-rec="${esc(l.rec)}" data-t="${esc(l.title)}">${ic('play')} রেকর্ডিং</button>` : on && l.link ? `<a class="btn small" href="${esc(l.link)}" target="_blank" rel="noopener" data-att="${l.at}">ক্লাসে ঢোকো</a>` : soon > 0 ? '<span class="chip warn">শুরু হয়নি</span>' : '<span class="chip">শেষ</span>'}</div>`;
 };
 function tick() {
   const els = $$('[data-cd]', C.root);
@@ -141,18 +141,18 @@ async function salesPage(c) {
   set(`<section class="course-hero2"><div class="ch-cover" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.cover ? '' : icon('video')}</div>
       <div class="ch-info"><span class="row">${c.level ? `<span class="chip">${esc(LEVELS[c.level] || c.level)}</span>` : ''}${c.subject ? `<span class="chip">${esc(c.subject)}</span>` : ''}<span class="chip">${CTYPES[c.type || 'recorded']}</span>${c.badge ? `<span class="chip warn">${esc(c.badge)}</span>` : ''}</span>
         <h2>${esc(c.title)}</h2><p>${c.teacher ? `${ic('user')} ${esc(c.teacher)}` : ''}${rv.length ? ` · ${stars(avg)} ${toBn(avg.toFixed(1))} (${toBn(rv.length)})` : ''}</p>
-        <p class="ch-stats"><span>${ic('video')} ${toBn(all.length || c.lessonsCount || 0)} লেসন</span>${c.hours ? `<span>${ic('clock')} ${toBn(c.hours)} ঘণ্টা</span>` : ''}${all.some((l) => l.hasQuiz) ? `<span>📝 ${toBn(all.filter((l) => l.hasQuiz).length)}টি পরীক্ষা</span>` : ''}${all.some((l) => l.hasPdf) ? `<span>📄 ${toBn(all.filter((l) => l.hasPdf).length)}টি শিট</span>` : ''}${c.certificate ? '<span>🏅 সার্টিফিকেট</span>' : ''}</p>
+        <p class="ch-stats"><span>${ic('video')} ${toBn(all.length || c.lessonsCount || 0)} লেসন</span>${c.hours ? `<span>${ic('clock')} ${toBn(c.hours)} ঘণ্টা</span>` : ''}${all.some((l) => l.hasQuiz) ? `<span>📝 ${toBn(all.filter((l) => l.hasQuiz).length)}টি পরীক্ষা</span>` : ''}${all.some((l) => l.hasPdf) ? `<span>📄 ${toBn(all.filter((l) => l.hasPdf).length)}টি শিট</span>` : ''}${c.certificate ? '<span>সার্টিফিকেট</span>' : ''}</p>
         <div class="row">${c.trailer ? `<button class="btn small ghost" id="tr">${ic('play')} কোর্স পরিচিতি ভিডিও</button>` : ''}${free.length ? `<button class="btn small ghost" data-free="${esc(free[0].id)}">${ic('play')} ফ্রি ডেমো ক্লাস</button>` : ''}<button class="btn small ghost" id="shr">${ic('send')} শেয়ার</button></div></div></section>
-    ${inc.length ? `<div class="card"><h3>📦 এই প্যাকেজে যা আছে (${toBn(inc.length)}টি কোর্স)</h3><div class="course-grid">${inc.map(courseCard).join('')}</div><p class="small ok-text">আলাদা কিনলে ${fmtTk(inc.reduce((a, x) => a + priceNow(x), 0))} — প্যাকেজে ${fmtTk(p)}</p></div>` : ''}
+    ${inc.length ? `<div class="card"><h3>এই প্যাকেজে যা আছে (${toBn(inc.length)}টি কোর্স)</h3><div class="course-grid">${inc.map(courseCard).join('')}</div><p class="small ok-text">আলাদা কিনলে ${fmtTk(inc.reduce((a, x) => a + priceNow(x), 0))} — প্যাকেজে ${fmtTk(p)}</p></div>` : ''}
     ${list('এই কোর্সে যা শিখবে', ic('sparkle'), c.highlights)}${list('কাদের জন্য', '🎯', c.forWhom)}${list('শুরু করতে যা লাগবে', '🧰', c.requirements)}
     ${c.desc ? `<div class="card"><h3>কোর্স সম্পর্কে</h3><p class="pre">${esc(c.desc)}</p></div>` : ''}
-    ${c.routine || c.routinePdf ? `<div class="card"><h3>🗓️ ক্লাস রুটিন</h3>${c.routine ? `<p class="pre">${esc(c.routine)}</p>` : ''}${c.routinePdf ? `<a class="btn small ghost" href="${esc(c.routinePdf)}" target="_blank" rel="noopener">${ic('download')} রুটিন / সিলেবাস PDF</a>` : ''}</div>` : ''}
+    ${c.routine || c.routinePdf ? `<div class="card"><h3>ক্লাস রুটিন</h3>${c.routine ? `<p class="pre">${esc(c.routine)}</p>` : ''}${c.routinePdf ? `<a class="btn small ghost" href="${esc(c.routinePdf)}" target="_blank" rel="noopener">${ic('download')} রুটিন / সিলেবাস PDF</a>` : ''}</div>` : ''}
     ${secs.length ? `<div class="card"><h3>${ic('list')} কারিকুলাম (${toBn(secs.length)}টি অধ্যায়, ${toBn(all.length)}টি লেসন)</h3>${secs.map((s, i) => `<details class="sec" ${i === 0 ? 'open' : ''}><summary>${esc(s.t || 'লেসন')} <span class="small muted">${toBn(s.lessons.length)}টি</span></summary>${s.lessons.map((l) => `<div class="lesson"><span class="grow">${esc(l.title)} <small class="muted">${l.dur ? `${toBn(l.dur)} মি.` : ''}${l.hasQuiz ? ' 📝' : ''}${l.hasPdf ? ' 📄' : ''}${l.hasTask ? ' ✍️' : ''}</small></span>${l.free && l.video ? `<button class="btn small" data-free="${esc(l.id)}">ফ্রি দেখো</button>` : ic('lock')}</div>`).join('')}</details>`).join('')}</div>` : ''}
     ${c.teacher ? `<div class="card teacher-card">${c.teacherPhoto ? `<img src="${esc(c.teacherPhoto)}" alt="">` : `<span class="tc-ph">${icon('user')}</span>`}<div><h3>${esc(c.teacher)}</h3><p class="pre small">${esc(c.teacherBio || 'কোর্স ইন্সট্রাক্টর')}</p></div></div>` : ''}
-    <div class="card"><h3>⭐ শিক্ষার্থীদের রিভিউ</h3>${rv.length ? `<p>${stars(avg)} <b>${toBn(avg.toFixed(1))}</b> <span class="muted small">(${toBn(rv.length)}টি রিভিউ)</span></p>${rv.slice(0, 10).map((r) => `<div class="rv"><b>${esc(r.name)}</b> ${stars(r.stars)}<p>${esc(r.text || '')}</p></div>`).join('')}` : '<p class="muted small">এখনো রিভিউ নেই।</p>'}</div>
-    ${(c.faq || []).length ? `<div class="card"><h3>❓ সাধারণ প্রশ্ন</h3>${c.faq.map((f) => `<details class="sec"><summary>${esc(f.q)}</summary><p class="pre">${esc(f.a)}</p></details>`).join('')}</div>` : ''}
-    ${c.demo ? '<div class="buybar"><div class="grow"><span class="small muted">নমুনা কোর্স — শুধু দেখার জন্য</span></div></div>' : `<div class="buybar"><div class="grow"><span class="muted small">${sale ? `⏰ অফার শেষ হতে <b data-cd="${c.saleUntil}"></b>` : 'দাম'}${old ? ` · <s>${fmtTk(old)}</s> <span class="off-chip">${toBn(off)}% ছাড়</span>` : ''}</span><b id="pNow">${p ? fmtTk(p) : 'ফ্রি'}</b></div>
-      ${p ? '<button class="btn ghost" id="cpn">🎟️ কুপন</button>' : ''}<button class="btn big" id="buy">${ic('unlock')} ${p ? 'এনরোল করো' : 'ফ্রি শুরু করো'}</button></div>`}`);
+    <div class="card"><h3>শিক্ষার্থীদের রিভিউ</h3>${rv.length ? `<p>${stars(avg)} <b>${toBn(avg.toFixed(1))}</b> <span class="muted small">(${toBn(rv.length)}টি রিভিউ)</span></p>${rv.slice(0, 10).map((r) => `<div class="rv"><b>${esc(r.name)}</b> ${stars(r.stars)}<p>${esc(r.text || '')}</p></div>`).join('')}` : '<p class="muted small">এখনো রিভিউ নেই।</p>'}</div>
+    ${(c.faq || []).length ? `<div class="card"><h3>সাধারণ প্রশ্ন</h3>${c.faq.map((f) => `<details class="sec"><summary>${esc(f.q)}</summary><p class="pre">${esc(f.a)}</p></details>`).join('')}</div>` : ''}
+    ${c.demo ? '<div class="buybar"><div class="grow"><span class="small muted">নমুনা কোর্স — শুধু দেখার জন্য</span></div></div>' : `<div class="buybar"><div class="grow"><span class="muted small">${sale ? `অফার শেষ হতে <b data-cd="${c.saleUntil}"></b>` : 'দাম'}${old ? ` · <s>${fmtTk(old)}</s> <span class="off-chip">${toBn(off)}% ছাড়</span>` : ''}</span><b id="pNow">${p ? fmtTk(p) : 'ফ্রি'}</b></div>
+      ${p ? '<button class="btn ghost" id="cpn">কুপন</button>' : ''}<button class="btn big" id="buy">${ic('unlock')} ${p ? 'এনরোল করো' : 'ফ্রি শুরু করো'}</button></div>`}`);
   tick(); bindCards();
   $$('[data-free]', C.root).forEach((b) => b.onclick = () => { const l = all.find((x) => x.id === b.dataset.free); openVideo(l.video, `ফ্রি ডেমো: ${l.title}`); });
   if ($('#tr', C.root)) $('#tr', C.root).onclick = () => openVideo(c.trailer, c.title);
@@ -161,7 +161,7 @@ async function salesPage(c) {
   const price = () => (coupon ? coupon.price : priceNow(c));
   if ($('#cpn', C.root)) $('#cpn', C.root).onclick = () => {
     if (C.needLogin('#/course/' + c.id, 'কুপন ব্যবহার করতে লগইন করো')) return;
-    const md = modal('<h2>🎟️ কুপন কোড</h2><input class="input" id="cc" placeholder="কোড লেখো"><div class="row-end" style="margin-top:10px"><button class="btn" id="ccGo">প্রয়োগ করো</button></div>');
+    const md = modal('<h2>কুপন কোড</h2><input class="input" id="cc" placeholder="কোড লেখো"><div class="row-end" style="margin-top:10px"><button class="btn" id="ccGo">প্রয়োগ করো</button></div>');
     $('#ccGo', md.el).onclick = once($('#ccGo', md.el), async () => {
       const code = couponId($('#cc', md.el).value);
       let d = code ? await C.S.getOne('courseCoupons', code).catch(() => null) : null;
@@ -184,7 +184,7 @@ async function salesPage(c) {
       await C.S.purchase({ uid: C.user.uid, ref: `course_${c.id}`, price: amt, note: `কোর্স: ${c.title}`, coupon: coupon && coupon.code,
         create: coupon && coupon.ref ? [{ col: 'courseRefs', id: `${c.id}_${C.user.uid}`, data: { cid: c.id, uid: C.user.uid, code: coupon.code } }] : [] });
       await C.refreshWallet(); pixel.purchase([{ id: c.id, qty: 1, price: amt }], amt, 'course');
-      C.S.notify(C.user.uid, '🎉 ভর্তি সম্পন্ন', `“${c.title}” খুলে গেছে।`, `#/course/${c.id}`).catch(() => {});
+      C.S.notify(C.user.uid, 'ভর্তি সম্পন্ন', `“${c.title}” খুলে গেছে।`, `#/course/${c.id}`).catch(() => {});
       toast('কোর্স খুলে গেছে!', 'ok'); renderCourse(C, c.id);
     } catch (e) { toast(e.message, 'bad'); }
   });
@@ -203,10 +203,10 @@ async function classroom(c, secs, content, tab) {
   const locks = C.staff ? {} : lockedMap(c, secs, pg);
   const next = all.find((l) => l.id === pg.last && !locks[l.id]) || all.find((l) => !pg.done[l.id] && !locks[l.id]) || all[0];
   const lives = (content.live || []).slice().sort((a, b) => b.at - a.at);
-  const items = [['cur', 'কারিকুলাম'], ...(lives.length ? [['live', '🔴 লাইভ']] : []), ['res', 'রেজাল্ট'], ...(content.formula ? [['formula', '📐 সূত্র']] : []), ['qa', 'প্রশ্নোত্তর'], ['info', 'তথ্য ও রিভিউ']];
+  const items = [['cur', 'কারিকুলাম'], ...(lives.length ? [['live', 'লাইভ']] : []), ['res', 'রেজাল্ট'], ...(content.formula ? [['formula', 'সূত্র']] : []), ['qa', 'প্রশ্নোত্তর'], ['info', 'তথ্য ও রিভিউ']];
   set(`<div class="card dash"><h3>${esc(c.title)}</h3><div class="row-between"><span class="small muted">${toBn(n)}/${toBn(all.length)} লেসন শেষ</span><b>${toBn(Math.round(pct))}%</b></div>${progressBar(pct, 'ok')}
       <div class="row" style="margin-top:10px">${next ? `<button class="btn" data-l="${esc(next.id)}">${ic('play')} ${pg.last ? 'যেখানে ছিলে' : 'শুরু করো'}: ${esc(next.title)}</button>` : ''}
-      ${c.certificate && allDone(secs, pg) ? '<button class="btn ghost" id="cert">🏅 সার্টিফিকেট নাও</button>' : c.certificate ? '<span class="small muted">🏅 সব লেসন শেষ করলে সার্টিফিকেট</span>' : ''}</div></div>
+      ${c.certificate && allDone(secs, pg) ? '<button class="btn ghost" id="cert">সার্টিফিকেট নাও</button>' : c.certificate ? '<span class="small muted">সব লেসন শেষ করলে সার্টিফিকেট</span>' : ''}</div></div>
     ${all.length > 1 ? planCard(secs, pg) : ''}${c.includes && c.includes.length ? '<div id="inc"></div>' : ''}${tabs(items, tab && items.some((x) => x[0] === tab) ? tab : 'cur')}`);
   const box = () => $('#tab', C.root);
   const show = (k) => {
@@ -224,14 +224,14 @@ async function classroom(c, secs, content, tab) {
   $$('[data-plan]', C.root).forEach((b) => b.onclick = () => askPlan(secs, pg, () => saveProg(pg, true), () => classroom(c, secs, content)));
   $$('[data-ics]', C.root).forEach((b) => b.onclick = () => calendarFile(c, content.live, pg));
   if ($('#cert', C.root)) $('#cert', C.root).onclick = once($('#cert', C.root), () => makeCert(c, pg));
-  if ($('#inc', C.root)) { const list = (await C.S.listCached('courses', 'published', true).catch(() => [])).filter((x) => c.includes.includes(x.id)); $('#inc', C.root).innerHTML = `<div class="card"><h3>📦 প্যাকেজের কোর্স</h3><div class="course-grid">${list.map(courseCard).join('')}</div></div>`; bindCards(); }
+  if ($('#inc', C.root)) { const list = (await C.S.listCached('courses', 'published', true).catch(() => [])).filter((x) => c.includes.includes(x.id)); $('#inc', C.root).innerHTML = `<div class="card"><h3>প্যাকেজের কোর্স</h3><div class="course-grid">${list.map(courseCard).join('')}</div></div>`; bindCards(); }
 }
 
 async function infoTab(el, c) {
   const mine = await C.S.getOne('courseReviews', `${c.id}_${C.user.uid}`).catch(() => null);
-  el.innerHTML = `${c.routine || c.routinePdf ? `<div class="card"><h3>🗓️ রুটিন</h3><p class="pre">${esc(c.routine || '')}</p>${c.routinePdf ? `<a class="btn small ghost" href="${esc(c.routinePdf)}" target="_blank" rel="noopener">${ic('download')} PDF</a>` : ''}</div>` : ''}
-    ${c.group_link ? `<div class="card"><h3>👥 ব্যাচের গ্রুপ</h3><a class="btn small" href="${esc(c.group_link)}" target="_blank" rel="noopener">গ্রুপে যোগ দাও</a></div>` : ''}
-    <div class="card"><h3>⭐ তোমার রিভিউ</h3><select class="input" id="rs">${[5, 4, 3, 2, 1].map((s) => `<option value="${s}" ${mine && mine.stars === s ? 'selected' : ''}>${'★'.repeat(s)}</option>`).join('')}</select>
+  el.innerHTML = `${c.routine || c.routinePdf ? `<div class="card"><h3>রুটিন</h3><p class="pre">${esc(c.routine || '')}</p>${c.routinePdf ? `<a class="btn small ghost" href="${esc(c.routinePdf)}" target="_blank" rel="noopener">${ic('download')} PDF</a>` : ''}</div>` : ''}
+    ${c.group_link ? `<div class="card"><h3>ব্যাচের গ্রুপ</h3><a class="btn small" href="${esc(c.group_link)}" target="_blank" rel="noopener">গ্রুপে যোগ দাও</a></div>` : ''}
+    <div class="card"><h3>তোমার রিভিউ</h3><select class="input" id="rs">${[5, 4, 3, 2, 1].map((s) => `<option value="${s}" ${mine && mine.stars === s ? 'selected' : ''}>${'★'.repeat(s)}</option>`).join('')}</select>
       <textarea class="input" id="rt" rows="3" maxlength="500" placeholder="কোর্সটা কেমন লাগছে?">${esc((mine && mine.text) || '')}</textarea><button class="btn small" id="rgo">জমা দাও</button></div>`;
   $('#rgo', el).onclick = once($('#rgo', el), async () => {
     try { await C.S.setOne('courseReviews', `${c.id}_${C.user.uid}`, { cid: c.id, uid: C.user.uid, name: myName().split(/\s+/)[0], stars: +$('#rs', el).value, text: $('#rt', el).value.trim(), at: Date.now() }, false); toast('ধন্যবাদ!', 'ok'); } catch (e) { toast(e.message, 'bad'); }
@@ -250,9 +250,9 @@ async function results(el, c, secs, pg) {
   const me = rank.findIndex((x) => x.uid === C.user.uid);
   const nw = wrongList(secs, pg).length;
   const top = weekBest(board);
-  el.innerHTML = `${badgeCard(pg, all.length)}${top.length ? `<div class="card"><h3>🌟 এই সপ্তাহের সেরা</h3>${top.map((x, i) => `<div class="row-between qrow ${x.uid === C.user.uid ? 'me' : ''}"><span>${['🥇', '🥈', '🥉'][i]} ${esc(x.name)}</span><b>${toBn(+x.s.toFixed(2))}</b></div>`).join('')}</div>` : ''}${nw ? `<div class="card row-between"><div><b>📕 ভুল খাতা</b><br><span class="small muted">${toBn(nw)}টি প্রশ্ন ভুল হয়েছিল — আবার চেষ্টা করো।</span></div><button class="btn" id="mbook">শুধরে নাও</button></div>` : ''}<div class="card"><h3>📝 আমার পরীক্ষা</h3>${quizzes.map((l) => { const r = pg.quiz[l.id]; return `<div class="row-between qrow"><span>${esc(l.title)}</span>${r ? `<span class="chip ok">সেরা ${toBn(r.s)}/${toBn(r.n)}</span>` : `<button class="btn small" data-l="${esc(l.id)}">দাও</button>`}</div>`; }).join('') || '<p class="muted small">পরীক্ষা শিগগিরই।</p>'}</div>
-    ${tasks.length ? `<div class="card"><h3>✍️ লিখিত (CQ) খাতা</h3>${tasks.map((l, i) => { const s = subs[i]; return `<div class="row-between qrow"><span>${esc(l.title)}</span>${s ? s.checked ? `<span class="chip ok">${toBn(s.marks)}/${toBn(s.outOf)}</span>` : '<span class="chip warn">মূল্যায়ন বাকি</span>' : `<button class="btn small" data-l="${esc(l.id)}">জমা দাও</button>`}</div>`; }).join('')}</div>` : ''}
-    <div class="card"><h3>🏆 মেরিট লিস্ট</h3><p class="small muted">প্রতিটা পরীক্ষার প্রথম চেষ্টার নম্বর যোগ করে।</p>${rank.slice(0, 20).map((x, i) => `<div class="row-between qrow ${x.uid === C.user.uid ? 'me' : ''}"><span>${toBn(i + 1)}. ${esc(x.name)}</span><b>${toBn(+x.s.toFixed(2))}/${toBn(x.n)}</b></div>`).join('') || '<p class="muted small">প্রথম পরীক্ষাটা তুমিই দাও!</p>'}${me >= 20 ? `<p>তোমার অবস্থান: <b>${toBn(me + 1)}</b></p>` : ''}</div>`;
+  el.innerHTML = `${badgeCard(pg, all.length)}${top.length ? `<div class="card"><h3>এই সপ্তাহের সেরা</h3>${top.map((x, i) => `<div class="row-between qrow ${x.uid === C.user.uid ? 'me' : ''}"><span>${['🥇', '🥈', '🥉'][i]} ${esc(x.name)}</span><b>${toBn(+x.s.toFixed(2))}</b></div>`).join('')}</div>` : ''}${nw ? `<div class="card row-between"><div><b>ভুল খাতা</b><br><span class="small muted">${toBn(nw)}টি প্রশ্ন ভুল হয়েছিল — আবার চেষ্টা করো।</span></div><button class="btn" id="mbook">শুধরে নাও</button></div>` : ''}<div class="card"><h3>আমার পরীক্ষা</h3>${quizzes.map((l) => { const r = pg.quiz[l.id]; return `<div class="row-between qrow"><span>${esc(l.title)}</span>${r ? `<span class="chip ok">সেরা ${toBn(r.s)}/${toBn(r.n)}</span>` : `<button class="btn small" data-l="${esc(l.id)}">দাও</button>`}</div>`; }).join('') || '<p class="muted small">পরীক্ষা শিগগিরই।</p>'}</div>
+    ${tasks.length ? `<div class="card"><h3>লিখিত (CQ) খাতা</h3>${tasks.map((l, i) => { const s = subs[i]; return `<div class="row-between qrow"><span>${esc(l.title)}</span>${s ? s.checked ? `<span class="chip ok">${toBn(s.marks)}/${toBn(s.outOf)}</span>` : '<span class="chip warn">মূল্যায়ন বাকি</span>' : `<button class="btn small" data-l="${esc(l.id)}">জমা দাও</button>`}</div>`; }).join('')}</div>` : ''}
+    <div class="card"><h3>মেরিট লিস্ট</h3><p class="small muted">প্রতিটা পরীক্ষার প্রথম চেষ্টার নম্বর যোগ করে।</p>${rank.slice(0, 20).map((x, i) => `<div class="row-between qrow ${x.uid === C.user.uid ? 'me' : ''}"><span>${toBn(i + 1)}. ${esc(x.name)}</span><b>${toBn(+x.s.toFixed(2))}/${toBn(x.n)}</b></div>`).join('') || '<p class="muted small">প্রথম পরীক্ষাটা তুমিই দাও!</p>'}${me >= 20 ? `<p>তোমার অবস্থান: <b>${toBn(me + 1)}</b></p>` : ''}</div>`;
   $$('[data-l]', el).forEach((b) => b.onclick = () => C.go(`#/course/${c.id}/${b.dataset.l}`));
   if ($('#mbook', el)) $('#mbook', el).onclick = () => mistakeBook(el, secs, pg, () => saveProg(pg), () => results(el, c, secs, pg));
 }
@@ -264,7 +264,7 @@ async function qaBox(el, c, l) {
   const list = (await C.S.list('courseQA', 'cid', c.id).catch(() => [])).filter((x) => !l || x.lid === l.id).sort((a, b) => up(b) - up(a) || b.at - a.at);
   let img = '';
   el.innerHTML = `${l ? `<div class="card"><textarea class="input" id="qq" rows="3" maxlength="800" placeholder="এই লেসন নিয়ে তোমার প্রশ্ন লেখো"></textarea><div class="row-between"><label class="btn small ghost">${ic('image')} ছবি<input type="file" accept="image/*" id="qi" hidden></label><span class="small muted" id="qin"></span><button class="btn small" id="qs">${ic('send')} প্রশ্ন করো</button></div></div>` : ''}
-    ${list.map((x) => `<div class="card qa"><p><b>${esc(x.name)}</b> <span class="small muted">${fmtDate(x.at)}${l ? '' : ` · ${esc(x.lt || '')}`}</span> ${x.resolved ? '<span class="chip ok">সমাধান হয়েছে</span>' : ''}</p><p class="pre">${x.vt ? `<button class="btn small ghost" data-vt="${+x.vt}">▶ ${mmss(+x.vt)}</button> ` : ''}${esc(x.q)}</p>${x.img ? `<img class="qa-img" src="${esc(x.img)}" alt="">` : ''}${x.a ? `<div class="answer"><b>👨‍🏫 ${esc(x.aBy || 'শিক্ষক')}</b><p class="pre">${esc(x.a)}</p></div>` : '<p class="small muted">উত্তরের অপেক্ষায়…</p>'}${x.uid !== C.user.uid ? `<button class="btn small ghost" data-up="${esc(x.id)}" ${(x.ups || {})[C.user.uid] ? 'disabled' : ''}>🙋 আমারও একই প্রশ্ন${up(x) ? ` (${toBn(up(x))})` : ''}</button>` : up(x) ? `<span class="small muted">🙋 আরও ${toBn(up(x))} জন জানতে চায়</span>` : ''}</div>`).join('') || `<div class="card muted">${l ? 'এখনো কেউ প্রশ্ন করেনি।' : 'প্রশ্ন করতে যেকোনো লেসনে ঢোকো।'}</div>`}`;
+    ${list.map((x) => `<div class="card qa"><p><b>${esc(x.name)}</b> <span class="small muted">${fmtDate(x.at)}${l ? '' : ` · ${esc(x.lt || '')}`}</span> ${x.resolved ? '<span class="chip ok">সমাধান হয়েছে</span>' : ''}</p><p class="pre">${x.vt ? `<button class="btn small ghost" data-vt="${+x.vt}">▶ ${mmss(+x.vt)}</button> ` : ''}${esc(x.q)}</p>${x.img ? `<img class="qa-img" src="${esc(x.img)}" alt="">` : ''}${x.a ? `<div class="answer"><b>👨‍🏫 ${esc(x.aBy || 'শিক্ষক')}</b><p class="pre">${esc(x.a)}</p></div>` : '<p class="small muted">উত্তরের অপেক্ষায়…</p>'}${x.uid !== C.user.uid ? `<button class="btn small ghost" data-up="${esc(x.id)}" ${(x.ups || {})[C.user.uid] ? 'disabled' : ''}>আমারও একই প্রশ্ন${up(x) ? ` (${toBn(up(x))})` : ''}</button>` : up(x) ? `<span class="small muted">আরও ${toBn(up(x))} জন জানতে চায়</span>` : ''}</div>`).join('') || `<div class="card muted">${l ? 'এখনো কেউ প্রশ্ন করেনি।' : 'প্রশ্ন করতে যেকোনো লেসনে ঢোকো।'}</div>`}`;
   $$('[data-up]', el).forEach((b) => b.onclick = once(b, async () => { const x = list.find((y) => y.id === b.dataset.up); try { await C.S.setOne('courseQA', x.id, { ups: { ...(x.ups || {}), [C.user.uid]: true } }); qaBox(el, c, l); } catch (e) { toast(e.message, 'bad'); } }));
   $$('[data-vt]', el).forEach((b) => b.onclick = () => player && player.jump && player.jump(+b.dataset.vt));
   if (!l) return;
@@ -291,18 +291,18 @@ async function lessonPage(c, secs, l) {
   const src = embedUrl(l.video);
   const yt = src && src.includes('youtube');
   const cards = cardsOf(l.cards);
-  const items = [['note', '📄 শিট ও নোট'], ...(cards.length ? [['cards', '🃏 ফ্ল্যাশকার্ড']] : []), ...((l.quiz || []).length ? [['quiz', '📝 পরীক্ষা']] : []), ...(l.task ? [['task', '✍️ লিখিত']] : []), ['qa', '💬 প্রশ্ন'], ['mine', '🔖 আমার নোট']];
+  const items = [['note', 'শিট ও নোট'], ...(cards.length ? [['cards', '🃏 ফ্ল্যাশকার্ড']] : []), ...((l.quiz || []).length ? [['quiz', 'পরীক্ষা']] : []), ...(l.task ? [['task', 'লিখিত']] : []), ['qa', 'প্রশ্ন'], ['mine', 'আমার নোট']];
   set(`<div class="row-between"><button class="btn small ghost" id="back">${ic('back')} কারিকুলাম</button><span class="small muted">${toBn(i + 1)}/${toBn(all.length)}</span></div><h3>${esc(l.title)}</h3>
     ${l.video ? `<div class="player" id="pl">${src ? `<div class="video-box"><iframe id="yt" src="${esc(yt ? `${src}&enablejsapi=1&fs=0&playsinline=1&origin=${encodeURIComponent(location.origin)}` : src)}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe><span class="wm">${esc(wmText())}</span></div>` : `<a class="btn block" href="${esc(l.video)}" target="_blank" rel="noopener">${ic('play')} ভিডিও খোলো</a>`}
-      <div class="pctl">${yt ? '<button class="btn small ghost" data-seek="-10">⏪ ১০</button><button class="btn small ghost" data-seek="10">১০ ⏩</button><select class="input" id="spd">' + [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((s) => `<option value="${s}" ${s === 1 ? 'selected' : ''}>${toBn(s)}x</option>`).join('') + '</select><button class="btn small ghost" id="bm">🔖 বুকমার্ক</button>' : ''}<button class="btn small ghost" id="full">⛶ বড় পর্দা</button></div>${yt ? '<p class="small muted">ভিডিওর মান (৩৬০p–১০৮০p) প্লেয়ারের ⚙️ থেকে; নেট ধীর হলে নিজে থেকেই কমে যায়।</p>' : ''}</div>` : ''}
+      <div class="pctl">${yt ? '<button class="btn small ghost" data-seek="-10">⏪ ১০</button><button class="btn small ghost" data-seek="10">১০ ⏩</button><select class="input" id="spd">' + [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((s) => `<option value="${s}" ${s === 1 ? 'selected' : ''}>${toBn(s)}x</option>`).join('') + '</select><button class="btn small ghost" id="bm">বুকমার্ক</button>' : ''}<button class="btn small ghost" id="full">বড় পর্দা</button></div>${yt ? '<p class="small muted">ভিডিওর মান (৩৬০p–১০৮০p) প্লেয়ারের ⚙️ থেকে; নেট ধীর হলে নিজে থেকেই কমে যায়।</p>' : ''}</div>` : ''}
     ${yt && topics.length ? `<div class="topics">${topics.map((t) => `<button class="btn small ghost" data-tp="${t.t}">${mmss(t.t)} ${esc(t.x)}</button>`).join('')}</div>` : ''}
-    <div class="row-between lnav"><button class="btn ghost" id="prev" ${i ? '' : 'disabled'}>আগের</button><button class="btn ${pg.done[l.id] ? 'ghost' : ''}" id="done">${pg.done[l.id] ? '✓ শেষ হয়েছে' : 'লেসন শেষ করলাম'}</button><button class="btn ghost" id="nxt" ${i < all.length - 1 ? '' : 'disabled'}>পরের</button></div>
+    <div class="row-between lnav"><button class="btn ghost" id="prev" ${i ? '' : 'disabled'}>আগের</button><button class="btn ${pg.done[l.id] ? 'ghost' : ''}" id="done">${pg.done[l.id] ? 'শেষ হয়েছে' : 'লেসন শেষ করলাম'}</button><button class="btn ghost" id="nxt" ${i < all.length - 1 ? '' : 'disabled'}>পরের</button></div>
     ${tabs(items, 'note')}`);
   $('#back', C.root).onclick = () => C.go(`#/course/${c.id}`);
   if (i) $('#prev', C.root).onclick = () => C.go(`#/course/${c.id}/${all[i - 1].id}`);
   if (i < all.length - 1) $('#nxt', C.root).onclick = () => C.go(`#/course/${c.id}/${all[i + 1].id}`);
-  const markDone = (on) => { const had = badgesOf(pg, all.length).filter((b) => b[3]).map((b) => b[1]); if (on) pg.done[l.id] = Date.now(); else delete pg.done[l.id]; saveProg(pg, true); const won = badgesOf(pg, all.length).filter((b) => b[3] && !had.includes(b[1])); if (on && won.length) toast(`${won[0][0]} নতুন ব্যাজ: ${won[0][1]}!`, 'ok'); const b = $('#done', C.root); if (b) { b.textContent = on ? '✓ শেষ হয়েছে' : 'লেসন শেষ করলাম'; b.classList.toggle('ghost', on); } };
-  $('#done', C.root).onclick = () => { markDone(!pg.done[l.id]); if (pg.done[l.id] && c.certificate && allDone(secs, pg)) toast('🏅 কোর্স শেষ! কারিকুলাম পাতা থেকে সার্টিফিকেট নাও', 'ok'); };
+  const markDone = (on) => { const had = badgesOf(pg, all.length).filter((b) => b[3]).map((b) => b[1]); if (on) pg.done[l.id] = Date.now(); else delete pg.done[l.id]; saveProg(pg, true); const won = badgesOf(pg, all.length).filter((b) => b[3] && !had.includes(b[1])); if (on && won.length) toast(`${won[0][0]} নতুন ব্যাজ: ${won[0][1]}!`, 'ok'); const b = $('#done', C.root); if (b) { b.textContent = on ? 'শেষ হয়েছে' : 'লেসন শেষ করলাম'; b.classList.toggle('ghost', on); } };
+  $('#done', C.root).onclick = () => { markDone(!pg.done[l.id]); if (pg.done[l.id] && c.certificate && allDone(secs, pg)) toast('কোর্স শেষ! কারিকুলাম পাতা থেকে সার্টিফিকেট নাও', 'ok'); };
 
   // the YouTube frame reports where it is: resume, bookmarks, auto-complete at 90%
   if ($('#full', C.root)) $('#full', C.root).onclick = () => { const el = $('#pl', C.root); if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => el.classList.toggle('theatre')); else el.classList.toggle('theatre'); };
@@ -364,7 +364,7 @@ async function liveRanking(el, c, l) {
   if (!box || !document.body.contains(box)) return;
   const rows = (await C.S.list('courseBoard', 'cid', c.id).catch(() => [])).filter((r) => r.lid === l.id).sort((a, b) => b.s - a.s || a.secs - b.secs);
   if (!document.body.contains(box)) return;
-  box.innerHTML = `<div class="card"><h3>🏁 লাইভ র‍্যাংকিং (${toBn(rows.length)} জন)</h3>${rows.slice(0, 15).map((x, i) => `<div class="row-between qrow ${x.uid === C.user.uid ? 'me' : ''}"><span>${toBn(i + 1)}. ${esc(x.name)}</span><b>${toBn(x.s)}/${toBn(x.n)}</b></div>`).join('') || '<p class="muted small">এখনো কেউ জমা দেয়নি।</p>'}</div>`;
+  box.innerHTML = `<div class="card"><h3>লাইভ র‍্যাংকিং (${toBn(rows.length)} জন)</h3>${rows.slice(0, 15).map((x, i) => `<div class="row-between qrow ${x.uid === C.user.uid ? 'me' : ''}"><span>${toBn(i + 1)}. ${esc(x.name)}</span><b>${toBn(x.s)}/${toBn(x.n)}</b></div>`).join('') || '<p class="muted small">এখনো কেউ জমা দেয়নি।</p>'}</div>`;
   const end = l.liveAt + (l.qtime || l.quiz.length) * 60000 + 5 * 60000;
   if (Date.now() < end) setTimeout(() => liveRanking(el, c, l), 15000);
 }
@@ -372,7 +372,7 @@ function quizTab(el, c, l, pg, markDone) {
   const qs = l.quiz; const mins = l.qtime || Math.ceil(qs.length * 1);
   const best = pg.quiz[l.id];
   if (l.liveAt > Date.now()) {
-    el.innerHTML = `<div class="card center"><h3>🏁 লাইভ কুইজ প্রতিযোগিতা</h3><p>${fmtDT(l.liveAt)} — সবাই একসাথে</p><p>শুরু হতে বাকি <b data-cd="${l.liveAt}"></b></p><p class="small muted">${toBn(qs.length)}টি প্রশ্ন · ${toBn(mins)} মিনিট</p></div>`;
+    el.innerHTML = `<div class="card center"><h3>লাইভ কুইজ প্রতিযোগিতা</h3><p>${fmtDT(l.liveAt)} — সবাই একসাথে</p><p>শুরু হতে বাকি <b data-cd="${l.liveAt}"></b></p><p class="small muted">${toBn(qs.length)}টি প্রশ্ন · ${toBn(mins)} মিনিট</p></div>`;
     tick(); setTimeout(() => { if (document.body.contains(el) && $('[data-cd]', el)) quizTab(el, c, l, pg, markDone); }, Math.min(2 ** 31 - 1, l.liveAt - Date.now() + 500));
     return;
   }
@@ -407,7 +407,7 @@ async function taskTab(el, c, l) {
   const id = `${c.id}_${l.id}_${C.user.uid}`;
   const s = await C.S.getOne('courseSubs', id).catch(() => null);
   let imgs = (s && s.imgs) || [];
-  el.innerHTML = `<div class="card"><h3>✍️ প্রশ্ন</h3><p class="pre">${esc(l.task)}</p></div>
+  el.innerHTML = `<div class="card"><h3>প্রশ্ন</h3><p class="pre">${esc(l.task)}</p></div>
     ${s && s.checked ? `<div class="card"><h3>ফলাফল: ${toBn(s.marks)} / ${toBn(s.outOf)}</h3><p class="pre">${esc(s.fb || '')}</p>${(s.marked || s.imgs || []).map((x) => `<img class="qa-img" src="${esc(x)}" alt="">`).join('')}</div>`
       : `<div class="card"><p class="small muted">খাতায় লিখে ছবি তুলে দাও (সর্বোচ্চ ৩ পাতা)।</p><div id="pv" class="pv"></div><label class="btn small ghost">${ic('image')} পাতার ছবি যোগ<input type="file" accept="image/*" multiple id="ti" hidden></label>
         <textarea class="input" id="tt" rows="3" maxlength="3000" placeholder="চাইলে লিখেও দিতে পারো">${esc((s && s.text) || '')}</textarea><button class="btn" id="tgo">${s ? 'আবার জমা দাও' : 'জমা দাও'}</button>${s ? '<p class="small ok-text">জমা আছে — শিক্ষক এখনো দেখেননি।</p>' : ''}</div>`}`;
@@ -435,10 +435,10 @@ async function makeCert(c, pg) {
 export async function renderCert(ctx, id) {
   C = ctx; C.setTop('সার্টিফিকেট', true); spin();
   const d = await C.S.getOne('certs', id).catch(() => null);
-  if (!d) return set('<div class="card empty-state">❌ এই সার্টিফিকেট পাওয়া যায়নি।</div>');
+  if (!d) return set('<div class="card empty-state">এই সার্টিফিকেট পাওয়া যায়নি।</div>');
   const url = `${location.origin}${location.pathname}#/cert/${id}`;
-  set(`<div class="cert"><div class="cert-in"><p class="cert-org">🪐 ORBIT ACADEMY</p><h2>সমাপনী সার্টিফিকেট</h2><p>এই মর্মে প্রত্যয়ন করা যাচ্ছে যে</p><h1>${esc(d.name)}</h1><p><b>${esc(d.course)}</b><br>কোর্সটি সফলভাবে সম্পন্ন করেছেন।</p>
+  set(`<div class="cert"><div class="cert-in"><p class="cert-org">ORBIT ACADEMY</p><h2>সমাপনী সার্টিফিকেট</h2><p>এই মর্মে প্রত্যয়ন করা যাচ্ছে যে</p><h1>${esc(d.name)}</h1><p><b>${esc(d.course)}</b><br>কোর্সটি সফলভাবে সম্পন্ন করেছেন।</p>
       <div class="cert-foot"><span>${fmtDate(d.at)}</span><span>${esc(d.teacher || 'Orbit Academy')}<br><small>ইন্সট্রাক্টর</small></span></div><small class="cert-v">যাচাই: ${esc(url)}</small></div></div>
-    <p class="ok-text center">✅ যাচাইকৃত সার্টিফিকেট</p><div class="row" style="justify-content:center"><button class="btn" id="pr">🖨️ প্রিন্ট / PDF</button></div>`);
+    <p class="ok-text center">যাচাইকৃত সার্টিফিকেট</p><div class="row" style="justify-content:center"><button class="btn" id="pr">প্রিন্ট / PDF</button></div>`);
   $('#pr', C.root).onclick = () => window.print();
 }

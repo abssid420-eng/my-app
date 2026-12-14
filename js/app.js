@@ -1608,10 +1608,10 @@ function renderResult(key, mode, qs, state, score, { wasPassed, passedNow, dur }
       celebrate({
         level: perfect ? 'perfect' : score >= m.target ? 'target' : 'pass', score, total: qs.length, name: (profile || {}).name,
         sub: passedNow && !wasPassed ? 'এই অধ্যায়ের মডেল টেস্টে পাস করেছ!' : 'মডেল টেস্টে দারুণ ফল!',
-        badges: [passedNow && !wasPassed ? '✅ অধ্যায় শেষ' : '', score >= m.target ? '🎯 টার্গেট ছুঁয়েছ' : '', perfect ? '💯 সব সঠিক' : '', (e.hist || []).length > 1 && score > prevBest ? '📈 নতুন সেরা স্কোর' : '', fast ? '⚡ অর্ধেকের কম সময়ে' : ''].filter(Boolean),
+        badges: [passedNow && !wasPassed ? 'অধ্যায় শেষ' : '', score >= m.target ? 'টার্গেট ছুঁয়েছ' : '', perfect ? 'সব সঠিক' : '', (e.hist || []).length > 1 && score > prevBest ? 'নতুন সেরা স্কোর' : '', fast ? 'অর্ধেকের কম সময়ে' : ''].filter(Boolean),
       });
     } else if (score >= m.pass - 3 && score > 0) {
-      celebrate({ level: 'good', score, total: qs.length, name: (profile || {}).name, sub: `পাস থেকে মাত্র ${toBn(m.pass - score)}টা দূরে — পরেরবার হবেই!`, badges: (e.hist || []).length > 1 && score > prevBest ? ['📈 নতুন সেরা স্কোর'] : [] });
+      celebrate({ level: 'good', score, total: qs.length, name: (profile || {}).name, sub: `পাস থেকে মাত্র ${toBn(m.pass - score)}টা দূরে — পরেরবার হবেই!`, badges: (e.hist || []).length > 1 && score > prevBest ? ['নতুন সেরা স্কোর'] : [] });
     }
   }, 300);
   const wrong = qs.filter((q, i) => state.picks[i] >= 0 && state.picks[i] !== q.ans).length;

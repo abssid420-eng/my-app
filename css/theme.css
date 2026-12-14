@@ -1,0 +1,156 @@
+/* Orbit Academy — the look. Loaded after app.css.
+   One blue for everything you can press, plain surfaces, hairline borders. No gradients, glows or
+   decoration. Green and red only mean right and wrong. */
+
+:root {
+  --bg: #f4f5f7; --card: #ffffff; --text: #16181d; --muted: #646b76; --line: #e5e7eb;
+  --brand: #1a56b8; --brand2: #1a56b8; --brand-deep: #14457f; --brand-soft: #edf2fb;
+  --accent: #1a56b8; --accent2: #1a56b8; --on-brand: #ffffff;
+  --ok: #157f43; --ok-soft: #e9f6ee; --bad: #c22f2f; --bad-soft: #fbecec; --warn: #95600a; --warn-soft: #fbf4e6;
+  --radius: 14px; --shadow: none;
+}
+[data-theme="dark"] {
+  --bg: #0f1113; --card: #181a1e; --text: #eceef1; --muted: #9aa1ab; --line: #2a2e34;
+  --brand: #7aaaf5; --brand2: #7aaaf5; --brand-deep: #7aaaf5; --brand-soft: #1c2636;
+  --accent: #7aaaf5; --accent2: #7aaaf5; --on-brand: #0d1626;
+  --ok: #4cc98a; --ok-soft: #14291f; --bad: #f08080; --bad-soft: #301b1b; --warn: #e0b45c; --warn-soft: #2c2415;
+  --shadow: none;
+}
+body, body.landing { background: var(--bg); color: var(--text); }
+
+/* ---- top and bottom bars: like a phone app ---- */
+.topbar { background: var(--card); color: var(--text); box-shadow: none; border-bottom: 1px solid var(--line); }
+.topbar .title { font-weight: 700; letter-spacing: 0; }
+.topbar .logo-sm { box-shadow: none; }
+.topbar button, [data-theme="dark"] .topbar button { background: transparent; color: var(--text); }
+.topbar button:hover { background: var(--brand-soft); }
+.topbar #loginBtn { background: var(--brand); color: var(--on-brand); }
+.topbar .badge, .topbar .dot { background: var(--bad); color: #fff; }
+.bnav { background: var(--card); border-top: 1px solid var(--line); box-shadow: none; }
+.bnav button.on, [data-theme="dark"] .bnav button.on { color: var(--brand); }
+.bnav button.on svg, [data-theme="dark"] .bnav button.on svg { background: var(--brand-soft); }
+.demo-banner { background: var(--warn-soft); color: var(--warn); }
+
+/* ---- cards, headings, buttons ---- */
+.card, [data-theme="dark"] .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: none; }
+.section-h h3, .card > h3:first-child, .card > h2:first-child { display: block; background: none; padding: 0; }
+.section-h h3 { font-size: 16px; }
+.btn, .btn:not(.ghost):not(.ok):not(.bad):not(.warn), .btn.video, .lp-btn.gold, .lp-btn.blue, .btn.lc-cta {
+  background: var(--brand) !important; color: var(--on-brand) !important; border: 1px solid transparent; border-radius: 10px; box-shadow: none !important; font-weight: 600; text-shadow: none; }
+.btn.ghost, .lp-btn.ghost, .lp-btn.ghost.dark { background: transparent !important; color: var(--brand) !important; border: 1px solid var(--line) !important; box-shadow: none !important; }
+.btn.ghost:hover, .lp-btn.ghost:hover { background: var(--brand-soft) !important; }
+.btn.ok { background: var(--ok) !important; color: #fff !important; }
+.btn.bad { background: var(--bad) !important; color: #fff !important; }
+.btn.warn { background: var(--warn) !important; color: #fff !important; }
+.btn:active { transform: none; opacity: .85; }
+.btn::after, .lpg-shine, .b-shine { display: none; }
+.seg, .pills { box-shadow: none; }
+.seg button.on, .pills button.on { background: var(--brand); color: var(--on-brand); box-shadow: none; }
+.chip { border-radius: 6px; }
+.demo-tag, .cbadge, .course-cover .cbadge { background: var(--brand-soft); color: var(--brand); }
+.pbar { background: var(--line); }
+.pbar > div, .pbar.ok > div, .in-fun em, .fs-bar i, .gr-xp i, .earn-bars .eb i, .inst-bar, .lp-sprog i { background: var(--brand); }
+
+/* ---- the big coloured headers become calm panels ---- */
+.hero, .hello, .learn-hero, .learn-hero2, .full-hero, .full-card, .chap-hero, .course-hero, .course-hero2, .tutor-hero, .t-hero, .wallet-hero, .earn-hero, .pub-hero, .gr-hero, .tp-top,
+.ev-hero, .ev-hero.k-mastery, .ev-hero.k-notice, .ev-hero.k-practice, .ev-hero.k-streak, .sub-card.on, .gift-hero, .lc-hero, .ref-card, .gift-card, .tex-card.hot, .gr-card, .staff-card.owner {
+  background: var(--card) !important; color: var(--text) !important; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: none; }
+.hero::before, .hero::after, .hello::before { display: none; }
+.hero h1, .hero h2, .hello h2, .course-hero2 h2, .lc-hero h1, .chap-hero h2 { color: var(--text) !important; }
+.hero .sub, .hero .muted, .hero p, .hello-greet, .today-stats, .today-sub, .chap-hero .muted, .course-hero2 p, .ch-stats, .learn-hero p, .wallet-hero p { color: var(--muted) !important; }
+.today-stats b, .hero .stats .stat b, .chap-hero .stat b, .hello-name, .today-h { color: var(--text) !important; }
+.hero .stats .stat, .chap-hero .stat, .today { background: var(--bg) !important; border: 0; }
+.hero .stats .stat span, .chap-hero .stat span { color: var(--muted); }
+.hero .tabs, .chap-hero .pbar { background: var(--bg) !important; }
+.hero .tabs button { color: var(--muted); }
+.hero .tabs button.on { background: var(--card); color: var(--brand); }
+.chap-hero .pbar > div { background: var(--brand); }
+.hello .chip, .hero .chip, .course-hero2 .chip, .lc-hero .chip, .today .chip { background: var(--brand-soft); color: var(--brand); border: 0; }
+.hello button, .today button { color: var(--brand); border-color: var(--line); background: var(--card); }
+.hero .btn.ghost, .lc-hero .btn.ghost, .course-hero2 .btn.ghost { color: var(--brand) !important; }
+.goal-ring, .goal-ring.big { background: conic-gradient(var(--brand) calc(var(--p) * 1%), var(--line) 0) !important; }
+.goal-ring > div { background: var(--card); color: var(--text); }
+.wbig { color: var(--brand); }
+
+/* ---- tiles, banners, small decorations ---- */
+.hub, .hub.c1, .hub.c2, .hub.c3, .hub.c4 { background: var(--card) !important; color: var(--text) !important; border: 1px solid var(--line); box-shadow: none; }
+.hub svg, .hub .muted, .hub span { color: inherit; }
+.hub svg { color: var(--brand); }
+.subj .ico, [data-theme="dark"] .subj .ico { background: var(--brand-soft); color: var(--brand); }
+.banner, .banner.k-mastery, .banner.k-notice, .banner.k-practice, .banner.k-streak, .flash-banner, .flash-chip, .bk-flash, .bk-flash.pre, .pre-chip, .cpn-big {
+  background: var(--brand-soft) !important; color: var(--text) !important; border: 1px solid var(--line); box-shadow: none; animation: none; }
+.gift-box, .bk-gift, .free-note { background: var(--brand-soft); border: 1px solid var(--line); color: var(--text); animation: none; }
+.gr-lv, .tutor-av, .dv-av, .st-av, .tp-me .st-av, .lp-picon, .lp-steps em, .rankb.r2, .rankb.r3, .vid-row .play, .chat-btn { background: var(--brand) !important; color: var(--on-brand) !important; box-shadow: none; }
+.course-cover, .prod-img, .lp-bk-cover, .bk-cover, .mc-cv, .b-drawn, .vid-thumb { background-color: var(--brand-soft); }
+.course-cover:not([style*="url"]), .prod-img:not([style*="url"]), .mc-cv:not([style*="url"]), .lp-bk-cover:not([style*="url"]) { background-image: none !important; color: var(--brand); }
+.pct-ring.light { color: var(--text); }
+.tp-nav a.on { background: var(--brand-soft); color: var(--brand); }
+
+/* ---- homepage ---- */
+.lp-bk, .lp-hero, .lp-hero.second { background: var(--card) !important; color: var(--text) !important; border-bottom: 1px solid var(--line); }
+.lp-blob, .lp-grid, .lp-orbit, .lp-float { display: none !important; }
+.lp-bk h1, .lp-hero h1, .lp-hero h2 { color: var(--text) !important; }
+.lp-bk-hl, .lp-rot { background: none !important; -webkit-text-fill-color: currentColor; color: var(--brand) !important; }
+.lp-sub, .lp-trust, .lp-bk-info small { color: var(--muted) !important; }
+.lp-trust .i { color: var(--ok); }
+.lp-pill { background: var(--brand-soft); color: var(--brand); border: 0; }
+.lp-gift { background: var(--brand-soft); border: 1px solid var(--line); color: var(--text); animation: none; font-weight: 500; }
+.lp-bk-main, .lp-bk-card { background: var(--bg); border: 1px solid var(--line); color: var(--text); backdrop-filter: none; border-radius: var(--radius); }
+.lp-bk-main:hover, .lp-bk-card:hover { transform: none; background: var(--bg); border-color: var(--brand); }
+.lp-bk-main .lp-bk-cover { transform: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+.lp-bk-price { color: var(--text); } .lp-bk-price s { color: var(--muted); }
+.lp-bk-cover em { background: var(--bad); }
+.lp-bk-card.more span { background: var(--brand); color: var(--on-brand); }
+.lp-screen { border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .12); border-radius: 22px; background: var(--bg); color: var(--text); }
+.lp-screen .lp-timer { background: var(--brand); color: var(--on-brand); }
+.lp-ex a { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: none; }
+.lp-ex { margin-top: 20px; }
+.lp-ex a:hover { transform: none; box-shadow: none; border-color: var(--brand); }
+.lp-stats, .lp-stats > div { box-shadow: none; }
+.lp-stats b, .lp-stats b.inf { color: var(--brand) !important; }
+.lp-kicker { color: var(--brand); background: none; }
+.lp-head h2 { letter-spacing: 0; }
+.lp-tabs button.on { border-color: var(--brand); box-shadow: none; transform: none; }
+.lp-tabs button.on .lp-ti { background: var(--brand); color: var(--on-brand); }
+.lp-tbar { background: var(--brand); }
+.lp-price, .lp-price.best { background: var(--card); box-shadow: none; transform: none; border-radius: var(--radius); }
+.lp-price.best { border: 2px solid var(--brand); }
+.lp-price > b, [data-theme="dark"] .lp-price > b { color: var(--text); }
+.lp-badge { background: var(--brand); color: var(--on-brand); }
+.lp-final { background: var(--card) !important; color: var(--text) !important; border: 1px solid var(--line); box-shadow: none; }
+.lp-final h2, .lp-final p { color: var(--text) !important; }
+.lp-qbar, .lp-qring, .lp-qbar i { background: var(--brand); }
+.lp-foot2 { background: var(--card); color: var(--muted); border-top: 1px solid var(--line); }
+.lf-grid h4, .lf-brand b { color: var(--text); }
+.lf-grid a, .lf-lnk, .lf-social a { color: var(--muted); }
+.lf-grid a:hover, .lf-lnk:hover { color: var(--brand); transform: none; }
+.lf-social a { background: var(--bg); } .lf-bot { border-top-color: var(--line); color: var(--muted); }
+
+/* book landing pages keep their chosen accent colour, without glow or shine */
+.lpg-glow, .lpg-floor { display: none; }
+
+/* sign-in pages */
+.landing .lead, .feat div { color: var(--muted); }
+.landing h1 span { background: none; color: var(--brand); -webkit-text-fill-color: currentColor; }
+.feat div { background: var(--card); border: 1px solid var(--line); backdrop-filter: none; }
+.landing-wrap { color: var(--text); }
+.hero-logo::after { display: none; }
+.hero-logo img, .brand-hero .logo { box-shadow: none; }
+.auth-card { box-shadow: none; border: 1px solid var(--line); }
+
+/* certificates stay formal, one colour */
+.cert { background: #14457f; }
+
+/* text that used to sit on dark blocks */
+.hero h1, .hero h2, .hero h3, .hero b, .learn-hero h2, .learn-hero2 h2, .learn-hero b, .learn-hero2 b, .wallet-hero h1, .hello b, .gift-hero h1, .tutor-hero h2, .course-hero h2, .full-hero h2, .t-hero h2, .earn-hero h1, .pub-hero h1, .gr-hero h2, .ev-hero h2 { color: var(--text) !important; }
+.learn-hero .muted, .learn-hero2 .muted, .learn-hero p, .learn-hero2 p, .gr-hero p, .ev-hero p, .gift-hero p, .lc-hero p { color: var(--muted) !important; }
+.hello-av, .hello-av *, .avatar, .gr-lv *, .tutor-av { color: var(--on-brand); }
+.goal-ring > div b, .goal-ring.big > div b { color: var(--text) !important; }
+.goal-ring > div span, .goal-ring.big > div span { color: var(--muted) !important; }
+.learn-hero .search, .learn-hero2 .search, .learn-hero input, .learn-hero2 input { box-shadow: none; border: 1px solid var(--line); background: var(--bg); color: var(--text); }
+.free-note, .free-banner, [class*="free-left"] { border-style: solid !important; }
+.ctabs, .seg { scrollbar-width: none; } .ctabs::-webkit-scrollbar, .seg::-webkit-scrollbar { display: none; }
+.wstrip, #wStrip { border-style: solid !important; border-color: var(--line) !important; }
+.hero-search { background: var(--bg) !important; border: 1px solid var(--line); box-shadow: none !important; color: var(--muted); }
+.hero-search input, .learn-hero2 .hero-search input { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.ph-ico { background: var(--brand-soft); color: var(--brand); }

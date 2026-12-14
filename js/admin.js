@@ -337,7 +337,7 @@ function drawSubjects() {
           <button class="btn small" data-a="up">${ic('upload')} Word আপলোড</button>
           ${m && m.count ? `<button class="btn small ghost" data-a="view">${ic('eye')} প্রশ্ন দেখুন</button>
           <button class="btn small ghost" data-a="vid">${ic('video')} ভিডিও${(m.videos || []).length || m.solveVids ? ` (${toBn((m.videos || []).length + (m.solveVids || 0))})` : ''}</button>
-          <button class="btn small ghost" data-a="pub">${m.published ? '🙈 লুকান' : '📢 প্রকাশ'}</button>
+          <button class="btn small ghost" data-a="pub">${m.published ? 'লুকান' : 'প্রকাশ'}</button>
           <button class="btn small ghost" data-a="word" title="সব সংশোধনসহ ফাইনাল Word ফাইল">${ic('file')} Word</button>
           <button class="btn small ghost" data-a="dl" title="ব্যাকআপ ডাউনলোড (JSON)">${ic('download')}</button>
           <button class="btn small ghost" data-a="delq" title="প্রশ্ন মুছুন">${ic('trash')}</button>` : ''}
@@ -629,7 +629,7 @@ function previewUpload(s, c, key, fileName, res, expected = 0, buf = null) {
         ${(q.warn || []).map((w) => `<span class="chip warn">${esc(w)}</span>`).join('')}
         ${missingCount(q) ? `<button class="btn small warn" data-img="${i}">${ic('image')} এখানে ছবি দিন (${toBn(missingCount(q))}টি বাকি)</button>` : ''}
         <span style="flex:1"></span>
-        <button class="btn small ${removed.has(i) ? 'ghost' : 'bad'}" data-rm="${i}">${removed.has(i) ? '↩️ ফেরত আনুন' : '🗑️ বাদ দিন'}</button>
+        <button class="btn small ${removed.has(i) ? 'ghost' : 'bad'}" data-rm="${i}">${removed.has(i) ? '↩️ ফেরত আনুন' : 'বাদ দিন'}</button>
       </div>`);
       if (removed.has(i)) qd.style.opacity = '.4';
       list.appendChild(el);
@@ -739,7 +739,7 @@ function previewUpload(s, c, key, fileName, res, expected = 0, buf = null) {
     } catch (e) {
       console.error(e);
       btn.disabled = false;
-      btn.textContent = '✅ সংরক্ষণ করুন';
+      btn.textContent = 'সংরক্ষণ করুন';
       toast('সংরক্ষণ হয়নি: ' + e.message, 'bad');
     }
   };

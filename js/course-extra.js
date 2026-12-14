@@ -18,7 +18,7 @@ export function mistakeBook(el, secs, pg, save, back) {
   const list = wrongList(secs, pg);
   let i = 0; let fixed = 0;
   const step = () => {
-    if (i >= list.length) { el.innerHTML = `<div class="card qres"><h2>${fixed === list.length ? '🎉 সব ভুল শুধরে গেছে!' : `${toBn(fixed)}টি শুধরেছ`}</h2><p>বাকি ${toBn(list.length - fixed)}টি ভুল খাতায় থাকল।</p><button class="btn" id="mbk">ফিরে যাও</button></div>`; $('#mbk', el).onclick = back; return; }
+    if (i >= list.length) { el.innerHTML = `<div class="card qres"><h2>${fixed === list.length ? 'সব ভুল শুধরে গেছে!' : `${toBn(fixed)}টি শুধরেছ`}</h2><p>বাকি ${toBn(list.length - fixed)}টি ভুল খাতায় থাকল।</p><button class="btn" id="mbk">ফিরে যাও</button></div>`; $('#mbk', el).onclick = back; return; }
     const { l, q, k } = list[i];
     el.innerHTML = `<div class="card"><p class="small muted">📕 ${toBn(i + 1)}/${toBn(list.length)} · ${esc(l.title)}</p><div class="pre">${qText(q)}</div>${q.o.map((_, j) => `<button class="qopt wide" data-j="${j}">${L[j]}) ${qOpt(q, j)}</button>`).join('')}<div id="mx"></div></div>`;
     el.querySelectorAll('[data-j]').forEach((b) => b.onclick = () => {
@@ -49,16 +49,16 @@ export function todayPlan(secs, pg) {
 }
 export function planCard(secs, pg) {
   const p = todayPlan(secs, pg);
-  if (!p) return `<div class="card plan-c"><div class="row-between"><span>🗓️ কবের মধ্যে কোর্স শেষ করতে চাও? দিনে কতটা পড়বে হিসাব করে দেব।</span><button class="btn small" data-plan="1">প্ল্যান বানাও</button></div></div>`;
+  if (!p) return `<div class="card plan-c"><div class="row-between"><span>কবের মধ্যে কোর্স শেষ করতে চাও? দিনে কতটা পড়বে হিসাব করে দেব।</span><button class="btn small" data-plan="1">প্ল্যান বানাও</button></div></div>`;
   if (!p.left.length) return '';
-  return `<div class="card plan-c"><div class="row-between"><b>🗓️ আজকের পড়া</b><span class="small muted">${p.over ? 'সময় পার হয়ে গেছে' : `${toBn(p.days)} দিন বাকি · দিনে ${toBn(p.per)}টি`}</span></div>
+  return `<div class="card plan-c"><div class="row-between"><b>আজকের পড়া</b><span class="small muted">${p.over ? 'সময় পার হয়ে গেছে' : `${toBn(p.days)} দিন বাকি · দিনে ${toBn(p.per)}টি`}</span></div>
     ${p.behind > 0 ? `<p class="small bad-text">তুমি ${toBn(p.behind)}টি লেসন পিছিয়ে — আজ একটু বেশি পড়ো, ধরে ফেলবে!</p>` : ''}
-    ${p.next.length ? p.next.slice(0, 5).map((l) => `<button class="lesson open lrow" data-l="${esc(l.id)}"><span class="no">${ic('play')}</span><span class="grow">${esc(l.title)}</span>${ic('next')}</button>`).join('') : `<p class="ok-text">✅ আজকের ${toBn(p.doneToday)}টি শেষ। দারুণ!</p>`}
-    <div class="row"><button class="btn small ghost" data-plan="1">তারিখ বদলাও</button><button class="btn small ghost" data-ics="1">📅 ক্যালেন্ডারে রিমাইন্ডার</button></div></div>`;
+    ${p.next.length ? p.next.slice(0, 5).map((l) => `<button class="lesson open lrow" data-l="${esc(l.id)}"><span class="no">${ic('play')}</span><span class="grow">${esc(l.title)}</span>${ic('next')}</button>`).join('') : `<p class="ok-text">আজকের ${toBn(p.doneToday)}টি শেষ। দারুণ!</p>`}
+    <div class="row"><button class="btn small ghost" data-plan="1">তারিখ বদলাও</button><button class="btn small ghost" data-ics="1">ক্যালেন্ডারে রিমাইন্ডার</button></div></div>`;
 }
 export function askPlan(secs, pg, save, done) {
   const min = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
-  const md = modal(`<h2>🗓️ পড়ার প্ল্যান</h2><label class="field"><span>কোন তারিখের মধ্যে শেষ করবে?</span><input type="date" id="pd" min="${min}" value="${pg.plan && pg.plan.end ? new Date(pg.plan.end).toISOString().slice(0, 10) : new Date(Date.now() + 45 * 86400000).toISOString().slice(0, 10)}"></label><p class="small muted">${toBn(flat(secs).filter((l) => !pg.done[l.id]).length)}টি লেসন বাকি।</p><div class="row-end"><button class="btn" id="pgo">ঠিক আছে</button></div>`);
+  const md = modal(`<h2>পড়ার প্ল্যান</h2><label class="field"><span>কোন তারিখের মধ্যে শেষ করবে?</span><input type="date" id="pd" min="${min}" value="${pg.plan && pg.plan.end ? new Date(pg.plan.end).toISOString().slice(0, 10) : new Date(Date.now() + 45 * 86400000).toISOString().slice(0, 10)}"></label><p class="small muted">${toBn(flat(secs).filter((l) => !pg.done[l.id]).length)}টি লেসন বাকি।</p><div class="row-end"><button class="btn" id="pgo">ঠিক আছে</button></div>`);
   $('#pgo', md.el).onclick = () => {
     const end = new Date($('#pd', md.el).value).getTime();
     if (!end || end < Date.now()) return toast('সামনের একটা তারিখ দাও', 'bad');

@@ -224,7 +224,7 @@ function renderFullResult(state, qs, score, byCh, dur) {
     const card = C.root.querySelector('.card'); if (p >= 80 && card) card.classList.add('win-card');
     celebrate({ level: p === 100 ? 'perfect' : p >= 90 ? 'target' : p >= 80 ? 'pass' : 'good', score, total: qs.length, name: (C.profile || {}).name,
       sub: p >= 80 ? `পুরো বইয়ের পরীক্ষায় ${toBn(p)}% — গ্রেড ${grade(p)[0]}!` : `পুরো বইয়ে ${toBn(p)}% — A+ থেকে আর একটু দূরে!`,
-      badges: [p >= 80 ? '🎓 A+ মানের ফল' : '', `📚 ${toBn(Object.keys(byCh).length)}টি অধ্যায় একসাথে`, p === 100 ? '💯 সব সঠিক' : ''].filter(Boolean) });
+      badges: [p >= 80 ? 'A+ মানের ফল' : '', `📚 ${toBn(Object.keys(byCh).length)}টি অধ্যায় একসাথে`, p === 100 ? 'সব সঠিক' : ''].filter(Boolean) });
   }, 300);
   const pct = Math.round((score / qs.length) * 100);
   const [g, tone] = grade(pct);

@@ -29,7 +29,7 @@ export async function renderProducts(sv, X, reload) {
   const low = list.filter((p) => p.published && p.stock >= 0 && p.stock <= 5);
   sv.innerHTML = `<div class="kpi-mini"><span>মোট <b>${toBn(list.length)}</b></span><span>প্রকাশিত <b>${toBn(list.filter((p) => p.published).length)}</b></span><span>বিক্রি হয়েছে <b>${toBn(Object.values(sold).reduce((a, b) => a + b, 0))}</b> কপি</span><span>স্টক কম <b>${toBn(low.length)}</b></span></div>
     <div class="card"><div class="row-between"><div class="row"><label class="field" style="margin:0"><span>ডেলিভারি চার্জ (৳)</span><input id="dFee" type="number" min="0" value="${cfg.deliveryFee ?? 60}" style="max-width:120px"></label><button class="btn small ghost" id="dSave">সংরক্ষণ</button></div>
-      <span class="row"><input class="input" id="pQ" placeholder="খুঁজুন: নাম/লেখক" style="width:200px"><button class="btn ghost" id="pQr">🔳 অধ্যায়ের QR শিট</button><button class="btn ghost" id="pDemo">${ic('sparkle')} নমুনা ডেটা</button><button class="btn" id="pNew">${ic('plus')} নতুন বই/ম্যাটেরিয়াল</button></span></div></div>
+      <span class="row"><input class="input" id="pQ" placeholder="খুঁজুন: নাম/লেখক" style="width:200px"><button class="btn ghost" id="pQr">অধ্যায়ের QR শিট</button><button class="btn ghost" id="pDemo">${ic('sparkle')} নমুনা ডেটা</button><button class="btn" id="pNew">${ic('plus')} নতুন বই/ম্যাটেরিয়াল</button></span></div></div>
     <div id="pList"></div>`;
   const draw = () => {
     const q = $('#pQ', sv).value.trim().toLowerCase();
@@ -43,7 +43,7 @@ export async function renderProducts(sv, X, reload) {
       : `<div class="card empty-state"><div class="big">${icon('book')}</div>${list.length ? 'কিছু মেলেনি।' : 'এখনো কোনো বই নেই। "নতুন বই/ম্যাটেরিয়াল" চাপুন।'}</div>`;
     const find = (id) => list.find((x) => x.id === id);
     $$('[data-adl]', sv).forEach((b) => b.onclick = () => import('./admin-lp.js').then((m) => m.copyText(m.bookLink(b.dataset.adl))));
-    $$('[data-wl]', sv).forEach((b) => b.onclick = () => { const ws = wait.filter((w) => w.pid === b.dataset.wl).sort((a, c) => a.at - c.at); modal(`<h2>🔔 স্টকে এলে জানতে চেয়েছে</h2><p class="small muted">অ্যাকাউন্ট থাকলে স্টক বাড়ালেই অ্যাপে নোটিফিকেশন যায়। বাকিদের ফোন/SMS দিন।</p>${ws.map((w) => `<div class="txrow"><span>${esc(w.name || (w.uid ? 'ছাত্র' : 'ভিজিটর'))}<br><span class="small muted">${fmtDate(w.at)}${w.uid ? ' · অ্যাকাউন্ট আছে' : ''}</span></span>${w.phone ? `<a class="btn small ghost" href="tel:${esc(w.phone)}">${esc(w.phone)}</a>` : ''}</div>`).join('')}`); });
+    $$('[data-wl]', sv).forEach((b) => b.onclick = () => { const ws = wait.filter((w) => w.pid === b.dataset.wl).sort((a, c) => a.at - c.at); modal(`<h2>স্টকে এলে জানতে চেয়েছে</h2><p class="small muted">অ্যাকাউন্ট থাকলে স্টক বাড়ালেই অ্যাপে নোটিফিকেশন যায়। বাকিদের ফোন/SMS দিন।</p>${ws.map((w) => `<div class="txrow"><span>${esc(w.name || (w.uid ? 'ছাত্র' : 'ভিজিটর'))}<br><span class="small muted">${fmtDate(w.at)}${w.uid ? ' · অ্যাকাউন্ট আছে' : ''}</span></span>${w.phone ? `<a class="btn small ghost" href="tel:${esc(w.phone)}">${esc(w.phone)}</a>` : ''}</div>`).join('')}`); });
     $$('[data-pe]', sv).forEach((b) => b.onclick = () => editBook(sv, X, find(b.dataset.pe), reload));
     $$('[data-pp]', sv).forEach((b) => b.onclick = once(b, async () => { const p = find(b.dataset.pp); await S.setOne('products', p.id, { published: !p.published }); reload(); }));
     $$('[data-pc]', sv).forEach((b) => b.onclick = () => { const p = find(b.dataset.pc); editBook(sv, X, { ...p, id: null, title: p.title + ' (কপি)', published: false, copyFrom: p.id }, reload); });
@@ -62,7 +62,7 @@ export async function renderProducts(sv, X, reload) {
   draw();
   $('#dSave', sv).onclick = once($('#dSave', sv), async () => { await S.saveAppSettings({ deliveryFee: Math.max(0, Math.round(+$('#dFee', sv).value || 0)) }); toast('সংরক্ষণ হয়েছে', 'ok'); });
   $('#pNew', sv).onclick = () => editBook(sv, X, null, reload);
-  $('#pQr', sv).onclick = () => { const subs = Object.entries(X.cur.levels || {}).flatMap(([lv, L]) => (L.subjects || []).map((s) => [lv, s])); const md = modal(`<h2>🔳 কোন বইয়ের অধ্যায়ের QR?</h2><select class="input" id="qrS">${subs.map(([lv, s]) => `<option value="${lv}|${esc(s.id)}">${lv.toUpperCase()} — ${esc(s.name)}</option>`).join('')}</select><div class="row-end" style="margin-top:10px"><button class="btn" id="qrGo">প্রিন্ট শিট</button></div>`); $('#qrGo', md.el).onclick = () => { const [lv, sid] = $('#qrS', md.el).value.split('|'); import('./admin-tools.js').then((m) => m.qrSheet(X.cur, lv, sid, location.origin + location.pathname.replace(/[^/]*$/, ''))); }; };
+  $('#pQr', sv).onclick = () => { const subs = Object.entries(X.cur.levels || {}).flatMap(([lv, L]) => (L.subjects || []).map((s) => [lv, s])); const md = modal(`<h2>কোন বইয়ের অধ্যায়ের QR?</h2><select class="input" id="qrS">${subs.map(([lv, s]) => `<option value="${lv}|${esc(s.id)}">${lv.toUpperCase()} — ${esc(s.name)}</option>`).join('')}</select><div class="row-end" style="margin-top:10px"><button class="btn" id="qrGo">প্রিন্ট শিট</button></div>`); $('#qrGo', md.el).onclick = () => { const [lv, sid] = $('#qrS', md.el).value.split('|'); import('./admin-tools.js').then((m) => m.qrSheet(X.cur, lv, sid, location.origin + location.pathname.replace(/[^/]*$/, ''))); }; };
   $('#pDemo', sv).onclick = () => import('./admin-demo.js').then((m) => m.demoPanel(X, reload));
 }
 
@@ -105,13 +105,13 @@ async function editBook(sv, X, p0, reload) {
           <label class="field"><span>বিক্রয় মূল্য (৳) *</span><input id="bR" type="number" min="1" value="${p.price || ''}"></label>
           <label class="field"><span>কেনা দাম (৳, শুধু আপনি দেখবেন — লাভের হিসাবে)</span><input id="bC" type="number" min="0" value="${(costs.c || {})[p.id] ?? ''}"></label><label class="field"><span>স্টক (খালি = অসীম)</span><input id="bK" type="number" min="0" value="${p.stock >= 0 ? p.stock : ''}"></label></div>
         <p class="small" id="offLine"></p></div>
-      <div class="card" id="bunCard" style="display:none"><h3>📦 এই সেটে যে বইগুলো থাকবে</h3><p class="small muted">সেট কিনলে সবগুলো একসাথে যাবে; স্টক থেকে প্রতিটা বই কমবে। কভারে সব বইয়ের ছবি একসাথে দিন।</p>
+      <div class="card" id="bunCard" style="display:none"><h3>এই সেটে যে বইগুলো থাকবে</h3><p class="small muted">সেট কিনলে সবগুলো একসাথে যাবে; স্টক থেকে প্রতিটা বই কমবে। কভারে সব বইয়ের ছবি একসাথে দিন।</p>
         <div class="lp-extras" id="bunList">${allP.filter((q) => q.id !== p.id && q.type !== 'bundle' && !q.demo).map((q) => `<label class="check"><input type="checkbox" value="${esc(q.id)}" ${(p.includes || []).includes(q.id) ? 'checked' : ''}> ${esc(q.title)} <span class="muted small">${fmtTk(q.price)}</span></label>`).join('') || '<span class="muted small">আগে আলাদা বই যোগ করুন।</span>'}</div><p class="small" id="bunSum"></p></div>
       <div class="card"><h3>${ic('list')} বিবরণ</h3>
         <label class="field"><span>সারসংক্ষেপ (বইটা কেন কিনবে)</span><textarea id="bD" rows="4">${esc(p.desc || '')}</textarea></label>
         <label class="field"><span>যা থাকছে — প্রতি লাইনে একটা</span><textarea id="bH" rows="4" placeholder="সব অধ্যায়ের বোর্ড প্রশ্ন ও সমাধান&#10;২০টি মডেল টেস্ট&#10;সংক্ষিপ্ত সূত্র ও টিপস">${esc((p.highlights || []).join('\n'))}</textarea></label>
         <div class="form-row"><label class="check"><input type="checkbox" id="bPre" ${p.preorder ? 'checked' : ''}> 📅 প্রি-অর্ডার (বই এখনো আসেনি — স্টক ছাড়াই অর্ডার নেওয়া যাবে)</label><label class="field"><span>কবে আসবে (যেমন: ১৫ জানুয়ারি)</span><input id="bRel" value="${esc(p.release || '')}"></label></div>
-        <div class="field"><span>🔓 এই বই কিনলে (পৌঁছানোর পর) যে বিষয়ের MCQ প্র্যাকটিস ফ্রি খুলে যাবে</span><div class="lp-extras" id="bUnl">${Object.entries(X.cur.levels || {}).flatMap(([lv, L]) => (L.subjects || []).map((s) => `<label class="check"><input type="checkbox" value="${lv}_${esc(s.id)}" ${(p.unlocks || []).includes(lv + '_' + s.id) ? 'checked' : ''}> ${lv.toUpperCase()} ${esc(s.name)}</label>`)).join('')}</div></div>
+        <div class="field"><span>এই বই কিনলে (পৌঁছানোর পর) যে বিষয়ের MCQ প্র্যাকটিস ফ্রি খুলে যাবে</span><div class="lp-extras" id="bUnl">${Object.entries(X.cur.levels || {}).flatMap(([lv, L]) => (L.subjects || []).map((s) => `<label class="check"><input type="checkbox" value="${lv}_${esc(s.id)}" ${(p.unlocks || []).includes(lv + '_' + s.id) ? 'checked' : ''}> ${lv.toUpperCase()} ${esc(s.name)}</label>`)).join('')}</div></div>
         <label class="check"><input type="checkbox" id="bF" ${p.featured ? 'checked' : ''}> "বিশেষ / বেস্টসেলার" সারিতে দেখাও</label>
         <label class="check"><input type="checkbox" id="bPub" ${p.published ? 'checked' : ''}> ছাত্রদের জন্য প্রকাশ করুন</label>
         <div class="row-end"><button class="btn big" id="bGo">${ic('check')} সংরক্ষণ</button></div></div>
@@ -196,7 +196,7 @@ async function editBook(sv, X, p0, reload) {
       // back in stock: tell everyone who asked
       if (!isNew && p.stock === 0 && d.stock !== 0) {
         const wl = await S.list('waitlist', 'pid', id).catch(() => []);
-        for (const w of wl.filter((x) => x.uid)) S.notify(w.uid, '🔔 বই আবার স্টকে!', `${d.title} এখন পাওয়া যাচ্ছে — দেরি না করে অর্ডার করো।`, '#/book/' + id);
+        for (const w of wl.filter((x) => x.uid)) S.notify(w.uid, 'বই আবার স্টকে!', `${d.title} এখন পাওয়া যাচ্ছে — দেরি না করে অর্ডার করো।`, '#/book/' + id);
         const phones = wl.filter((x) => !x.uid && x.phone).map((x) => x.phone);
         if (wl.length) toast(`${toBn(wl.filter((x) => x.uid).length)} জনকে অ্যাপে জানানো হলো${phones.length ? `; ${toBn(phones.length)}টি নম্বরে ফোন/SMS দিন (বইয়ের তালিকায় "অপেক্ষায়" চাপুন)` : ''}`, 'ok');
       }

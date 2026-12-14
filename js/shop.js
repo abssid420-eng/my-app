@@ -123,9 +123,9 @@ export async function renderOrders() {
     if (!its.length) return;
     const row = document.createElement('div');
     row.className = 'rv-ask';
-    row.innerHTML = '<span>⭐ বই কেমন লাগল? রিভিউ দিলে অন্যরা উপকৃত হবে</span>' + its.map((it, k) => `<button class="btn small ghost" data-rk="${k}">${esc(it.title.slice(0, 26))} — রিভিউ</button>`).join('');
+    row.innerHTML = '<span>বই কেমন লাগল? রিভিউ দিলে অন্যরা উপকৃত হবে</span>' + its.map((it, k) => `<button class="btn small ghost" data-rk="${k}">${esc(it.title.slice(0, 26))} — রিভিউ</button>`).join('');
     cards[i].appendChild(row);
-    row.querySelectorAll('[data-rk]').forEach((b) => b.onclick = () => import('./shopx.js').then((m) => m.reviewForm(o, its[+b.dataset.rk], () => { b.disabled = true; b.textContent = '✅ ধন্যবাদ'; })));
+    row.querySelectorAll('[data-rk]').forEach((b) => b.onclick = () => import('./shopx.js').then((m) => m.reviewForm(o, its[+b.dataset.rk], () => { b.disabled = true; b.textContent = 'ধন্যবাদ'; })));
   });
 }
 

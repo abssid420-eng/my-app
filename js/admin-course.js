@@ -32,14 +32,14 @@ export async function renderCourses(v, ctx) {
   const due = refs.filter((r) => !r.paid);
   const reload = () => renderCourses(v, C);
   v.innerHTML = `<div class="kpi-mini"><span>কোর্স <b>${toBn(list.length)}</b></span><span>প্রকাশিত <b>${toBn(list.filter((c) => c.published).length)}</b></span><span>মোট এনরোলমেন্ট <b>${toBn(list.reduce((a, c) => a + buyers(c.id), 0))}</b></span><span>আয় <b>${fmtTk(sold)}</b></span></div>
-    ${due.length && C.role === 'owner' ? `<div class="card row-between"><span>🎁 রেফার করে কোর্সে ভর্তি: ${toBn(due.length)} জনের পুরস্কার বাকি</span><button class="btn small" id="cRef">পুরস্কার পাঠান</button></div>` : ''}
-    ${C.role === 'owner' && list.some((c) => c.teacherId) ? `<div class="card"><h3>👨‍🏫 শিক্ষকদের ভাগের হিসাব</h3>${list.filter((c) => c.teacherId).map((c) => `<div class="row-between qrow"><span>${esc(c.teacher || '')} — ${esc(c.title)} (${toBn(c.share || 0)}%)</span><b>${fmtTk((earned(c.id) * (c.share || 0)) / 100)}</b></div>`).join('')}<p class="small muted">শুধু হিসাব; টাকা আপনি আলাদাভাবে দেবেন।</p></div>` : ''}
-    <div class="row-between" style="margin:0 2px 12px"><p class="muted small" style="flex:1;min-width:220px">"এডিট"-এ কোর্সের সব তথ্য, অধ্যায়-লেসন, পরীক্ষা, লাইভ ক্লাস ও কুপন। বাকি বোতামে শিক্ষার্থী, প্রশ্নোত্তর, খাতা দেখা আর ঘোষণা।</p><span class="row"><button class="btn ghost" id="cDemo">${ic('sparkle')} নমুনা ডেটা</button><button class="btn ghost" id="cMake">✨ অ্যাপের বিষয় থেকে সাজাও</button><button class="btn" id="cNew">${ic('plus')} নতুন কোর্স</button></span></div>
+    ${due.length && C.role === 'owner' ? `<div class="card row-between"><span>রেফার করে কোর্সে ভর্তি: ${toBn(due.length)} জনের পুরস্কার বাকি</span><button class="btn small" id="cRef">পুরস্কার পাঠান</button></div>` : ''}
+    ${C.role === 'owner' && list.some((c) => c.teacherId) ? `<div class="card"><h3>শিক্ষকদের ভাগের হিসাব</h3>${list.filter((c) => c.teacherId).map((c) => `<div class="row-between qrow"><span>${esc(c.teacher || '')} — ${esc(c.title)} (${toBn(c.share || 0)}%)</span><b>${fmtTk((earned(c.id) * (c.share || 0)) / 100)}</b></div>`).join('')}<p class="small muted">শুধু হিসাব; টাকা আপনি আলাদাভাবে দেবেন।</p></div>` : ''}
+    <div class="row-between" style="margin:0 2px 12px"><p class="muted small" style="flex:1;min-width:220px">"এডিট"-এ কোর্সের সব তথ্য, অধ্যায়-লেসন, পরীক্ষা, লাইভ ক্লাস ও কুপন। বাকি বোতামে শিক্ষার্থী, প্রশ্নোত্তর, খাতা দেখা আর ঘোষণা।</p><span class="row"><button class="btn ghost" id="cDemo">${ic('sparkle')} নমুনা ডেটা</button><button class="btn ghost" id="cMake">অ্যাপের বিষয় থেকে সাজাও</button><button class="btn" id="cNew">${ic('plus')} নতুন কোর্স</button></span></div>
     ${list.length ? `<div class="bk-admin">${list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map((c) => `<div class="bk-row crow"><span class="c-thumb" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.cover ? '' : icon('video')}</span>
       <div class="grow"><b>${esc(c.title)}</b> ${c.demo ? '<span class="demo-tag">নমুনা</span> ' : ''}${c.published ? '<span class="chip ok">প্রকাশিত</span>' : '<span class="chip">খসড়া</span>'}
       <br><span class="small muted">${[c.subject, LEVELS[c.level || ''], CTYPES[c.type || 'recorded'], `${toBn(c.lessonsCount || 0)}টি লেসন`, c.teacher].filter(Boolean).map(esc).join(' · ')}</span>
       <br><span class="small"><b>${priceNow(c) ? fmtTk(priceNow(c)) : 'ফ্রি'}</b> · এনরোল ${toBn(buyers(c.id))} জন · আয় ${fmtTk(earned(c.id))}</span>
-      <span class="row crow-btns"><button class="btn small" data-a="edit" data-id="${esc(c.id)}">${ic('edit')} এডিট</button><button class="btn small ghost" data-a="students" data-id="${esc(c.id)}">👥 শিক্ষার্থী</button><button class="btn small ghost" data-a="qa" data-id="${esc(c.id)}">💬 প্রশ্নোত্তর</button><button class="btn small ghost" data-a="subs" data-id="${esc(c.id)}">✍️ খাতা</button><button class="btn small ghost" data-a="reviews" data-id="${esc(c.id)}">⭐ রিভিউ</button><button class="btn small ghost" data-a="notice" data-id="${esc(c.id)}">📢 ঘোষণা</button><button class="btn small ghost" data-a="stats" data-id="${esc(c.id)}">📊 বিশ্লেষণ</button><button class="btn small ghost" data-a="copy" data-id="${esc(c.id)}">📄 কপি (নতুন ব্যাচ)</button><button class="btn small ghost" data-a="link" data-id="${esc(c.id)}">🔗 বিজ্ঞাপন লিংক</button><button class="btn small ghost" data-a="del" data-id="${esc(c.id)}">${ic('trash')}</button><button class="btn small ghost" data-a="pub" data-id="${esc(c.id)}">${c.published ? 'প্রকাশ বন্ধ' : 'প্রকাশ'}</button></span></div></div>`).join('')}</div>`
+      <span class="row crow-btns"><button class="btn small" data-a="edit" data-id="${esc(c.id)}">${ic('edit')} এডিট</button><button class="btn small ghost" data-a="students" data-id="${esc(c.id)}">শিক্ষার্থী</button><button class="btn small ghost" data-a="qa" data-id="${esc(c.id)}">প্রশ্নোত্তর</button><button class="btn small ghost" data-a="subs" data-id="${esc(c.id)}">খাতা</button><button class="btn small ghost" data-a="reviews" data-id="${esc(c.id)}">রিভিউ</button><button class="btn small ghost" data-a="notice" data-id="${esc(c.id)}">ঘোষণা</button><button class="btn small ghost" data-a="stats" data-id="${esc(c.id)}">বিশ্লেষণ</button><button class="btn small ghost" data-a="copy" data-id="${esc(c.id)}">কপি (নতুন ব্যাচ)</button><button class="btn small ghost" data-a="link" data-id="${esc(c.id)}">বিজ্ঞাপন লিংক</button><button class="btn small ghost" data-a="del" data-id="${esc(c.id)}">${ic('trash')}</button><button class="btn small ghost" data-a="pub" data-id="${esc(c.id)}">${c.published ? 'প্রকাশ বন্ধ' : 'প্রকাশ'}</button></span></div></div>`).join('')}</div>`
       : `<div class="card empty-state"><div class="big">${icon('video')}</div>এখনো কোনো কোর্স নেই।</div>`}`;
   $('#cNew', v).onclick = () => editCourse(null, list, reload, staff);
   if ($('#cRef', v)) $('#cRef', v).onclick = once($('#cRef', v), async () => {
@@ -48,7 +48,7 @@ export async function renderCourses(v, ctx) {
     for (const r of due) {
       const cp = await S().getOne('coupons', r.code).catch(() => null);
       if (!cp || !cp.ref || cp.ref === r.uid || !amt) continue;
-      try { await S().credit(cp.ref, amt, 'refer', 'রেফার পুরস্কার — বন্ধু কোর্সে ভর্তি হয়েছে', C.adminName(), { txId: `cref_${r.id}`, mark: { col: 'courseRefs', id: r.id, flag: 'paid', patch: { paid: true } } }); n++; S().notify(cp.ref, '🎉 রেফার পুরস্কার', `বন্ধু তোমার কোডে কোর্সে ভর্তি হয়েছে — ৳${toBn(amt)} ওয়ালেটে যোগ হলো।`, '#/wallet').catch(() => {}); } catch (e) { toast(e.message, 'bad'); }
+      try { await S().credit(cp.ref, amt, 'refer', 'রেফার পুরস্কার — বন্ধু কোর্সে ভর্তি হয়েছে', C.adminName(), { txId: `cref_${r.id}`, mark: { col: 'courseRefs', id: r.id, flag: 'paid', patch: { paid: true } } }); n++; S().notify(cp.ref, 'রেফার পুরস্কার', `বন্ধু তোমার কোডে কোর্সে ভর্তি হয়েছে — ৳${toBn(amt)} ওয়ালেটে যোগ হলো।`, '#/wallet').catch(() => {}); } catch (e) { toast(e.message, 'bad'); }
     }
     toast(`${toBn(n)} জনকে পুরস্কার পাঠানো হলো`, 'ok'); reload();
   });
@@ -100,7 +100,7 @@ async function editCourse(c, list, done, staff = []) {
       <label class="check"><input type="checkbox" id="kGate" ${d.gate === 'quiz' ? 'checked' : ''}> আগের অধ্যায়ের পরীক্ষায় পাস (৪০%) না করলে পরের লেসন বন্ধ</label>
       <label class="check"><input type="checkbox" id="kCert" ${d.certificate !== false ? 'checked' : ''}> সব লেসন শেষ করলে সার্টিফিকেট</label>
       <label class="check"><input type="checkbox" id="kSample" ${(d.sample || []).length ? 'checked' : ''}> ফ্রি মডেল টেস্ট পাতা (কোর্সের পরীক্ষাগুলো থেকে ১৫টি প্রশ্ন সবাই দিতে পারবে)</label>
-      <label class="field"><span>📐 সূত্র ও সারসংক্ষেপ শিট (শুধু ভর্তি ছাত্র, ঐচ্ছিক)</span><textarea id="kFo" rows="4">${esc((content && content.formula) || '')}</textarea></label>
+      <label class="field"><span>সূত্র ও সারসংক্ষেপ শিট (শুধু ভর্তি ছাত্র, ঐচ্ছিক)</span><textarea id="kFo" rows="4">${esc((content && content.formula) || '')}</textarea></label>
       <label class="check"><input type="checkbox" id="kPub" ${d.published ? 'checked' : ''}> ছাত্রদের জন্য প্রকাশ করুন</label></section>
     <section data-p="sales" hidden>${inp('kTr', 'পরিচিতি (ট্রেলার) ভিডিও লিংক', d.trailer)}
       ${area('kW', 'যা শিখবে — প্রতি লাইনে একটা', (d.highlights || []).join('\n'))}${area('kFw', 'কাদের জন্য — প্রতি লাইনে একটা', (d.forWhom || []).join('\n'), 2)}${area('kRq', 'যা লাগবে — প্রতি লাইনে একটা', (d.requirements || []).join('\n'), 2)}
@@ -110,7 +110,7 @@ async function editCourse(c, list, done, staff = []) {
     <section data-p="live" hidden><p class="small muted">Zoom / Google Meet / YouTube Live লিংক দিন। ক্লাসের ১৫ মিনিট আগে ছাত্রের কাছে "ক্লাসে ঢোকো" বোতাম আসে। ক্লাস শেষে রেকর্ডিং লিংক বসালে সেটাই দেখাবে।</p><div id="lives"></div><button type="button" class="btn small ghost" id="addLive">${ic('plus')} লাইভ ক্লাস</button></section>
     <section data-p="price" hidden><div class="form-row">${inp('kP', 'দাম (৳, ০ = ফ্রি)', d.price || 0, 'type="number" min="0"')}${inp('kM', 'আগের দাম (কাটা দাম)', d.mrp || '', 'type="number" min="0"')}</div>
       <div class="form-row">${inp('kSp', 'অফার দাম (ঐচ্ছিক)', d.salePrice || '', 'type="number" min="1"')}${inp('kSu', 'অফার শেষ (কাউন্টডাউন দেখাবে)', dtv(d.saleUntil), 'type="datetime-local"')}</div>
-      <h3>🎟️ কুপন</h3>${area('kCp', 'প্রতি লাইনে: কোড | এই কোডে দাম | শেষ তারিখ (ঐচ্ছিক, 2027-01-31)', coupons.map((x) => `${x.id} | ${x.price}${x.until ? ` | ${dtv(x.until).slice(0, 10)}` : ''}`).join('\n'), 3, 'EID500 | 500')}</section>
+      <h3>কুপন</h3>${area('kCp', 'প্রতি লাইনে: কোড | এই কোডে দাম | শেষ তারিখ (ঐচ্ছিক, 2027-01-31)', coupons.map((x) => `${x.id} | ${x.price}${x.until ? ` | ${dtv(x.until).slice(0, 10)}` : ''}`).join('\n'), 3, 'EID500 | 500')}</section>
     <div class="row-end sticky-save"><button class="btn" id="kGo">${ic('check')} সংরক্ষণ</button></div>`, { wide: true });
   const q = (s) => $(s, md.el);
   $$('[data-t]', md.el).forEach((b) => b.onclick = () => { $$('[data-t]', md.el).forEach((x) => x.classList.toggle('on', x === b)); $$('[data-p]', md.el).forEach((p) => { p.hidden = p.dataset.p !== b.dataset.t; }); });
@@ -132,7 +132,7 @@ async function editCourse(c, list, done, staff = []) {
           <div class="form-row"><input class="input" type="number" min="0" data-k="${k}.dur" value="${l.dur || ''}" placeholder="দৈর্ঘ্য (মিনিট)"><label class="check"><input type="checkbox" data-k="${k}.free" ${l.free ? 'checked' : ''}> ফ্রি ডেমো (সবাই দেখবে)</label></div>
           <textarea class="input" rows="3" data-k="${k}.note" placeholder="লেসন নোট (ঐচ্ছিক)">${esc(l.note || '')}</textarea>
           <textarea class="input" rows="3" data-k="${k}.topics" placeholder="ভিডিওর সূচি (ঐচ্ছিক) — প্রতি লাইনে: 3:20 ভেক্টর যোগ">${esc(l.topics || '')}</textarea>
-          ${(l.quiz || []).some((x) => x.h) ? `<div class="row-between card"><span>📝 অ্যাপের প্রশ্নব্যাংক থেকে ${toBn(l.quiz.length)}টি MCQ</span><button type="button" class="btn small ghost" data-qx="${k}">প্রশ্নগুলো সরাও</button></div>` : `<textarea class="input" rows="6" data-k="${k}.quizRaw" placeholder="MCQ পরীক্ষা — প্রশ্নের মাঝে ফাঁকা লাইন:&#10;প্রশ্ন&#10;ক) ...&#10;খ) ...&#10;গ) ...&#10;ঘ) ...&#10;উত্তর: খ&#10;ব্যাখ্যা: ...&#10;(Excel থেকে সারি কপি করেও বসানো যায়)">${esc(l.quizRaw ?? quizText(l.quiz))}</textarea>`}
+          ${(l.quiz || []).some((x) => x.h) ? `<div class="row-between card"><span>অ্যাপের প্রশ্নব্যাংক থেকে ${toBn(l.quiz.length)}টি MCQ</span><button type="button" class="btn small ghost" data-qx="${k}">প্রশ্নগুলো সরাও</button></div>` : `<textarea class="input" rows="6" data-k="${k}.quizRaw" placeholder="MCQ পরীক্ষা — প্রশ্নের মাঝে ফাঁকা লাইন:&#10;প্রশ্ন&#10;ক) ...&#10;খ) ...&#10;গ) ...&#10;ঘ) ...&#10;উত্তর: খ&#10;ব্যাখ্যা: ...&#10;(Excel থেকে সারি কপি করেও বসানো যায়)">${esc(l.quizRaw ?? quizText(l.quiz))}</textarea>`}
           <textarea class="input" rows="3" data-k="${k}.cards" placeholder="ফ্ল্যাশকার্ড (ঐচ্ছিক) — প্রতি লাইনে: প্রশ্ন | উত্তর">${esc(l.cards || '')}</textarea>
           <label class="small muted">লাইভ কুইজ: এই সময়ে সবাই একসাথে (ফাঁকা = যখন খুশি) <input class="input" type="datetime-local" data-k="${k}.liveAt" value="${dtv(l.liveAt)}"></label>
           <div class="form-row"><input class="input" type="number" min="1" data-k="${k}.qtime" value="${l.qtime || ''}" placeholder="পরীক্ষার সময় (মিনিট)"><select class="input" data-k="${k}.neg">${opts({ 0: 'নেগেটিভ নেই', 0.25: 'ভুলে −০.২৫', 0.5: 'ভুলে −০.৫' }, String(l.neg || 0))}</select></div>
@@ -202,7 +202,7 @@ async function editCourse(c, list, done, staff = []) {
       for (const x of cps) await S().setOne('courseCoupons', x.code, { cid: id, price: x.price, until: x.until }, false);
       // tell the enrolled students about a newly added live class
       const fresh = live.filter((l) => l.title && l.at > Date.now() && !((content && content.live) || []).some((o) => o.at === l.at && o.title === l.title));
-      if (c && fresh.length) { const who = (await enrolled({ ...c, ...data })).map((x) => x.uid); if (who.length) await S().notifyMany(who, `🔴 লাইভ ক্লাস: ${fresh[0].title}`, `${title} — ${fmtDate(fresh[0].at)}`, `#/course/${id}`); }
+      if (c && fresh.length) { const who = (await enrolled({ ...c, ...data })).map((x) => x.uid); if (who.length) await S().notifyMany(who, `লাইভ ক্লাস: ${fresh[0].title}`, `${title} — ${fmtDate(fresh[0].at)}`, `#/course/${id}`); }
       toast('সংরক্ষণ হয়েছে', 'ok'); md.close(); done();
     } catch (e) { toast(e.message, 'bad'); }
   });
@@ -226,7 +226,7 @@ async function students(c) {
       const f = await S().findStudent(ph).catch(() => []);
       if (!f.length) return toast('এই নম্বরে কোনো অ্যাকাউন্ট নেই', 'bad');
       await S().grantCourse(f[0].uid, `course_${c.id}`, true);
-      S().notify(f[0].uid, '🎉 কোর্সে ভর্তি', `“${c.title}” খুলে দেওয়া হয়েছে।`, `#/course/${c.id}`).catch(() => {});
+      S().notify(f[0].uid, 'কোর্সে ভর্তি', `“${c.title}” খুলে দেওয়া হয়েছে।`, `#/course/${c.id}`).catch(() => {});
       toast('ভর্তি হলো', 'ok'); draw();
     });
     $$('[data-rm]', md.el).forEach((b) => b.onclick = once(b, async () => { if (!(await confirmBox('এই শিক্ষার্থীর কোর্স বন্ধ করবেন? (টাকা ফেরত দিতে হলে ওয়ালেট থেকে আলাদা করে দিন)', 'বন্ধ করুন'))) return; await S().grantCourse(b.dataset.rm, `course_${c.id}`, false); draw(); }));
@@ -237,18 +237,18 @@ async function students(c) {
 
 // ---------------- questions, written scripts, reviews, notice ----------------
 async function questions(c) {
-  const md = modal(`<h2>💬 প্রশ্নোত্তর — ${esc(c.title)}</h2><div id="qs"><div class="spinner"></div></div>`, { wide: true });
+  const md = modal(`<h2>প্রশ্নোত্তর — ${esc(c.title)}</h2><div id="qs"><div class="spinner"></div></div>`, { wide: true });
   const draw = async () => {
     const list = (await S().list('courseQA', 'cid', c.id).catch(() => [])).sort((a, b) => (a.a ? 1 : 0) - (b.a ? 1 : 0) || b.at - a.at);
     $('#qs', md.el).innerHTML = list.map((x) => `<div class="card qa"><p><b>${esc(x.name)}</b> <span class="small muted">${esc(x.lt || '')} · ${fmtDate(x.at)}</span> ${x.resolved ? '<span class="chip ok">সমাধান</span>' : '<span class="chip warn">বাকি</span>'}</p><p class="pre">${esc(x.q)}</p>${x.img ? `<img class="qa-img" src="${esc(x.img)}" alt="">` : ''}<textarea class="input" rows="2" data-a="${esc(x.id)}" placeholder="উত্তর লিখুন">${esc(x.a || '')}</textarea><div class="row-end"><button class="btn small ghost" data-del="${esc(x.id)}">${ic('trash')}</button><button class="btn small" data-go="${esc(x.id)}">উত্তর দিন</button></div></div>`).join('') || '<p class="muted">কোনো প্রশ্ন নেই।</p>';
-    $$('[data-go]', md.el).forEach((b) => b.onclick = once(b, async () => { const x = list.find((y) => y.id === b.dataset.go); const a = $(`[data-a="${b.dataset.go}"]`, md.el).value.trim(); if (!a) return toast('উত্তর লিখুন', 'bad'); await S().setOne('courseQA', x.id, { a, aBy: C.adminName(), aAt: Date.now(), resolved: true }); S().notify(x.uid, '💬 তোমার প্রশ্নের উত্তর এসেছে', `${c.title} — ${x.lt || ''}`, `#/course/${c.id}/${x.lid}`).catch(() => {}); draw(); }));
+    $$('[data-go]', md.el).forEach((b) => b.onclick = once(b, async () => { const x = list.find((y) => y.id === b.dataset.go); const a = $(`[data-a="${b.dataset.go}"]`, md.el).value.trim(); if (!a) return toast('উত্তর লিখুন', 'bad'); await S().setOne('courseQA', x.id, { a, aBy: C.adminName(), aAt: Date.now(), resolved: true }); S().notify(x.uid, 'তোমার প্রশ্নের উত্তর এসেছে', `${c.title} — ${x.lt || ''}`, `#/course/${c.id}/${x.lid}`).catch(() => {}); draw(); }));
     $$('[data-del]', md.el).forEach((b) => b.onclick = once(b, async () => { if (!(await confirmBox('প্রশ্নটা মুছবেন?', 'মুছুন'))) return; await S().delOne('courseQA', b.dataset.del); draw(); }));
   };
   draw();
 }
 
 async function scripts(c) {
-  const md = modal(`<h2>✍️ লিখিত খাতা — ${esc(c.title)}</h2><div id="sc"><div class="spinner"></div></div>`, { wide: true });
+  const md = modal(`<h2>লিখিত খাতা — ${esc(c.title)}</h2><div id="sc"><div class="spinner"></div></div>`, { wide: true });
   const draw = async () => {
     const list = (await S().list('courseSubs', 'cid', c.id).catch(() => [])).sort((a, b) => (a.checked ? 1 : 0) - (b.checked ? 1 : 0) || a.at - b.at);
     $('#sc', md.el).innerHTML = list.map((x, i) => `<div class="card row-between"><div><b>${esc(x.name)}</b><br><span class="small muted">${esc(x.lt || '')} · ${fmtDate(x.at)} · ${toBn((x.imgs || []).length)} পাতা</span></div>${x.checked ? `<span class="chip ok">${toBn(x.marks)}/${toBn(x.outOf)}</span>` : '<span class="chip warn">দেখা বাকি</span>'}<button class="btn small" data-s="${i}">খাতা দেখুন</button></div>`).join('') || '<p class="muted">কোনো খাতা জমা পড়েনি।</p>';
@@ -282,14 +282,14 @@ function checkScript(c, x, done) {
     const changed = touched.size > 0;
     try {
       await S().setOne('courseSubs', x.id, { marks, outOf, fb: $('#fb', md.el).value.trim(), checked: true, checkedBy: C.adminName(), ...(changed ? { marked, imgs: [] } : {}) });
-      S().notify(x.uid, `📝 খাতা দেখা হয়েছে: ${marks}/${outOf}`, `${c.title} — ${x.lt || ''}`, `#/course/${c.id}/${x.lid}`).catch(() => {});
+      S().notify(x.uid, `খাতা দেখা হয়েছে: ${marks}/${outOf}`, `${c.title} — ${x.lt || ''}`, `#/course/${c.id}/${x.lid}`).catch(() => {});
       toast('ফল পাঠানো হলো', 'ok'); md.close(); done();
     } catch (e) { toast(e.message, 'bad'); }
   });
 }
 
 async function reviews(c) {
-  const md = modal(`<h2>⭐ রিভিউ — ${esc(c.title)}</h2><div id="rv"><div class="spinner"></div></div>`, { wide: true });
+  const md = modal(`<h2>রিভিউ — ${esc(c.title)}</h2><div id="rv"><div class="spinner"></div></div>`, { wide: true });
   const draw = async () => {
     const list = (await S().list('courseReviews', 'cid', c.id).catch(() => [])).sort((a, b) => b.at - a.at);
     $('#rv', md.el).innerHTML = list.map((r) => `<div class="card row-between"><div><b>${esc(r.name)}</b> ${'★'.repeat(r.stars)}<br><span class="small">${esc(r.text || '')}</span></div><button class="btn small ghost" data-h="${esc(r.id)}">${r.hidden ? 'দেখান' : 'লুকান'}</button></div>`).join('') || '<p class="muted">কোনো রিভিউ নেই।</p>';
@@ -320,11 +320,11 @@ async function analytics(c) {
   const quiet = who.filter((w) => { const p = P.find((x) => x.uid === w.uid); return Date.now() - ((p && p.at) || w.at) > 7 * 86400000; }).map((w) => w.uid);
   const hard = all.flatMap((l) => (l.quiz || []).map((q) => { const k = qKey(l.id, q); return { q, l, n: P.filter((p) => p.wrong && p.wrong[k]).length }; })).filter((x) => x.n).sort((a, b) => b.n - a.n).slice(0, 8);
   $('#an', md.el).innerHTML = `<div class="kpi-mini"><span>ভর্তি <b>${toBn(who.length)}</b></span><span>শুরু করেছে <b>${toBn(P.length)}</b></span><span>৭ দিন আসেনি <b>${toBn(quiet.length)}</b></span></div>
-    ${quiet.length ? `<div class="card row-between"><span>${toBn(quiet.length)} জন এক সপ্তাহ ধরে পড়েনি।</span><button class="btn small" id="nudge">🔔 মনে করিয়ে দিন</button></div>` : ''}
-    ${((content && content.live) || []).length ? `<div class="card"><h3>✋ লাইভ ক্লাসে হাজিরা</h3>${content.live.map((l) => `<div class="row-between qrow"><span>${esc(l.title)} <small class="muted">${fmtDate(l.at)}</small></span><b>${toBn(P.filter((p) => p.att && p.att[l.at]).length)}/${toBn(who.length)}</b></div>`).join('')}<p class="small muted">"ক্লাসে ঢোকো" বোতাম যারা চেপেছে।</p></div>` : ''}
+    ${quiet.length ? `<div class="card row-between"><span>${toBn(quiet.length)} জন এক সপ্তাহ ধরে পড়েনি।</span><button class="btn small" id="nudge">মনে করিয়ে দিন</button></div>` : ''}
+    ${((content && content.live) || []).length ? `<div class="card"><h3>লাইভ ক্লাসে হাজিরা</h3>${content.live.map((l) => `<div class="row-between qrow"><span>${esc(l.title)} <small class="muted">${fmtDate(l.at)}</small></span><b>${toBn(P.filter((p) => p.att && p.att[l.at]).length)}/${toBn(who.length)}</b></div>`).join('')}<p class="small muted">"ক্লাসে ঢোকো" বোতাম যারা চেপেছে।</p></div>` : ''}
     <div class="card"><h3>কোন লেসনে কতজন পৌঁছেছে</h3>${all.map((l) => { const pc = Math.round((P.filter((p) => p.done && p.done[l.id]).length / n) * 100); return `<div class="in-fun"><div class="row-between"><span class="small">${esc(l.title)}</span><b class="small">${toBn(pc)}%</b></div><i><em style="width:${pc}%"></em></i></div>`; }).join('') || '<p class="muted">লেসন নেই।</p>'}</div>
     <div class="card"><h3>যে প্রশ্নে সবচেয়ে বেশি ভুল</h3>${hard.map((x) => `<div class="qrow"><div class="small">${qText(x.q)}</div><span class="chip bad">${toBn(x.n)} জন ভুল</span> <span class="small muted">${esc(x.l.title)}</span></div>`).join('') || '<p class="muted small">এখনো তথ্য নেই।</p>'}</div>`;
-  if ($('#nudge', md.el)) $('#nudge', md.el).onclick = once($('#nudge', md.el), async () => { await S().notifyMany(quiet, '📚 তোমার কোর্স অপেক্ষা করছে', `${c.title} — আজ একটা লেসন দেখে ফেলো!`, `#/course/${c.id}`); toast('পাঠানো হয়েছে', 'ok'); });
+  if ($('#nudge', md.el)) $('#nudge', md.el).onclick = once($('#nudge', md.el), async () => { await S().notifyMany(quiet, 'তোমার কোর্স অপেক্ষা করছে', `${c.title} — আজ একটা লেসন দেখে ফেলো!`, `#/course/${c.id}`); toast('পাঠানো হয়েছে', 'ok'); });
 }
 async function removeCourse(c, sold, list, done) {
   if (sold > 0) return toast('এই কোর্স কেউ কিনেছে — মোছা যাবে না, "প্রকাশ বন্ধ" করুন', 'bad');

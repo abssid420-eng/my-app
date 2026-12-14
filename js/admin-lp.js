@@ -28,7 +28,7 @@ export async function renderLanding(sv, X, reload) {
   sv.innerHTML = '<div class="spinner"></div>';
   const [lps, stats, orders, prods, cfg, dayStats] = await Promise.all([S.list('landings').catch(() => []), S.list('lpstats').catch(() => []), S.list('guestOrders').catch(() => []), S.list('products').catch(() => []), S.getAppSettings(), S.list('stats').catch(() => [])]);
   const abOf = (id) => { const s = { va: 0, vb: 0, oa: 0, ob: 0 }; for (const d of dayStats) { const c = d.c || {}; s.va += c['lva_' + id] || 0; s.vb += c['lvb_' + id] || 0; s.oa += c['loa_' + id] || 0; s.ob += c['lob_' + id] || 0; } return s; };
-  const abLine = (l) => { if (!l.abOn) return ''; const s = abOf(l.id); const ca = s.va ? s.oa / s.va : 0; const cb = s.vb ? s.ob / s.vb : 0; const win = s.va + s.vb >= 60 ? (ca > cb * 1.15 ? 'A এগিয়ে' : cb > ca * 1.15 ? 'B এগিয়ে' : 'প্রায় সমান') : 'আরও ভিজিট দরকার'; return `<br><span class="small">🧪 A: ${toBn(s.va)} ভিজিট / ${toBn(s.oa)} অর্ডার · B: ${toBn(s.vb)} / ${toBn(s.ob)} — <b>${win}</b></span>`; };
+  const abLine = (l) => { if (!l.abOn) return ''; const s = abOf(l.id); const ca = s.va ? s.oa / s.va : 0; const cb = s.vb ? s.ob / s.vb : 0; const win = s.va + s.vb >= 60 ? (ca > cb * 1.15 ? 'A এগিয়ে' : cb > ca * 1.15 ? 'B এগিয়ে' : 'প্রায় সমান') : 'আরও ভিজিট দরকার'; return `<br><span class="small">A: ${toBn(s.va)} ভিজিট / ${toBn(s.oa)} অর্ডার · B: ${toBn(s.vb)} / ${toBn(s.ob)} — <b>${win}</b></span>`; };
   const real = prods.filter((p) => !p.demo);
   const visits = (id) => ((stats.find((s) => s.id === id) || {}).v || 0);
   const ordOf = (id) => orders.filter((o) => o.src === id && o.status !== 'cancelled');
@@ -48,23 +48,23 @@ export async function renderLanding(sv, X, reload) {
         <li>বিজ্ঞাপন বানানোর সময়: Campaign objective <b>Sales</b> → Conversion location <b>Website</b> → এই Pixel → Conversion event <b>Purchase</b>। Website URL-এ নিচের কোনো ল্যান্ডিং পেজ বা বইয়ের লিংক দিন।</li>
       </ol>
       <p class="small muted">যে ঘটনাগুলো যায়: PageView (প্রতিটা পেজ), ViewContent (বই/কোর্স/ল্যান্ডিং পেজ দেখা), AddToCart, InitiateCheckout (অর্ডার ফর্ম শুরু), Purchase (অর্ডার হলে — টাকার অঙ্কসহ), CompleteRegistration (নতুন অ্যাকাউন্ট)। কারো নাম, ফোন বা ঠিকানা Facebook-এ যায় না।</p></details></div>
-    <div class="card"><h3>📘 Facebook সংযোগ — আরও ভালো ম্যাচিং</h3>
+    <div class="card"><h3>Facebook সংযোগ — আরও ভালো ম্যাচিং</h3>
       <label class="check"><input type="checkbox" id="pxAM" ${cfg.pxAM ? 'checked' : ''}> <b>অ্যাডভান্সড ম্যাচিং চালু</b> — অর্ডার/লগইনের সময় ক্রেতার ফোন, নাম ও জেলা Pixel নিজেই ব্রাউজারে <i>হ্যাশ (গোপন কোড)</i> করে Facebook-এ পাঠায়। এতে Facebook বেশি ক্রেতাকে বিজ্ঞাপনের সাথে মেলাতে পারে, বিজ্ঞাপন সস্তা ও কার্যকর হয়। (চালু করলে "গোপনীয়তা নীতি"-তে উল্লেখ থাকবে।)</label>
       <div class="form-row"><label class="field"><span>Facebook পেজের ইউজারনেম (Messenger বোতামের জন্য)</span><input id="fbPage" value="${esc(cfg.fbPage || '')}" placeholder="যেমন: OrbitAcademyBD"></label><label class="field"><span>WhatsApp নম্বর (চ্যাট বোতাম)</span><input id="waNum" value="${esc(cfg.waNumber || '')}" placeholder="01XXXXXXXXX"></label></div>
       <div class="row-end"><button class="btn small" id="fbSave">সংরক্ষণ</button></div></div>
     <div class="in-grid">
-      <div class="card"><h3>🧪 Pixel পরীক্ষা (এই ব্রাউজার)</h3><p class="small muted">এই ব্রাউজারে সাইট খুলে একটা বই দেখুন/কার্টে দিন, তারপর এখানে "আবার দেখুন" চাপুন — কোন ঘটনা Facebook-এ গেছে দেখাবে। Facebook-এর দিক থেকে মিলিয়ে নিতে: Events Manager → Test events।</p>
+      <div class="card"><h3>Pixel পরীক্ষা (এই ব্রাউজার)</h3><p class="small muted">এই ব্রাউজারে সাইট খুলে একটা বই দেখুন/কার্টে দিন, তারপর এখানে "আবার দেখুন" চাপুন — কোন ঘটনা Facebook-এ গেছে দেখাবে। Facebook-এর দিক থেকে মিলিয়ে নিতে: Events Manager → Test events।</p>
         <div id="pxLogBox"></div><div class="row"><a class="btn small ghost" href="${esc(siteBase())}#/shop" target="_blank" rel="noopener">সাইট খুলুন</a><button class="btn small ghost" id="pxRe">আবার দেখুন</button></div></div>
-      <div class="card"><h3>🔗 বিজ্ঞাপনের লিংক বানান</h3>
+      <div class="card"><h3>বিজ্ঞাপনের লিংক বানান</h3>
         <label class="field"><span>কোথায় নেবে</span><select class="input" id="ulTo"><option value="#/shop">পুরো দোকান</option>${lps.map((l) => `<option value="#/lp/${esc(l.id)}">ল্যান্ডিং: ${esc(l.name || l.headline || '')}</option>`).join('')}${real.map((p) => `<option value="#/book/${esc(p.id)}">বই: ${esc(p.title)}</option>`).join('')}</select></label>
         <div class="form-row"><label class="field"><span>ক্যাম্পেইনের নাম</span><input id="ulC" placeholder="যেমন: dec-physics-guide"></label><label class="field"><span>বিজ্ঞাপনের নাম</span><input id="ulA" placeholder="যেমন: video-1"></label></div>
         <input class="input" id="ulOut" readonly><div class="row-end" style="margin-top:6px"><button class="btn small" id="ulCopy">${ic('copy')} কপি</button></div>
         <p class="small muted">Ads Manager-এর "URL parameters"-এ {{campaign.name}} দিলে নাম নিজে থেকে বসে — তখন এখানে নাম না দিলেও চলে।</p></div>
     </div>
     <div class="in-grid">
-      <div class="card"><h3>🛍️ ক্যাটালগ (Dynamic Ads)</h3><p class="small muted">Commerce Manager → Catalog → Data sources → "Upload a file"-এ এই ফাইল দিন। তারপর "Advantage+ catalog ads" দিয়ে যে বই দেখেছে তাকে সেই বইয়ের বিজ্ঞাপন নিজে থেকে দেখাবে (Pixel-এর content_ids মিলে যায়)। <b>কভারের ছবি লিংক (https://…) থাকতে হবে</b> — ফোন থেকে আপলোড করা কভার ক্যাটালগে যায় না।</p>
+      <div class="card"><h3>ক্যাটালগ (Dynamic Ads)</h3><p class="small muted">Commerce Manager → Catalog → Data sources → "Upload a file"-এ এই ফাইল দিন। তারপর "Advantage+ catalog ads" দিয়ে যে বই দেখেছে তাকে সেই বইয়ের বিজ্ঞাপন নিজে থেকে দেখাবে (Pixel-এর content_ids মিলে যায়)। <b>কভারের ছবি লিংক (https://…) থাকতে হবে</b> — ফোন থেকে আপলোড করা কভার ক্যাটালগে যায় না।</p>
         <button class="btn" id="catDl">⬇️ ক্যাটালগ ফাইল (CSV)</button> <span class="small muted">${toBn(real.filter((p) => /^https?:/.test(p.cover || p.image || '')).length)}/${toBn(real.length)} বইয়ে ছবির লিংক আছে</span></div>
-      <div class="card"><h3>👥 কাস্টম অডিয়েন্স (Lookalike)</h3><p class="small muted">Audiences → Create → Custom audience → Customer list-এ দিন; তারপর Lookalike বানালে এদের মতো নতুন মানুষের কাছে বিজ্ঞাপন যাবে। ফাইলটা নিরাপদে রাখুন, কাজ শেষে মুছে ফেলুন।</p>
+      <div class="card"><h3>কাস্টম অডিয়েন্স (Lookalike)</h3><p class="small muted">Audiences → Create → Custom audience → Customer list-এ দিন; তারপর Lookalike বানালে এদের মতো নতুন মানুষের কাছে বিজ্ঞাপন যাবে। ফাইলটা নিরাপদে রাখুন, কাজ শেষে মুছে ফেলুন।</p>
         <div class="row"><button class="btn" id="audB">⬇️ যারা কিনেছে</button><button class="btn ghost" id="audS">⬇️ সব ছাত্র (ফোন আছে)</button></div></div>
     </div>
     <div class="kpi-mini"><span>ল্যান্ডিং পেজ <b>${toBn(lps.length)}</b></span><span>ভিজিট <b>${toBn(totV)}</b></span><span>অর্ডার <b>${toBn(totO)}</b></span><span>বিক্রি <b>${fmtTk(totT)}</b></span><span>কনভার্সন <b>${totV ? toBn((totO / totV * 100).toFixed(1)) : '০'}%</b></span></div>
@@ -141,7 +141,7 @@ function editLp(X, l0, prods, reload) {
     <div class="field"><span>বড় ছবি (ঐচ্ছিক — না দিলে বইয়ের কভার)</span><label class="drop lp-drop"><input type="file" accept="image/*" id="lI" hidden><span id="lIb"></span></label></div>
     <div class="card" style="background:var(--surface-2,#f6f7fb)"><label class="field" style="margin:0"><span>${ic('send')} এই পেজের নিজস্ব Meta Pixel ID (ঐচ্ছিক)</span><input id="lX2" inputmode="numeric" value="${esc(l.pixelId || '')}" placeholder="খালি থাকলে সাইটের মূল Pixel-ই কাজ করবে"></label>
       <p class="small muted" style="margin:6px 0 0">অন্য বিজ্ঞাপন অ্যাকাউন্ট বা আলাদা Pixel দিয়ে এই ক্যাম্পেইন মাপতে চাইলে দিন। দুটোই থাকলে ঘটনা দুটোতেই যাবে।</p></div>
-    <details class="card ab-box" ${l.abOn ? 'open' : ''}><summary><b>🧪 A/B টেস্ট</b> — দুটো ভার্সনের কোনটায় বেশি বিক্রি</summary><p class="small muted">চালু করলে অর্ধেক ভিজিটর দেখবে ভার্সন B (নিচের যেটুকু দেবেন শুধু সেটুকু বদলাবে)। কোনটা জিতছে তালিকায় দেখাবে।</p>
+    <details class="card ab-box" ${l.abOn ? 'open' : ''}><summary><b>A/B টেস্ট</b> — দুটো ভার্সনের কোনটায় বেশি বিক্রি</summary><p class="small muted">চালু করলে অর্ধেক ভিজিটর দেখবে ভার্সন B (নিচের যেটুকু দেবেন শুধু সেটুকু বদলাবে)। কোনটা জিতছে তালিকায় দেখাবে।</p>
       <label class="check"><input type="checkbox" id="abOn" ${l.abOn ? 'checked' : ''}> A/B টেস্ট চালু</label>
       <label class="field"><span>B — বড় শিরোনাম</span><input id="bH" value="${esc((l.b || {}).headline || '')}"></label><label class="field"><span>B — ছোট লাইন</span><input id="bS" value="${esc((l.b || {}).sub || '')}"></label>
       <div class="form-row"><label class="field"><span>B — অফার ব্যাজ</span><input id="bO" value="${esc((l.b || {}).offer || '')}"></label><label class="field"><span>B — রং</span><select class="input" id="bC"><option value="">একই</option>${Object.entries(COLOR_NAME).map(([k, n]) => `<option value="${k}" ${(l.b || {}).color === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div></details>

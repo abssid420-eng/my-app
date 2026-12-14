@@ -397,7 +397,7 @@ export async function renderCampaigns(v) {
         <br><span class="small muted">${esc(k.name)} · ${e.level ? levelName(e.level) : 'সব লেভেল'} · ${fmtDT(e.startAt)} → ${fmtDT(e.endAt)} · ফি ${fmtTk(e.fee || 0)}${e.kind === 'exam' ? ` · প্রশ্ন ${toBn(e.qCount || 0)}` : ''}${e.awarded ? ' · 🎁 পুরস্কার দেওয়া হয়েছে' : ''}</span></div></div>
       <div class="share-row" style="margin-top:8px">
         <button class="btn small ghost" data-ed="${esc(e.id)}">${ic('edit')} এডিট</button>
-        <button class="btn small ghost" data-pub="${esc(e.id)}">${e.published ? 'প্রকাশ বন্ধ' : '✔ প্রকাশ করুন'}</button>
+        <button class="btn small ghost" data-pub="${esc(e.id)}">${e.published ? 'প্রকাশ বন্ধ' : 'প্রকাশ করুন'}</button>
         ${e.kind === 'exam' ? `<button class="btn small ghost" data-up="${esc(e.id)}">${ic('upload')} প্রশ্নের Word</button><button class="btn small ghost" data-res="${esc(e.id)}">${ic('trophy')} ফল ও পুরস্কার</button>` : ''}
         <button class="btn small ghost" data-sh="${esc(e.id)}">${ic('megaphone')} শেয়ার</button>
         <button class="btn small bad" data-del="${esc(e.id)}">মুছুন</button></div></div>`; }).join('') : '<div class="card empty-state">এখনো কোনো ক্যাম্পেইন নেই।</div>'}`;
@@ -415,7 +415,7 @@ export async function renderCampaigns(v) {
   $$('[data-sh]', cv).forEach((b) => b.onclick = () => {
     const e = byId(b.dataset.sh);
     const k = KINDS[e.kind] || KINDS.exam;
-    const lines = [`${k.icon} ${e.title}`, e.kind !== 'notice' ? `📅 ${fmtDT(e.startAt)} থেকে ${fmtDT(e.endAt)}` : '', e.desc || '', e.gift ? `🎁 উপহার: ${e.gift}` : '', e.prizes && e.prizes.length ? `🏆 পুরস্কার: ${e.prizes.map((p, i) => `${toBn(i + 1)}ম ৳${toBn(p)}`).join(', ')}` : '', e.fee ? `ফি: ৳${toBn(e.fee)}` : 'অংশগ্রহণ ফ্রি', (e.winners || []).length ? `🎉 বিজয়ী: ${e.winners.map((w) => `${w.name}${w.prize ? ` (৳${toBn(w.prize)})` : ''}`).join(', ')}` : '', `Orbit Academy অ্যাপে অংশ নাও: ${location.origin}${location.pathname.replace(/admin\.html$/, '')}#/ev/${e.id}`];
+    const lines = [`${k.icon} ${e.title}`, e.kind !== 'notice' ? `📅 ${fmtDT(e.startAt)} থেকে ${fmtDT(e.endAt)}` : '', e.desc || '', e.gift ? `উপহার: ${e.gift}` : '', e.prizes && e.prizes.length ? `পুরস্কার: ${e.prizes.map((p, i) => `${toBn(i + 1)}ম ৳${toBn(p)}`).join(', ')}` : '', e.fee ? `ফি: ৳${toBn(e.fee)}` : 'অংশগ্রহণ ফ্রি', (e.winners || []).length ? `বিজয়ী: ${e.winners.map((w) => `${w.name}${w.prize ? ` (৳${toBn(w.prize)})` : ''}`).join(', ')}` : '', `Orbit Academy অ্যাপে অংশ নাও: ${location.origin}${location.pathname.replace(/admin\.html$/, '')}#/ev/${e.id}`];
     shareModal(e.title, lines.filter(Boolean).join('\n'), { level: e.level, ver: e.ver });
   });
   $$('[data-del]', cv).forEach((b) => b.onclick = async () => {
@@ -669,7 +669,7 @@ export async function renderSuccess(v) {
     ${exams.map((x) => `<div class="card"><div class="row-between"><div><b>${esc(x.title)}</b> ${pub[x.id] ? '<span class="chip ok">প্রকাশিত</span>' : ''}<br>
       <span class="small muted">${esc(x.subjectName || '')} · ${fmtDate(x.createdAt)} · ${x.confirmed ? `নিশ্চিত: <b>${toBn(x.matched)}/${toBn(x.total)} (${toBn(x.pct)}%)</b>` : 'মিলানো বাকি'}</span></div></div>
       <div class="share-row" style="margin-top:8px"><button class="btn small ghost" data-xo="${esc(x.id)}">${ic('search')} মিলান/দেখুন</button>
-        ${x.confirmed ? `<button class="btn small ghost" data-xp="${esc(x.id)}">${pub[x.id] ? 'প্রকাশ বন্ধ' : '✔ ছাত্রদের দেখান'}</button><button class="btn small ghost" data-xs="${esc(x.id)}">${ic('megaphone')} রিপোর্ট শেয়ার</button>` : ''}
+        ${x.confirmed ? `<button class="btn small ghost" data-xp="${esc(x.id)}">${pub[x.id] ? 'প্রকাশ বন্ধ' : 'ছাত্রদের দেখান'}</button><button class="btn small ghost" data-xs="${esc(x.id)}">${ic('megaphone')} রিপোর্ট শেয়ার</button>` : ''}
         <button class="btn small bad" data-xd="${esc(x.id)}">মুছুন</button></div></div>`).join('')}`;
   const fillTr = () => { const l = $('#xL', v).value; $('#xTr', v).innerHTML = tracksFor(l).map((t) => `<option value="${t.id}">${esc(t.short)}</option>`).join(''); };
   const fillS = () => { const l = $('#xL', v).value; $('#xS', v).innerHTML = C.cur.levels[l].subjects.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join(''); };
@@ -812,7 +812,7 @@ export async function toBin(kind, title, payload) {
   try { await S().toTrash(kind, title, payload, C.adminName()); return true; }
   catch (e) { toast('রিসাইকেল বিনে রাখা গেল না, তাই মোছা হয়নি: ' + e.message, 'bad'); return false; }
 }
-const BIN_KINDS = { bank: '📚 অধ্যায়ের প্রশ্ন', questions: '❓ মুছে ফেলা প্রশ্ন', chapter: '📑 তালিকার অধ্যায়', subject: '📘 বিষয়', event: '🎯 ক্যাম্পেইন', exam: '🏆 এক্সাম ম্যাচ', news: '📢 ঘোষণা', product: '📗 বই/পণ্য' };
+const BIN_KINDS = { bank: 'অধ্যায়ের প্রশ্ন', questions: 'মুছে ফেলা প্রশ্ন', chapter: 'তালিকার অধ্যায়', subject: 'বিষয়', event: 'ক্যাম্পেইন', exam: 'এক্সাম ম্যাচ', news: 'ঘোষণা', product: 'বই/পণ্য' };
 
 export async function renderTrash(v) {
   v.innerHTML = '<div class="spinner"></div>';

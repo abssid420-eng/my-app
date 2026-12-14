@@ -15,7 +15,7 @@ export async function renderGiftCodes(v, X) {
   const batches = {};
   for (const c of all) { const b = batches[c.batch] || (batches[c.batch] = { name: c.batch, n: 0, used: 0, r: c.r, days: c.days, amount: c.amount, course: c.course, at: c.createdAt || 0, codes: [] }); b.n++; if (c.used) b.used++; b.codes.push(c); }
   const bl = Object.values(batches).sort((a, b) => b.at - a.at);
-  v.innerHTML = `<div class="card"><h3 style="margin-top:0">🎁 বইয়ের গিফট কোড</h3>
+  v.innerHTML = `<div class="card"><h3 style="margin-top:0">বইয়ের গিফট কোড</h3>
       <p class="small muted" style="margin:0 0 10px">প্রতিটা ছাপা বইয়ের ভেতরে একটা কার্ড/স্টিকার — তাতে একটা কোড আর QR। ছাত্র বই হাতে পেয়ে অ্যাপে কোড বসালে (বা QR স্ক্যান করলে) উপহার পায়। ক্যাশ অন ডেলিভারিতে অর্ডার দিয়ে বই না নিলে কেউ কিছু পায় না — অপব্যবহারের সুযোগ নেই। প্রতিটা কোড একবারই চলে।</p>
       <label class="field"><span>হোমপেজ, দোকান আর বইয়ের পাতায় যে প্রতিশ্রুতি দেখাবে</span><input id="gT" maxlength="90" value="${esc(giftText(cfg))}"></label>
       <div class="row-end"><button class="btn small ghost" id="gTGo">সংরক্ষণ</button></div></div>
@@ -29,7 +29,7 @@ export async function renderGiftCodes(v, X) {
     ${bl.length ? bl.map((b, i) => `<div class="card"><div class="row-between"><div><b>${esc(b.name)}</b><br><span class="small muted">${toBn(b.n)}টি কোড · ${esc(giftWhat(b))} · ${b.at ? fmtDate(b.at) : ''}</span></div>
         <span class="chip ${b.used ? 'ok' : ''}">ব্যবহার ${toBn(b.used)}/${toBn(b.n)} (${toBn(Math.round((b.used / b.n) * 100))}%)</span></div>
         <div class="in-fun"><i><em style="width:${(b.used / b.n) * 100}%"></em></i></div>
-        <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn small" data-gp="${i}">🖨️ কার্ড প্রিন্ট (QR সহ)</button><button class="btn small ghost" data-gc="${i}">${ic('download')} CSV (প্রেসের জন্য)</button><button class="btn small ghost" data-gx="${i}">${ic('trash')} অব্যবহৃত কোড মুছো</button></div></div>`).join('')
+        <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn small" data-gp="${i}">কার্ড প্রিন্ট (QR সহ)</button><button class="btn small ghost" data-gc="${i}">${ic('download')} CSV (প্রেসের জন্য)</button><button class="btn small ghost" data-gx="${i}">${ic('trash')} অব্যবহৃত কোড মুছো</button></div></div>`).join('')
       : '<div class="card empty-state">এখনো কোনো কোড নেই। উপরে ব্যাচ তৈরি করুন, তারপর কার্ড প্রিন্ট করে বইয়ে দিন।</div>'}`;
   const reload = () => renderGiftCodes(v, X);
   $('#gR', v).onchange = (e) => { const m = e.target.value === 'money'; $('#gCW', v).hidden = e.target.value !== 'course'; $('#gV', v).closest('.field').hidden = e.target.value === 'course'; $('#gVL', v).textContent = m ? 'কত টাকা' : 'কত দিন'; $('#gV', v).value = m ? 100 : 30; };
@@ -77,5 +77,5 @@ function printCards(B) {
   const qr = (u) => `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=2&data=${encodeURIComponent(u)}`;
   import('./admin-tools.js').then((m) => m.printWin(`গিফট কোড — ${B.name}`, `<style>.gc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gk{border:1.5px dashed #555;border-radius:10px;padding:8px;display:flex;gap:8px;align-items:center;page-break-inside:avoid}.gk img{width:84px;height:84px}.gk b{display:block;font-size:12px}.gk .cd{font-size:15px;font-weight:800;letter-spacing:1px;border:1.5px solid #111;border-radius:6px;padding:2px 6px;margin:4px 0;display:inline-block;font-family:monospace}.gk small{font-size:10px;color:#444;line-height:1.3;display:block}</style>
     <div class="muted noprint">${esc(B.name)} · ${toBn(un.length)}টি অব্যবহৃত কোড। কেটে প্রতিটা বইয়ে একটা দিন।</div>
-    <div class="gc">${un.map((c) => `<div class="gk"><img src="${qr(`${base()}#/gift/${c.id}`)}" alt=""><div><b>🎁 Orbit Academy গিফট কোড</b><span class="cd">${esc(showCode(c.id))}</span><small>${esc(giftWhat(c))} — QR স্ক্যান করো বা অ্যাপে "গিফট কোড"-এ লেখো। একবারই চলবে।</small></div></div>`).join('')}</div>`));
+    <div class="gc">${un.map((c) => `<div class="gk"><img src="${qr(`${base()}#/gift/${c.id}`)}" alt=""><div><b>Orbit Academy গিফট কোড</b><span class="cd">${esc(showCode(c.id))}</span><small>${esc(giftWhat(c))} — QR স্ক্যান করো বা অ্যাপে "গিফট কোড"-এ লেখো। একবারই চলবে।</small></div></div>`).join('')}</div>`));
 }

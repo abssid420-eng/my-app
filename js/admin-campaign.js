@@ -8,11 +8,11 @@ import { $, $$, esc, toBn, toast, ic, once, fmtDate, confirmBox } from './ui.js'
 
 const DAY = 86400000;
 const TEMPLATES = [
-  ['⚡ ফ্ল্যাশ সেল চলছে!', 'আজই শেষ — বাছাই করা বইয়ে বিশেষ ছাড়। এখনই দেখে নাও।', '#/shop'],
-  ['📚 নতুন বই এসেছে', 'তোমার জন্য নতুন বই যোগ হয়েছে — একটু পড়ে দেখো।', '#/shop'],
-  ['🔥 আজ প্র্যাকটিস করেছ?', 'মাত্র ১০ মিনিট — ধারা ধরে রাখো, লিডারবোর্ডে উঠে যাও!', '#/'],
-  ['🎯 সাপ্তাহিক চ্যালেঞ্জ', 'এই সপ্তাহের লিডারবোর্ডে কে প্রথম হবে? তুমিও পারবে!', '#/growth'],
-  ['📝 মডেল টেস্ট দাও', 'পরীক্ষার আগে নিজেকে যাচাই করে নাও — একটা মডেল টেস্ট দাও।', '#/'],
+  ['ফ্ল্যাশ সেল চলছে!', 'আজই শেষ — বাছাই করা বইয়ে বিশেষ ছাড়। এখনই দেখে নাও।', '#/shop'],
+  ['নতুন বই এসেছে', 'তোমার জন্য নতুন বই যোগ হয়েছে — একটু পড়ে দেখো।', '#/shop'],
+  ['আজ প্র্যাকটিস করেছ?', 'মাত্র ১০ মিনিট — ধারা ধরে রাখো, লিডারবোর্ডে উঠে যাও!', '#/'],
+  ['সাপ্তাহিক চ্যালেঞ্জ', 'এই সপ্তাহের লিডারবোর্ডে কে প্রথম হবে? তুমিও পারবে!', '#/growth'],
+  ['মডেল টেস্ট দাও', 'পরীক্ষার আগে নিজেকে যাচাই করে নাও — একটা মডেল টেস্ট দাও।', '#/'],
 ];
 
 export async function renderCampaign(v, X) {
@@ -41,7 +41,7 @@ export async function renderCampaign(v, X) {
     return true;
   };
   const sel = (id, label, opts) => `<label class="field"><span>${label}</span><select class="input" data-f="${id}">${opts.map(([val, n]) => `<option value="${val}">${n}</option>`).join('')}</select></label>`;
-  v.innerHTML = `<div class="card"><h3>🎯 কাকে পাঠাবেন?</h3><p class="small muted">সব ঘর খালি = সব ছাত্র। একাধিক বাছলে সবগুলো মিলে যায় এমন ছাত্ররাই পাবে (যেমন: SSC + English + বিজ্ঞান)।</p>
+  v.innerHTML = `<div class="card"><h3>কাকে পাঠাবেন?</h3><p class="small muted">সব ঘর খালি = সব ছাত্র। একাধিক বাছলে সবগুলো মিলে যায় এমন ছাত্ররাই পাবে (যেমন: SSC + English + বিজ্ঞান)।</p>
       <div class="cp-grid">
         ${sel('level', 'লেভেল', [['', 'সব'], ['ssc', 'SSC'], ['hsc', 'HSC']])}
         ${sel('ver', 'ভার্সন', [['', 'সব'], ['bn', 'বাংলা ভার্সন'], ['en', 'English Version']])}
@@ -52,16 +52,16 @@ export async function renderCampaign(v, X) {
         ${sel('join', 'যোগ দিয়েছে', [['', 'যেকোনো সময়'], ['1', 'আজ'], ['7', 'গত ৭ দিনে'], ['30', 'গত ৩০ দিনে']])}
       </div>
       <div class="cp-count" id="cpN"></div></div>
-    <div class="card"><h3>✉️ কী লিখবেন?</h3>
+    <div class="card"><h3>কী লিখবেন?</h3>
       <div class="cp-tpl">${TEMPLATES.map((t, i) => `<button class="btn small ghost" data-t="${i}">${esc(t[0])}</button>`).join('')}</div>
       <label class="field"><span>শিরোনাম (সর্বোচ্চ ১২০ অক্ষর)</span><input id="cpT" maxlength="120"></label>
       <label class="field"><span>বার্তা (সর্বোচ্চ ৪০০ অক্ষর)</span><textarea id="cpB" rows="3" maxlength="400"></textarea></label>
       <label class="field"><span>চাপলে কোথায় যাবে</span><select class="input" id="cpL"><option value="#/">হোম</option><option value="#/shop">বইয়ের দোকান</option><option value="#/growth">আমার অগ্রগতি / লিডারবোর্ড</option><option value="#/courses">কোর্স</option><option value="#/wallet">ওয়ালেট</option>${courses.filter((c) => c.published).map((c) => `<option value="#/course/${esc(c.id)}">কোর্স: ${esc(c.title)}</option>`).join('')}<option value="custom">অন্য লিংক…</option></select></label>
       <input class="input hidden" id="cpLc" placeholder="#/book/… বা #/lp/…">
       <div class="cp-prev" id="cpPrev"></div>
-      <div class="row-end"><button class="btn big" id="cpGo">📣 পাঠান</button></div>
+      <div class="row-end"><button class="btn big" id="cpGo">পাঠান</button></div>
       <p class="small muted">ছাত্ররা বেল আইকনে পাবে; অ্যাপ/ট্যাব খোলা থাকলে (অনুমতি দিলে) ফোনের নোটিফিকেশনও দেখাবে। অ্যাপ বন্ধ থাকলেও ফোনে পাঠাতে সার্ভার লাগে (Firebase ব্লেজ প্ল্যান) — চাইলে পরে যোগ করা যাবে।</p></div>
-    <div class="card"><h3>🕘 আগে পাঠানো</h3>${hist.length ? hist.sort((a, b) => b.at - a.at).slice(0, 30).map((h) => `<div class="txrow"><span><b>${esc(h.title)}</b><br><span class="small muted">${esc(h.who || 'সবাই')} · ${fmtDate(h.at)} · ${esc(h.by || '')}</span></span><b>${toBn(h.count)} জন</b></div>`).join('') : '<p class="muted small" style="margin:0">এখনো পাঠানো হয়নি।</p>'}</div>`;
+    <div class="card"><h3>আগে পাঠানো</h3>${hist.length ? hist.sort((a, b) => b.at - a.at).slice(0, 30).map((h) => `<div class="txrow"><span><b>${esc(h.title)}</b><br><span class="small muted">${esc(h.who || 'সবাই')} · ${fmtDate(h.at)} · ${esc(h.by || '')}</span></span><b>${toBn(h.count)} জন</b></div>`).join('') : '<p class="muted small" style="margin:0">এখনো পাঠানো হয়নি।</p>'}</div>`;
   const who = () => [f.level && f.level.toUpperCase(), f.ver && (f.ver === 'en' ? 'English Version' : 'বাংলা ভার্সন'), f.group && { science: 'বিজ্ঞান', business: 'ব্যবসায়', humanities: 'মানবিক' }[f.group], f.buy && { course: f.course ? `কোর্স: ${(courses.find((c) => c.id === f.course) || {}).title || ''}` : 'কোর্স কিনেছে', book: 'বই কিনেছে', plan: 'সাবস্ক্রিপশন চালু', none: 'কিছু কেনেনি' }[f.buy], f.act && { on7: '৭ দিনে সক্রিয়', off7: '৭+ দিন আসেনি', off30: '৩০+ দিন আসেনি' }[f.act], f.join && `গত ${toBn(f.join)} দিনে যোগ`].filter(Boolean).join(' · ') || 'সব ছাত্র';
   const count = () => { const n = studs.filter(match).length; $('#cpN', v).innerHTML = `<b>${toBn(n)}</b> জন পাবে <span class="small muted">— ${esc(who())}</span>`; return n; };
   const prev = () => { $('#cpPrev', v).innerHTML = `<div class="cp-note"><span>🔔</span><div><b>${esc($('#cpT', v).value || 'শিরোনাম')}</b><p>${esc($('#cpB', v).value || 'বার্তা এখানে দেখাবে')}</p></div></div>`; };
