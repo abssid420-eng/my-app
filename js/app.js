@@ -106,7 +106,11 @@ const plusCtx = {
   go: (hsh) => go(hsh), route: () => route(), setTop: (t, b) => setTop(t, b), setLeave: (fn) => { leaveGuard = fn; },
 };
 
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; window.dispatchEvent(new Event('orbit-install')); });
+// the bar at the top: theme switch, and links for visitors (students have the bottom menu)
+$('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+$$('#topnav [data-cf]').forEach((x) => x.addEventListener('click', () => sessionStorage.setItem('orbit_cf', x.dataset.cf)));
+const installPage = () => import('./install.js').then((m) => m.renderInstall({ root, setTop, get evt() { return installEvt; }, used: () => { installEvt = null; } }));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 $('#backBtn').innerHTML = ic('back');
@@ -216,7 +220,9 @@ async function guestRoute() {
   if (/^(shop|book|lp)$/.test(parts[0] || '')) trust.startBuyPopups(); else trust.stopBuyPopups();
   $('#loginBtn').classList.toggle('hidden', parts[0] === 'login' || parts[0] === 'signup');
   if (parts[0] !== 'cl') root.classList.remove('lpx-root');
+  $('#topnav').classList.toggle('hidden', !!user);
   switch (parts[0]) {
+    case 'app': return installPage();
     case 'login': return renderAuth('login');
     case 'signup': return renderAuth('signup');
     case 'courses': return shop.renderCourses(false);
@@ -691,6 +697,7 @@ function route() {
     case 'learn': return shop.renderLearn();
     case 'courses': return shop.renderCourses(parts[1] === 'mine');
     case 'course': return shop.renderCourse(parts[1], parts[2]);
+    case 'app': return installPage();
     case 'cert': return shop.renderCert(parts[1]);
     case 'cl': return shop.renderCourseLanding(parts[1]);
     case 'free': return shop.renderFreeTest(parts[1]);
@@ -775,6 +782,7 @@ function bindTrackBar(after) {
 }
 
 function renderHome() {
+  $('#topnav').classList.add('hidden');
   setTop(APP_NAME, false);
   const level = profile.level || 'ssc';
   const track = curTrack();

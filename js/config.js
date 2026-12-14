@@ -12,6 +12,11 @@ export const firebaseConfig = {
 };
 
 // ===== App rules (from the MCQ Pro handwritten notes) =====
+// App Check: proves a request comes from this site (public reCAPTCHA Enterprise site key).
+// Monitoring only until it is enforced in the Firebase console.
+export const APPCHECK_SITE_KEY = '6LcTJkcuAAAAAJYE-KzznRKm8OpVsskiISjGxeIZ';
+export const APPCHECK_HOST = 'abssid420-eng.github.io';
+
 export const APP_NAME = 'Orbit Academy';
 export const APP_TAGLINE = 'MCQ Pro · SSC ও HSC';
 

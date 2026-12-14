@@ -4,7 +4,6 @@
 // Every number shown is real (from the database or the app's settings) — nothing is made up.
 import { $, $$, esc, toBn, ic, icon } from './ui.js';
 
-const WORDS = ['MCQ প্র্যাকটিস', 'আনলিমিটেড মডেল টেস্ট', 'পুরো বইয়ের পরীক্ষা', 'ভিডিও কোর্স', 'লাইভ শিক্ষক'];
 const FEATURES = [
   { k: 'practice', icon: 'book', name: 'অধ্যায়ভিত্তিক প্র্যাকটিস', title: 'প্রতিটি অধ্যায়, প্রতিটি টপিক', pts: ['বোর্ড প্রশ্ন — বছর, বোর্ড ও স্কুল ধরে ছাঁটাই', 'প্রতিটি প্রশ্নের ব্যাখ্যা, অনেকগুলোতে সমাধান ভিডিও', 'ভুলগুলো নিজে থেকে "রিভিশন"-এ জমা হয়', 'যেখানে থেমেছিলে সেখান থেকেই আবার শুরু'], demo: 'practice' },
   { k: 'exam', icon: 'clock', name: 'আনলিমিটেড মডেল টেস্ট', title: 'যতবার খুশি, প্রতিবার নতুন', pts: ['বোর্ড, মেডিকেল, বিশ্ববিদ্যালয় ও ইঞ্জিনিয়ারিং মানের', 'প্রতিবার প্রশ্ন আর অপশনের ক্রম নতুন', 'একই টপিকের প্রশ্ন পাশাপাশি আসে না', 'টাইমার, ফল, ভুলের ব্যাখ্যা — সাথে সাথে'], demo: 'exam' },
@@ -62,7 +61,7 @@ export async function renderLanding(ctx) {
     <div class="lp-bk-in">
       <div class="lp-bk-text reveal">
         <span class="lp-pill">Orbit Academy-র বই</span>
-        <h1>বোর্ড পরীক্ষার গোছানো বই<br><span class="lp-bk-hl">সাথে MCQ অ্যাপ ফ্রি</span></h1>
+        <h2>বোর্ড পরীক্ষার গোছানো বই, <span class="lp-bk-hl">সাথে MCQ অ্যাপ ফ্রি</span></h2>
         <div class="lp-gift">🎁 <span>${esc(gift)}</span></div>
         <div class="lp-cta"><a class="lp-btn gold" href="#/shop">${ic('book')} সব বই দেখো</a><a class="lp-btn ghost" href="#/book/${esc(top.id)}">${esc(top.title)} ${ic('next')}</a></div>
         <div class="lp-trust"><span>${ic('check')} ক্যাশ অন ডেলিভারি</span><span>${ic('check')} সারা দেশে হোম ডেলিভারি</span><span>${ic('check')} অর্ডার ট্র্যাকিং</span></div>
@@ -76,21 +75,22 @@ export async function renderLanding(ctx) {
   </section>` : '';
   // the MCQ exams, highlighted right after the books
   const examStrip = `<section class="lp-ex reveal">
-    <a href="#/signup"><i>📝</i><b>অধ্যায়ভিত্তিক MCQ</b><span>বোর্ড প্রশ্ন, সাথে ব্যাখ্যা</span></a>
-    <a href="#/signup"><i>⏱️</i><b>মডেল টেস্ট</b><span>টাইমারসহ, আনলিমিটেড</span></a>
-    <a href="#/signup"><i>📖</i><b>পুরো বইয়ের পরীক্ষা</b><span>বোর্ডের মতো করে</span></a>
-    <a href="#/signup"><i>🏆</i><b>আজকের চ্যালেঞ্জ</b><span>প্রতিদিন নতুন, র‍্যাংকসহ</span></a></section>`;
+    <a href="#/signup"><i>${icon('exam')}</i><b>অধ্যায়ভিত্তিক MCQ</b><span>বোর্ড প্রশ্ন, সাথে ব্যাখ্যা</span></a>
+    <a href="#/signup"><i>${icon('clock')}</i><b>মডেল টেস্ট</b><span>টাইমারসহ, আনলিমিটেড</span></a>
+    <a href="#/signup"><i>${icon('book')}</i><b>পুরো বইয়ের পরীক্ষা</b><span>বোর্ডের মতো করে</span></a>
+    <a href="#/signup"><i>${icon('trophy')}</i><b>আজকের চ্যালেঞ্জ</b><span>প্রতিদিন নতুন, র‍্যাংকসহ</span></a></section>`;
 
-  root.innerHTML = `${booksHero}
-  <section class="lp-hero ${top ? 'second' : ''}">
-    <div class="lp-blob b1"></div><div class="lp-blob b2"></div><div class="lp-grid"></div>
-    <div class="lp-hero-in">
-      <div class="lp-hero-text reveal">
-        <span class="lp-pill">${top ? 'MCQ পরীক্ষা — SSC ও HSC' : `${ic('sparkle')} SSC ও HSC শিক্ষার্থীদের জন্য`}</span>
-        <h1>এক জায়গায় সব —<br><span class="lp-rot" id="rot">${WORDS[0]}</span></h1>
-        <p class="lp-sub">বোর্ড প্রশ্নের অধ্যায়ভিত্তিক প্র্যাকটিস, যতবার খুশি মডেল টেস্ট, পুরো বইয়ের পরীক্ষা, ভিডিও কোর্স, বই আর লাইভ শিক্ষক। প্রস্তুতি হোক গোছানো, ফল হোক সেরা।</p>
-        <div class="lp-cta"><a class="lp-btn gold" href="#/signup">${ic('sparkle')} বিনামূল্যে শুরু করো</a><button class="lp-btn ghost" id="seeAll">কী কী আছে দেখো ${ic('next')}</button></div>
-        <div class="lp-trust"><span>${ic('check')} ${toBn(free)}টি অধ্যায় একদম ফ্রি</span><span>${ic('check')} কার্ড লাগবে না</span><span>${ic('check')} ফোন ও কম্পিউটারে</span></div>
+  const years = [...new Set(cs.flatMap((c) => (`${c.title} ${c.badge || ''}`.match(/(20|২০)(2|২)[5-9৫-৯]/g) || []).map((y) => `${(c.level || '').toUpperCase()} ${y}`.trim())))].slice(0, 3);
+  const pills = [['', 'সকল কোর্স'], ...years.map((y) => [y, y]), ['hsc', 'HSC'], ['ssc', 'SSC'], ...(cs.some((c) => c.level === 'admission') ? [['admission', 'ভর্তি প্রস্তুতি']] : [])];
+  root.innerHTML = `
+  <section class="ed-hero">
+    <div class="ed-hero-in">
+      <div class="reveal">
+        <div class="ed-over">SSC ও HSC শিক্ষার্থীদের জন্য</div>
+        <h1>বোর্ড পরীক্ষার গোছানো প্রস্তুতি,<br><em>এক জায়গায়</em></h1>
+        <p>অধ্যায় ধরে ক্লাস, সময় ধরে MCQ পরীক্ষা, পুরো বইয়ের মডেল টেস্ট আর প্রশ্নের উত্তর। নিজের গতিতে পড়ো, কোথায় আটকাচ্ছ সেটা নিজেই দেখো।</p>
+        <div class="ed-pills" role="group" aria-label="শ্রেণি বাছাই">${pills.map(([k, n], x) => `<button type="button" data-pill="${k}" class="${x ? '' : 'on'}">${n}</button>`).join('')}</div>
+        <div class="ed-cta"><a class="lp-btn gold" href="#/signup">বিনামূল্যে শুরু করো</a><a class="lp-btn ghost" href="#/app">অ্যাপ ডাউনলোড</a></div>
       </div>
       <div class="lp-phone reveal" aria-hidden="true">
         <div class="lp-orbit o1"><i></i></div><div class="lp-orbit o2"><i></i></div>
@@ -105,8 +105,11 @@ export async function renderLanding(ctx) {
         <div class="lp-float f2">${ic('users')} লাইভ শিক্ষক অনলাইনে</div>
       </div>
     </div>
+    <div class="ed-trust"><ul><li>${ic('check')} অভিজ্ঞ শিক্ষকের সহায়তা</li><li>${ic('check')} লাইভ ও রেকর্ডেড ক্লাস</li><li>${ic('check')} অধ্যায়ভিত্তিক পরীক্ষা</li><li>${ic('check')} ${toBn(free)}টি অধ্যায় ফ্রি</li></ul></div>
   </section>
 
+  ${booksHero}
+  <section class="lp-sec" id="hpCourses"><div class="lp-head row reveal"><div><span class="lp-kicker">কোর্স</span><h2>তোমার জন্য কোর্স</h2></div><a class="lp-link" href="#/courses">সব কোর্স ${ic('next')}</a></div><div id="hpGrid"></div></section>
   ${examStrip}
   <section class="lp-stats reveal">
     <div><b data-count="${mcq}">০</b><span>MCQ প্রশ্নব্যাংকে</span></div>
@@ -126,7 +129,6 @@ export async function renderLanding(ctx) {
     <div class="lp-quiz reveal" id="quiz"></div>
   </section>
 
-  ${cs.length ? `<section class="lp-sec"><div class="lp-head row reveal"><div><span class="lp-kicker">কোর্স</span><h2>জনপ্রিয় ভিডিও কোর্স</h2></div><a class="lp-link" href="#/courses">সব কোর্স ${ic('next')}</a></div><div class="h-scroll reveal">${cs.map(X.courseCard).join('')}</div></section>` : ''}
 
   <section class="lp-sec">
     <div class="lp-head reveal"><span class="lp-kicker">শুরু করা সহজ</span><h2>তিন ধাপে শুরু</h2></div>
@@ -169,30 +171,27 @@ export async function renderLanding(ctx) {
         <div class="lf-social">${st.fbPage ? `<a href="https://m.me/${encodeURIComponent(st.fbPage)}" target="_blank" rel="noopener">Messenger</a>` : ''}${st.waNumber ? `<a href="https://wa.me/88${esc(st.waNumber)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div></div>
       <div><h4>বই ও কোর্স</h4><a href="#/shop">সব বই</a><a href="#/courses">ভিডিও কোর্স</a><a href="#/gift">বইয়ের গিফট কোড</a></div>
       <div><h4>MCQ প্রস্তুতি</h4><a href="#/signup">ফ্রি অ্যাকাউন্ট খোলো</a><a href="#/login">লগইন</a><button class="lf-lnk" data-scroll="price">প্ল্যান ও দাম</button></div>
-      <div><h4>সাহায্য</h4><a href="#/track">অর্ডার ট্র্যাক</a><a href="#/privacy">গোপনীয়তা নীতি</a><a href="teacher.html">শিক্ষক লগইন</a></div>
+      <div><h4>সাহায্য</h4><a href="#/app">অ্যাপ ডাউনলোড</a><a href="#/track">অর্ডার ট্র্যাক</a><a href="#/privacy">গোপনীয়তা নীতি</a><a href="teacher.html">শিক্ষক লগইন</a></div>
     </div>
     <div class="lf-bot"><small>© ${toBn(new Date().getFullYear())} Orbit Academy</small><small>ক্যাশ অন ডেলিভারি · বিকাশ · নগদ</small></div></footer>`;
 
+  const drawCourses = (k) => {
+    const list = cs.filter((c) => !k || c.level === k || `${(c.level || '').toUpperCase()} ${c.title} ${c.badge || ''}`.includes(k.split(' ').pop()) && (!k.includes(' ') || (c.level || '').toUpperCase() === k.split(' ')[0])).slice(0, 8);
+    $('#hpGrid').innerHTML = list.length ? `<div class="course-grid">${list.map(X.courseCard).join('')}</div>` : '<div class="card empty-state">এই বিভাগের কোর্স শিগগিরই আসছে।</div>';
+    $$('#hpGrid [data-c]').forEach((b) => b.onclick = () => X.go('#/course/' + b.dataset.c));
+  };
+  drawCourses('');
+  $$('[data-pill]', root).forEach((b) => b.onclick = () => { $$('[data-pill]', root).forEach((x) => x.classList.toggle('on', x === b)); drawCourses(b.dataset.pill); $('#hpCourses').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   // links inside the page
   $$('[data-c]', root).forEach((b) => b.onclick = () => X.go('#/course/' + b.dataset.c));
   $$('[data-bk]', root).forEach((b) => b.onclick = () => X.go('#/book/' + b.dataset.bk));
-  $('#seeAll').onclick = () => $('#features').scrollIntoView({ behavior: 'smooth' });
   $$('[data-scroll]', root).forEach((b) => b.onclick = () => { const t = document.getElementById(b.dataset.scroll); if (t) t.scrollIntoView({ behavior: 'smooth' }); });
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  rotateWords(still);
   phoneDemo(still);
   featureTabs(still);
   sampleQuiz();
   reveal(still);
   import('./trust.js').then((m) => { m.setTrust(S, X.settings); return m.storiesSection(document.getElementById('hpStories'), 'আমাদের ছাত্রদের সাফল্য'); }).catch(() => {});
-}
-
-// the headline word changes every few seconds
-function rotateWords(still) {
-  const el = $('#rot');
-  if (!el || still) return;
-  let i = 0;
-  every(() => { i = (i + 1) % WORDS.length; el.classList.add('out'); later(() => { el.textContent = WORDS[i]; el.classList.remove('out'); }, 300); }, 2600);
 }
 
 // the phone in the hero answers its own questions, like a real test

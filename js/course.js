@@ -22,11 +22,14 @@ const spin = () => set('<div class="spinner"></div>');
 
 export const courseCard = (c) => {
   const p = priceNow(c); const old = oldPrice(c); const off = old ? Math.round(((old - p) / old) * 100) : 0;
+  const all = (c.outline || []).flatMap((x) => (x && x.l) || []);
+  const meta = [`${toBn(all.length || c.lessonsCount || 0)}টি ক্লাস`, all.filter((l) => l.p).length ? `${toBn(all.filter((l) => l.p).length)}টি শিট` : '', all.filter((l) => l.q).length ? `${toBn(all.filter((l) => l.q).length)}টি পরীক্ষা` : ''].filter(Boolean);
+  const who = [c.teacher, String(c.teacherBio || '').split('\n')[0]].filter(Boolean).join(' · ');
   return `<button class="course" data-c="${esc(c.id)}">
-  <span class="course-cover" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.cover ? '' : icon('video')}<span class="play">${icon('play')}</span>${c.level ? `<span class="lvl">${esc(LEVELS[c.level] || c.level)}</span>` : ''}${c.badge ? `<span class="cbadge">${esc(c.badge)}</span>` : ''}${c.demo ? '<span class="demo-tag">নমুনা</span>' : ''}</span>
-  <span class="course-body"><b>${esc(c.title)}</b><span class="muted small">${esc(c.teacher || '')}</span>
-  <span class="course-meta">${ic('video')} ${toBn(c.lessonsCount || 0)} লেসন${c.hours ? ` · ${ic('clock')} ${toBn(c.hours)} ঘণ্টা` : ''}${c.type && c.type !== 'recorded' ? ` · <em class="ctype">${CTYPES[c.type] || ''}</em>` : ''}</span>
-  <span class="course-foot">${has(c) ? `<span class="chip ok">${ic('check')} কেনা হয়েছে</span>` : `<span><b class="price-tag">${p ? fmtTk(p) : 'ফ্রি'}</b>${old ? ` <s class="small muted">${fmtTk(old)}</s>` : ''}</span>${off ? `<span class="off-chip">${toBn(off)}%</span>` : ''}`}</span></span></button>`;
+  <span class="course-cover" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.cover ? '' : icon('video')}${c.level ? `<span class="lvl">${esc(LEVELS[c.level] || c.level)}</span>` : ''}${c.badge ? `<span class="cbadge">${esc(c.badge)}</span>` : ''}${c.demo ? '<span class="demo-tag">নমুনা</span>' : ''}</span>
+  <span class="course-body"><span class="cc-tag">${esc([c.subject, c.type && c.type !== 'recorded' ? CTYPES[c.type] : ''].filter(Boolean).join(' · ') || 'কোর্স')}</span><b>${esc(c.title)}</b><span class="cc-teacher">${esc(who || 'Orbit Academy')}</span>
+  <span class="cc-meta">${meta.map((x) => `<span>${x}</span>`).join('')}</span>
+  <span class="cc-foot">${has(c) ? '<span class="chip ok">কেনা হয়েছে</span>' : `<span><b>${p ? fmtTk(p) : 'ফ্রি'}</b>${old ? `<s>${fmtTk(old)}</s><em class="cc-off">${toBn(off)}%</em>` : ''}</span>`}<span class="cc-go">বিস্তারিত দেখুন</span></span></span></button>`;
 };
 const bindCards = () => $$('[data-c]', C.root).forEach((b) => b.onclick = () => C.go(`#/course/${b.dataset.c}`));
 
@@ -37,6 +40,9 @@ export async function renderCourses(ctx, onlyMine) {
   let all;
   try { all = (await C.S.listCached('courses', 'published', true)).filter(visible); } catch (e) { return set(`<div class="card">আনা যায়নি: ${esc(e.message)}</div>`); }
   if (onlyMine) return myCourses(all.filter(has));
+  // a link in the top bar asked for one kind
+  const want = sessionStorage.getItem('orbit_cf'); sessionStorage.removeItem('orbit_cf');
+  if (want) Object.assign(F, { q: '', group: '', subject: '', type: '', level: want === 'free' ? '' : want, price: want === 'free' ? 'free' : '' });
   const mine = (C.profile || {}).level;
   if (F.level === null) F.level = mine && all.some((c) => c.level === mine) ? mine : '';
   const opt = (key, obj, val) => `<select class="input cf" data-f="${key}">${Object.entries(obj).map(([k, n]) => `<option value="${k}" ${val === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
