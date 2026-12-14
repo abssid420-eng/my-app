@@ -1,6 +1,6 @@
-// Offline support: the app's own files are fetched fresh when online and served
-// from cache when offline. Firebase traffic is not touched (it has its own offline cache).
-const CACHE = 'orbit-v42';
+// Offline support: the app's own files are always checked with the server when online (so a reload
+// shows the newest version at once) and served from cache only when offline. Firebase traffic is not touched (it has its own offline cache).
+const CACHE = 'orbit-v43';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'css/theme.css', 'css/landing-page.css', 'manifest.json', 'icons/logo.png', 'icons/icon-192.png',
   'js/app.js', 'js/store.js', 'js/config.js', 'js/curriculum.js', 'js/ui.js', 'js/sources.js',
@@ -8,7 +8,7 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -36,8 +36,9 @@ self.addEventListener('fetch', (e) => {
     })));
     return;
   }
-  // own files: network first, cache as fallback
-  e.respondWith(fetch(req).then((res) => {
+  // own files: network first, cache as fallback. 'no-cache' asks the server every time (an unchanged
+  // file costs almost nothing); without it the browser may reuse a ten-minute-old copy
+  e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
     if (res.ok) {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(req, copy));
