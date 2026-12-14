@@ -116,6 +116,12 @@ export async function renderLanding(ctx) {
     <div><b data-count="${subjects}">০</b><span>বিষয়</span></div>
     <div><b class="inf">∞</b><span>মডেল টেস্ট — আনলিমিটেড</span></div>
   </section>` : ''}
+  <section class="lp-app reveal">
+    <img src="icons/icon-192.png" alt="">
+    <div class="lp-app-t"><h2>Orbit Academy অ্যাপ তোমার ফোনে রাখো</h2><p>এক চাপে খুলবে, পুরো পর্দায় চলবে, নিজে থেকে আপডেট হবে। Play Store লাগবে না।</p>
+      <ul><li>${ic('check')} দ্রুত খোলে</li><li>${ic('check')} অল্প জায়গা নেয়</li><li>${ic('check')} দুর্বল নেটেও চলে</li></ul></div>
+    <a class="lp-btn gold" href="#/app">অ্যাপ ইনস্টল করো</a>
+  </section>
   ${booksHero}
   <section class="lp-sec" id="hpCourses"><div class="lp-head row reveal"><div><span class="lp-kicker">কোর্স</span><h2>তোমার জন্য কোর্স</h2></div><a class="lp-link" href="#/courses">সব কোর্স ${ic('next')}</a></div><div id="hpGrid"></div></section>
   ${examStrip}
