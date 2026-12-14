@@ -24,7 +24,7 @@ const PNAME = Object.fromEntries(PERMS.map(([k, n]) => [k, n.split(' — ')[0].s
 export const LEGACY = ['tickets', 'reports', 'students', 'dupes', 'tutor'];
 export const permsOf = (st) => (st && Array.isArray(st.perms) ? st.perms : LEGACY);
 export const TAB_PERM = { chapters: 'chapters', dupes: 'dupes', success: 'success', students: 'students', tickets: 'tickets', reports: 'reports', money: 'money', campaigns: 'campaigns', courses: 'courses', shop: 'shop', insight: 'shop', coupons: 'shop', push: 'campaigns', ledger: 'shop', stories: 'shop', giftcodes: 'shop', videos: 'chapters', tutoring: 'tutoring', mytutor: 'tutor', myclasses: 'tutor', myearn: 'tutor', trash: 'trash' };
-export const OWNER_ONLY = ['settings', 'staff'];
+export const OWNER_ONLY = ['settings', 'staff', 'ledger'];
 export const baseSubject = (n) => String(n || '').replace(/\s*(১ম|২য়)\s*পত্র\s*$/, '').trim();
 const PRESETS = [
   ['শিক্ষক', ['tickets', 'reports', 'students', 'tutor']],

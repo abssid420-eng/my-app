@@ -607,13 +607,13 @@ service cloud.firestore {
       allow write: if can('shop');
     }
     // the business book and the notification history: shop/campaign staff only
-    match /expenses/{id} { allow read, write: if can('shop'); }
-    // the money book: entries, receipt photos, dues and its settings
-    match /ledger/{id} { allow read, write: if can('shop'); }
-    match /receipts/{id} { allow read, write: if can('shop'); }
-    match /dues/{id} { allow read, write: if can('shop'); }
-    match /ledgerCfg/{id} { allow read, write: if can('shop'); }
-    match /purchases/{id} { allow read, write: if can('shop'); }
+    match /expenses/{id} { allow read, write: if isOwner(); }
+    // the money book (the owner only): entries, receipt photos, dues and its settings
+    match /ledger/{id} { allow read, write: if isOwner(); }
+    match /receipts/{id} { allow read, write: if isOwner(); }
+    match /dues/{id} { allow read, write: if isOwner(); }
+    match /ledgerCfg/{id} { allow read, write: if isOwner(); }
+    match /purchases/{id} { allow read, write: if isOwner(); }
     match /pushLog/{id} { allow read, write: if can('campaigns'); }
     // students' success stories: everyone sees the published ones
     match /stories/{id} {
