@@ -69,16 +69,13 @@ export async function renderLanding(ctx) {
   const years = [...new Set(cs.flatMap((c) => (`${c.title} ${c.badge || ''}`.match(/(20|২০)(2|২)[5-9৫-৯]/g) || []).map((y) => `${(c.level || '').toUpperCase()} ${y}`.trim())))].slice(0, 3);
   const pills = [['', 'সকল কোর্স'], ...years.map((y) => [y, y]), ['hsc', 'HSC'], ['ssc', 'SSC'], ...(cs.some((c) => c.level === 'admission') ? [['admission', 'ভর্তি প্রস্তুতি']] : [])];
   const gAmt = st.appGift ?? 200; const gMatch = st.appMatch ?? 200; const gMin = st.appMatchMin ?? 200;
-  // the install gift as a voucher, right in the first screen
-  const voucher = gAmt > 0 ? `
-      <aside class="hp-vou reveal" aria-label="অ্যাপ ইনস্টল উপহার">
-        <div class="hp-vou-top"><span class="hp-vou-tag">নিশ্চিত উপহার</span><div class="hp-vou-amt">${tk(gAmt)}</div>
-          <h2>অ্যাপ ইনস্টল করলেই তোমার ওয়ালেটে</h2></div>
-        <div class="hp-vou-cut" aria-hidden="true"></div>
-        <div class="hp-vou-bot">${gMatch > 0 ? `<p class="hp-vou-more"><b>সাথে আরেকটা ভাউচার</b><span>${tk(gMin)} রিচার্জ করলে আরও ${tk(gMatch)} — ওয়ালেটে যোগ হবে <em>${tk(gMin + gMatch)}</em></span></p>` : ''}
-          <a class="lp-btn gold hp-vou-btn" href="#/app">${ic('download')} অ্যাপ ইনস্টল করো</a>
-          <small>শুধু কোর্স ও প্ল্যানে খরচ করা যায়, বই কেনা যায় না · প্রতি অ্যাকাউন্টে একবার</small></div>
-      </aside>` : '';
+  // the install gift: one short line a little below the top (the conditions are on the app page)
+  const offer = gAmt > 0 ? `
+  <a class="hp-gift reveal" href="#/app">
+    <b class="hp-gift-amt">${tk(gAmt)}</b>
+    <span>অ্যাপ ইনস্টল করে জিতে নাও ${toBn(gAmt)} টাকা<small>নিশ্চিত উপহার</small></span>
+    <em>ইনস্টল করো</em>
+  </a>` : '';
   const cat = (href, ico, name, sub) => `<a href="${href}" ${href.includes('courses') ? `data-cf="${sub.cf || ''}"` : ''}><i>${icon(ico)}</i><b>${name}</b><span>${sub.t}</span></a>`;
   const feature = (ico, name, text) => `<div class="hp-feat"><i>${icon(ico)}</i><b>${name}</b><p>${text}</p></div>`;
   root.innerHTML = `
@@ -90,9 +87,10 @@ export async function renderLanding(ctx) {
         <p>অধ্যায় ধরে ক্লাস, সময় ধরে MCQ পরীক্ষা, পুরো বইয়ের মডেল টেস্ট আর প্রশ্নের উত্তর — সব এক জায়গায়।</p>
         <div class="hp-cta"><a class="lp-btn gold" href="#/signup">বিনামূল্যে শুরু করো</a><a class="lp-btn hp-light" href="#/courses">কোর্স দেখো</a></div>
         <ul class="hp-trust"><li>${ic('check')} ${toBn(free)}টি অধ্যায় ফ্রি</li><li>${ic('check')} অভিজ্ঞ শিক্ষকের সহায়তা</li><li>${ic('check')} ফোন ও কম্পিউটারে</li></ul>
+        ${offer}
         ${mcq ? `<div class="hp-nums"><div><b data-count="${mcq}">০</b><span>MCQ প্রশ্ন</span></div><div><b data-count="${chapters}">০</b><span>অধ্যায়</span></div><div><b data-count="${subjects}">০</b><span>বিষয়</span></div></div>` : ''}
       </div>
-      ${voucher || `<div class="lp-phone reveal" aria-hidden="true">
+      <div class="lp-phone reveal" aria-hidden="true">
         <div class="lp-screen">
           <div class="lp-sbar"><b>মডেল টেস্ট</b><span class="lp-timer" id="ptimer">২৪:৫৯</span></div>
           <div class="lp-sprog"><i id="pprog"></i></div>
@@ -100,7 +98,7 @@ export async function renderLanding(ctx) {
           <div class="lp-sopts" id="popts"></div>
           <div class="lp-sfoot"><span id="pscore">সঠিক ০</span><span>${ic('check')} ব্যাখ্যাসহ</span></div>
         </div>
-      </div>`}
+      </div>
     </div>
   </section>
 
@@ -194,7 +192,7 @@ export async function renderLanding(ctx) {
   $$('[data-bk]', root).forEach((b) => b.onclick = () => X.go('#/book/' + b.dataset.bk));
   $$('[data-scroll]', root).forEach((b) => b.onclick = () => { const t = document.getElementById(b.dataset.scroll); if (t) t.scrollIntoView({ behavior: 'smooth' }); });
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if ($('#pq')) phoneDemo(still);
+  phoneDemo(still);
   sampleQuiz();
   reveal(still);
   import('./trust.js').then((m) => { m.setTrust(S, X.settings); return m.storiesSection(document.getElementById('hpStories'), 'আমাদের ছাত্রদের সাফল্য'); }).catch(() => {});

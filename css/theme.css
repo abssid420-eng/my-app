@@ -380,22 +380,6 @@ h1, h2 { font-weight: 700; letter-spacing: -.1px; }
 .hp-over { color: #ffe2a3; border-color: rgba(242, 182, 61, .4); background: rgba(242, 182, 61, .08); }
 .hp-trust .i { color: #f2b63d; }
 
-/* ---- the gift voucher ---- */
-.hp-vou { justify-self: end; width: 100%; max-width: 390px; color: #0f172a; filter: drop-shadow(0 28px 50px rgba(0, 0, 0, .45)); }
-.hp-vou-top, .hp-vou-bot { background: #fff; padding: 24px 26px; text-align: center; }
-.hp-vou-top { border-radius: 22px 22px 0 0; padding-bottom: 14px; }
-.hp-vou-bot { border-radius: 0 0 22px 22px; padding-top: 14px; }
-.hp-vou-tag { display: inline-block; font-family: var(--head); font-weight: 700; font-size: 13px; color: #7a5200; background: #fdf0cf; border-radius: 99px; padding: 3px 14px; }
-.hp-vou-amt { font-family: var(--head); font-weight: 700; font-size: clamp(58px, 7vw, 82px); line-height: 1.15; color: #13315c; }
-.hp-vou h2 { color: #0f172a; font-size: 18px; margin: 0; line-height: 1.5; }
-.hp-vou-cut { height: 24px; position: relative; background: radial-gradient(circle at 0 50%, transparent 12px, #fff 12.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 12px, #fff 12.5px) right / 51% 100% no-repeat; }
-.hp-vou-cut::after { content: ''; position: absolute; left: 22px; right: 22px; top: 11px; border-top: 2px dashed #d5dbe7; }
-.hp-vou-more { display: flex; flex-direction: column; gap: 2px; background: #f1f5fe; border: 1px solid #dbe5fb; border-radius: 14px; padding: 10px 14px; margin: 0 0 14px; }
-.hp-vou-more b { font-family: var(--head); color: #1d4ed8; font-size: 15px; } .hp-vou-more span { font-size: 14px; color: #334155; } .hp-vou-more em { font-style: normal; font-weight: 800; color: #0f172a; }
-.hp-vou-btn { display: flex !important; justify-content: center; align-items: center; gap: 8px; width: 100%; font-size: 17px; padding: 14px; }
-.hp-vou-btn svg { width: 19px; height: 19px; }
-.hp-vou-bot small { display: block; margin-top: 10px; font-size: 12px; color: #64748b; line-height: 1.6; }
-
 /* ---- tiles and sections ---- */
 .hp-cats a { border-radius: 18px; padding: 20px 8px 16px; position: relative; overflow: hidden; }
 .hp-cats a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--brand); transform: scaleX(0); transition: transform .25s; }
@@ -416,7 +400,46 @@ h1, h2 { font-weight: 700; letter-spacing: -.1px; }
 @media (max-width: 1140px) { .lp-final { margin-left: 14px; margin-right: 14px; } }
 @media (max-width: 900px) {
   .hp-hero-in { padding-top: 26px; }
-  .hp-vou { order: -1; justify-self: center; }
-  .hp-vou-top, .hp-vou-bot { padding-left: 18px; padding-right: 18px; }
-  .hp-vou-amt { font-size: 58px; }
+}
+
+/* ---- the install gift: a small, tidy strip ---- */
+.hp-gift { display: flex; align-items: center; gap: 14px; max-width: 640px; margin: 22px auto 0; padding: 12px 14px; background: var(--card); border: 1px solid color-mix(in srgb, var(--gold) 65%, var(--line)); border-radius: 16px; box-shadow: var(--lift); color: var(--text); text-decoration: none; }
+.hp-gift-amt { flex: none; font-family: var(--head); font-size: 20px; font-weight: 700; color: #0f172a; background: linear-gradient(180deg, #ffd166, #f2b63d); border-radius: 12px; padding: 6px 12px; }
+.hp-gift span { flex: 1; font-family: var(--head); font-weight: 700; font-size: 15.5px; line-height: 1.45; } .hp-gift small { display: block; font-weight: 600; font-size: 12.5px; color: var(--muted); }
+.hp-gift em { flex: none; font-style: normal; font-weight: 700; font-size: 13.5px; color: var(--on-brand); background: var(--brand); border-radius: 10px; padding: 8px 14px; }
+@media (max-width: 700px) { .hp-gift { margin: 18px 14px 0; gap: 10px; padding: 10px 12px; } .hp-gift-amt { font-size: 17px; padding: 5px 9px; } .hp-gift span { font-size: 14px; } .hp-gift em { padding: 7px 10px; font-size: 12.5px; } }
+
+.hp-hero .hp-gift { margin: 18px 0 0; max-width: 520px; background: rgba(255, 255, 255, .07); border-color: rgba(242, 182, 61, .55); color: #fff; box-shadow: none; }
+.hp-hero .hp-gift small { color: #ffe2a3; }
+.hp-hero .hp-gift em { background: #fff; color: #0f172a; }
+
+/* ================= phones first: most students come from a phone ================= */
+@media (max-width: 640px) {
+  .hp-hero-in { padding: 24px 16px 58px; gap: 0; }
+  .hp-over { font-size: 12.5px; margin-bottom: 12px; }
+  .hp-hero h1 { font-size: 29px; margin-bottom: 10px; }
+  .hp-hero p { font-size: 15px; margin-bottom: 18px; }
+  .hp-cta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .hp-cta .lp-btn { justify-content: center; text-align: center; padding: 12px 8px; font-size: 15px; }
+  .hp-trust { font-size: 12.5px; gap: 4px 14px; }
+  .hp-nums { margin-top: 18px; padding-top: 14px; } .hp-nums b { font-size: 22px; }
+  .hp-hero .hp-gift { margin-top: 16px; }
+  .hp-cats { margin-top: -36px; gap: 8px; padding: 0 12px; }
+  .hp-cats a { padding: 12px 4px 10px; border-radius: 14px; gap: 4px; }
+  .hp-cats i { width: 40px; height: 40px; border-radius: 12px; }
+  .hp-cats i svg { width: 21px; height: 21px; }
+  .hp-cats b { font-size: 13.5px; } .hp-cats span { display: none; }
+  .lp-sec { padding-top: 34px; padding-left: 14px; padding-right: 14px; }
+  .lp-head { margin-bottom: 14px; }
+  .lp-head h2 { font-size: 21px !important; line-height: 1.45; }
+  .lp-head p { font-size: 14px; }
+  .hp-band { margin-top: 34px; padding: 34px 12px 36px; }
+  .hp-feats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hp-feat { padding: 14px 12px; border-radius: 14px; }
+  .hp-feat i { width: 38px; height: 38px; border-radius: 11px; margin-bottom: 8px; } .hp-feat i svg { width: 20px; height: 20px; }
+  .hp-feat b { font-size: 15px; display: block; line-height: 1.4; } .hp-feat p { font-size: 12.5px; line-height: 1.55; }
+  .course-grid { grid-template-columns: 1fr; gap: 12px; }
+  .lp-final { padding: 32px 16px; margin-top: 34px; }
+  .lp-final h2 { font-size: 20px; }
+  .lp-foot2 { padding-top: 28px; } .lf-grid { gap: 18px; }
 }

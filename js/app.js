@@ -124,7 +124,7 @@ async function claimInstallGift() {
   } catch { /* offline or not allowed: tried again next time */ }
 }
 window.addEventListener('appinstalled', () => setTimeout(() => claimInstallGift(), 1500));
-const installPage = () => import('./install.js').then((m) => m.renderInstall({ root, setTop, get evt() { return installEvt; }, used: () => { installEvt = null; } }));
+const installPage = () => import('./install.js').then((m) => m.renderInstall({ root, setTop, get settings() { return settings || guestSettings || {}; }, get evt() { return installEvt; }, used: () => { installEvt = null; } }));
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     // an app left open in the background looks for a new version when it comes back
