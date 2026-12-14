@@ -133,6 +133,14 @@ if ('serviceWorker' in navigator) {
 }
 
 $('#backBtn').innerHTML = ic('back');
+// home is one tap away from every page: the house button, the logo or the name
+const goHome = () => { window.scrollTo(0, 0); go('#/'); };
+$('#homeBtn').innerHTML = ic('home');
+$('#homeBtn').onclick = goHome;
+$$('.topbar .logo-sm, .topbar .title').forEach((x) => { x.style.cursor = 'pointer'; x.addEventListener('click', goHome); });
+const homeShown = () => $('#homeBtn').classList.toggle('hidden', !location.hash.replace(/^#\/?/, '').split('?')[0]);
+window.addEventListener('hashchange', homeShown);
+homeShown();
 $('#menuBtn').innerHTML = ic('menu');
 $('#backBtn').onclick = () => { if (history.length > 1) history.back(); else go('#/'); };
 $('#menuBtn').onclick = openMenu;

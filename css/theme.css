@@ -443,3 +443,9 @@ h1, h2 { font-weight: 700; letter-spacing: -.1px; }
   .lp-final h2 { font-size: 20px; }
   .lp-foot2 { padding-top: 28px; } .lf-grid { gap: 18px; }
 }
+
+/* ---- home button in the top bar ---- */
+.topbar #homeBtn { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 8px; flex: none; }
+.topbar #homeBtn.hidden { display: none; }
+.topbar #homeBtn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 420px) { .topbar #homeBtn ~ .logo-sm { display: none; } }
