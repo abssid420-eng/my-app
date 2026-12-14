@@ -164,7 +164,7 @@ const NAV = [
   ]],
   ['আয় ও প্রচার', [
     ['money', 'wallet', 'ওয়ালেট ও রিচার্জ', 'রিচার্জের অনুরোধ, লেনদেন, দাম ও ফ্রি অধ্যায়', true],
-    ['ledger', 'list', 'খাতা: খরচ ও স্টক', 'খরচ, স্টক কেনা, সরবরাহকারী, স্টাফের কাজ, ফেরত'],
+    ['ledger', 'list', 'হিসাব-নিকাশ', 'আয়-ব্যয়, বাকি-পাওনা, বাজেট, রিপোর্ট, স্টক'],
     ['stories', 'star', 'সাফল্যের গল্প', 'ছাত্রদের ফল ও কথা, "এইমাত্র কিনেছেন" পপআপ'],
     ['giftcodes', 'gift', 'বইয়ের গিফট কোড', 'বইয়ের ভেতরের কোড — ১ মাস ফ্রি বা ওয়ালেটে টাকা'],
     ['push', 'bell', 'নোটিফিকেশন পাঠান', 'সবাইকে বা বেছে বেছে — লেভেল, ভার্সন, বিভাগ, কোর্স, কেনাকাটা'],
@@ -238,7 +238,7 @@ function render() {
   else if (tab === 'courses') shopA.renderCoursesAdmin(v);
   else if (tab === 'shop') shopA.renderShopAdmin(v);
   else if (tab === 'insight') import('./admin-insight.js').then((m) => m.renderInsight(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
-  else if (tab === 'ledger') import('./admin-ledger.js').then((m) => m.renderLedger(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
+  else if (tab === 'ledger') import('./admin-accounts.js').then((m) => m.renderAccounts(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
   else if (tab === 'videos') import('./admin-videos.js').then((m) => m.renderVideos(v, { S, cur }));
   else if (tab === 'giftcodes') import('./admin-giftcodes.js').then((m) => m.renderGiftCodes(v, { S }));
   else if (tab === 'stories') import('./admin-stories.js').then((m) => m.renderStories(v, { S }));
