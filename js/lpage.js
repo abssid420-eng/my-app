@@ -45,16 +45,21 @@ export function book3d(p, img) {
   return `<div class="b3d" id="lpBook"><div class="b-front">${face}<span class="b-shine"></span></div><div class="b-pages"></div><div class="b-back"></div></div>`;
 }
 
+// a WhatsApp button, when the shop's number is set in the settings
+function waButton(p) {
+  const n = String((C().settings || {}).waNumber || '').replace(/\D/g, '').replace(/^88/, '');
+  return /^01\d{9}$/.test(n) ? `<a class="btn lp-wa" href="https://wa.me/88${n}?text=${encodeURIComponent(`${p.title} — এই বইটা সম্পর্কে জানতে চাই`)}" target="_blank" rel="noopener" aria-label="WhatsApp">${ic('chat')}</a>` : '';
+}
 // the order form, used by the plain page and by pages made in the builder
-export function orderSection(main, extras, last = {}, prof = {}, title = '') {
-  return `<section class="lpg-sec lpg-order rv" id="lpOrder"><span class="lpg-tag">অর্ডার</span><h2>${esc(title || '৩ ধাপে অর্ডার — ১ মিনিটও লাগবে না')}</h2>
+export function orderSection(main, extras, last = {}, prof = {}, alsoText = '') {
+  return `<section class="lpg-sec lpg-order rv" id="lpOrder"><span class="lpg-tag">অর্ডার</span><h2>${'৩ ধাপে অর্ডার — ১ মিনিটও লাগবে না'}</h2>
       <ol class="lpg-steps"><li class="on" data-s="1"><b>১</b>বই বাছাই</li><li data-s="2"><b>২</b>ঠিকানা</li><li data-s="3"><b>৩</b>কনফার্ম</li></ol>
       <div class="lpg-ogrid">
         <div class="lpg-form">
           <h3>কী নেবে?</h3>
           <div class="lpg-line on"><span class="lpg-th" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${esc(main.title)}</b><span>${fmtTk(main.price)}</span></div>
             <div class="lpg-qty"><button data-m="0" type="button" aria-label="কমাও">${ic('minus')}</button><b id="q0">১</b><button data-p="0" type="button" aria-label="বাড়াও">${ic('plus')}</button></div></div>
-          ${extras.length ? `<p class="lpg-also">${esc(lp.extrasTitle || 'সাথে নিতে পারো — একই ডেলিভারিতে, আলাদা চার্জ নেই')}</p>` : ''}
+          ${extras.length ? `<p class="lpg-also">${esc(alsoText || 'সাথে নিতে পারো — একই ডেলিভারিতে, আলাদা চার্জ নেই')}</p>` : ''}
           ${extras.map((p, k) => `<label class="lpg-line pick"><input type="checkbox" data-x="${k + 1}"><span class="lpg-tick">${ic('check')}</span><span class="lpg-th" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}"></span><div class="grow"><b>${esc(p.title)}</b><span>${fmtTk(p.price)}${offPct(p) ? ` <s class="muted">${fmtTk(p.mrp)}</s>` : ''}</span></div></label>`).join('')}
           <div id="lpSwapBox"></div>
           <h3>কোথায় পাঠাব?</h3>
@@ -132,14 +137,17 @@ export async function renderLp(id, { preview, swap } = {}) {
     const lc = await import('./lp-course.js');
     lc.loadFont();
     const over = ab === 'b' ? lp0.b || {} : {};
-    const x = { lp, main, prods: [main, ...extras], reviews, settings: C().settings || {}, gift: giftText(C().settings), out, orderHtml: out ? '' : orderSection(main, extras, last, prof), art: (pic) => book3d(main, pic || img), color: over.color ? LP_COLORS[over.color] : '', headline: over.headline, sub: over.sub };
+    const x = { lp, main, prods: [main, ...extras], reviews, settings: C().settings || {}, gift: giftText(C().settings), out, orderHtml: out ? '' : orderSection(main, extras, last, prof, lp.extrasTitle), art: (pic) => book3d(main, pic || img), color: over.color ? LP_COLORS[over.color] : '', headline: over.headline, sub: over.sub };
     root.innerHTML = `<div class="lpg bp lpb" style="--lp:${x.color || lp.page.color}">
       ${preview ? '<div class="lpg-prev">প্রিভিউ — এভাবেই দেখাবে। অর্ডার বোতাম এখানে কাজ করবে না।</div>' : ''}
       ${kit.bookPageHtml(lp.page, x)}
       <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/privacy">গোপনীয়তা নীতি</a></footer>
-      ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div><button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
+      ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div>${waButton(main)}<button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
     </div>`;
     lc.bindPage(root);
+    kit.bindSliders(root);
+    // another package: the same page, with that book in the form
+    $$('[data-pick]', root).forEach((b) => b.onclick = () => renderLp(lp.id, { swap: b.dataset.pick }).then(() => { const o = $('#lpOrder'); if (o) o.scrollIntoView(); }));
   } else {
   root.innerHTML = `<div class="lpg bp" style="--lp:${color}">
     ${preview ? '<div class="lpg-prev">প্রিভিউ — এভাবেই দেখাবে। অর্ডার বোতাম এখানে কাজ করবে না।</div>' : ''}
@@ -195,13 +203,13 @@ export async function renderLp(id, { preview, swap } = {}) {
 
     <section class="bp-sec rv">${head('যেভাবে পাবে', 'অর্ডার থেকে হাতে পাওয়া পর্যন্ত')}<ol class="bp-way"><li><b>১</b><span><strong>অর্ডার করো</strong>নিচের ফর্মে নাম, নম্বর আর ঠিকানা</span></li><li><b>২</b><span><strong>ফোনে নিশ্চিত</strong>আমাদের প্রতিনিধি কল করবেন</span></li><li><b>৩</b><span><strong>কুরিয়ারে পাঠানো</strong>ট্র্যাকিং নম্বরসহ</span></li><li><b>৪</b><span><strong>হাতে পেয়ে টাকা</strong>অগ্রিম কিছু লাগবে না</span></li></ol></section>
 
-    ${out ? '' : orderSection(main, extras, last, prof)}
+    ${out ? '' : orderSection(main, extras, last, prof, lp.extrasTitle)}
 
     <section class="bp-sec rv">${head('প্রশ্ন আছে?', 'সাধারণ প্রশ্ন')}<div class="bp-faq">${faqs.map((f) => `<details class="lpg-faq"><summary>${esc(f.q)}<i>${ic('plus')}</i></summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>
 
     ${out ? '' : `<section class="bp-final rv"><h2>${esc(lp.headline || main.title)}</h2><p>${fmtTk(main.price)}${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}</p><button class="btn big cta lpg-cta" data-go>${ic('cart')} এখনই অর্ডার করো</button></section>`}
     <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/privacy">গোপনীয়তা নীতি</a></footer>
-    ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div><button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
+    ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div>${waButton(main)}<button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
   </div>`;
   }
   $$('[data-jump]', root).forEach((b) => b.onclick = () => { const t = document.getElementById(b.dataset.jump); if (t) t.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); });

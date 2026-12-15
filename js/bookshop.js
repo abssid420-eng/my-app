@@ -172,6 +172,7 @@ export async function renderBook(id) {
     <div id="togBox"></div>
     <div id="rvBox"></div>
     ${related.length ? `<div class="section-h"><h3>এগুলোও দেখতে পারো</h3></div><div class="bk-row-scroll">${related.map(card).join('')}</div>` : ''}`;
+  if ($('#buyNow') && !p.demo) stickyBuy(p);
   if ($('#wantBk')) $('#wantBk').onclick = () => askRestock(p);
   if ($('#pwBtn')) $('#pwBtn').onclick = () => watchPrice(p);
   drawReviews(p);
@@ -186,6 +187,21 @@ export async function renderBook(id) {
   if ($('#buyNow')) $('#buyNow').onclick = () => { if (addToCart(p, qty) || getCart().some((x) => x.id === p.id)) C().go('#/cart'); };
   $$('[data-b]').forEach((b) => b.onclick = () => C().go('#/book/' + b.dataset.b));
   drawFab();
+}
+
+// shown once the page's own buy buttons have scrolled away (phones)
+function stickyBuy(p) {
+  const n = String((C().settings || {}).waNumber || '').replace(/\D/g, '').replace(/^88/, '');
+  const bar = document.createElement('div');
+  bar.className = 'bk-buybar';
+  bar.innerHTML = `<div class="grow"><b>${fmtTk(p.price)}</b>${p.mrp > p.price ? ` <s>${fmtTk(p.mrp)}</s>` : ''}</div>${/^01\d{9}$/.test(n) ? `<a class="btn lp-wa" href="https://wa.me/88${n}?text=${encodeURIComponent(`${p.title} — এই বইটা সম্পর্কে জানতে চাই`)}" target="_blank" rel="noopener" aria-label="WhatsApp">${ic('chat')}</a>` : ''}<button class="btn">${ic('cart')} এখনই কিনুন</button>`;
+  bar.querySelector('button').onclick = () => $('#buyNow') && $('#buyNow').click();
+  C().root.appendChild(bar);
+  const nav = document.querySelector('.bnav');
+  if (nav && nav.offsetHeight) bar.style.bottom = `${nav.offsetHeight + 6}px`;
+  // (stops listening by itself once the page is left)
+  const look = () => { const b = $('#buyNow'); if (!bar.isConnected || !b) return window.removeEventListener('scroll', look); return bar.classList.toggle('show', b.getBoundingClientRect().bottom < 0); };
+  window.addEventListener('scroll', look, { passive: true });
 }
 
 // ---------------- "look inside" reader ----------------

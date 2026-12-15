@@ -171,7 +171,7 @@ async function designLp(X, l0, prods, reload) {
     c = { main, lp: l, extras, reviews, settings };
   };
   try { await load(); } catch (e) { return toast(e.message, 'bad'); }
-  const ctx = (edit) => ({ lp: l, main: c.main, prods: [c.main, ...c.extras], reviews: c.reviews, settings, gift: giftText(settings), out: c.main.stock === 0, orderHtml: lpage.orderSection(c.main, c.extras), art: (pic) => lpage.book3d(c.main, pic || l.image || c.main.cover || c.main.image || ''), edit });
+  const ctx = (edit) => ({ lp: l, main: c.main, prods: [c.main, ...c.extras], reviews: c.reviews, settings, gift: giftText(settings), out: c.main.stock === 0, orderHtml: lpage.orderSection(c.main, c.extras, {}, {}, l.extrasTitle), art: (pic) => lpage.book3d(c.main, pic || l.image || c.main.cover || c.main.image || ''), edit });
   return builder.openBuilder({
     title: l.name || c.main.title, viewHref: `index.html${location.search}#/lp/${encodeURIComponent(l.id)}`, draftKey: `lpb_${l.id}`,
     saved: l.page ? l : null, firstPage: kit.pageFrom('academic', c), locked: kit.LOCKED, single: kit.SINGLE,
@@ -180,6 +180,7 @@ async function designLp(X, l0, prods, reload) {
       pageFrom: (t, old) => kit.pageFrom(t, c, old), newBlock: (t) => kit.newBlock(t, c),
       html: (page, edit) => `<div class="lpg bp lpb">${kit.bookPageHtml(page, ctx(edit))}</div>`,
       after: (frame) => {
+        kit.bindSliders(frame);
         const pages = frame.querySelector('#lpPages');
         if (pages) S.list('productPages', 'pid', c.main.id).then((pg) => { pages.innerHTML = pg.sort((a, b) => a.i - b.i).slice(0, 5).map((x, i, a) => `<button type="button" style="--i:${i - (a.length - 1) / 2}"><img src="${esc(x.img)}" alt=""></button>`).join(''); }).catch(() => {});
       },
