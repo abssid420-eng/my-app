@@ -644,6 +644,7 @@ function openMenu() {
   const m = h(`<div class="menu">
     <div class="who" style="display:flex;gap:10px;align-items:center">${avatarHtml(40)}<div style="min-width:0"><b>${esc(profile.name || '')}</b><br><span class="muted small">${esc(profile.phone || user.email || '')}</span></div></div>
     <button data-a="home">হোম</button>
+    ${staffUser ? `<button data-a="admin">${ic('sliders')} <b>অ্যাডমিন প্যানেল</b></button>` : ''}
     <button data-a="wallet">${ic('wallet')} ওয়ালেট ও সাবস্ক্রিপশন</button>
     <button data-a="events">${ic('megaphone')} ক্যাম্পেইন ও ঘোষণা</button>
     <button data-a="hall">${ic('trophy')} সম্মাননা</button>
@@ -661,6 +662,7 @@ function openMenu() {
     m.remove();
     document.removeEventListener('click', close);
     if (a.dataset.a === 'home') go('#/');
+    if (a.dataset.a === 'admin') location.href = `admin.html${location.search}`;
     if (a.dataset.a === 'tickets') go('#/tickets');
     if (['wallet', 'events', 'hall'].includes(a.dataset.a)) go('#/' + a.dataset.a);
     if (a.dataset.a === 'profile') go('#/profile');
@@ -832,6 +834,7 @@ function renderHome() {
   const lastLoc = lastKey ? findChapter(cur, lastKey) : null;
   const goalPct = Math.min(100, (todayN / goal) * 100);
   root.innerHTML = `
+    ${staffUser ? `<a class="card admin-jump" href="admin.html${location.search}">${ic('sliders')}<span class="grow"><b>অ্যাডমিন প্যানেল খুলুন</b><small>বই, কোর্স, অর্ডার, ছাত্র ও হিসাব</small></span>${ic('next')}</a>` : ''}
     <section class="hello">
       <div class="hello-top">
         <div class="hello-av">${avatarHtml(46)}</div>

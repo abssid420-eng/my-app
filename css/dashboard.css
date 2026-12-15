@@ -195,3 +195,6 @@ body:has(main .hello) .bnav button.on::before { background: var(--ink); }
 /* install help, shown only when the browser cannot install by itself */
 .inst-how { font-size: 17px; line-height: 1.9; padding-left: 22px; margin: 6px 0; }
 .inst-ico { width: 22px; height: 22px; vertical-align: -4px; color: var(--brand); }
+
+.admin-jump { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; text-decoration: none; color: var(--on-ink, #fff); background: var(--ink, #15172b) !important; border: 0 !important; }
+.admin-jump small { display: block; opacity: .8; } .admin-jump .i { flex: none; }
