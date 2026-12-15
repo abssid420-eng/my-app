@@ -133,8 +133,15 @@ function editLp(X, l0, prods, reload) {
     <label class="field"><span>ছোট লাইন</span><input id="lS" value="${esc(l.sub || '')}" placeholder="যেমন: বোর্ড প্রশ্নের সমাধান, শর্টকাট আর মডেল টেস্ট — এক মলাটে"></label>
     <div class="form-row"><label class="field"><span>অফার ব্যাজ (ঐচ্ছিক)</span><input id="lO" value="${esc(l.offer || '')}" placeholder="যেমন: সীমিত সময়ের ছাড়"></label>
       <label class="field"><span>অফার শেষ (ঐচ্ছিক — কাউন্টডাউন দেখাবে)</span><input id="lE" type="datetime-local" value="${toLocal(l.deadline)}"></label></div>
-    <label class="field"><span>"যা পাবেন" — প্রতি লাইনে একটা</span><textarea id="lB" rows="4">${esc((l.bullets || []).join('\n'))}</textarea></label>
+    <label class="field"><span>"যা পাবেন" — প্রতি লাইনে একটা (চাইলে: শিরোনাম | বর্ণনা)</span><textarea id="lB" rows="4">${esc((l.bullets || []).join('\n'))}</textarea></label>
     <label class="field"><span>বইটি সম্পর্কে (খালি থাকলে বইয়ের সারসংক্ষেপ)</span><textarea id="lD" rows="3">${esc(l.body || '')}</textarea></label>
+    <details class="lp-more" open><summary><b>বিস্তারিত অংশ</b> — যেগুলো লিখবেন, শুধু সেগুলো পেজে দেখাবে</summary>
+    <label class="field"><span>সূচিপত্র — প্রতি লাইনে একটা অধ্যায়</span><textarea id="lToc" rows="4">${esc(l.toc || '')}</textarea></label>
+    <label class="field"><span>সংখ্যায় বই — প্রতি লাইনে: সংখ্যা | কী (যেমন: ১২০০+ | MCQ)</span><textarea id="lNums" rows="2">${esc(l.nums || '')}</textarea></label>
+    <label class="field"><span>কার জন্য — প্রতি লাইনে একটা</span><textarea id="lWho" rows="2">${esc(l.who || '')}</textarea></label>
+    <label class="field"><span>তুলনা — প্রতি লাইনে: বিষয় | সাধারণ বই | এই বই</span><textarea id="lCmp" rows="3">${esc(l.compare || '')}</textarea></label>
+    <label class="field"><span>লেখক পরিচিতি</span><textarea id="lBio" rows="3">${esc(l.authorBio || '')}</textarea></label>
+    <label class="field"><span>লেখকের ছবি (ঐচ্ছিক)</span><input type="file" accept="image/*" id="lAph"></label></details>
     <label class="field"><span>সাধারণ প্রশ্ন — প্রতি লাইনে: প্রশ্ন | উত্তর</span><textarea id="lF" rows="3" placeholder="কত দিনে পাব? | ঢাকায় ১–২ দিন, ঢাকার বাইরে ২–৪ দিন।">${esc((l.faqs || []).map((f) => `${f.q} | ${f.a}`).join('\n'))}</textarea></label>
     <div class="form-row"><label class="field"><span>ভিডিও (YouTube লিংক, ঐচ্ছিক)</span><input id="lV" value="${esc(l.video || '')}"></label>
       <div class="field"><span>রং</span><div class="lp-colors">${Object.entries(LP_COLORS).map(([k, c]) => `<label title="${COLOR_NAME[k]}"><input type="radio" name="lC" value="${k}" ${l.color === k ? 'checked' : ''}><i style="background:${c}"></i></label>`).join('')}</div></div></div>
@@ -161,6 +168,8 @@ function editLp(X, l0, prods, reload) {
     if (!$('#lN', md.el).value) $('#lN', md.el).value = p.title;
     toast('বইয়ের তথ্য বসানো হয়েছে — নিজের মতো বদলান', 'ok');
   };
+  let authorPhoto = (l0 && l0.authorPhoto) || '';
+  $('#lAph', md.el).onchange = async (e) => { try { authorPhoto = await compressImage(e.target.files[0], 300, 40000); toast('ছবি নেওয়া হলো', 'ok'); } catch (er) { toast(er.message, 'bad'); } };
   $('#lGo', md.el).onclick = once($('#lGo', md.el), async () => {
     const name = $('#lN', md.el).value.trim();
     if (!name) return toast('পেজের একটা নাম দিন', 'bad');
@@ -174,6 +183,7 @@ function editLp(X, l0, prods, reload) {
       headline: $('#lH', md.el).value.trim(), sub: $('#lS', md.el).value.trim(), offer: $('#lO', md.el).value.trim(), deadline: dl,
       bullets: $('#lB', md.el).value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 15), body: $('#lD', md.el).value.trim(), faqs,
       abOn: $('#abOn', md.el).checked, b: { headline: $('#bH', md.el).value.trim(), sub: $('#bS', md.el).value.trim(), offer: $('#bO', md.el).value.trim(), color: $('#bC', md.el).value },
+      toc: $('#lToc', md.el).value.trim(), nums: $('#lNums', md.el).value.trim(), who: $('#lWho', md.el).value.trim(), compare: $('#lCmp', md.el).value.trim(), authorBio: $('#lBio', md.el).value.trim(), authorPhoto,
       video: $('#lV', md.el).value.trim(), color: ($('input[name=lC]:checked', md.el) || {}).value || 'blue', image, pixelId, published: $('#lPub', md.el).checked,
     };
     const id = l0 ? l0.id : S.newId('landings');

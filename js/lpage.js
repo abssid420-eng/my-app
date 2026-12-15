@@ -87,44 +87,71 @@ export async function renderLp(id, { preview, swap } = {}) {
   const lowShow = (C().settings || {}).lowShow || 10;
   const few = !main.preorder && main.stock > 0 && main.stock <= lowShow;
   const facts = [['📄', main.pages ? `${toBn(main.pages)} পৃষ্ঠা` : ''], ['🏷️', main.edition], ['🏢', main.publisher], ['🎓', main.level ? main.level.toUpperCase() : ''], ['📚', main.subject], ['🌐', main.language]].filter(([, x]) => x);
-  root.innerHTML = `<div class="lpg" style="--lp:${color}">
-    <div class="lpg-blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+  const reviews = (await C().S.list('reviews', 'pid', main.id).catch(() => [])).filter((r) => !r.hidden && r.text).sort((x, y) => y.at - x.at);
+  const rated = reviews.filter((r) => r.stars);
+  const avg = rated.length ? rated.reduce((x, r) => x + r.stars, 0) / rated.length : 0;
+  const star = (n) => `<span class="bp-stars" aria-label="${n}">${'★'.repeat(Math.round(n))}<i>${'★'.repeat(5 - Math.round(n))}</i></span>`;
+  const split = (t) => String(t || '').split('\n').map((x) => x.split('|').map((y) => y.trim())).filter((x) => x[0]);
+  const list = (t) => split(t).map((x) => x.join(' | '));
+  const nums = split(lp.nums).length ? split(lp.nums) : [main.pages ? [toBn(main.pages), 'পৃষ্ঠা'] : null, list(lp.toc).length ? [toBn(list(lp.toc).length), 'অধ্যায়'] : null, main.previewCount ? [toBn(main.previewCount), 'পৃষ্ঠা আগে পড়ে দেখো'] : null].filter(Boolean);
+  const isBook = ['book', 'bundle', 'notes', 'paper'].includes(main.type || 'book');
+  const kind = TYPES[main.type] || 'বই';
+  const head = (tag, title, sub) => `<header class="bp-head"><span class="bp-tag">${esc(tag)}</span><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</header>`;
+  const buy = (label) => (out ? '' : `<div class="bp-mid"><button class="btn big cta lpg-cta" data-go>${ic('cart')} ${label}</button><small>অগ্রিম টাকা লাগবে না · বই হাতে পেয়ে টাকা দাও</small></div>`);
+  root.innerHTML = `<div class="lpg bp" style="--lp:${color}">
     ${preview ? '<div class="lpg-prev">প্রিভিউ — এভাবেই দেখাবে। অর্ডার বোতাম এখানে কাজ করবে না।</div>' : ''}
-    ${lp.offer || deadline ? `<div class="lpg-strip">${ic('sparkle')} <b>${esc(lp.offer || 'বিশেষ অফার চলছে')}</b>${deadline ? ' · শেষ হবে <span id="lpCdMini"></span>' : ''}</div>` : ''}
-    <section class="lpg-hero">
-      <div class="lpg-stage" id="lpStage">
-        <div class="lpg-glow"></div>
-        <div class="lpg-orbit o1"><span>📘</span><span>⭐</span></div>
-        <div class="lpg-orbit o2"><span>✏️</span><span>🎯</span></div>
+    ${lp.offer || deadline ? `<div class="bp-strip"><b>${esc(lp.offer || 'বিশেষ অফার চলছে')}</b>${deadline ? '<span>শেষ হবে <em id="lpCdMini"></em></span>' : ''}</div>` : ''}
+
+    <section class="bp-hero">
+      <div class="bp-art" id="lpStage">
         ${book3d(main, img)}
         <div class="lpg-floor"></div>
-        ${off ? `<span class="lpg-sticker"><b>${toBn(off)}%</b>ছাড়</span>` : ''}
-        <span class="lpg-chip c1">${out ? 'স্টক শেষ' : few ? `মাত্র ${toBn(main.stock)}টি বাকি` : 'স্টকে আছে'}</span>
-        <span class="lpg-chip c2">ঘরে বসেই পাবে</span>
-        <span class="lpg-hint">${ic('refresh')} ঘুরিয়ে দেখো</span>
+        ${off ? `<span class="bp-off"><b>${toBn(off)}%</b>ছাড়</span>` : ''}
       </div>
-      <div class="lpg-copy">
-        <span class="lpg-kicker">${esc(TYPES[main.type] || 'বই')}${main.level ? ' · ' + esc(main.level.toUpperCase()) : ''}${main.subject ? ' · ' + esc(main.subject) : ''}</span>
+      <div class="bp-copy lpg-copy">
+        <span class="bp-kicker">${esc(kind)}${main.level ? ' · ' + esc(main.level.toUpperCase()) : ''}${main.subject ? ' · ' + esc(main.subject) : ''}</span>
         <h1>${esc(lp.headline || main.title)}</h1>
-        ${lp.sub ? `<p class="lpg-sub">${esc(lp.sub)}</p>` : ''}
-        ${main.author ? `<p class="lpg-by">${main.type === 'accessory' ? 'ব্র্যান্ড' : 'লেখক'}: <b>${esc(main.author)}</b></p>` : ''}
-        ${facts.length ? `<div class="lpg-facts">${facts.map(([e, x]) => `<span>${e} ${esc(String(x))}</span>`).join('')}</div>` : ''}
-        <div class="lpg-pricecard">
-          <div><small>অফার মূল্য</small><b class="lpg-now">${fmtTk(main.price)}</b>${off ? `<s>${fmtTk(main.mrp)}</s>` : ''}</div>
-          ${off ? `<div class="lpg-save"><small>তুমি বাঁচাচ্ছ</small><b id="lpSave">৳০</b></div>` : ''}
+        ${lp.sub ? `<p class="bp-sub">${esc(lp.sub)}</p>` : ''}
+        ${rated.length ? `<a class="bp-rate" data-jump="bpReviews">${star(avg)} <b>${toBn(avg.toFixed(1))}</b> · ${toBn(rated.length)} জন পাঠকের রিভিউ</a>` : ''}
+        ${main.author ? `<p class="bp-by">${main.type === 'accessory' ? 'ব্র্যান্ড' : 'লেখক'}: <b>${esc(main.author)}</b></p>` : ''}
+        ${facts.length ? `<div class="bp-facts">${facts.map(([, x]) => `<span>${esc(String(x))}</span>`).join('')}</div>` : ''}
+        <div class="bp-price">
+          <div><small>অফার মূল্য</small><b>${fmtTk(main.price)}</b>${off ? `<s>${fmtTk(main.mrp)}</s>` : ''}</div>
+          ${off ? `<div class="bp-save"><small>সাশ্রয়</small><b id="lpSave">৳০</b></div>` : ''}
         </div>
-        ${deadline ? `<div class="lpg-count"><span>অফার শেষ হতে বাকি</span><div id="lpCd"></div></div>` : ''}
-        ${['book', 'bundle', 'notes', 'paper'].includes(main.type || 'book') ? `<div class="bk-gift">🎁 <span>${esc(giftText(C().settings))}</span></div>` : ''}
-        ${few ? `<div class="lpg-urgent"><b>মাত্র ${toBn(main.stock)}টি কপি বাকি!</b><span>ফুরিয়ে গেলে নতুন ছাপা আসতে সময় লাগে</span><i><em style="width:${Math.max(8, Math.round((main.stock / lowShow) * 100))}%"></em></i></div>` : ''}
-        ${out ? '<p class="lpg-out">স্টক শেষ — শিগগিরই আবার আসছে।</p>' : `<button class="btn big lpg-cta" data-go><span>${ic('cart')} এখনই অর্ডার করো</span><i class="lpg-shine"></i></button>`}
-        <div class="lpg-trust"><span><em>💵</em>অগ্রিম টাকা লাগবে না</span><span><em>🚚</em>সারাদেশে ডেলিভারি</span><span><em>📞</em>ফোনে নিশ্চিতকরণ</span></div>
+        ${deadline ? '<div class="lpg-count"><span>অফার শেষ হতে বাকি</span><div id="lpCd"></div></div>' : ''}
+        ${few ? `<p class="bp-few">মাত্র ${toBn(main.stock)}টি কপি বাকি</p>` : ''}
+        ${out ? '<p class="lpg-out">স্টক শেষ — শিগগিরই আবার আসছে।</p>' : `<div class="bp-cta"><button class="btn big cta lpg-cta" data-go>${ic('cart')} এখনই অর্ডার করো</button>${main.previewCount ? `<button class="btn big ghost" data-jump="bpLook">${ic('eye')} ভেতরে দেখো</button>` : ''}</div>`}
+        <ul class="bp-trust"><li>${ic('check')} ক্যাশ অন ডেলিভারি</li><li>${ic('check')} সারাদেশে হোম ডেলিভারি</li><li>${ic('check')} ফোনে অর্ডার নিশ্চিত</li></ul>
+        ${isBook ? `<div class="bp-gift">${ic('gift')}<span>${esc(giftText(C().settings))}</span></div>` : ''}
       </div>
     </section>
-    ${bullets.length ? `<section class="lpg-sec rv"><span class="lpg-tag">কেন এই ${esc(TYPES[main.type] || 'বই')}?</span><h2>${esc(lp.bulletsTitle || 'এই বইয়ে যা পাবে')}</h2>
-      <div class="lpg-cards">${bullets.map((b, i) => `<div class="lpg-card" style="--d:${i * 70}ms"><span class="n">${toBn(i + 1)}</span><p>${esc(b)}</p></div>`).join('')}</div></section>` : ''}
-    ${lp.video && ytId(lp.video) ? `<section class="lpg-sec rv"><span class="lpg-tag">ভিডিও</span><h2>এক ভিডিওতে পুরো বই</h2><button class="lpg-vid" id="lpVid" style="background-image:url('https://img.youtube.com/vi/${ytId(lp.video)}/hqdefault.jpg')"><span>${icon('play')}</span><em>ভিডিও চালাও</em></button></section>` : ''}
-    ${main.previewCount ? `<section class="lpg-sec rv"><span class="lpg-tag">ভেতরে উঁকি</span><h2>কেনার আগে পড়ে দেখো</h2><div class="lpg-fan" id="lpPages"><div class="spinner"></div></div><button class="btn ghost lpg-readbtn" id="lpRead">${ic('eye')} ${toBn(main.previewCount)} পৃষ্ঠা খুলে পড়ো</button></section>` : ''}
-    ${lp.body || main.desc ? `<section class="lpg-sec rv"><span class="lpg-tag">বিস্তারিত</span><h2>বইটি সম্পর্কে</h2><p class="lpg-body">${esc(lp.body || main.desc)}</p></section>` : ''}
+
+    ${nums.length ? `<section class="bp-nums rv">${nums.map(([n, l]) => `<div><b>${esc(n)}</b><span>${esc(l || '')}</span></div>`).join('')}</section>` : ''}
+
+    ${bullets.length ? `<section class="bp-sec rv">${head(`কেন এই ${kind}`, lp.bulletsTitle || 'এই বইয়ে যা পাবে')}
+      <div class="bp-feats">${bullets.map((b) => { const [t, ...d] = b.split('|').map((x) => x.trim()); return `<div class="bp-feat"><i>${ic('check')}</i><div><b>${esc(t)}</b>${d.length ? `<p>${esc(d.join(' | '))}</p>` : ''}</div></div>`; }).join('')}</div>${buy('আমি অর্ডার করতে চাই')}</section>` : ''}
+
+    ${main.previewCount ? `<section class="bp-sec bp-soft rv" id="bpLook">${head('ভেতরে উঁকি', 'কেনার আগে পড়ে দেখো', 'ছাপা কেমন, ব্যাখ্যা কেমন — নিজেই দেখে নাও')}<div class="lpg-fan" id="lpPages"><div class="spinner"></div></div><button class="btn ghost lpg-readbtn" id="lpRead">${ic('eye')} ${toBn(main.previewCount)} পৃষ্ঠা খুলে পড়ো</button></section>` : ''}
+
+    ${list(lp.toc).length ? `<section class="bp-sec rv">${head('সূচিপত্র', 'কোন কোন অধ্যায় আছে')}<ol class="bp-toc">${list(lp.toc).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></section>` : ''}
+
+    ${lp.video && ytId(lp.video) ? `<section class="bp-sec rv">${head('ভিডিও', 'এক ভিডিওতে পুরো বই')}<button class="lpg-vid" id="lpVid" style="background-image:url('https://img.youtube.com/vi/${ytId(lp.video)}/hqdefault.jpg')"><span>${icon('play')}</span><em>ভিডিও চালাও</em></button></section>` : ''}
+
+    ${list(lp.who).length ? `<section class="bp-sec bp-soft rv">${head('কার জন্য', `এই ${kind} কার কাজে লাগবে`)}<ul class="bp-who">${list(lp.who).map((x) => `<li>${ic('check')}<span>${esc(x)}</span></li>`).join('')}</ul></section>` : ''}
+
+    ${split(lp.compare).length ? `<section class="bp-sec rv">${head('তুলনা', 'সাধারণ বই আর এই বই')}<div class="bp-table"><table><tr><th></th><th>সাধারণ বই</th><th class="us">এই বই</th></tr>${split(lp.compare).map(([k, x, y]) => `<tr><td>${esc(k)}</td><td>${esc(x || '')}</td><td class="us">${esc(y || '')}</td></tr>`).join('')}</table></div></section>` : ''}
+
+    ${lp.authorBio ? `<section class="bp-sec rv">${head('লেখক', main.author || 'লেখক পরিচিতি')}<div class="bp-author">${lp.authorPhoto ? `<img src="${esc(lp.authorPhoto)}" alt="${esc(main.author || '')}">` : `<span>${esc((main.author || 'O').trim().slice(0, 1))}</span>`}<p>${esc(lp.authorBio)}</p></div></section>` : ''}
+
+    ${reviews.length ? `<section class="bp-sec bp-soft rv" id="bpReviews">${head('পাঠকের কথা', 'যারা বইটি নিয়েছে', rated.length ? `গড় ${toBn(avg.toFixed(1))} / ৫` : '')}<div class="bp-reviews">${reviews.slice(0, 6).map((r) => `<blockquote>${r.stars ? star(r.stars) : ''}<p>${esc(r.text)}</p><cite>${esc(r.name || 'পাঠক')}${r.district ? `, ${esc(r.district)}` : ''}</cite></blockquote>`).join('')}</div></section>` : ''}
+
+    <div id="lpStories"></div>
+
+    ${lp.body || main.desc ? `<section class="bp-sec rv">${head('বিস্তারিত', 'বইটি সম্পর্কে')}<p class="bp-body">${esc(lp.body || main.desc)}</p></section>` : ''}
+
+    <section class="bp-sec rv">${head('যেভাবে পাবে', 'অর্ডার থেকে হাতে পাওয়া পর্যন্ত')}<ol class="bp-way"><li><b>১</b><span><strong>অর্ডার করো</strong>নিচের ফর্মে নাম, নম্বর আর ঠিকানা</span></li><li><b>২</b><span><strong>ফোনে নিশ্চিত</strong>আমাদের প্রতিনিধি কল করবেন</span></li><li><b>৩</b><span><strong>কুরিয়ারে পাঠানো</strong>ট্র্যাকিং নম্বরসহ</span></li><li><b>৪</b><span><strong>হাতে পেয়ে টাকা</strong>অগ্রিম কিছু লাগবে না</span></li></ol></section>
+
     ${out ? '' : `<section class="lpg-sec lpg-order rv" id="lpOrder"><span class="lpg-tag">অর্ডার</span><h2>৩ ধাপে অর্ডার — ১ মিনিটও লাগবে না</h2>
       <ol class="lpg-steps"><li class="on" data-s="1"><b>১</b>বই বাছাই</li><li data-s="2"><b>২</b>ঠিকানা</li><li data-s="3"><b>৩</b>কনফার্ম</li></ol>
       <div class="lpg-ogrid">
@@ -150,11 +177,14 @@ export async function renderLp(id, { preview, swap } = {}) {
           <p class="lpg-safe">${ic('lock')} অগ্রিম টাকা লাগবে না — বই হাতে পেয়ে টাকা দাও</p>
         </aside>
       </div></section>`}
-    <div id="lpStories"></div>
-    <section class="lpg-sec rv"><span class="lpg-tag">প্রশ্ন আছে?</span><h2>সাধারণ প্রশ্ন</h2>${faqs.map((f) => `<details class="lpg-faq"><summary>${esc(f.q)}<i>${ic('plus')}</i></summary><p>${esc(f.a)}</p></details>`).join('')}</section>
+
+    <section class="bp-sec rv">${head('প্রশ্ন আছে?', 'সাধারণ প্রশ্ন')}<div class="bp-faq">${faqs.map((f) => `<details class="lpg-faq"><summary>${esc(f.q)}<i>${ic('plus')}</i></summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>
+
+    ${out ? '' : `<section class="bp-final rv"><h2>${esc(lp.headline || main.title)}</h2><p>${fmtTk(main.price)}${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}</p><button class="btn big cta lpg-cta" data-go>${ic('cart')} এখনই অর্ডার করো</button></section>`}
     <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/privacy">গোপনীয়তা নীতি</a></footer>
     ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div><button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
   </div>`;
+  $$('[data-jump]', root).forEach((b) => b.onclick = () => { const t = document.getElementById(b.dataset.jump); if (t) t.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); });
   window.scrollTo(0, 0);
   bindMotion(off ? main.mrp - main.price : 0);
   import('./shopx.js').then((m) => m.showChat()).catch(() => {});
