@@ -46,7 +46,7 @@ export async function renderLanding(ctx) {
   const top = bs[0];
   const off = (p) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0);
   const cover = (p) => (p.cover ? `style="background-image:url('${esc(p.cover)}')"` : '');
-  const gift = (st.giftText || 'প্রতিটা বইয়ের ভেতরে গিফট কোড — অ্যাপে বসালেই ১ মাস সব অধ্যায় ফ্রি');
+  const gift = st.giftText || 'বইয়ের সাথে অ্যাপ সাবস্ক্রিপশন ফ্রি — অ্যাকাউন্ট থাকলে বই পৌঁছালে নিজে থেকে যোগ হয়, নতুন হলে বইয়ের কোড বসাও';
   const booksHero = top ? `
   <section class="lp-bk">
     <div class="lp-blob b1"></div><div class="lp-blob b2"></div>

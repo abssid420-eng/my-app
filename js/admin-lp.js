@@ -159,7 +159,7 @@ function startLp(X, prods, reload) {
 // the drag-and-drop builder for one page
 async function designLp(X, l0, prods, reload) {
   const S = X.S;
-  const [kit, builder, lpage, { effective }, { giftText }] = await Promise.all([import('./lp-book.js'), import('./admin-landing.js'), import('./lpage.js'), import('./coupon.js'), import('./giftcode.js')]);
+  const [kit, builder, lpage, { effective }, { freeDaysLine }] = await Promise.all([import('./lp-book.js'), import('./admin-landing.js'), import('./lpage.js'), import('./coupon.js'), import('./perks.js')]);
   let l = l0; const settings = (await S.getAppSettings()) || {};
   let c;
   const load = async () => {
@@ -171,7 +171,7 @@ async function designLp(X, l0, prods, reload) {
     c = { main, lp: l, extras, reviews, settings };
   };
   try { await load(); } catch (e) { return toast(e.message, 'bad'); }
-  const ctx = (edit) => ({ lp: l, main: c.main, prods: [c.main, ...c.extras], reviews: c.reviews, settings, gift: giftText(settings), out: c.main.stock === 0, orderHtml: lpage.orderSection(c.main, c.extras, {}, {}, l.extrasTitle), art: (pic) => lpage.book3d(c.main, pic || l.image || c.main.cover || c.main.image || ''), edit });
+  const ctx = (edit) => ({ lp: l, main: c.main, prods: [c.main, ...c.extras], reviews: c.reviews, settings, gift: freeDaysLine(c.main, 'বই হাতে পাওয়ার পর'), out: c.main.stock === 0, orderHtml: lpage.orderSection(c.main, c.extras, {}, {}, l.extrasTitle), art: (pic) => lpage.book3d(c.main, pic || l.image || c.main.cover || c.main.image || ''), edit });
   return builder.openBuilder({
     title: l.name || c.main.title, viewHref: `index.html${location.search}#/lp/${encodeURIComponent(l.id)}`, draftKey: `lpb_${l.id}`,
     saved: l.page ? l : null, firstPage: kit.pageFrom('academic', c), locked: kit.LOCKED, single: kit.SINGLE,

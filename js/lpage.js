@@ -12,7 +12,6 @@ import { placeGuestOrder, orderDone, openReader } from './bookshop.js';
 import * as pixel from './pixel.js';
 import * as an from './analytics.js';
 import { couponBox, effective, feeFor, freeShipBar } from './coupon.js';
-import { giftText } from './giftcode.js';
 import { freeDays, freeDaysLine } from './perks.js';
 
 const C = () => shopCtx();
@@ -139,7 +138,7 @@ export async function renderLp(id, { preview, swap } = {}) {
     const lc = await import('./lp-course.js');
     lc.loadFont();
     const over = ab === 'b' ? lp0.b || {} : {};
-    const x = { lp, main, prods: [main, ...extras], reviews, settings: C().settings || {}, gift: giftText(C().settings), out, orderHtml: out ? '' : orderSection(main, extras, last, prof, lp.extrasTitle), art: (pic) => book3d(main, pic || img), color: over.color ? LP_COLORS[over.color] : '', headline: over.headline, sub: over.sub };
+    const x = { lp, main, prods: [main, ...extras], reviews, settings: C().settings || {}, gift: freeDaysLine(main, 'বই হাতে পাওয়ার পর'), out, orderHtml: out ? '' : orderSection(main, extras, last, prof, lp.extrasTitle), art: (pic) => book3d(main, pic || img), color: over.color ? LP_COLORS[over.color] : '', headline: over.headline, sub: over.sub };
     root.innerHTML = `<div class="lpg bp lpb" style="--lp:${x.color || lp.page.color}">
       ${preview ? '<div class="lpg-prev">প্রিভিউ — এভাবেই দেখাবে। অর্ডার বোতাম এখানে কাজ করবে না।</div>' : ''}
       ${kit.bookPageHtml(lp.page, x)}
@@ -177,7 +176,7 @@ export async function renderLp(id, { preview, swap } = {}) {
         ${few ? `<p class="bp-few">মাত্র ${toBn(main.stock)}টি কপি বাকি</p>` : ''}
         ${out ? '<p class="lpg-out">স্টক শেষ — শিগগিরই আবার আসছে।</p>' : `<div class="bp-cta"><button class="btn big cta lpg-cta" data-go>${ic('cart')} এখনই অর্ডার করো</button>${main.previewCount ? `<button class="btn big ghost" data-jump="bpLook">${ic('eye')} ভেতরে দেখো</button>` : ''}</div>`}
         <ul class="bp-trust"><li>${ic('check')} ক্যাশ অন ডেলিভারি</li><li>${ic('check')} সারাদেশে হোম ডেলিভারি</li><li>${ic('check')} ফোনে অর্ডার নিশ্চিত</li></ul>
-        ${isBook ? `<div class="bp-gift">${ic('gift')}<span>${esc(giftText(C().settings))}</span></div>` : ''}
+        ${freeDays(main) ? `<div class="bp-gift">${ic('gift')}<span>${freeDaysLine(main, 'বই হাতে পাওয়ার পর')}</span></div>` : ''}
       </div>
     </section>
 

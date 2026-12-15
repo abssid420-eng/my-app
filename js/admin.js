@@ -89,6 +89,7 @@ $('#passBtn').onclick = () => passwordWindow(S, user.email);
     $('#bellBtn').classList.remove('hidden');
     $('#bellBtn').onclick = () => { tab = 'notifs'; render(); };
     notes.startNotes(S, user.uid, { onChange: (n) => { notes.bellBadge($('#bellBtn'), n); badges.notifs = n; if ($('#side') && !$('#side').classList.contains('hidden')) drawSide(); }, open: (link) => { tab = link && !link.startsWith('#') ? link : 'notifs'; render(); } });
+    setTimeout(startCourierWatch, 4000);
     shopA.setShopAdminCtx({ get S() { return S; }, get user() { return user; }, get role() { return role; }, get cur() { return cur; }, get perms() { return role === 'owner' ? null : staffM.permsOf(myStaff); }, goTab: (t) => { tab = t; render(); }, adminName: () => user.name || (user.email || '').split('@')[0] || 'অ্যাডমিন' });
     render();
     startPresence();
@@ -179,7 +180,7 @@ const NAV = [
     ['ledger', 'list', 'হিসাব-নিকাশ', 'আয়-ব্যয়, বাকি-পাওনা, বাজেট, রিপোর্ট, স্টক'],
     ['ads', 'image', 'বিজ্ঞাপন বানান', 'সরিয়ে দেখার (carousel) বিজ্ঞাপনের ছবি ও লেখা'],
     ['stories', 'star', 'সাফল্যের গল্প', 'ছাত্রদের ফল ও কথা, "এইমাত্র কিনেছেন" পপআপ'],
-    ['giftcodes', 'gift', 'বইয়ের গিফট কোড', 'বইয়ের ভেতরের কোড — ১ মাস ফ্রি বা ওয়ালেটে টাকা'],
+    ['giftcodes', 'gift', 'বইয়ের গিফট কোড', 'বইয়ের সাথে দেওয়ার কোড — বানান, কার্ড প্রিন্ট করুন'],
     ['push', 'bell', 'নোটিফিকেশন পাঠান', 'সবাইকে বা বেছে বেছে — লেভেল, ভার্সন, বিভাগ, কোর্স, কেনাকাটা'],
     ['coupons', 'ticket', 'অফার, কুপন ও রেফার', 'ফ্ল্যাশ সেল, কুপন, রেফার, ফ্রি ডেলিভারি, অগ্রিম পেমেন্ট'],
     ['campaigns', 'megaphone', 'ক্যাম্পেইন ও ঘোষণা', 'বিশেষ পরীক্ষা, চ্যালেঞ্জ, পুরস্কার ও ঘোষণা', true],
@@ -210,6 +211,14 @@ async function loadBadges() {
   if (can('shop')) badges.shop += (await safe(S.list('guestOrders', 'status', 'new'))).length;
   if (can('tutoring')) badges.tutoring += (await safe(S.list('withdrawals', 'status', 'open'))).length;
   badges.notifs = notes.unread();
+}
+// while the panel is open, delivered parcels are noticed every half hour
+let courierTimer = null;
+function startCourierWatch() {
+  if (courierTimer || !(can('shop') || can('pack'))) return;
+  const run = () => shopA.autoSyncCouriers().then((n) => { if (n) { badgeAt = 0; loadBadges().then(drawSide).catch(() => {}); } }).catch(() => {});
+  run();
+  courierTimer = setInterval(run, 10 * 60000);
 }
 function drawSide() {
   const side = $('#side');

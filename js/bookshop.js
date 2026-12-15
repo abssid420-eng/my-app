@@ -403,7 +403,7 @@ export function orderDone(o, root = C().root) {
     <p class="small muted">এই নম্বরটা রেখে দিন — যেকোনো সময় "অর্ডার ট্র্যাক" পাতায় অবস্থা দেখতে পারবেন।</p>
     <p class="muted">আমাদের প্রতিনিধি শিগগিরই <b>${esc(o.phone)}</b> নম্বরে ফোন করে অর্ডারটা নিশ্চিত করবেন। তারপর কুরিয়ারে পাঠানো হবে${o.payment === 'advance' ? '।' : ' — বই হাতে পেয়ে টাকা দেবেন।'}</p>
     <div class="order-sum">${o.items.map((x) => `<div><span>${esc(x.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.price * x.qty)}</span></div>`).join('')}${o.discount ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(o.discount)}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${o.delivery ? fmtTk(o.delivery) : 'ফ্রি'}</span></div><div><span>সর্বমোট (${o.payment === 'advance' ? 'অগ্রিম — TrxID মিলিয়ে দেখা হচ্ছে' : 'ক্যাশ অন ডেলিভারি'})</span><span>${fmtTk(o.total)}</span></div></div>
-    <div class="bk-gift" style="text-align:left">🎁 <span>বই হাতে পেলে ভেতরের <b>গিফট কোড</b> অ্যাপে বসাও (অ্যাপ → ওয়ালেট → বইয়ের গিফট কোড, বা কার্ডের QR স্ক্যান করো)। ${esc(giftText(C().settings))}</span></div>
+    <div class="bk-gift" style="text-align:left">🎁 <span>বইয়ের সাথে অ্যাপ সাবস্ক্রিপশন ফ্রি — অ্যাকাউন্ট থাকলে বই পৌঁছালে নিজে থেকে যোগ হয়, নতুন হলে বইয়ের কোড বসাও (অ্যাপ → ওয়ালেট)।</span></div>
     <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="odTrack">${ic('truck')} অর্ডার ট্র্যাক করুন</button><button class="btn ghost" id="odShop">${ic('book')} আরও বই দেখুন</button></div></div>`;
   $('#odShop', root).onclick = () => C().go('#/shop');
   $('#odTrack', root).onclick = () => C().go('#/track/' + o.code);

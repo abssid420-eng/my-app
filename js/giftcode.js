@@ -7,7 +7,8 @@ import { $, esc, toBn, toast, fmtDate, ic, once } from './ui.js';
 export const cleanCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const showCode = (c) => cleanCode(c).replace(/^(..)(....)(....)$/, '$1-$2-$3');
 // what the homepage, shop and book pages promise (the admin writes it; default: one free month)
-export const giftText = (st) => ((st || {}).giftText || 'প্রতিটা বইয়ের ভেতরে গিফট কোড — অ্যাপে বসালেই ১ মাস সব অধ্যায় ফ্রি');
+// what the site promises with a book: the owner's own words, else the automatic days (perks.js)
+export const giftText = (st) => (st || {}).giftText || 'বইয়ের সাথে অ্যাপ সাবস্ক্রিপশন ফ্রি — অ্যাকাউন্ট থাকলে বই পৌঁছালে নিজে থেকে যোগ হয়, নতুন হলে বইয়ের কোড বসাও';
 export const giftWhat = (d) => (d.r === 'course' ? `“${d.course || 'কোর্স'}” কোর্স ফ্রি` : d.r === 'money' ? `৳${toBn(d.amount)} ওয়ালেটে` : `${toBn(d.days)} দিন সব অধ্যায় ফ্রি`);
 
 // the redeem box: on the gift page and in the wallet

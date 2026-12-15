@@ -15,7 +15,8 @@ export async function renderGiftCodes(v, X) {
   const batches = {};
   for (const c of all) { const b = batches[c.batch] || (batches[c.batch] = { name: c.batch, n: 0, used: 0, r: c.r, days: c.days, amount: c.amount, course: c.course, at: c.createdAt || 0, codes: [] }); b.n++; if (c.used) b.used++; b.codes.push(c); }
   const bl = Object.values(batches).sort((a, b) => b.at - a.at);
-  v.innerHTML = `<div class="card"><h3 style="margin-top:0">বইয়ের গিফট কোড</h3>
+  v.innerHTML = `<div class="card"><p class="small" style="margin:0"><b>কাকে কী দেবেন:</b><br>• যার অ্যাপে অ্যাকাউন্ট আছে: বই পৌঁছালে দিন <b>নিজে থেকে</b> যোগ হয়, কোড লাগে না।<br>• নতুন ক্রেতা: <b>কোড</b> দিন — নিচে ব্যাচ বানিয়ে কার্ড প্রিন্ট করে বইয়ে দিন, অথবা অর্ডারের পাশে "কোড বানান" চাপুন।<br>অর্ডারের তালিকায় লেখা থাকে কে নতুন আর কার অ্যাকাউন্ট আছে।</p></div>
+    <div class="card"><h3 style="margin-top:0">বইয়ের গিফট কোড</h3>
       <p class="small muted" style="margin:0 0 10px">প্রতিটা ছাপা বইয়ের ভেতরে একটা কার্ড/স্টিকার — তাতে একটা কোড আর QR। ছাত্র বই হাতে পেয়ে অ্যাপে কোড বসালে (বা QR স্ক্যান করলে) উপহার পায়। ক্যাশ অন ডেলিভারিতে অর্ডার দিয়ে বই না নিলে কেউ কিছু পায় না — অপব্যবহারের সুযোগ নেই। প্রতিটা কোড একবারই চলে।</p>
       <label class="field"><span>হোমপেজ, দোকান আর বইয়ের পাতায় যে প্রতিশ্রুতি দেখাবে</span><input id="gT" maxlength="90" value="${esc(giftText(cfg))}"></label>
       <div class="row-end"><button class="btn small ghost" id="gTGo">সংরক্ষণ</button></div></div>
