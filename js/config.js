@@ -15,7 +15,8 @@ export const firebaseConfig = {
 // App Check: proves a request comes from this site (public reCAPTCHA Enterprise site key).
 // Monitoring only until it is enforced in the Firebase console.
 export const APPCHECK_SITE_KEY = '6LcTJkcuAAAAAJYE-KzznRKm8OpVsskiISjGxeIZ';
-export const APPCHECK_HOST = 'abssid420-eng.github.io';
+export const APPCHECK_HOST = 'orbitacademyonline.com';
+export const APPCHECK_HOSTS = ['orbitacademyonline.com', 'www.orbitacademyonline.com', 'orbit-academy-4f898.web.app', 'abssid420-eng.github.io'];
 
 export const APP_NAME = 'Orbit Academy';
 export const APP_TAGLINE = 'MCQ Pro · SSC ও HSC';

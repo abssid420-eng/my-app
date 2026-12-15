@@ -1,6 +1,6 @@
 // Data layer. Uses Firebase when js/config.js has a config, otherwise a DEMO store
 // that keeps everything in this browser (IndexedDB + localStorage).
-import { firebaseConfig, APPCHECK_SITE_KEY, APPCHECK_HOST } from './config.js';
+import { firebaseConfig, APPCHECK_SITE_KEY, APPCHECK_HOSTS } from './config.js';
 import { defaultCurriculum } from './curriculum.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
@@ -195,7 +195,7 @@ async function firebaseStore() {
   ]);
   const app = appM.initializeApp(firebaseConfig);
   // App Check in the background: a slow or blocked reCAPTCHA must never hold up the app
-  if (APPCHECK_SITE_KEY && location.hostname === APPCHECK_HOST) import(FB + 'firebase-app-check.js').then((ac) => ac.initializeAppCheck(app, { provider: new ac.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true })).catch(() => {});
+  if (APPCHECK_SITE_KEY && APPCHECK_HOSTS.includes(location.hostname)) import(FB + 'firebase-app-check.js').then((ac) => ac.initializeAppCheck(app, { provider: new ac.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true })).catch(() => {});
   const auth = authM.getAuth(app);
   let db;
   try {
