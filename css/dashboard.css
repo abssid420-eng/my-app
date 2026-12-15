@@ -201,3 +201,6 @@ body:has(main .hello) .bnav button.on::before { background: var(--ink); }
 
 .guide-row { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-top: 1px solid var(--line); padding: 11px 2px; cursor: pointer; }
 .guide-row .grow { display: flex; flex-direction: column; } .guide-row small { color: var(--muted); } .guide-row > .i { flex: none; }
+
+.plan-end { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; text-decoration: none; color: var(--text); border-left: 4px solid #f2b63d !important; }
+.plan-end small { display: block; color: var(--muted); } .plan-end .i { flex: none; color: #b7791f; }

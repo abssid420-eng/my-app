@@ -13,6 +13,7 @@ import * as pixel from './pixel.js';
 import * as an from './analytics.js';
 import { couponBox, effective, feeFor, freeShipBar } from './coupon.js';
 import { freeDays, freeDaysLine } from './perks.js';
+import { watchLead, LEAD_NOTE } from './leads.js';
 
 const C = () => shopCtx();
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
@@ -76,6 +77,7 @@ export function orderSection(main, extras, last = {}, prof = {}, alsoText = '') 
           <div class="order-sum" id="lpSum"></div>
           <button class="btn big block lpg-cta" id="lpGo"></button>
           <p class="lpg-safe">${ic('lock')} অগ্রিম টাকা লাগবে না — বই হাতে পেয়ে টাকা দাও</p>
+          <p class="small muted">${LEAD_NOTE}</p>
         </aside>
       </div></section>`;
 }
@@ -280,6 +282,7 @@ export async function renderLp(id, { preview, swap } = {}) {
   Object.keys(okOf).forEach((fid) => $('#' + fid).addEventListener('input', check));
   $('#lpD').addEventListener('input', () => sum());
   check();
+  if (!preview) watchLead(C().S, $('#lpN'), $('#lpP'), () => ({ title: lines().map((x) => x.p.title).join(', '), value: subOf() + feeNow(), src: lp.id }));
   let started = false;
   $$('#lpOrder input, #lpOrder textarea').forEach((el) => el.addEventListener('focus', () => {
     if (started || preview) return; started = true;

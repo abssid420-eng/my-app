@@ -1,4 +1,5 @@
 import { initStore, normalizePhone, looksLikePhone } from './store.js';
+import { paywallOn } from './campaigns.js';
 import { askLogout, passwordWindow, showable } from './password.js';
 import { APP_NAME, TRACKS, GROUPS, VERSIONS, tracksFor, trackExam, bankKey, splitBank } from './config.js';
 // exam rules of a standard (admin may override them in settings)
@@ -818,6 +819,15 @@ function bindTrackBar(after) {
   });
 }
 
+// a few days before the subscription ends (and just after), one tap to renew
+function planNotice() {
+  const w = user ? plus.walletInfo() : null;
+  if (!w || !w.planUntil || !paywallOn(settings)) return '';
+  const left = Math.ceil((w.planUntil - Date.now()) / 86400000);
+  if (left > 3 || left < -6) return '';
+  return `<a class="card plan-end" href="#/wallet">${ic('clock')}<span class="grow"><b>${left > 0 ? `সাবস্ক্রিপশন আর ${toBn(left)} দিন আছে` : 'সাবস্ক্রিপশন শেষ হয়ে গেছে'}</b><small>${left > 0 ? 'এখন বাড়ালে বাকি দিনগুলো হারাবে না' : 'আবার নিলে সব অধ্যায় খুলে যাবে'}</small></span><span class="btn small">বাড়াও</span></a>`;
+}
+
 function renderHome() {
   $('#topnav').classList.add('hidden');
   setTop(APP_NAME, false);
@@ -862,6 +872,7 @@ function renderHome() {
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     <div id="texSlot"></div>
+    ${planNotice()}
     <div id="instSlot"></div>
     <div id="growSlot"></div>
     ${study.dailyCard()}

@@ -220,6 +220,13 @@ function startCourierWatch() {
   run();
   courierTimer = setInterval(run, 10 * 60000);
 }
+// "আজকের কাজ" sits above the dashboard's numbers
+function todayCard(v) {
+  if (!v.isConnected) return;
+  const slot = document.createElement('div');
+  v.prepend(slot);
+  import('./admin-today.js').then((m) => m.renderToday(slot, S, can)).catch(() => slot.remove());
+}
 function drawSide() {
   const side = $('#side');
   const owner = role === 'owner';
@@ -261,7 +268,7 @@ function render() {
   root.innerHTML = `<div class="inner"><div class="page-h"><div><h1><span class="ph-ico">${ic(it[1])}</span>${esc(it[2])}</h1><p>${esc(it[3])}</p></div></div><div id="view"></div></div>`;
   window.scrollTo(0, 0);
   const v = $('#view');
-  if (tab === 'dash') { if (role === 'teacher') shopA.renderTeacherDash(v); else plus.renderDashboard(v); }
+  if (tab === 'dash') { if (role === 'teacher') shopA.renderTeacherDash(v); else plus.renderDashboard(v).then(() => todayCard(v)); }
   else if (tab === 'money') plus.renderMoney(v);
   else if (tab === 'campaigns') plus.renderCampaigns(v);
   else if (tab === 'success') plus.renderSuccess(v);
