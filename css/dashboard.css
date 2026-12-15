@@ -1,0 +1,64 @@
+/* The admin panel: a calm, modern dashboard. Light grey canvas, white rounded cards, a white side
+   menu with an ink pill for the open page, soft tinted number cards. */
+body:has(.adm) {
+  --bg: #f3f4f8; --card: #ffffff; --text: #111322; --muted: #6b7080; --line: #e9eaf1;
+  --brand: #3056d3; --brand2: #3056d3; --brand-deep: #111322; --brand-soft: #eef1fd; --accent: #3056d3; --on-brand: #ffffff;
+  --ink: #15172b; --on-ink: #ffffff; --radius: 18px; --lift: 0 1px 2px rgba(17, 19, 34, .04), 0 8px 24px -16px rgba(17, 19, 34, .18);
+  --t1: #e8edfd; --t2: #e3f5ec; --t3: #fdf0dc; --t4: #f3e9fb; --t5: #fde8e8; --t6: #e2f3f8;
+}
+[data-theme="dark"] body:has(.adm) {
+  --bg: #0d0e12; --card: #16181f; --text: #eceef5; --muted: #9498a8; --line: #262933;
+  --brand: #7b97f5; --brand2: #7b97f5; --brand-deep: #c9d3fb; --brand-soft: #1d2340; --accent: #7b97f5; --on-brand: #0d0e12;
+  --ink: #eceef5; --on-ink: #0d0e12; --lift: none;
+  --t1: #1a2140; --t2: #142a21; --t3: #2c2413; --t4: #261c33; --t5: #311a1d; --t6: #132a31;
+}
+body:has(.adm) { background: var(--bg); }
+body:has(.adm) .topbar, [data-theme="dark"] body:has(.adm) .topbar { background: var(--card); border-bottom: 1px solid var(--line); }
+
+/* ---- side menu ---- */
+body:has(.adm) .side { background: var(--card); border-right: 1px solid var(--line); padding: 14px 12px 30px; }
+body:has(.adm) .side-g { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .6px; margin: 20px 10px 6px; }
+body:has(.adm) .side button, [data-theme="dark"] body:has(.adm) .side button { color: var(--muted); border-radius: 12px; padding: 10px 12px; font-weight: 600; }
+body:has(.adm) .side button:hover { background: var(--bg); color: var(--text); }
+body:has(.adm) .side button.on, [data-theme="dark"] body:has(.adm) .side button.on { background: var(--ink); color: var(--on-ink); }
+body:has(.adm) .side button.on::before { display: none; }
+body:has(.adm) .side button.on .e { color: inherit; }
+
+/* ---- page head, cards ---- */
+body:has(.adm) .adm-main { padding-top: 20px; }
+body:has(.adm) .ph-ico, [data-theme="dark"] body:has(.adm) .ph-ico { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--lift); }
+body:has(.adm) .page-h h1 { font-size: 24px; letter-spacing: -.3px; }
+body:has(.adm) .card { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--lift); padding: 18px; }
+body:has(.adm) .card h3 { font-size: 16px; }
+
+/* ---- number cards: a soft tint each, big figures ---- */
+body:has(.adm) .kpi, body:has(.adm) .ac-kpi { background: var(--t1); border: 0; border-radius: var(--radius); box-shadow: none; padding: 18px; }
+body:has(.adm) .kpis > :nth-child(6n+2), body:has(.adm) .ac-kpis > :nth-child(2) { background: var(--t2); }
+body:has(.adm) .kpis > :nth-child(6n+3), body:has(.adm) .ac-kpis > :nth-child(3) { background: var(--t3); }
+body:has(.adm) .kpis > :nth-child(6n+4), body:has(.adm) .ac-kpis > :nth-child(4) { background: var(--t4); }
+body:has(.adm) .kpis > :nth-child(6n+5) { background: var(--t5); }
+body:has(.adm) .kpis > :nth-child(6n+6) { background: var(--t6); }
+body:has(.adm) .ac-kpis > :nth-child(2) { background: var(--t5); } body:has(.adm) .ac-kpis > :nth-child(3) { background: var(--t2); }
+body:has(.adm) .kpi b, body:has(.adm) .ac-kpi b { font-size: 28px; letter-spacing: -.5px; line-height: 1.35; color: var(--text); }
+body:has(.adm) .kpi span, body:has(.adm) .ac-kpi span { color: var(--muted); font-weight: 600; font-size: 13px; }
+body:has(.adm) button.kpi:hover { transform: translateY(-2px); box-shadow: var(--lift); }
+body:has(.adm) button.kpi.on { outline: 2px solid var(--ink); }
+body:has(.adm) .kpi-mini span { background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; }
+
+/* ---- controls ---- */
+body:has(.adm) .btn:not(.ghost):not(.ok):not(.bad):not(.warn), body:has(.adm) .btn.cta:not(.ghost) { background: var(--ink) !important; color: var(--on-ink) !important; border-radius: 12px; }
+body:has(.adm) .btn.ghost { border: 1px solid var(--line) !important; background: var(--card) !important; color: var(--text) !important; border-radius: 12px; }
+body:has(.adm) .seg, body:has(.adm) .metric-tabs, body:has(.adm) .pills { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 4px; }
+body:has(.adm) .seg button, body:has(.adm) .metric-tabs button { border-radius: 10px; background: transparent; color: var(--muted); font-weight: 600; }
+body:has(.adm) .seg button.on, body:has(.adm) .metric-tabs button.on, body:has(.adm) .pills button.on { background: var(--ink); color: var(--on-ink); }
+body:has(.adm) input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]), body:has(.adm) select, body:has(.adm) textarea { border-radius: 12px; }
+body:has(.adm) .tbl th { color: var(--muted); font-size: 12px; font-weight: 700; }
+body:has(.adm) .tbl td, body:has(.adm) .tbl th { border-color: var(--line); }
+body:has(.adm) .bk-row { border-radius: 16px; box-shadow: var(--lift); }
+body:has(.adm) .chip { border-radius: 99px; }
+@media (max-width: 720px) {
+  body:has(.adm) .kpis { grid-template-columns: 1fr 1fr; }
+  body:has(.adm) .kpi b, body:has(.adm) .ac-kpi b { font-size: 21px; }
+  body:has(.adm) .kpi, body:has(.adm) .ac-kpi { padding: 13px; }
+  body:has(.adm) .card { padding: 14px; }
+}
