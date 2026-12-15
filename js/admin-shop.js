@@ -73,32 +73,71 @@ async function uidOfPhone(ph) {
   const f = await S().findStudent(ph).catch(() => []);
   return (f && f[0] && f[0].uid) || null;
 }
-// a code for a buyer who has no account yet: they type it after opening one
-async function orderCode(o, days) {
-  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const code = 'OB' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => A[b % A.length]).join('');
-  await S().setOne('bookcodes', code, { r: 'plan', days, batch: 'অর্ডারের কোড', used: false, by: '' }, false);
+// The gift card of an order: a code tied to the buyer's number. The order's days are added once —
+// by delivery (an account holder) or by the card, whichever happens first.
+const YEAR = 365 * 86400000;
+const newCardCode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; return 'OB' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => A[b % A.length]).join(''); };
+async function tieCode(o, code, days) {
   await S().setOne(o._col || 'orders', o.id, { giftCode: code, giftDays: days });
   syncTrack(o, { giftCode: code, giftDays: days });
+}
+async function orderCode(o, days) {
+  const code = newCardCode();
+  await S().setOne('bookcodes', code, { r: 'plan', days, batch: 'অর্ডারের কার্ড', bound: true, phone: phoneOf(o), orderId: o.id, expires: Date.now() + YEAR, used: false, by: '' }, false);
+  await tieCode(o, code, days);
+  return code;
+}
+// a printed card put in this parcel: its code now belongs to this buyer's number
+async function tiePrinted(o, raw) {
+  const code = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const d = code ? await S().getOne('bookcodes', code).catch(() => null) : null;
+  if (!d) throw new Error('এমন কোড নেই — কার্ড দেখে আবার লিখুন');
+  if (d.used) throw new Error('এই কোড আগেই ব্যবহার হয়েছে বা বাতিল');
+  if (d.r !== 'plan') throw new Error('এটা দিন বাড়ানোর কোড নয়');
+  if (d.phone && d.orderId !== o.id) throw new Error('এই কার্ড অন্য অর্ডারে যুক্ত');
+  if (d.expires && d.expires < Date.now()) throw new Error('এই কার্ডের মেয়াদ শেষ');
+  await S().setOne('bookcodes', code, { phone: phoneOf(o), orderId: o.id, bound: true });
+  await tieCode(o, code, d.days);
   return code;
 }
 async function giveDays(o) {
   if (!o || o.daysGiven) return;
   try {
     const fresh = await S().getOne(o._col || 'orders', o.id);
-    if (!fresh || fresh.daysGiven || fresh.giftCode) return; // a code was given for this order instead
-    let days = 0;
-    for (const id of new Set(books.itemsOf(o).map((it) => it.id))) { const p = await S().getOne('products', id).catch(() => null); if (p) days += freeDays(p); }
+    if (!fresh || fresh.daysGiven) return;
+    const card = fresh.giftCode ? await S().getOne('bookcodes', fresh.giftCode).catch(() => null) : null;
+    if (card && card.used) { await S().setOne(o._col || 'orders', o.id, { daysGiven: card.days }); o.daysGiven = card.days; return; } // the card was used first
+    let days = card ? card.days : 0;
+    if (!card) for (const id of new Set(books.itemsOf(o).map((it) => it.id))) { const p = await S().getOne('products', id).catch(() => null); if (p) days += freeDays(p); }
     if (!days) return;
-    let uid = o.uid;
-    if (!uid) uid = await uidOfPhone(phoneOf(o));
-    if (uid) {
-      await S().addPlanDays(uid, days);
-      await S().setOne(o._col || 'orders', o.id, { daysGiven: days });
-      S().notify(uid, `${toBn(days)} দিন সাবস্ক্রিপশন ফ্রি পেলে`, 'তোমার বই পৌঁছেছে — সব অধ্যায়ের অনুশীলন ও মডেল টেস্ট খোলা।', '#/wallet');
-    } else return; // a new buyer: the code in the book, or "কোড বানান" beside the order
+    const uid = o.uid || await uidOfPhone(phoneOf(o));
+    if (!uid) return; // a new buyer: the card in the parcel
+    await S().addPlanDays(uid, days);
+    // the card of this order is spent too: typing it later says the days are already there
+    if (card) await S().setOne('bookcodes', fresh.giftCode, { used: true, auto: true, by: uid, usedAt: Date.now() });
+    await S().setOne(o._col || 'orders', o.id, { daysGiven: days });
+    S().notify(uid, `${toBn(days)} দিন সাবস্ক্রিপশন ফ্রি পেলে`, 'তোমার বই পৌঁছেছে — সব অধ্যায়ের অনুশীলন ও মডেল টেস্ট খোলা। কার্ডের কোড আর লাগবে না।', '#/wallet');
     o.daysGiven = days;
   } catch (e) { toast('ফ্রি সাবস্ক্রিপশন যোগ হয়নি: ' + e.message, 'bad'); }
+}
+async function cardWindow(o, prodList, v) {
+  const days = o.giftDays || orderDays(o, prodList);
+  const card = o.giftCode ? await S().getOne('bookcodes', o.giftCode).catch(() => null) : null;
+  const link = () => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}#/gift/${o.giftCode}`;
+  const msg = () => `Orbit Academy: আপনার বইয়ের সাথে ${days} দিন অ্যাপ সাবস্ক্রিপশন ফ্রি। কোড: ${o.giftCode} — ${phoneOf(o)} নম্বরের অ্যাকাউন্টে বসান: ${link()}`;
+  const md = modal(o.giftCode
+    ? `<h2>${ic('gift')} ${toBn(days)} দিনের কার্ড</h2><p style="font-size:26px;font-weight:700;letter-spacing:2px;text-align:center">${esc(o.giftCode)}</p>
+       <p class="small muted" style="text-align:center">${esc(phoneOf(o))} নম্বরের জন্য${card && card.expires ? ` · মেয়াদ ${fmtDate(card.expires)}` : ''}${card && card.used ? ' · ব্যবহার হয়ে গেছে' : ''}</p>
+       <div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" id="ocDl">${ic('download')} কার্ড ডাউনলোড</button><button class="btn ghost" id="ocCopy">${ic('copy')} মেসেজ কপি</button><a class="btn ghost" href="sms:${esc(phoneOf(o))}?body=${encodeURIComponent(msg())}">SMS</a><a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/88${esc(phoneOf(o))}?text=${encodeURIComponent(msg())}">WhatsApp</a></div>`
+    : `<h2>${ic('gift')} ${toBn(days)} দিনের কার্ড দিন</h2><p class="small muted">${esc(o.name || '')} · ${esc(phoneOf(o))} — কোডটা এই নম্বরের সাথে বাঁধা থাকবে।</p>
+       <button class="btn block" id="ocNew">${ic('plus')} নতুন কার্ড বানান (ডাউনলোড করে প্রিন্ট)</button>
+       <p class="small muted" style="text-align:center;margin:10px 0">অথবা আগে ছাপা কার্ড পার্সেলে দিলে সেটার কোড লিখুন</p>
+       <div class="gift-in"><input class="input" id="ocIn" placeholder="OB-XXXX-XXXX"><button class="btn ghost" id="ocTie">যুক্ত করুন</button></div>`, { onClose: () => renderShopAdmin(v) });
+  const again = async () => { md.close(); await cardWindow(o, prodList, v); };
+  if ($('#ocNew', md.el)) $('#ocNew', md.el).onclick = once($('#ocNew', md.el), async () => { try { o.giftCode = await orderCode(o, days); o.giftDays = days; await again(); } catch (e) { toast(e.message, 'bad'); } });
+  if ($('#ocTie', md.el)) $('#ocTie', md.el).onclick = once($('#ocTie', md.el), async () => { try { o.giftCode = await tiePrinted(o, $('#ocIn', md.el).value); o.giftDays = (await S().getOne('bookcodes', o.giftCode)).days; await again(); } catch (e) { toast(e.message, 'bad'); } });
+  if ($('#ocDl', md.el)) $('#ocDl', md.el).onclick = once($('#ocDl', md.el), async () => { const { downloadCard } = await import('./cards.js'); await downloadCard({ ...(card || { r: 'plan', days }), id: o.giftCode }); });
+  if ($('#ocCopy', md.el)) $('#ocCopy', md.el).onclick = async () => { try { await navigator.clipboard.writeText(msg()); toast('কপি হয়েছে', 'ok'); } catch { toast(msg()); } };
 }
 async function payCashback(o) {
   if (!o || !o.uid || o.cbPaid) return;
@@ -292,11 +331,10 @@ export async function renderShopAdmin(v) {
   await Promise.all(open.map(async (o) => { if (o.uid) { hasAcc.add(o.id); return; } if (await uidOfPhone(phoneOf(o))) hasAcc.add(o.id); }));
   const giftRow = (o) => {
     const days = orderDays(o, prodList);
-    if (o.giftCode) return `<br><span class="chip">কোড ${esc(o.giftCode)} · ${toBn(o.giftDays || days)} দিন</span> <button class="linkbtn small" data-code="${esc(o.id)}">কপি/পাঠান</button>`;
     if (o.daysGiven) return `<br><span class="chip ok">${toBn(o.daysGiven)} দিন যোগ হয়েছে</span>`;
     if (!days || o.status === 'cancelled') return '';
-    if (hasAcc.has(o.id)) return `<br><span class="chip ok">অ্যাকাউন্ট আছে — পৌঁছালে ${toBn(days)} দিন নিজে যোগ হবে</span>`;
-    return o.status === 'delivered' && !open.length ? '' : `<br><span class="chip warn">নতুন ক্রেতা — ${toBn(days)} দিনের কোড দিন</span> <button class="linkbtn small" data-code="${esc(o.id)}">কোড বানান</button>`;
+    const card = o.giftCode ? `<span class="chip">কার্ড ${esc(o.giftCode)}</span> <button class="linkbtn small" data-code="${esc(o.id)}">দেখুন/ডাউনলোড</button>` : `<button class="linkbtn small" data-code="${esc(o.id)}">কার্ড দিন</button>`;
+    return `<br>${hasAcc.has(o.id) ? `<span class="chip ok">অ্যাকাউন্ট আছে — পৌঁছালে ${toBn(days)} দিন নিজে যোগ হবে</span>` : `<span class="chip warn">নতুন ক্রেতা — ${toBn(days)} দিনের কার্ড দিন</span>`} ${card}`;
   };
   sv.innerHTML = `
     ${calls.length || !confirmOn ? `<div class="card call-q"><div class="row-between"><h3 style="margin:0">ফোনে নিশ্চিত করুন ${calls.length ? `(${toBn(calls.length)})` : ''}</h3><label class="check small"><input type="checkbox" id="cfOn" ${confirmOn ? 'checked' : ''}> কুরিয়ারের আগে ফোনে নিশ্চিত বাধ্যতামূলক</label></div>
@@ -365,16 +403,7 @@ export async function renderShopAdmin(v) {
   $$('[data-cf]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.cf); await S().setOne(o._col || 'orders', o.id, { confirmed: true, confirmedBy: C.adminName(), confirmedAt: Date.now() }); toast('নিশ্চিত — এখন কুরিয়ারে পাঠাতে পারেন', 'ok'); renderShopAdmin(v); }));
   $$('[data-nc]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.nc); await S().setOne(o._col || 'orders', o.id, { calls: (o.calls || 0) + 1, lastCall: Date.now() }); toast('লেখা হলো — পরে আবার চেষ্টা করুন', 'ok'); renderShopAdmin(v); }));
   $$('[data-cx]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.cx); const r = await askCancel(o); if (!r) return; await cancelOrder(o, r.reason, r.note); toast('বাতিল হয়েছে', 'ok'); renderShopAdmin(v); }));
-  $$('[data-code]', sv).forEach((b) => b.onclick = once(b, async () => {
-    const o = list.find((x) => x.id === b.dataset.code);
-    let code = o.giftCode; const days = o.giftDays || orderDays(o, prodList);
-    try { if (!code) code = await orderCode(o, days); } catch (e) { return toast(e.message, 'bad'); }
-    const link = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}#/gift/${code}`;
-    const msg = `Orbit Academy: আপনার বইয়ের সাথে ${days} দিন অ্যাপ সাবস্ক্রিপশন ফ্রি। কোড: ${code} — অ্যাপে অ্যাকাউন্ট খুলে বসান: ${link}`;
-    const md = modal(`<h2>${ic('gift')} ${toBn(days)} দিনের কোড</h2><p style="font-size:26px;font-weight:700;letter-spacing:2px;text-align:center">${esc(code)}</p><div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" id="ocCopy">${ic('copy')} মেসেজ কপি</button><a class="btn ghost" href="sms:${esc(phoneOf(o))}?body=${encodeURIComponent(msg)}">SMS</a><a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/88${esc(phoneOf(o))}?text=${encodeURIComponent(msg)}">WhatsApp</a></div>`, { onClose: () => renderShopAdmin(v) });
-    $('#ocCopy', md.el).onclick = async () => { try { await navigator.clipboard.writeText(msg); toast('কপি হয়েছে', 'ok'); } catch { toast(msg); } };
-    return null;
-  }));
+  $$('[data-code]', sv).forEach((b) => b.onclick = once(b, async () => { await cardWindow(list.find((x) => x.id === b.dataset.code), prodList, v); }));
   $$('[data-av]', sv).forEach((b) => b.onclick = once(b, async () => {
     const o = list.find((x) => x.id === b.dataset.av);
     if (!(await confirmBox(`বিকাশ/নগদে ${fmtTk(o.total)} এসেছে তো? TrxID ${esc(o.trx || '')} (${esc(o.payFrom || '')}) মিলিয়ে দেখেছেন?`, 'হ্যাঁ, পেয়েছি'))) return;

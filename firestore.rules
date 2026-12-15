@@ -164,10 +164,16 @@ service cloud.firestore {
     }
     // a book's gift code, redeemed once by the student who typed it: exactly its days or its money
     function codePath(c) { return /databases/$(database)/documents/bookcodes/$(c); }
+    // a code works until its last day; one tied to a mobile number only for that number's account
+    function codeStillOk(d, uid) {
+      return (d.get('expires', 0) == 0 || request.time.toMillis() <= d.get('expires', 0))
+        && (d.get('bound', false) == false || d.get('phone', '') != '')
+        && (d.get('phone', '') == '' || get(/databases/$(database)/documents/phones/$(d.get('phone', ''))).data.uid == uid);
+    }
     function codeOk(o, n, uid) {
       let ch = n.diff(o).affectedKeys();
       let c = n.get('lastCode', '');
-      return c is string && c.size() > 5 && ch.hasAny(['lastCode']) && exists(codePath(c))
+      return c is string && c.size() > 5 && ch.hasAny(['lastCode']) && exists(codePath(c)) && codeStillOk(get(codePath(c)).data, uid)
         && get(codePath(c)).data.used == false && getAfter(codePath(c)).data.by == uid
         && ((get(codePath(c)).data.r == 'money' && ch.hasOnly(['bonus', 'lastCode', 'updatedAt'])
               && n.bonus == o.get('bonus', 0) + get(codePath(c)).data.amount)

@@ -101,6 +101,14 @@ const ALREADY_PAID = 'এটার টাকা আগেই যোগ হয়
 // a book's gift code: either days of the full plan or money in the wallet (the database checks the same)
 const CODE_BAD = 'কোডটি সঠিক নয় — বইয়ের ভেতরের কার্ড দেখে আবার লেখো।';
 const CODE_USED = 'এই কোড আগেই ব্যবহার করা হয়েছে।';
+// why a code cannot be used by this account, or nothing. owns(phone) = the number is this account's
+async function codeRefusal(d, t, owns) {
+  if (d.used) return d.auto ? 'এই কোডের দিন তোমার অ্যাকাউন্টে আগেই যোগ হয়েছে — কোড আর লাগবে না।' : CODE_USED;
+  if (d.expires > 0 && t > d.expires) return 'এই কোডের মেয়াদ শেষ হয়ে গেছে।';
+  if (d.bound && !d.phone) return 'এই কার্ডটি এখনো চালু হয়নি — আমাদের জানাও।';
+  if (d.phone && !(await owns(d.phone))) return `এই কোডটি ${d.phone.slice(0, 3)}XXXXXX${d.phone.slice(-2)} নম্বরের জন্য — ঐ মোবাইল নম্বরের অ্যাকাউন্টে বসাও।`;
+  return '';
+}
 const codePatch = (w, d, code, t) => (d.r === 'course'
   ? { paid: { ...w.paid, [`course_${d.cid}`]: t }, lastPaid: `course_${d.cid}`, lastCode: code, updatedAt: t }
   : d.r === 'money'
@@ -673,7 +681,8 @@ async function firebaseStore() {
       const wRef = doc(db, 'wallets', uid);
       const c0 = await getDoc(cRef).catch(() => null);
       if (!c0 || !c0.exists()) throw new Error(CODE_BAD);
-      if (c0.data().used) throw new Error(CODE_USED);
+      const no = await codeRefusal(c0.data(), now(), async (ph) => { const p = await getDoc(doc(db, 'phones', ph)).catch(() => null); return !!p && p.exists() && p.data().uid === uid; });
+      if (no) throw new Error(no);
       if (!(await getDoc(wRef)).exists()) await setDoc(wRef, blankWallet());
       return fsM.runTransaction(db, async (t) => {
         const c = await t.get(cRef);
@@ -1163,7 +1172,8 @@ async function localStore() {
       const all = (await get('col:bookcodes')) || {};
       const d = all[code];
       if (!d) throw new Error(CODE_BAD);
-      if (d.used) throw new Error(CODE_USED);
+      const no = await codeRefusal(d, now(), async (ph) => { const p = (await get('phones')) || {}; return !!p[ph] && p[ph].uid === uid; });
+      if (no) throw new Error(no);
       const w = cleanWallet(await get('wallet:' + uid));
       const p = codePatch(w, d, code, now());
       await put('wallet:' + uid, { ...w, ...p });
