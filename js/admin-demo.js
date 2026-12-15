@@ -2,6 +2,7 @@
 // pages, stationery, courses and live teachers. Every sample has demo: true — only staff see it in
 // the student app (marked নমুনা), and the database refuses to sell it. One click removes them all.
 import { $, esc, toBn, toast, modal, ic, once } from './ui.js';
+import { publicOutline } from './course-data.js';
 
 let fontReady = null;
 const loadFont = () => (fontReady = fontReady || (async () => {
@@ -98,6 +99,11 @@ const BOOKS = [
   { title: 'বিজ্ঞান সংক্ষিপ্ত নোট', sub: 'এক নজরে সব অধ্যায়', level: 'SSC', subject: 'বিজ্ঞান', type: 'notes', mrp: 250, price: 200, pages: 140, topics: ['খাদ্য ও পুষ্টি', 'আলোর প্রতিফলন', 'অম্ল ও ক্ষারক'] },
   { title: 'English Grammar Practice', sub: 'Rules, examples and board questions', level: 'SSC', subject: 'English', type: 'book', mrp: 300, price: 250, pages: 220, language: 'English', topics: ['Tense', 'Voice', 'Narration'] },
 ];
+// one of each kind the site has, so it is clear which does what
+BOOKS.push(
+  { title: 'ভর্তি প্রশ্নব্যাংক', sub: 'বিশ্ববিদ্যালয় ভর্তির বিগত প্রশ্ন', level: 'admission', subject: 'সাধারণ', type: 'book', mrp: 800, price: 640, pages: 560, topics: ['পদার্থবিজ্ঞান', 'রসায়ন', 'গণিত'] },
+  { title: 'কম্পিউটার বেসিক হ্যান্ডবুক', sub: 'অফিস ও ইন্টারনেট ব্যবহার', level: 'skill', subject: 'কম্পিউটার', type: 'book', mrp: 350, price: 290, pages: 200, topics: ['কম্পিউটার পরিচিতি', 'ওয়ার্ড', 'ইন্টারনেট'] },
+);
 const THINGS = [
   { title: 'সায়েন্টিফিক ক্যালকুলেটর', mark: '🧮', mrp: 1450, price: 1250, brand: 'নমুনা ব্র্যান্ড', desc: 'পরীক্ষার হলে অনুমোদিত মডেলের মতো সায়েন্টিফিক ক্যালকুলেটর।', hl: ['ম্যাট্রিক্স, ভেক্টর ও সমীকরণ সমাধান', 'সৌর ও ব্যাটারি — দুটোতেই চলে', '১ বছরের ওয়ারেন্টি'] },
   { title: 'জ্যামিতি বক্স', mark: '📐', mrp: 220, price: 180, brand: 'নমুনা ব্র্যান্ড', desc: 'কম্পাস, চাঁদা, সেট স্কয়ার, স্কেল — জ্যামিতির সব একসাথে।', hl: ['ধাতব কম্পাস', 'স্বচ্ছ চাঁদা ও সেট স্কয়ার'] },
@@ -111,6 +117,10 @@ const COURSES = [
   { title: 'মেডিকেল ভর্তি — জীববিজ্ঞান', sub: 'ভর্তি পরীক্ষার পূর্ণ প্রস্তুতি', level: 'hsc', subject: 'জীববিজ্ঞান', price: 2500, mrp: 4000, hours: 32, teacher: 'নুসরাত জাহান', n: 20, hl: ['বিগত বছরের প্রশ্ন বিশ্লেষণ', 'চিত্রভিত্তিক কৌশল', 'সাপ্তাহিক মডেল টেস্ট'] },
   { title: 'ICT হাতে-কলমে (ফ্রি)', sub: 'প্রোগ্রামিং ও HTML শুরু থেকে', level: '', subject: 'তথ্য ও যোগাযোগ প্রযুক্তি', price: 0, mrp: 0, hours: 6, teacher: 'Orbit Academy', n: 8, hl: ['C প্রোগ্রামিংয়ের ভিত্তি', 'HTML দিয়ে ওয়েবপেজ', 'সংখ্যাপদ্ধতি'] },
 ];
+COURSES.push(
+  { title: 'বিশ্ববিদ্যালয় ভর্তি ব্যাচ (লাইভ)', sub: 'লাইভ ক্লাস + রেকর্ডিং + মডেল টেস্ট', level: 'admission', subject: 'ভর্তি', price: 3000, mrp: 4500, hours: 40, teacher: 'নুসরাত জাহান', n: 8, type: 'live', hl: ['সপ্তাহে ৩টি লাইভ ক্লাস', 'রেকর্ডিং সবসময়', 'ভর্তি মানের মডেল টেস্ট'] },
+  { title: 'গ্রাফিক ডিজাইন হাতেখড়ি', sub: 'স্কিল কোর্স — ফোন বা কম্পিউটারে', level: 'skill', subject: 'গ্রাফিক ডিজাইন', price: 900, mrp: 1500, hours: 12, teacher: 'তানভীর হাসান', n: 8, hl: ['পোস্টার ও ব্যানার বানানো', 'হাতে-কলমে কাজ', 'সার্টিফিকেট'] },
+);
 const TUTORS = [
   { id: 'demo_tutor_1', name: 'মাহফুজ রহমান', subjects: ['পদার্থবিজ্ঞান', 'উচ্চতর গণিত'], levels: ['hsc'], bio: 'বুয়েট থেকে পাস, ৮ বছর ধরে HSC পদার্থবিজ্ঞান পড়াই। ধারণা পরিষ্কার করে গাণিতিক সমস্যা সহজ করাই আমার কাজ।', prices: { 30: 250, 60: 450, 90: 650 }, monthly: { 3: 3500, 4: 4500 }, c: ['#062b58', '#0b65bb'] },
   { id: 'demo_tutor_2', name: 'নুসরাত জাহান', subjects: ['জীববিজ্ঞান', 'রসায়ন'], levels: ['hsc'], bio: 'মেডিকেল ভর্তি পরীক্ষায় সফল, ৫ বছরের শিক্ষকতা। চিত্র এঁকে জীববিজ্ঞান মনে রাখার কৌশল শেখাই।', prices: { 30: 300, 60: 500 }, monthly: { 3: 4000 }, c: ['#831843', '#db2777'] },
@@ -133,7 +143,7 @@ export async function seedDemo(S, onStep) {
     const pages = b.topics.map((t, j) => drawPage({ book: `${b.title} · ${b.level}`, chapter: `অধ্যায় ${toBn(j + 1)}: ${t}`, para: para(t, b.subject), n: j + 2, mcq: [`${t} সম্পর্কে নিচের কোনটি সঠিক?`, 'প্রথম বিকল্প', 'দ্বিতীয় বিকল্প', 'তৃতীয় বিকল্প', 'চতুর্থ বিকল্প'] }));
     pages.unshift(drawPage({ book: `${b.title} · ${b.level}`, chapter: 'সূচিপত্র', para: b.topics.map((t, j) => `অধ্যায় ${toBn(j + 1)} — ${t} ........ ${toBn(1 + j * 40)}`).concat(['… এবং আরও অনেক অধ্যায়']), n: 1 }));
     for (const [j, img] of pages.entries()) await S.setOne('productPages', `${id}_${j}`, { pid: id, i: j, img }, false);
-    await S.setOne('products', id, { demo: true, title: `${b.level} ${b.title}`, author: 'নমুনা লেখক', publisher: 'Orbit Academy', type: b.type, level: b.level.toLowerCase(), subject: b.subject, edition: '২০২৭ সংস্করণ', pages: b.pages, isbn: '', language: b.language || 'বাংলা', binding: 'পেপারব্যাক',
+    await S.setOne('products', id, { demo: true, title: `${({ admission: 'ভর্তি', skill: 'স্কিল' })[b.level] || b.level} ${b.title}`, author: 'নমুনা লেখক', publisher: 'Orbit Academy', type: b.type, level: b.level.toLowerCase(), subject: b.subject, edition: '২০২৭ সংস্করণ', pages: b.pages, isbn: '', language: b.language || 'বাংলা', binding: 'পেপারব্যাক',
       mrp: b.mrp, price: b.price, stock: 30 + i * 7, desc: `${b.sub}। পাঠ্যবইয়ের সব অধ্যায় সহজ ভাষায়, বোর্ড প্রশ্ন ও অনুশীলনীসহ। (এটা নমুনা বই — শুধু দেখার জন্য।)`,
       highlights: ['সব অধ্যায়ের সহজ ব্যাখ্যা', 'বিগত বছরের বোর্ড প্রশ্ন ও সমাধান', 'অধ্যায় শেষে অনুশীলনী', 'পরীক্ষার আগের রিভিশন নোট'], featured: !!b.featured, published: true,
       cover: drawCover({ title: b.title, sub: b.sub, level: b.level, author: 'নমুনা লেখক', c1, c2 }), image: '', previewPdf: '', previewCount: pages.length, createdAt: now - (k++) * 3600e3 }, false);
@@ -149,10 +159,11 @@ export async function seedDemo(S, onStep) {
     const id = 'demo_course_' + (i + 1);
     const [c1, c2] = P[(i + 3) % P.length];
     const lessons = Array.from({ length: c.n }, (_, j) => ({ title: j === 0 ? 'পরিচিতি ও কোর্স পরিকল্পনা' : j === c.n - 1 ? 'চূড়ান্ত মডেল টেস্ট ও সমাধান' : `লেসন ${toBn(j)}: ${c.subject} — অংশ ${toBn(j)}`, video: '', pdf: '' }));
-    await S.setOne('courseContent', id, { lessons }, false);
+    const sections = [{ t: 'অধ্যায় ১', lessons: lessons.map((l, j) => ({ ...l, id: `l${j + 1}`, free: j === 0 })) }];
+    await S.setOne('courseContent', id, { sections, keys: [`course_${id}`], live: [] }, false);
     await S.setOne('courses', id, { demo: true, title: c.title, subject: c.subject, level: c.level, price: c.price, mrp: c.mrp, hours: c.hours, teacher: c.teacher, highlights: c.hl,
       desc: `${c.sub}। রেকর্ড করা ভিডিও লেসন, প্রতিটির সাথে PDF নোট। যতবার খুশি দেখা যায়। (এটা নমুনা কোর্স — শুধু দেখার জন্য।)`,
-      cover: drawCourse({ title: c.title, sub: c.sub, c1, c2, level: c.level ? c.level.toUpperCase() : 'সবার জন্য' }), outline: lessons.map((l) => l.title), lessonsCount: lessons.length, published: true, createdAt: now - (k++) * 3600e3 }, false);
+      cover: drawCourse({ title: c.title, sub: c.sub, c1, c2, level: c.level ? c.level.toUpperCase() : 'সবার জন্য' }), outline: publicOutline(sections), type: c.type || 'recorded', subDays: 3, lessonsCount: lessons.length, published: true, createdAt: now - (k++) * 3600e3 }, false);
   }
   for (const t of TUTORS) {
     onStep(`শিক্ষক: ${t.name}`);
@@ -178,7 +189,15 @@ export async function demoPanel(X, done) {
   const count = async () => { const r = await Promise.all(['products', 'courses', 'tutors'].map((c) => S.list(c, 'demo', true).catch(() => []))); return r.map((x) => x.length); };
   const [p, c, t] = await count();
   const md = modal(`<h2>${ic('sparkle')} নমুনা ডেটা</h2>
-    <p>সবকিছু দেখতে কেমন হয় বোঝার জন্য নমুনা যোগ হবে: <b>৮টি বই</b> (আঁকা কভার ও "একটু পড়ে দেখুন"-এর পাতা), <b>৫টি স্টেশনারি/এক্সেসরিজ</b>, <b>৪টি কোর্স</b> ও <b>৩ জন লাইভ শিক্ষক</b>।</p>
+    <p>সবকিছু দেখতে কেমন হয় বোঝার জন্য প্রতিটা ধরনের নমুনা যোগ হবে — SSC, HSC, ভর্তি ও স্কিল।</p>
+    <ul class="small">
+      <li><b>বই / নোট / টেস্ট পেপার:</b> ছাপা জিনিস, কুরিয়ারে যায়। "একটু পড়ে দেখুন" থাকে।</li>
+      <li><b>এক্সেসরিজ:</b> ক্যালকুলেটর, খাতা, কলম — কুরিয়ারে যায়।</li>
+      <li><b>রেকর্ডেড কোর্স:</b> ভিডিও যখন খুশি দেখা যায়; প্রথম ক্লাস ফ্রি প্রিভিউ।</li>
+      <li><b>লাইভ ব্যাচ:</b> ঠিক করা সময়ে ক্লাস, রেকর্ডিং থাকে।</li>
+      <li><b>ফ্রি কোর্স:</b> টাকা ছাড়া ভর্তি।</li>
+      <li><b>লাইভ শিক্ষক:</b> ছাত্র সময় বুক করে একা বা ছোট দলে পড়ে।</li>
+    </ul>
     <div class="card demo-note small"><b>নিরাপদ:</b> নমুনাগুলো শুধু আপনি ও শিক্ষকরা ছাত্রদের অ্যাপে দেখবেন, "নমুনা" লেখাসহ। আসল ছাত্ররা দেখবে না, আর কেউ কিনতে বা বুক করতে পারবে না (ডেটাবেসের নিয়মেও আটকানো)। কাজ শেষে এক ক্লিকে সব মুছে ফেলা যায়।</div>
     <p class="small muted">এখন আছে: বই/পণ্য ${toBn(p)}টি · কোর্স ${toBn(c)}টি · শিক্ষক ${toBn(t)} জন</p>
     <p class="small" id="dmStep"></p>

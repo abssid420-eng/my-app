@@ -27,7 +27,8 @@ export const visible = (x) => !x.demo || !!C.staff;
 export const isOnline = (t) => !!t.demoOnline || (t.lastSeen > 0 && Date.now() - t.lastSeen < 3 * 60000);
 const onDot = (t) => (isOnline(t) ? '<i class="on-dot" title="এখন অনলাইনে"></i>' : '');
 export const demoTag = (x) => (x.demo ? '<span class="demo-tag">নমুনা</span>' : '');
-const levelOk = (x) => !x.level || !C.profile.level || x.level === C.profile.level;
+// admission things suit an HSC student, skill things suit everyone
+const levelOk = (x) => !x.level || !C.profile.level || x.level === C.profile.level || x.level === 'skill' || (C.profile.level === 'hsc' && x.level === 'admission');
 const offOf = (x) => (x.mrp > x.price ? Math.round((x.mrp - x.price) / x.mrp * 100) : 0);
 
 const tutorMini = (t) => `<button class="tutor-mini" data-tu="${esc(t.id)}"><span class="tutor-av" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}${onDot(t)}</span>${isOnline(t) ? '<span class="on-text">এখন অনলাইনে</span>' : ''}

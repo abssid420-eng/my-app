@@ -1,6 +1,6 @@
 // Shapes of a course, shared by the student pages and the admin builder. Courses made before
 // sections existed (a flat list of lessons) are read the same way.
-export const LEVELS = { '': 'সব শ্রেণি', class6: 'ষষ্ঠ', class7: 'সপ্তম', class8: 'অষ্টম', class9: 'নবম', ssc: 'SSC', hsc: 'HSC', admission: 'ভর্তি প্রস্তুতি' };
+export const LEVELS = { '': 'সব শ্রেণি', class6: 'ষষ্ঠ', class7: 'সপ্তম', class8: 'অষ্টম', class9: 'নবম', ssc: 'SSC', hsc: 'HSC', admission: 'ভর্তি প্রস্তুতি', skill: 'স্কিল ডেভেলপমেন্ট' };
 export const GROUPS = { '': 'সব বিভাগ', science: 'বিজ্ঞান', humanities: 'মানবিক', business: 'ব্যবসায় শিক্ষা' };
 export const CTYPES = { recorded: 'রেকর্ডেড', live: 'লাইভ ব্যাচ', mixed: 'লাইভ + রেকর্ডেড', bundle: 'কম্বো প্যাকেজ' };
 

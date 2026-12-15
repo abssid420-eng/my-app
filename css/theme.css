@@ -505,3 +505,12 @@ h1, h2 { font-weight: 700; letter-spacing: -.1px; }
 .pw-hint { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; font-size: 14px; } .pw-hint .i { flex: none; color: var(--brand); }
 
 .plan-only { border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 10px; padding: 9px 12px; font-size: 14px; background: var(--card); color: var(--text); }
+
+/* class sections on the course and book pages */
+.cat-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 0 12px; padding: 2px 0; }
+.cat-tabs::-webkit-scrollbar { display: none; }
+.cat-tabs button { flex: none; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 600; border-radius: 99px; padding: 7px 16px; cursor: pointer; }
+.cat-tabs button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.cat-h { margin-top: 18px; }
+.sub-perk { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 700; color: #157f43; margin: 8px 0; } .sub-perk .i { flex: none; }
+[data-theme="dark"] .sub-perk { color: #5fd08f; }

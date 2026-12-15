@@ -7,6 +7,7 @@ import { isReferCode } from './coupon.js';
 import { qText, qOpt, qExpl } from './course-extra.js';
 import { courseCard, tick } from './course.js';
 import { normalizePhone } from './store.js';
+import { freeDays, freeDaysLine } from './perks.js';
 
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const stars = (n) => `<span class="stars">${'★'.repeat(Math.round(n))}<i>${'★'.repeat(5 - Math.round(n))}</i></span>`;
@@ -57,6 +58,7 @@ export async function salesPage(C, c, reopen) {
       ${c.salePrice && c.saleUntil > Date.now() ? `<p class="small">অফার শেষ হতে <b data-cd="${c.saleUntil}"></b></p>` : ''}
       <button class="btn big block" data-buy>${buyText()}</button>
       ${priceNow(c) ? '<div class="cp-cpn"><input class="input" id="cpnIn" placeholder="প্রোমো কোড" maxlength="20"><button class="btn small ghost" id="cpnGo">প্রয়োগ</button></div>' : ''}`}
+      ${freeDays(c) && priceNow(c) ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c, 'ভর্তি হলেই')}</p>` : ''}
       <ul class="cp-list">${facts.map(([, t]) => `<li>${ic('check')} ${t}</li>`).join('')}</ul></div></aside>
   </div>
   ${buyable ? `<div class="buybar cp-bar"><div class="grow" data-price>${priceHtml()}</div><button class="btn" data-buy>${price() ? 'কিনুন' : 'ফ্রি শুরু'}</button></div>` : ''}`;
@@ -119,6 +121,7 @@ export async function salesPage(C, c, reopen) {
       const waiting = tops.filter((t) => t.status === 'open');
       const info = (C.settings || {}).payInfo || (C.settings || {}).payNote || '';
       body.innerHTML = `<div class="cp-price">${priceHtml()}</div>
+        ${freeDays(c) && amt ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c)}</p>` : ''}
         ${priceNow(c) ? `<div class="cp-cpn"><input class="input" id="coC" placeholder="প্রোমো কোড" maxlength="20" value="${esc(coupon ? coupon.code : '')}"><button class="btn small ghost" id="coCgo">প্রয়োগ</button></div>` : ''}
         ${amt ? `<p class="small">ওয়ালেটে আছে <b>${fmtTk(have)}</b></p>` : ''}
         ${!short ? `<button class="btn big block" id="coBuy">${ic('unlock')} ${amt ? `${fmtTk(amt)} দিয়ে কিনে আনলক করুন` : 'ফ্রিতে এনরোল করুন'}</button>`
@@ -146,7 +149,7 @@ export async function salesPage(C, c, reopen) {
       });
       if ($('#coBuy', body)) $('#coBuy', body).onclick = once($('#coBuy', body), async () => {
         try {
-          await C.S.purchase({ uid: C.user.uid, ref: `course_${c.id}`, price: amt, note: `কোর্স: ${c.title}`, coupon: coupon && coupon.code,
+          await C.S.purchase({ uid: C.user.uid, ref: `course_${c.id}`, price: amt, note: `কোর্স: ${c.title}`, coupon: coupon && coupon.code, subDays: freeDays(c),
             create: coupon && coupon.ref ? [{ col: 'courseRefs', id: `${c.id}_${C.user.uid}`, data: { cid: c.id, uid: C.user.uid, code: coupon.code } }] : [] });
           await C.refreshWallet(); pixel.purchase([{ id: c.id, qty: 1, price: amt }], amt, 'course');
           C.S.notify(C.user.uid, 'ভর্তি সম্পন্ন', `“${c.title}” খুলে গেছে।`, `#/course/${c.id}`).catch(() => {});

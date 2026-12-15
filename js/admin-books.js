@@ -1,6 +1,7 @@
 // Admin: the bookshop. A list of books/materials with cover, price, stock and sales, and a full
 // editor: cover and "look inside" pages uploaded from the computer, all book details, printed and
 // selling price with the discount worked out, and a live preview of how students will see it.
+import { freeDays } from './perks.js';
 import { $, $$, esc, toBn, toast, ic, icon, once, compressImage, modal, fmtDate } from './ui.js';
 import { typeDelete, toBin } from './admin-plus.js';
 
@@ -97,7 +98,8 @@ async function editBook(sv, X, p0, reload) {
         <label class="field"><span>নাম *</span><input id="bT" value="${esc(p.title || '')}" placeholder="যেমন: HSC পদার্থবিজ্ঞান ১ম পত্র — MCQ ও সৃজনশীল"></label>
         <div class="form-row"><label class="field"><span>লেখক / ব্র্যান্ড</span><input id="bA" value="${esc(p.author || '')}"></label><label class="field"><span>প্রকাশনী</span><input id="bP" value="${esc(p.publisher || 'Orbit Academy')}"></label></div>
         <div class="form-row3"><label class="field"><span>ধরন</span><select id="bY">${Object.entries(TYPES).map(([k, n]) => `<option value="${k}" ${p.type === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-          <label class="field"><span>লেভেল</span><select id="bL"><option value="">সব লেভেল</option><option value="ssc" ${p.level === 'ssc' ? 'selected' : ''}>SSC</option><option value="hsc" ${p.level === 'hsc' ? 'selected' : ''}>HSC</option></select></label>
+          <label class="field"><span>লেভেল</span><select id="bL"><option value="">সব লেভেল</option><option value="ssc" ${p.level === 'ssc' ? 'selected' : ''}>SSC</option><option value="hsc" ${p.level === 'hsc' ? 'selected' : ''}>HSC</option>${[['admission', 'ভর্তি প্রস্তুতি'], ['skill', 'স্কিল ডেভেলপমেন্ট'], ['class6', 'ষষ্ঠ'], ['class7', 'সপ্তম'], ['class8', 'অষ্টম'], ['class9', 'নবম']].map(([k, n]) => `<option value="${k}" ${p.level === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+          <label class="field"><span>কিনলে কয়দিন সাবস্ক্রিপশন ফ্রি (বই পৌঁছালে; ০ = না)</span><input id="bDays" type="number" min="0" max="365" value="${freeDays(p)}"></label>
           <label class="field"><span>বিষয়</span><input id="bS" list="bSl" value="${esc(p.subject || '')}"><datalist id="bSl">${subjects.map((x) => `<option value="${esc(x)}">`).join('')}</datalist></label></div>
         <div class="form-row3"><label class="field"><span>সংস্করণ</span><input id="bE" value="${esc(p.edition || '')}" placeholder="যেমন: ২০২৭ সংস্করণ"></label><label class="field"><span>পৃষ্ঠা</span><input id="bN" type="number" min="0" value="${p.pages || ''}"></label><label class="field"><span>ISBN</span><input id="bI" value="${esc(p.isbn || '')}"></label></div>
         <div class="form-row"><label class="field"><span>ভাষা</span><select id="bG">${opt(['বাংলা', 'English', 'বাংলা ও English'], p.language)}</select></label><label class="field"><span>বাঁধাই</span><select id="bB">${opt(BINDING, p.binding)}</select></label></div></div>
@@ -120,6 +122,7 @@ async function editBook(sv, X, p0, reload) {
     <div class="bk-side"><div class="bk-sticky"><p class="small muted" style="margin:0 0 6px">${ic('eye')} ছাত্ররা যেভাবে দেখবে</p><div id="pv"></div></div></div>
   </div>`;
   const val = () => ({
+    subDays: Math.max(0, Math.min(365, Math.round(+$('#bDays', sv).value || 0))),
     title: $('#bT', sv).value.trim(), author: $('#bA', sv).value.trim(), publisher: $('#bP', sv).value.trim(), type: $('#bY', sv).value, level: $('#bL', sv).value, subject: $('#bS', sv).value.trim(),
     edition: $('#bE', sv).value.trim(), pages: Math.max(0, Math.round(+$('#bN', sv).value || 0)), isbn: $('#bI', sv).value.trim(), language: $('#bG', sv).value, binding: $('#bB', sv).value,
     mrp: Math.max(0, Math.round(+$('#bM', sv).value || 0)), price: Math.max(0, Math.round(+$('#bR', sv).value || 0)), stock: $('#bK', sv).value.trim() === '' ? -1 : Math.max(0, Math.round(+$('#bK', sv).value)),

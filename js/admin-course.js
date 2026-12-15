@@ -1,5 +1,6 @@
 // Admin & teachers: build a course (info, sales page, sections and lessons, live classes) and run
 // it (students and progress, questions, written scripts, reviews, coupons, notices, income).
+import { freeDays } from './perks.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, fmtDate, compressImage } from './ui.js';
 import { LEVELS, GROUPS, CTYPES, sectionsOf, publicOutline, flat, parseQuiz, quizText, priceNow, couponId } from './course-data.js';
 import { qText, qKey } from './course-extra.js';
@@ -100,6 +101,7 @@ async function editCourse(c, list, done, staff = []) {
   const md = modal(`<h2>${c ? 'কোর্স এডিট' : 'নতুন কোর্স'}</h2>
     <div class="seg ctabs">${[['info', 'মূল তথ্য'], ['sales', 'বিক্রয় পাতা'], ['curr', 'অধ্যায় ও লেসন'], ['live', 'লাইভ ক্লাস'], ['price', 'দাম ও কুপন']].map(([k, n], i) => `<button type="button" data-t="${k}" class="${i ? '' : 'on'}">${n}</button>`).join('')}</div>
     <section data-p="info">
+    <label class="field"><span>কোর্স কিনলে কয়দিন অ্যাপ সাবস্ক্রিপশন ফ্রি (০ = দেবেন না)</span><input id="kDays" type="number" min="0" max="365" value="${freeDays(d)}"></label>
       <div class="c-edit-top"><label class="drop c-drop"><input type="file" accept="image/*" id="kF" hidden><span id="kBox"></span></label>
         <div class="grow">${inp('kT', 'কোর্সের নাম *', d.title)}<div class="form-row">${inp('kS', 'বিষয়', d.subject, 'placeholder="যেমন: পদার্থবিজ্ঞান"')}<label class="field"><span>শ্রেণি</span><select id="kL">${opts(LEVELS, d.level || '')}</select></label></div></div></div>
       <div class="form-row3"><label class="field"><span>বিভাগ</span><select id="kG">${opts(GROUPS, d.group || '')}</select></label><label class="field"><span>ধরন</span><select id="kY">${opts(CTYPES, d.type || 'recorded')}</select></label>${inp('kB', 'ট্যাগ (যেমন: বেস্ট সেলার)', d.badge)}</div>
@@ -195,7 +197,7 @@ async function editCourse(c, list, done, staff = []) {
       price, mrp: Math.max(0, Math.round(+val('#kM') || 0)), salePrice: sp < price ? sp : 0, saleUntil: dtt(val('#kSu')), includes, inBundles: d.inBundles || [],
       teacherId: val('#kTid'), share: Math.max(0, Math.min(100, +val('#kSh') || 0)),
       sample: q('#kSample').checked ? all.flatMap((l) => l.quiz || []).sort(() => Math.random() - 0.5).slice(0, 15) : [],
-      outline: publicOutline(out), lessonsCount: all.length, hours: Math.round(all.reduce((a, l) => a + (l.dur || 0), 0) / 6) / 10, ...(c ? {} : { createdAt: Date.now() }) };
+      subDays: Math.max(0, Math.min(365, Math.round(+val('#kDays') || 0))), outline: publicOutline(out), lessonsCount: all.length, hours: Math.round(all.reduce((a, l) => a + (l.dur || 0), 0) / 6) / 10, ...(c ? {} : { createdAt: Date.now() }) };
     try {
       await S().setOne('courseContent', id, { sections: out, formula: val('#kFo'), live: live.filter((l) => l.title && l.at), keys: [id, ...(d.inBundles || [])].map((x) => `course_${x}`) }, false);
       await S().setOne('courses', id, data);
@@ -236,7 +238,9 @@ async function students(c) {
       const rec = await S().getOne('phones', ph).catch(() => null);
       const f = rec && rec.uid ? [{ uid: rec.uid }] : await S().findStudent(ph).catch(() => []);
       if (!f.length) return toast('এই নম্বরে কোনো অ্যাকাউন্ট নেই', 'bad');
+      const had = (await enrolled(c)).some((x) => x.uid === f[0].uid);
       await S().grantCourse(f[0].uid, `course_${c.id}`, true);
+      if (!had && freeDays(c) && priceNow(c)) await S().addPlanDays(f[0].uid, freeDays(c)).catch(() => {});
       S().notify(f[0].uid, 'কোর্সে ভর্তি', `“${c.title}” খুলে দেওয়া হয়েছে।`, `#/course/${c.id}`).catch(() => {});
       toast('ভর্তি হলো', 'ok'); draw();
     });

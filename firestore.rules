@@ -137,6 +137,16 @@ service cloud.firestore {
         && (get(/databases/$(database)/documents/courseCoupons/$(code)).data.get('until', 0) == 0
           || get(/databases/$(database)/documents/courseCoupons/$(code)).data.get('until', 0) > request.time.toMillis());
     }
+    // free days of the app that come with a paid course: exactly the course's number (3 if not set)
+    function courseGiftOk(o, n, spent) {
+      let ref = n.get('lastPaid', '');
+      return spent > 0 && payChanged(o, n) && ref.matches('^course_.*') && giftDaysOk(o, n, ref.split('_')[1]);
+    }
+    function giftDaysOk(o, n, id) {
+      let days = get(/databases/$(database)/documents/courses/$(id)).data.get('subDays', 3);
+      let base = o.planUntil > nowMs() ? o.planUntil : nowMs();
+      return days > 0 && n.plan in ['monthly', 'yearly'] && n.planUntil <= base + days * 86400000 + 86400000;
+    }
     function payChanged(o, n) { return n.get('paid', {}) != o.get('paid', {}) || n.get('lastPaid', '') != o.get('lastPaid', ''); }
     function studentWalletOk(o, n) {
       let spent = (o.balance + o.get('bonus', 0)) - (n.balance + n.get('bonus', 0));
@@ -147,7 +157,7 @@ service cloud.firestore {
         // gift money buys only digital things: a plan, a campaign or a course — never an order
         && (gift == 0 || ((!payChanged(o, n) || n.lastPaid.matches('^course_.*')) && (payChanged(o, n) || ch.hasAny(['planUntil', 'plan', 'joined', 'lastJoin']))))
         && n.free is list && n.free.hasAll(o.free) && n.free.size() <= freeLimit()
-        && (!ch.hasAny(['planUntil', 'plan']) || planOk(o, n, spent))
+        && (!ch.hasAny(['planUntil', 'plan']) || planOk(o, n, spent) || courseGiftOk(o, n, spent))
         && (!ch.hasAny(['joined', 'lastJoin']) || joinOk(o, n, spent))
         && (!payChanged(o, n) || payOk(o, n, spent))
         && (ch.hasAny(['planUntil', 'plan', 'joined', 'lastJoin']) || payChanged(o, n) || spent == 0);

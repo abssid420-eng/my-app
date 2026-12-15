@@ -6,6 +6,7 @@ import { normalizePhone } from './store.js';
 import { priceNow } from './course-data.js';
 import { renderCourses } from './admin-course.js';
 import { printInvoice } from './invoice.js';
+import { freeDays } from './perks.js';
 
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const DAY = 86400000;
@@ -101,6 +102,7 @@ export async function renderCourseHub(v, C) {
       if (!(await confirmBox(`${esc((U[uid] || {}).name || who)}-কে "${esc(c.title)}" খুলে দেবেন?`, 'ভর্তি করান'))) return null;
       try {
         await S.grantCourse(uid, `course_${c.id}`, true);
+        if (freeDays(c) && priceNow(c)) await S.addPlanDays(uid, freeDays(c)).catch(() => toast('কোর্স খুলেছে, তবে ফ্রি সাবস্ক্রিপশন যোগ হয়নি (টাকার অনুমতি লাগে)', 'bad'));
         S.notify(uid, 'কোর্সে ভর্তি', `“${c.title}” খুলে দেওয়া হয়েছে।`, `#/course/${c.id}`).catch(() => {});
         toast('ভর্তি হলো', 'ok'); reload();
       } catch (e) { toast(e.message, 'bad'); }

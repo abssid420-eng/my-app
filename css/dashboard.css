@@ -198,3 +198,6 @@ body:has(main .hello) .bnav button.on::before { background: var(--ink); }
 
 .admin-jump { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; text-decoration: none; color: var(--on-ink, #fff); background: var(--ink, #15172b) !important; border: 0 !important; }
 .admin-jump small { display: block; opacity: .8; } .admin-jump .i { flex: none; }
+
+.guide-row { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; font: inherit; color: var(--text); background: none; border: 0; border-top: 1px solid var(--line); padding: 11px 2px; cursor: pointer; }
+.guide-row .grow { display: flex; flex-direction: column; } .guide-row small { color: var(--muted); } .guide-row > .i { flex: none; }

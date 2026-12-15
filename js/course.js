@@ -3,6 +3,7 @@
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, openVideo, embedUrl, fmtDate, progressBar, compressImage } from './ui.js';
 import { LEVELS, GROUPS, CTYPES, sectionsOf, outlineOf, flat, priceNow, oldPrice, couponId } from './course-data.js';
 import * as pixel from './pixel.js';
+import { catOf, catTabs, bySection } from './perks.js';
 import { badgeCard, badgesOf, weekBest, cardsOf, flashcards, formulaSheet } from './course-more.js';
 import { isReferCode } from './coupon.js';
 import { qText, qOpt, qExpl, qKey, wrongList, mistakeBook, planCard, askPlan, calendarFile, lockedMap, topicsOf } from './course-extra.js';
@@ -44,21 +45,22 @@ export async function renderCourses(ctx, onlyMine) {
   const want = sessionStorage.getItem('orbit_cf'); sessionStorage.removeItem('orbit_cf');
   if (want) Object.assign(F, { q: '', group: '', subject: '', type: '', level: want === 'free' ? '' : want, price: want === 'free' ? 'free' : '' });
   const mine = (C.profile || {}).level;
-  if (F.level === null) F.level = mine && all.some((c) => c.level === mine) ? mine : '';
+  if (F.level === null) F.level = '';
   const opt = (key, obj, val) => `<select class="input cf" data-f="${key}">${Object.entries(obj).map(([k, n]) => `<option value="${k}" ${val === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   const subs = [...new Set(all.map((c) => c.subject).filter(Boolean))].sort();
-  set(`<div class="card cfbar"><input class="input" id="cq" list="cqList" placeholder="কোর্স, বিষয় বা শিক্ষক খোঁজো" value="${esc(F.q)}"><datalist id="cqList">${all.map((c) => `<option value="${esc(c.title)}">`).join('')}</datalist>
-    <div class="cf-row">${opt('level', LEVELS, F.level)}${opt('group', GROUPS, F.group)}${opt('subject', { '': 'সব বিষয়', ...Object.fromEntries(subs.map((x) => [x, x])) }, F.subject)}${opt('type', { '': 'সব ধরন', ...CTYPES }, F.type)}${opt('price', { '': 'যেকোনো দাম', free: 'ফ্রি', paid: 'পেইড' }, F.price)}${opt('sort', { new: 'নতুন আগে', low: 'কম দাম আগে', high: 'বেশি দাম আগে' }, F.sort)}</div></div>
+  set(`${catTabs(all, mine, F.level)}<div class="card cfbar"><input class="input" id="cq" list="cqList" placeholder="কোর্স, বিষয় বা শিক্ষক খোঁজো" value="${esc(F.q)}"><datalist id="cqList">${all.map((c) => `<option value="${esc(c.title)}">`).join('')}</datalist>
+    <div class="cf-row">${opt('group', GROUPS, F.group)}${opt('subject', { '': 'সব বিষয়', ...Object.fromEntries(subs.map((x) => [x, x])) }, F.subject)}${opt('type', { '': 'সব ধরন', ...CTYPES }, F.type)}${opt('price', { '': 'যেকোনো দাম', free: 'ফ্রি', paid: 'পেইড' }, F.price)}${opt('sort', { new: 'নতুন আগে', low: 'কম দাম আগে', high: 'বেশি দাম আগে' }, F.sort)}</div></div>
     ${C.user && all.some(has) ? `<button class="mine-row" id="toMine">${ic('video')}<span class="grow">আমার কোর্স</span><span class="chip">${toBn(all.filter(has).length)}টি</span>${ic('next')}</button>` : ''}<div id="clist"></div>`);
   const draw = () => {
     const q = F.q.trim().toLowerCase();
-    const list = all.filter((c) => (!F.level || c.level === F.level || !c.level) && (!F.group || !c.group || c.group === F.group) && (!F.subject || c.subject === F.subject)
+    const list = all.filter((c) => (!F.level || catOf(c) === F.level) && (!F.group || !c.group || c.group === F.group) && (!F.subject || c.subject === F.subject)
       && (!F.type || (c.type || 'recorded') === F.type) && (!F.price || (F.price === 'free') === !priceNow(c)) && (!q || `${c.title} ${c.subject || ''} ${c.teacher || ''} ${c.badge || ''}`.toLowerCase().includes(q)))
       .sort((a, b) => (F.sort === 'low' ? priceNow(a) - priceNow(b) : F.sort === 'high' ? priceNow(b) - priceNow(a) : (b.createdAt || 0) - (a.createdAt || 0)));
-    $('#clist', C.root).innerHTML = list.length ? `<div class="course-grid">${list.map(courseCard).join('')}</div>` : `<div class="card empty-state"><div class="big">${icon('video')}</div>এই ফিল্টারে কোনো কোর্স নেই।</div>`;
+    $('#clist', C.root).innerHTML = list.length ? (!F.level && !q ? bySection(list, mine, 'course-grid', courseCard) : `<div class="course-grid">${list.map(courseCard).join('')}</div>`) : `<div class="card empty-state"><div class="big">${icon('video')}</div>এই ফিল্টারে কোনো কোর্স নেই।</div>`;
     bindCards();
   };
   $('#cq', C.root).oninput = (e) => { F.q = e.target.value; draw(); };
+  $$('[data-cat]', C.root).forEach((b) => b.onclick = () => { F.level = b.dataset.cat; $$('[data-cat]', C.root).forEach((x) => x.classList.toggle('on', x === b)); draw(); });
   $$('[data-f]', C.root).forEach((s) => s.onchange = () => { F[s.dataset.f] = s.value; draw(); });
   if ($('#toMine', C.root)) $('#toMine', C.root).onclick = () => C.go('#/courses/mine');
   draw();

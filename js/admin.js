@@ -192,7 +192,8 @@ const NAV = [
     ['myclasses', 'calendar', 'আমার ক্লাস', 'আমার বুকিং, টিউশনের অনুরোধ ও বিরতি'],
     ['myearn', 'wallet', 'আমার আয়', 'ব্যালেন্স, কোন ক্লাস থেকে কত, টাকা তোলা'],
   ]],
-  ['সিস্টেম', [    ['settings', 'sliders', 'সেটিংস ও শিক্ষক', 'পরীক্ষার নিয়ম, শিক্ষক, এরর লগ', true],
+  ['সিস্টেম', [    ['guide', 'bulb', 'কোনটার কাজ কী', 'প্রতিটা মেনু কী কাজে লাগে'],
+    ['settings', 'sliders', 'সেটিংস ও শিক্ষক', 'পরীক্ষার নিয়ম, শিক্ষক, এরর লগ', true],
     ['staff', 'users', 'স্টাফ ও শিক্ষক', 'অ্যাকাউন্ট খোলা, কে কী সামলাবেন, কোন বিষয়ের টিকেট কার কাছে', true],
     ['trash', 'trash', 'রিসাইকেল বিন', 'মুছে ফেলা জিনিস ৩০ দিন এখানে থাকে', true],
   ]],
@@ -219,6 +220,14 @@ function drawSide() {
     return vis.length ? `<div class="side-g">${g}</div>${vis.map(([id, e, l]) => `<button data-t="${id}" class="${id === tab ? 'on' : ''}"><span class="e">${ic(e)}</span><span class="l">${l}</span>${badges[id] ? `<span class="badge-n">${toBn(badges[id])}</span>` : ''}</button>`).join('')}` : '';
   }).join('');
   $$('button', side).forEach((b) => b.onclick = () => { tab = b.dataset.t; closeSide(); render(); });
+}
+// every menu item this account can open, with what it is for; a tap opens it
+function renderGuide(v) {
+  v.innerHTML = NAV.map(([g, items]) => {
+    const vis = items.filter((it) => tabOk(it[0]) && it[0] !== 'guide');
+    return vis.length ? `<div class="card"><h3>${g}</h3>${vis.map(([id, e, l, d]) => `<button type="button" class="guide-row" data-g="${id}">${ic(e)}<span class="grow"><b>${l}</b><small>${d}</small></span>${ic('next')}</button>`).join('')}</div>` : '';
+  }).join('');
+  $$('[data-g]', v).forEach((b) => b.onclick = () => { tab = b.dataset.g; drawSide(); render(); });
 }
 const closeSide = () => { $('#side').classList.remove('open'); const bk = $('.side-back'); if (bk) bk.remove(); };
 $('#sideBtn').onclick = () => {
@@ -253,6 +262,7 @@ function render() {
   else if (tab === 'insight') import('./admin-insight.js').then((m) => m.renderInsight(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
   else if (tab === 'ledger') import('./admin-accounts.js').then((m) => m.renderAccounts(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
   else if (tab === 'videos') import('./admin-videos.js').then((m) => m.renderVideos(v, { S, cur }));
+  else if (tab === 'guide') renderGuide(v);
   else if (tab === 'ads') import('./admin-ads.js').then((m) => m.renderAds(v, { S }));
   else if (tab === 'giftcodes') import('./admin-giftcodes.js').then((m) => m.renderGiftCodes(v, { S }));
   else if (tab === 'stories') import('./admin-stories.js').then((m) => m.renderStories(v, { S }));

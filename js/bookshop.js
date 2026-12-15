@@ -4,6 +4,7 @@
 import { $, $$, esc, toBn, toast, ic, icon, once, openVideo } from './ui.js';
 import { normalizePhone } from './store.js';
 import { shopCtx, visible, demoTag } from './shop.js';
+import { freeDays, freeDaysLine, catOf, catTabs, bySection } from './perks.js';
 import * as pixel from './pixel.js';
 import * as an from './analytics.js';
 import { couponBox, effective, feeFor, freeShipBar, saleOn, comboOf, comboHint, cashbackOf } from './coupon.js';
@@ -27,7 +28,8 @@ let state = { q: '', type: '', subj: '', sort: 'pop' };
 async function products(force) {
   if (!cache || force) {
     const all = await C().S.listCached('products', 'published', true);
-    cache = all.filter(visible).filter((p) => !p.level || p.level === C().profile.level || !C().profile.level).map(effective).map((p) => (p.preorder ? { ...p, stock: -1 } : p)); // a pre-order book can always be ordered
+    // every class is listed; the student's own comes first (perks.js sections)
+    cache = all.filter(visible).map(effective).map((p) => (p.preorder ? { ...p, stock: -1 } : p)); // a pre-order book can always be ordered
     // a set is sold out when any of its books is
     cache = cache.map((p) => (p.type === 'bundle' && (p.includes || []).some((x) => { const q = all.find((y) => y.id === x); return !q || q.stock === 0; }) ? { ...p, stock: 0 } : p));
   }
@@ -106,23 +108,25 @@ export async function renderShop() {
   const types = Object.keys(TYPES).filter((t) => list.some((p) => p.type === t));
   C().root.innerHTML = `<div class="shop-top"><label class="shop-search">${ic('search')}<input id="sq" placeholder="বই, লেখক বা বিষয় খোঁজো" value="${esc(state.q)}"></label>
       <button class="btn ghost" id="toOrders">${ic("truck")} <span class="hide-sm">${C().user ? "আমার অর্ডার" : "অর্ডার ট্র্যাক"}</span></button><button class="btn ghost" id="toBulk" title="স্কুল/কোচিং-এর জন্য বেশি কপি">🏫 <span class="hide-sm">বেশি কপি</span></button></div>
+    ${catTabs(list, (C().profile || {}).level, state.cat || '')}
     ${types.length > 1 ? `<div class="pills days subj-pills"><button data-ty="" class="${state.type ? '' : 'on'}">সব</button>${types.map((t) => `<button data-ty="${t}" class="${state.type === t ? 'on' : ''}">${TYPES[t]}</button>`).join('')}</div>` : ''}
     <div class="row-between" style="margin:8px 2px">${subjects.length > 1 ? `<select class="input" id="ssj" style="width:auto"><option value="">সব বিষয়</option>${subjects.map((x) => `<option ${state.subj === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : '<span></span>'}
       <select class="input" id="sso" style="width:auto">${[['pop', 'জনপ্রিয়'], ['new', 'নতুন আগে'], ['low', 'দাম: কম থেকে বেশি'], ['high', 'দাম: বেশি থেকে কম'], ['off', 'সবচেয়ে বেশি ছাড়']].map(([k, n]) => `<option value="${k}" ${state.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     ${flashBanner()}<div id="shopBody"></div>`;
   const draw = () => {
     const q = state.q.trim().toLowerCase();
-    let shown = list.filter((p) => (!state.type || p.type === state.type) && (!state.subj || p.subject === state.subj)
+    let shown = list.filter((p) => (!state.cat || catOf(p) === state.cat) && (!state.type || p.type === state.type) && (!state.subj || p.subject === state.subj)
       && (!q || `${p.title} ${p.author || ''} ${p.subject || ''} ${p.publisher || ''}`.toLowerCase().includes(q)));
     const by = { pop: (a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0), new: (a, b) => (b.createdAt || 0) - (a.createdAt || 0), low: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, off: (a, b) => offPct(b) - offPct(a) };
     shown = shown.sort(by[state.sort]);
-    const feat = !q && !state.type && !state.subj ? list.filter((p) => p.featured) : [];
+    const feat = !q && !state.cat && !state.type && !state.subj ? list.filter((p) => p.featured) : [];
     $('#shopBody').innerHTML = (feat.length ? `<div class="section-h"><h3>${ic('star')} বিশেষ ও বেস্টসেলার</h3></div><div class="bk-row-scroll">${feat.map(card).join('')}</div><div class="section-h"><h3>সব বই ও ম্যাটেরিয়াল</h3></div>` : '')
-      + (shown.length ? `<div class="bk-grid">${shown.map(card).join('')}</div>` : `<div class="card empty-state"><div class="big">${icon('book')}</div>${list.length ? 'কিছু মেলেনি — অন্যভাবে খোঁজো।' : 'শিগগিরই বই ও ম্যাটেরিয়াল আসছে!'}</div>`);
+      + (shown.length ? (!state.cat && !q ? bySection(shown, (C().profile || {}).level, 'bk-grid', card) : `<div class="bk-grid">${shown.map(card).join('')}</div>`) : `<div class="card empty-state"><div class="big">${icon('book')}</div>${list.length ? 'কিছু মেলেনি — অন্যভাবে খোঁজো।' : 'শিগগিরই বই ও ম্যাটেরিয়াল আসছে!'}</div>`);
     $$('[data-b]').forEach((b) => b.onclick = () => C().go('#/book/' + b.dataset.b));
   };
   let sqT = null;
   $('#sq').oninput = (e) => { state.q = e.target.value; draw(); clearTimeout(sqT); sqT = setTimeout(() => pixel.search(state.q), 1200); };
+  $$('[data-cat]').forEach((b) => b.onclick = () => { state.cat = b.dataset.cat; $$('[data-cat]').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
   $$('[data-ty]').forEach((b) => b.onclick = () => { state.type = b.dataset.ty; $$('[data-ty]').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
   if ($('#ssj')) $('#ssj').onchange = (e) => { state.subj = e.target.value; draw(); };
   $('#sso').onchange = (e) => { state.sort = e.target.value; draw(); };
@@ -162,6 +166,7 @@ export async function renderBook(id) {
       ${p.demo ? '<div class="card demo-note">এটা <b>নমুনা</b> — দেখতে কেমন হয় বোঝার জন্য। শুধু আপনি (অ্যাডমিন/শিক্ষক) দেখছেন, ছাত্ররা দেখবে না, কেনাও যাবে না।</div>' : p.stock === 0 ? `<button class="btn big block restock-btn" id="wantBk">স্টকে এলে আমাকে জানাও</button>` : `<div class="bk-buy"><div class="qty"><button id="qm" aria-label="কমাও">${ic('minus')}</button><b id="qv">১</b><button id="qp" aria-label="বাড়াও">${ic('plus')}</button></div>
         <button class="btn ghost big grow" id="addC">${ic('cart')} কার্টে যোগ করো</button><button class="btn big grow" id="buyNow">${p.preorder ? "📅 প্রি-অর্ডার করো" : "এখনই কিনুন"}</button></div>`}
       ${p.demo || p.stock === 0 ? "" : `<button class="linkbtn small pw-btn" id="pwBtn" ${localStorage.getItem("orbit_pw_" + p.id) ? "disabled" : ""}>${localStorage.getItem("orbit_pw_" + p.id) ? "✅ দাম কমলে জানাব" : "🔔 দাম কমলে বা সেল এলে জানাও"}</button>`}
+      ${freeDays(p) ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(p, 'বই হাতে পাওয়ার পর')}</p>` : ''}
       <div class="bk-perks"><span>${ic('truck')} সারাদেশে ডেলিভারি ${fmtTk(fee)}</span><span>${ic('wallet')} ওয়ালেট বা ক্যাশ অন ডেলিভারি</span><span>${ic('send')} কুরিয়ারে ট্র্যাকিং</span></div>
     </div></div>
     ${p.video ? `<div class="card vid-card" id="pvid2"><span class="vid-thumb" style="${ytId(p.video) ? `background-image:url('https://img.youtube.com/vi/${ytId(p.video)}/hqdefault.jpg')` : ''}"><span class="vid-play">${icon('play')}</span></span><div><h3 style="margin:0 0 4px">ভিডিওতে বুঝে নাও</h3><p class="small muted" style="margin:0">এই ${TYPES[p.type] || 'পণ্য'}-এ কী আছে, কীভাবে ব্যবহার করবে — এক ভিডিওতে।</p></div></div>` : ''}

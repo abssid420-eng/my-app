@@ -13,6 +13,7 @@ import * as pixel from './pixel.js';
 import * as an from './analytics.js';
 import { couponBox, effective, feeFor, freeShipBar } from './coupon.js';
 import { giftText } from './giftcode.js';
+import { freeDays, freeDaysLine } from './perks.js';
 
 const C = () => shopCtx();
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
@@ -62,6 +63,7 @@ export function orderSection(main, extras, last = {}, prof = {}, alsoText = '') 
           ${extras.length ? `<p class="lpg-also">${esc(alsoText || 'সাথে নিতে পারো — একই ডেলিভারিতে, আলাদা চার্জ নেই')}</p>` : ''}
           ${extras.map((p, k) => `<label class="lpg-line pick"><input type="checkbox" data-x="${k + 1}"><span class="lpg-tick">${ic('check')}</span><span class="lpg-th" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}"></span><div class="grow"><b>${esc(p.title)}</b><span>${fmtTk(p.price)}${offPct(p) ? ` <s class="muted">${fmtTk(p.mrp)}</s>` : ''}</span></div></label>`).join('')}
           <div id="lpSwapBox"></div>
+          ${freeDays(main) ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(main, 'বই হাতে পাওয়ার পর')}</p>` : ''}
           <h3>কোথায় পাঠাব?</h3>
           <div class="form-row"><label class="field lpg-f"><span>তোমার নাম</span><input id="lpN" autocomplete="name" placeholder="পুরো নাম" value="${esc(last.name || prof.name || '')}"><i>${ic('check')}</i></label>
             <label class="field lpg-f"><span>মোবাইল নম্বর</span><input id="lpP" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(last.phone || prof.phone || '')}"><i>${ic('check')}</i></label></div>

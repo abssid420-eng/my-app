@@ -133,6 +133,8 @@ function applySpend(old, op, t) {
   if (op.kind === 'plan') { w.planUntil = Math.max(w.planUntil || 0, t) + op.days * DAY; w.plan = op.plan; }
   if (op.kind === 'join') { w.joined[op.ev] = t; w.lastJoin = op.ev; }
   if (op.kind === 'pay') { w.paid[op.ref] = t; w.lastPaid = op.ref; if (op.coupon) w.lastCoupon = op.coupon; }
+  // free days of the app that come with a paid course (the database checks the number)
+  if (op.kind === 'pay' && price > 0 && op.subDays > 0) { w.plan = w.planUntil > t && w.plan ? w.plan : 'monthly'; w.planUntil = Math.max(w.planUntil || 0, t) + op.subDays * DAY; }
   w.updatedAt = t;
   return { w, tx: price || op.kind === 'join' || op.kind === 'pay' ? { amount: -price, kind: op.kind, note: op.note || '', ref: op.ev || op.plan || op.ref || '', balance: w.balance } : null };
 }
@@ -602,14 +604,14 @@ async function firebaseStore() {
     // Pay from the wallet and create what is paid for, all in one step: the order/booking, its time
     // locks, the wallet and the history change together, or nothing changes. Paying twice for the
     // same thing is impossible (the wallet remembers "course_ID" etc.).
-    async purchase({ uid, ref, price, note, coupon, create = [], locks = [], update = [] }) {
+    async purchase({ uid, ref, price, note, coupon, subDays = 0, create = [], locks = [], update = [] }) {
       const wRef = doc(db, 'wallets', uid);
       // a wallet must exist before money can leave it
       if (!(await getDoc(wRef)).exists()) await setDoc(wRef, blankWallet());
       return fsM.runTransaction(db, async (t) => {
         const w0 = await t.get(wRef);
         for (const l of locks) { const ld = await t.get(doc(db, 'locks', l.id)); if (ld.exists()) throw new Error('এই সময়টা এইমাত্র অন্য কেউ নিয়ে ফেলেছে। আরেকটা সময় বেছে নাও।'); }
-        const out = applySpend(w0.data(), { kind: 'pay', ref, price, note, coupon }, now());
+        const out = applySpend(w0.data(), { kind: 'pay', ref, price, note, coupon, subDays }, now());
         if (out.same) throw new Error('এটা আগেই কেনা হয়েছে।');
         for (const c of create) t.set(doc(db, c.col, c.id), { ...c.data, createdAt: now() });
         for (const l of locks) t.set(doc(db, 'locks', l.id), { ...l.data, at: now() });
@@ -640,6 +642,14 @@ async function firebaseStore() {
     // gift codes printed inside a book (bookcodes/{CODE}): many at once, and a student redeems one
     async setMany(col, items) { for (let i = 0; i < items.length; i += 400) { const b = writeBatch(db); for (const it of items.slice(i, i + 400)) b.set(doc(db, col, it.id), { ...it.data, createdAt: now() }); await b.commit(); } },
     // the team enrols a student by hand (paid at the centre) or closes a course
+    async addPlanDays(uid, days) {
+      const wRef = doc(db, 'wallets', uid);
+      if (!(await getDoc(wRef)).exists()) await setDoc(wRef, blankWallet());
+      await fsM.runTransaction(db, async (t) => {
+        const w = cleanWallet((await t.get(wRef)).data());
+        t.update(wRef, { planUntil: Math.max(w.planUntil || 0, now()) + days * DAY, plan: w.planUntil > now() && w.plan ? w.plan : 'monthly', updatedAt: now() });
+      });
+    },
     async grantCourse(uid, ref, on) {
       const wRef = doc(db, 'wallets', uid);
       if (!(await getDoc(wRef)).exists()) await setDoc(wRef, blankWallet());
@@ -1139,6 +1149,7 @@ async function localStore() {
     async notify(to, title, body, link) { if (!to) return; const all = (await get('col:notes')) || {}; all['no' + now().toString(36) + Math.random().toString(36).slice(2, 6)] = { to, title, body: body || '', link: link || '', read: false, at: now() }; await put('col:notes', all); localStorage.setItem('orbit_demo_notes', String(now())); },
     async notifyMany(tos, title, body, link) { for (const to of tos) await s.notify(to, title, body, link); },
     async setMany(col, items) { const all = (await get('col:' + col)) || {}; for (const it of items) all[it.id] = { ...it.data, createdAt: now() }; await put('col:' + col, all); },
+    async addPlanDays(uid, days) { const w = cleanWallet(await get('wallet:' + uid)); w.plan = w.planUntil > now() && w.plan ? w.plan : 'monthly'; w.planUntil = Math.max(w.planUntil || 0, now()) + days * DAY; await put('wallet:' + uid, w); },
     async grantCourse(uid, ref, on) { const w = cleanWallet(await get('wallet:' + uid)); if (on) w.paid[ref] = now(); else delete w.paid[ref]; await put('wallet:' + uid, w); },
     async claimAppGift(uid, amount) {
       const w = cleanWallet(await get('wallet:' + uid));
@@ -1165,11 +1176,11 @@ async function localStore() {
       run(); const iv = setInterval(run, 5000); const on = (e) => { if (e.key === 'orbit_demo_notes') run(); }; addEventListener('storage', on);
       return () => { clearInterval(iv); removeEventListener('storage', on); };
     },
-    async purchase({ uid, ref, price, note, coupon, create = [], locks = [], update = [] }) {
+    async purchase({ uid, ref, price, note, coupon, subDays = 0, create = [], locks = [], update = [] }) {
       const run = async () => {
         const L = (await get('col:locks')) || {};
         if (locks.some((l) => L[l.id])) throw new Error('এই সময়টা এইমাত্র অন্য কেউ নিয়ে ফেলেছে। আরেকটা সময় বেছে নাও।');
-        const out = applySpend(await get('wallet:' + uid), { kind: 'pay', ref, price, note, coupon }, now());
+        const out = applySpend(await get('wallet:' + uid), { kind: 'pay', ref, price, note, coupon, subDays }, now());
         if (out.same) throw new Error('এটা আগেই কেনা হয়েছে।');
         for (const c of create) { const all = (await get('col:' + c.col)) || {}; all[c.id] = { ...c.data, createdAt: now() }; await put('col:' + c.col, all); }
         for (const u of update) { const all = (await get('col:' + u.col)) || {}; all[u.id] = { ...(all[u.id] || {}), ...u.data }; await put('col:' + u.col, all); }

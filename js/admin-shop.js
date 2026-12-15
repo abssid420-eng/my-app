@@ -1,5 +1,6 @@
 // Admin & teachers: courses, books/materials and orders, live classes (teacher profiles, free
 // time, bookings, monthly tuition requests, refunds and earnings).
+import { freeDays } from './perks.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, fmtDate, compressImage, courierName, courierUrl } from './ui.js';
 import { redxSettings, redxSend, redxStatus, rxConfig, RX_NAME } from './redx.js';
 import { WEEK, DURS, durName, hhmm, subjList, tutorProfileHtml, bindTutorProfile } from './shop.js';
@@ -38,7 +39,7 @@ const OMSG = {
   new: (o) => `Orbit Academy: আপনার অর্ডার (${o.code || o.title}) পেয়েছি, মোট ${o.total} টাকা। শিগগিরই পাঠানো হবে। ধন্যবাদ!`,
   packed: (o) => `Orbit Academy: আপনার অর্ডার (${o.code || o.title}) প্যাক হচ্ছে, আজ-কালের মধ্যে কুরিয়ারে যাবে।`,
   shipped: (o) => `Orbit Academy: আপনার বই কুরিয়ারে পাঠানো হয়েছে।${o.tracking ? ` ট্র্যাক: ${courierUrl(o)}` : ''}${o.payment === 'cod' ? ` বই হাতে পেয়ে ${o.total} টাকা দেবেন।` : ''}`,
-  delivered: (o) => `Orbit Academy: বই পৌঁছে গেছে — ভালো লাগলে রিভিউ দিন। পড়াশোনায় শুভকামনা!`,
+  delivered: (o) => `Orbit Academy: বই পৌঁছে গেছে${o.giftCode ? ` — আপনার ${o.daysGiven} দিনের ফ্রি অ্যাপ কোড ${o.giftCode} (${location.origin}${location.pathname.replace(/[^/]*$/, '')}#/gift/${o.giftCode})` : ''} — ভালো লাগলে রিভিউ দিন। পড়াশোনায় শুভকামনা!`,
   cancelled: (o) => `Orbit Academy: আপনার অর্ডার (${o.code || o.title}) বাতিল হয়েছে।${o.note ? ' কারণ: ' + o.note : ''} প্রশ্ন থাকলে জানাবেন।`,
 };
 const msgOf = (o) => (OMSG[o.status] || OMSG.new)(o);
@@ -61,6 +62,32 @@ async function grantUnlocks(o) {
   } catch (e) { toast('প্র্যাকটিস খোলা যায়নি: ' + e.message, 'bad'); }
 }
 // cashback: an account order that is delivered gives back a part of the book price to the wallet (once)
+async function giveDays(o) {
+  if (!o || o.daysGiven) return;
+  try {
+    const fresh = await S().getOne(o._col || 'orders', o.id);
+    if (!fresh || fresh.daysGiven) return;
+    let days = 0;
+    for (const id of new Set(books.itemsOf(o).map((it) => it.id))) { const p = await S().getOne('products', id).catch(() => null); if (p) days += freeDays(p); }
+    if (!days) return;
+    let uid = o.uid;
+    if (!uid && o.phone) { const rec = await S().getOne('phones', String(o.phone).replace(/^\+?88/, '')).catch(() => null); uid = rec && rec.uid; }
+    if (uid) {
+      await S().addPlanDays(uid, days);
+      await S().setOne(o._col || 'orders', o.id, { daysGiven: days });
+      S().notify(uid, `${toBn(days)} দিন সাবস্ক্রিপশন ফ্রি পেলে`, 'তোমার বই পৌঁছেছে — সব অধ্যায়ের অনুশীলন ও মডেল টেস্ট খোলা।', '#/wallet');
+    } else {
+      // no account with this number: a code they can use after opening one
+      const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const code = 'DL' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => A[b % A.length]).join('');
+      await S().setOne('bookcodes', code, { r: 'plan', days, batch: 'ডেলিভারি উপহার', used: false, by: '' }, false);
+      await S().setOne(o._col || 'orders', o.id, { daysGiven: days, giftCode: code });
+      o.giftCode = code;
+      syncTrack(o, { giftCode: code, giftDays: days });
+    }
+    o.daysGiven = days;
+  } catch (e) { toast('ফ্রি সাবস্ক্রিপশন যোগ হয়নি: ' + e.message, 'bad'); }
+}
 async function payCashback(o) {
   if (!o || !o.uid || o.cbPaid) return;
   try {
@@ -170,7 +197,7 @@ async function syncCourier(sf, rx, o) {
   if (!st || st === o.courierStatus) return false;
   const done = st === 'delivered' || st === 'partial_delivered' || (o.courier === 'redx' && st === 'paid' && o.status !== 'delivered');
   await S().setOne(o._col || 'orders', o.id, { courierStatus: st, ...(done ? { status: 'delivered' } : {}) });
-  if (done && o.status !== 'delivered') { S().notify(o.uid, 'অর্ডার পৌঁছেছে', `${o.title} × ${toBn(o.qty)}`, '#/orders'); syncTrack(o, { status: 'delivered' }); await payReferral(o); await payCashback(o); await noteCommission(o); await grantUnlocks(o); }
+  if (done && o.status !== 'delivered') { S().notify(o.uid, 'অর্ডার পৌঁছেছে', `${o.title} × ${toBn(o.qty)}`, '#/orders'); syncTrack(o, { status: 'delivered' }); await payReferral(o); await payCashback(o); await noteCommission(o); await grantUnlocks(o); await giveDays(o); }
   return true;
 }
 function courierSettings(cur, done) {
@@ -315,7 +342,7 @@ export async function renderShopAdmin(v) {
         if (st === 'returned' && o.stockTaken) { for (const it of books.itemsOf(o)) { const p = await S().getOne('products', it.id).catch(() => null); if (p && p.stock >= 0) await S().setOne('products', p.id, { stock: p.stock + (it.qty || 0) }); } await S().setOne(o._col || 'orders', o.id, { stockTaken: false }); }
         if (st !== 'new' && st !== 'returned') await takeStock(o);
         syncTrack(o, { status: st });
-        if (st === 'delivered') { await payReferral(o); await payCashback(o); await noteCommission(o); await grantUnlocks(o); }
+        if (st === 'delivered') { await payReferral(o); await payCashback(o); await noteCommission(o); await grantUnlocks(o); await giveDays(o); }
         S().notify(o.uid, `অর্ডার: ${OSTAT[st]}`, `${o.title} × ${toBn(o.qty)}`, '#/orders');
       }
       toast('অবস্থা বদলানো হয়েছে', 'ok');
