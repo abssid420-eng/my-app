@@ -43,6 +43,7 @@ let plusReady = false;
 // what the shop module may see and do
 shop.setShopCtx({
   get S() { return S; }, get user() { return user; }, get profile() { return profile || {}; }, get root() { return root; }, get settings() { return settings || guestSettings || {}; }, get staff() { return !!user && staffUser; },
+  streak: () => (prog && (prog.streak.last === today() || isYesterday(prog.streak.last)) ? prog.streak.n : 0),
   go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), wallet: () => (user ? plus.walletInfo() : null), refreshWallet: () => plus.refresh(),
   // visitors browse freely; buying asks them to log in and brings them back here afterwards
   needLogin: (back, why) => { if (user) return false; askLogin(back, why); return true; },

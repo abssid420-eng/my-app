@@ -14,7 +14,7 @@ const levelOpts = (v) => `<option value="">সব লেভেল</option><optio
 const refundOnce = (uid, amount, note, col, id, patch) => S().credit(uid, amount, 'refund', note, C.adminName(), { txId: `refund_${col}_${id}`, mark: { col, id, flag: 'refunded', patch: { refunded: true, ...patch } } });
 
 // =================== courses ===================
-export const renderCoursesAdmin = (v) => import('./admin-course.js').then((m) => m.renderCourses(v, C));
+export const renderCoursesAdmin = (v) => import('./admin-course-hub.js').then((m) => m.renderCourseHub(v, C));
 export const demoPanel = (done) => import('./admin-demo.js').then((m) => m.demoPanel(C, done));
 // =================== books, materials & orders ===================
 const TYPES = { book: 'বই', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', other: 'অন্যান্য' };

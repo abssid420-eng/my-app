@@ -39,7 +39,7 @@ export async function renderCourses(ctx, onlyMine) {
   C = ctx; C.setTop(onlyMine ? 'আমার কোর্স' : 'কোর্স', true); spin();
   let all;
   try { all = (await C.S.listCached('courses', 'published', true)).filter(visible); } catch (e) { return set(`<div class="card">আনা যায়নি: ${esc(e.message)}</div>`); }
-  if (onlyMine) return myCourses(all.filter(has));
+  if (onlyMine) return (await import('./course-dash.js')).renderDash(C, all);
   // a link in the top bar asked for one kind
   const want = sessionStorage.getItem('orbit_cf'); sessionStorage.removeItem('orbit_cf');
   if (want) Object.assign(F, { q: '', group: '', subject: '', type: '', level: want === 'free' ? '' : want, price: want === 'free' ? 'free' : '' });
@@ -64,26 +64,13 @@ export async function renderCourses(ctx, onlyMine) {
   draw();
 }
 
-// ---------------- my courses (dashboard) ----------------
-async function myCourses(list) {
-  if (!list.length) { set(`<div class="card empty-state"><div class="big">${icon('video')}</div>এখনো কোনো কোর্স নেওনি।<div class="spacer"></div><button class="btn" id="all">সব কোর্স দেখো</button></div>`); $('#all', C.root).onclick = () => C.go('#/courses'); return; }
-  const [progs, conts] = await Promise.all([Promise.all(list.map((c) => getProg(c.id))), Promise.all(list.map((c) => C.S.getOne('courseContent', c.id).catch(() => null)))]);
-  const lives = list.flatMap((c, i) => ((conts[i] && conts[i].live) || []).filter((l) => l.at > Date.now() - 2 * 3600e3).map((l) => ({ ...l, c }))).sort((a, b) => a.at - b.at).slice(0, 4);
-  const total = list.reduce((a, c) => a + (c.lessonsCount || 0), 0);
-  const done = progs.reduce((a, p) => a + Object.keys(p.done).length, 0);
-  set(`<div class="card dash"><div class="row-between"><b>তোমার মোট অগ্রগতি</b><span>${toBn(done)}/${toBn(total)} লেসন</span></div>${progressBar(total ? (done / total) * 100 : 0, 'ok')}</div>
-    ${lives.length ? `<div class="card"><h3>সামনের লাইভ ক্লাস</h3>${lives.map((l) => liveRow(l, l.c)).join('')}</div>` : ''}
-    ${list.map((c, i) => { const n = Object.keys(progs[i].done).length; const pct = c.lessonsCount ? (n / c.lessonsCount) * 100 : 0; return `<div class="card mc"><span class="mc-cv" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}"></span><div class="grow"><b>${esc(c.title)}</b><span class="small muted">${toBn(Math.round(pct))}% শেষ · ${toBn(n)}/${toBn(c.lessonsCount || 0)} লেসন</span>${progressBar(pct, pct >= 100 ? 'ok' : '')}</div>
-      <button class="btn small" data-go="#/course/${esc(c.id)}${progs[i].last ? `/${esc(progs[i].last)}` : ''}">${ic('play')} ${progs[i].last ? 'যেখানে ছিলে' : 'শুরু করো'}</button></div>`; }).join('')}`);
-  $$('[data-go]', C.root).forEach((b) => b.onclick = () => C.go(b.dataset.go));
-}
-const liveRow = (l, c) => {
+export const liveRow = (l, c) => {
   const soon = l.at - Date.now();
   const on = soon < 15 * 60000 && soon > -3 * 3600e3;
   return `<div class="live-row ${on ? 'on' : ''}"><div class="grow"><b>${esc(l.title)}</b><span class="small muted">${c ? `${esc(c.title)} · ` : ''}${fmtDT(l.at)}${soon > 0 ? ` · বাকি <b data-cd="${l.at}"></b>` : ''}</span></div>
     ${l.rec ? `<button class="btn small ghost" data-rec="${esc(l.rec)}" data-t="${esc(l.title)}">${ic('play')} রেকর্ডিং</button>` : on && l.link ? `<a class="btn small" href="${esc(l.link)}" target="_blank" rel="noopener" data-att="${l.at}">ক্লাসে ঢোকো</a>` : soon > 0 ? '<span class="chip warn">শুরু হয়নি</span>' : '<span class="chip">শেষ</span>'}</div>`;
 };
-function tick() {
+export function tick() {
   const els = $$('[data-cd]', C.root);
   if (!els.length) return;
   for (const e of els) {
@@ -93,11 +80,11 @@ function tick() {
   }
   setTimeout(tick, 1000);
 }
-const bindRec = () => $$('[data-rec]', C.root).forEach((b) => b.onclick = () => openVideo(b.dataset.rec, b.dataset.t));
+export const bindRec = () => $$('[data-rec]', C.root).forEach((b) => b.onclick = () => openVideo(b.dataset.rec, b.dataset.t));
 
 // ---------------- progress (courseProgress/{course}_{student}) ----------------
 const blank = (cid) => ({ att: {}, cid, uid: C.user.uid, name: myName(), done: {}, last: '', pos: {}, quiz: {}, marks: {}, wrong: {}, plan: null });
-async function getProg(cid) {
+export async function getProg(cid) {
   if (!C.user) return { done: {}, pos: {}, quiz: {}, marks: {}, last: '' };
   const local = JSON.parse(localStorage.getItem(`cp_${cid}_${C.user.uid}`) || 'null');
   const d = await C.S.getOne('courseProgress', `${cid}_${C.user.uid}`).catch(() => null);

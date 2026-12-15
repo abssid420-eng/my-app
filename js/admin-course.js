@@ -35,7 +35,8 @@ export async function renderCourses(v, ctx) {
     ${due.length && C.role === 'owner' ? `<div class="card row-between"><span>রেফার করে কোর্সে ভর্তি: ${toBn(due.length)} জনের পুরস্কার বাকি</span><button class="btn small" id="cRef">পুরস্কার পাঠান</button></div>` : ''}
     ${C.role === 'owner' && list.some((c) => c.teacherId) ? `<div class="card"><h3>শিক্ষকদের ভাগের হিসাব</h3>${list.filter((c) => c.teacherId).map((c) => `<div class="row-between qrow"><span>${esc(c.teacher || '')} — ${esc(c.title)} (${toBn(c.share || 0)}%)</span><b>${fmtTk((earned(c.id) * (c.share || 0)) / 100)}</b></div>`).join('')}<p class="small muted">শুধু হিসাব; টাকা আপনি আলাদাভাবে দেবেন।</p></div>` : ''}
     <div class="row-between" style="margin:0 2px 12px"><p class="muted small" style="flex:1;min-width:220px">"এডিট"-এ কোর্সের সব তথ্য, অধ্যায়-লেসন, পরীক্ষা, লাইভ ক্লাস ও কুপন। বাকি বোতামে শিক্ষার্থী, প্রশ্নোত্তর, খাতা দেখা আর ঘোষণা।</p><span class="row"><button class="btn ghost" id="cDemo">${ic('sparkle')} নমুনা ডেটা</button><button class="btn ghost" id="cMake">অ্যাপের বিষয় থেকে সাজাও</button><button class="btn" id="cNew">${ic('plus')} নতুন কোর্স</button></span></div>
-    ${list.length ? `<div class="bk-admin">${list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map((c) => `<div class="bk-row crow"><span class="c-thumb" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.cover ? '' : icon('video')}</span>
+    ${list.length > 1 ? `<div class="form-row3 c-filter"><input class="input" id="cfQ" placeholder="কোর্স, বিষয় বা শিক্ষক খুঁজুন"><select class="input" id="cfL"><option value="">সব লেভেল</option>${Object.entries(LEVELS).filter(([k]) => k).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select><select class="input" id="cfS"><option value="">সব অবস্থা</option><option value="pub">প্রকাশিত</option><option value="draft">খসড়া</option><option value="free">ফ্রি</option></select></div>` : ''}
+    ${list.length ? `<div class="bk-admin">${list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map((c) => `<div class="bk-row crow" data-q="${esc(`${c.title} ${c.subject || ''} ${c.teacher || ''}`.toLowerCase())}" data-l="${esc(c.level || '')}" data-st="${c.published ? 'pub' : 'draft'} ${priceNow(c) ? '' : 'free'}"><span class="c-thumb" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.cover ? '' : icon('video')}</span>
       <div class="grow"><b>${esc(c.title)}</b> ${c.demo ? '<span class="demo-tag">নমুনা</span> ' : ''}${c.published ? '<span class="chip ok">প্রকাশিত</span>' : '<span class="chip">খসড়া</span>'}
       <br><span class="small muted">${[c.subject, LEVELS[c.level || ''], CTYPES[c.type || 'recorded'], `${toBn(c.lessonsCount || 0)}টি লেসন`, c.teacher].filter(Boolean).map(esc).join(' · ')}</span>
       <br><span class="small"><b>${priceNow(c) ? fmtTk(priceNow(c)) : 'ফ্রি'}</b> · এনরোল ${toBn(buyers(c.id))} জন · আয় ${fmtTk(earned(c.id))}</span>
@@ -44,6 +45,10 @@ export async function renderCourses(v, ctx) {
       : `<div class="card empty-state"><div class="big">${icon('video')}</div>এখনো কোনো কোর্স নেই।</div>`}`;
   // one menu open at a time, closed by a tap anywhere else
   v.onclick = (e) => $$('details.more[open]', v).forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+  if ($('#cfQ', v)) {
+    const sift = () => { const q = $('#cfQ', v).value.trim().toLowerCase(); const l = $('#cfL', v).value; const st = $('#cfS', v).value; $$('.crow', v).forEach((r) => { r.hidden = !((!q || r.dataset.q.includes(q)) && (!l || r.dataset.l === l) && (!st || r.dataset.st.split(' ').includes(st))); }); };
+    $('#cfQ', v).oninput = sift; $('#cfL', v).onchange = sift; $('#cfS', v).onchange = sift;
+  }
   $('#cNew', v).onclick = () => editCourse(null, list, reload, staff);
   if ($('#cRef', v)) $('#cRef', v).onclick = once($('#cRef', v), async () => {
     const cfg = await S().getAppSettings(); const amt = Math.max(0, Math.round(cfg.refReward ?? 30));
