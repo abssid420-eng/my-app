@@ -1235,8 +1235,42 @@ async function renderDupes(v) {
     const rows = list.filter((d) => (filter === 'open' ? d.status === 'open' : d.status !== 'open'));
     v.innerHTML = `<div class="tabs"><button data-f="open">রিভিউ বাকি (${toBn(list.filter((d) => d.status === 'open').length)})</button><button data-f="done">সমাধান হয়েছে</button></div>
       <p class="muted small" style="margin:0 4px 10px">নতুন আপলোডের এই প্রশ্নগুলো অধ্যায়ের কোনো পুরনো প্রশ্নের প্রায় হুবহু। কোনটা থাকবে ঠিক করে দিন — দুই ক্ষেত্রেই বোর্ড/স্কুলের ট্যাগ জোড়া লাগবে।</p>
+      ${filter === 'open' && rows.length > 1 ? `<div class="card" style="margin-bottom:12px"><b>সবগুলোর জন্য একসাথে (${toBn(rows.length)}টি)</b>
+        <p class="muted small" style="margin:4px 0 8px">নিচের প্রতিটি জোড়ায় একই সিদ্ধান্ত বসবে। আলাদা আলাদা দেখে ঠিক করতে চাইলে নিচের জোড়াগুলোতেই বোতাম চাপুন।</p>
+        <div class="row-end" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">
+          <button class="btn ghost" data-all="old">সবগুলোতে পুরনোটাই রাখুন</button>
+          <button class="btn" data-all="new">সবগুলোতে নতুনটা রাখুন</button>
+          <button class="btn ghost" data-all="both">সবগুলোতে দুটোই রাখুন</button></div>
+        <p class="small muted" id="allNote" style="margin-top:6px"></p></div>` : ''}
       <div id="dList">${rows.length ? '' : '<div class="empty-state">কিছু নেই</div>'}</div>`;
     $$('[data-f]', v).forEach((b) => { b.classList.toggle('on', b.dataset.f === filter); b.onclick = () => { filter = b.dataset.f; draw(); }; });
+    // the same decision for every waiting pair, one after another (same steps as the buttons on each pair)
+    $$('[data-all]', v).forEach((b) => b.onclick = async () => {
+      const k = b.dataset.all;
+      const word = k === 'old' ? 'পুরনোটাই রাখা' : k === 'new' ? 'নতুনটা রাখা' : 'দুটোই রাখা';
+      if (!(await confirmBox(`${toBn(rows.length)}টি জোড়ার সবগুলোতেই ${word} হবে। ছাত্রদের অ্যাপে সাথে সাথে বদলাবে। এগোবেন?`, 'হ্যাঁ, সবগুলোতে'))) return;
+      $$('[data-all], [data-k], [data-f]', v).forEach((x) => { x.disabled = true; });
+      const note = $('#allNote', v);
+      let done = 0;
+      const failed = [];
+      for (const d of rows.slice()) {
+        if (note) note.textContent = `হচ্ছে… ${toBn(done)}/${toBn(rows.length)}`;
+        try {
+          const qs = await S.getQuestions(d.key);
+          const idx = qs.findIndex((q) => q.id === d.oldId);
+          if (k === 'old' && idx >= 0) qs[idx] = { ...qs[idx], tags: mergeTags(qs[idx].tags, d.newQ.tags) };
+          else if (k === 'new' && idx >= 0) qs[idx] = { ...d.newQ, id: qs[idx].id, vid: qs[idx].vid, tags: mergeTags(qs[idx].tags, d.newQ.tags) };
+          else if (k === 'both' || idx < 0) { if (!qs.some((q) => q.id === d.newQ.id)) qs.push(d.newQ); }
+          await saveBank(d.key, qs);
+          const patch = { status: 'done', decision: k, by: user.uid, byName: user.name || user.email || '' };
+          await S.updateDupe(d.id, patch);
+          Object.assign(d, patch);
+          done++;
+        } catch (e) { failed.push(e.message); }
+      }
+      toast(failed.length ? `${toBn(done)}টি হয়েছে, ${toBn(failed.length)}টি হয়নি: ${failed[0]}` : `${toBn(done)}টি জোড়ার সিদ্ধান্ত সংরক্ষণ হয়েছে ✅`, failed.length ? 'bad' : 'ok');
+      draw();
+    });
     const box = $('#dList', v);
     for (const d of rows) {
       const loc = findChapter(cur, d.key);
