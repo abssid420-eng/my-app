@@ -121,7 +121,7 @@ export async function renderShop() {
     shown = shown.sort(by[state.sort]);
     const feat = !q && !state.cat && !state.type && !state.subj ? list.filter((p) => p.featured) : [];
     $('#shopBody').innerHTML = (feat.length ? `<div class="section-h"><h3>${ic('star')} বিশেষ ও বেস্টসেলার</h3></div><div class="bk-row-scroll">${feat.map(card).join('')}</div><div class="section-h"><h3>সব বই ও ম্যাটেরিয়াল</h3></div>` : '')
-      + (shown.length ? (!state.cat && !q ? bySection(shown, (C().profile || {}).level, 'bk-grid', card) : `<div class="bk-grid">${shown.map(card).join('')}</div>`) : `<div class="card empty-state"><div class="big">${icon('book')}</div>${list.length ? 'কিছু মেলেনি — অন্যভাবে খোঁজো।' : 'শিগগিরই বই ও ম্যাটেরিয়াল আসছে!'}</div>`);
+      + (shown.length ? (!state.cat ? bySection(shown,(C().profile || {}).level, 'bk-grid', card) : `<div class="bk-grid">${shown.map(card).join('')}</div>`) : `<div class="card empty-state"><div class="big">${icon('book')}</div>${list.length ? 'কিছু মেলেনি — অন্যভাবে খোঁজো।' : 'শিগগিরই বই ও ম্যাটেরিয়াল আসছে!'}</div>`);
     $$('[data-b]').forEach((b) => b.onclick = () => C().go('#/book/' + b.dataset.b));
   };
   let sqT = null;

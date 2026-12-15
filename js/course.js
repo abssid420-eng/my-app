@@ -56,7 +56,9 @@ export async function renderCourses(ctx, onlyMine) {
     const list = all.filter((c) => (!F.level || catOf(c) === F.level) && (!F.group || !c.group || c.group === F.group) && (!F.subject || c.subject === F.subject)
       && (!F.type || (c.type || 'recorded') === F.type) && (!F.price || (F.price === 'free') === !priceNow(c)) && (!q || `${c.title} ${c.subject || ''} ${c.teacher || ''} ${c.badge || ''}`.toLowerCase().includes(q)))
       .sort((a, b) => (F.sort === 'low' ? priceNow(a) - priceNow(b) : F.sort === 'high' ? priceNow(b) - priceNow(a) : (b.createdAt || 0) - (a.createdAt || 0)));
-    $('#clist', C.root).innerHTML = list.length ? (!F.level && !q ? bySection(list, mine, 'course-grid', courseCard) : `<div class="course-grid">${list.map(courseCard).join('')}</div>`) : `<div class="card empty-state"><div class="big">${icon('video')}</div>এই ফিল্টারে কোনো কোর্স নেই।</div>`;
+    // with no class tab chosen, always one block per class with the student's own class first
+    // (searching or filtering by subject / price only narrows what is inside the blocks)
+    $('#clist', C.root).innerHTML = list.length ? (!F.level ? bySection(list, mine, 'course-grid', courseCard) : `<div class="course-grid">${list.map(courseCard).join('')}</div>`) : `<div class="card empty-state"><div class="big">${icon('video')}</div>${all.length ? 'এই ফিল্টারে কোনো কোর্স নেই।' : 'শিগগিরই কোর্স আসছে!'}</div>`;
     bindCards();
   };
   $('#cq', C.root).oninput = (e) => { F.q = e.target.value; draw(); };
