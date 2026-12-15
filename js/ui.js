@@ -1,5 +1,6 @@
 // Small shared UI helpers.
 import './mathfix.js'; // draws î ĵ k̂ and vector arrows centred over the letter
+import './iconize.js'; // swaps emoji and text signs (🔔 ✅ ↑ ★ ...) for the app's line icons
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
