@@ -116,12 +116,18 @@ function renderLogin() {
       <label class="field"><span>ইমেইল</span><input id="em" type="email" autocomplete="email"></label>
       <label class="field"><span>পাসওয়ার্ড</span><input id="pw" type="password" autocomplete="current-password"></label>
       <button class="btn block" id="go">লগইন</button>
+      <div class="row-end" style="margin-top:6px"><button class="linkbtn" id="forgot" type="button">পাসওয়ার্ড ভুলে গেছি</button></div>
       ${S.mode === 'local' ? `<div class="or">অ্যাকাউন্ট নেই?</div><button class="btn ghost block" id="mk">ডেমো অ্যাডমিন অ্যাকাউন্ট খুলুন</button>` : `<div class="or">অথবা</div><button class="btn ghost block" id="gg">Google দিয়ে লগইন</button>`}
     </div></div>`;
   const go = async () => {
     try { await S.signIn($('#em').value.trim(), $('#pw').value); } catch (e) { toast(e.message, 'bad'); }
   };
   $('#go').onclick = go;
+  $('#forgot').onclick = async () => {
+    const email = $('#em').value.trim();
+    if (!email) return toast('আগে উপরের ঘরে ইমেইল লিখুন', 'bad');
+    try { await S.resetPassword(email); toast('পাসওয়ার্ড বদলানোর লিংক ইমেইলে গেছে — Spam ফোল্ডারও দেখুন', 'ok'); } catch (e) { toast(e.message, 'bad'); }
+  };
   $('#pw').onkeydown = (e) => { if (e.key === 'Enter') go(); };
   if ($('#gg')) $('#gg').onclick = async () => { try { await S.signInGoogle(); } catch (e) { toast(e.message, 'bad'); } };
   if ($('#mk')) $('#mk').onclick = async () => {
