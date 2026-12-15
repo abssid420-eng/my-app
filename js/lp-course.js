@@ -123,6 +123,9 @@ const DRAW = {
   cta: (d, c) => `<div class="lpx-cta">${head(d.title)}${d.sub ? `<p>${esc(d.sub)}</p>` : ''}${priceTag(c)}${btn(c, d.cta, 'big')}</div>`,
 };
 
+// how one section looks: background, spacing, text side, which screens show it
+export const STYLE_FIELDS = [['bg', 'পটভূমি', [['', 'ডিজাইনের মতো'], ['white', 'সাদা/মূল'], ['soft', 'হালকা'], ['dark', 'গাঢ়'], ['color', 'প্রধান রং']]], ['pad', 'উপরে-নিচে ফাঁকা', [['', 'মাঝারি'], ['s', 'কম'], ['l', 'বেশি']]], ['al', 'লেখার দিক', [['', 'ডিজাইনের মতো'], ['left', 'বামে'], ['center', 'মাঝে'], ['right', 'ডানে']]], ['show', 'কোথায় দেখাবে', [['', 'ফোন ও কম্পিউটার'], ['phone', 'শুধু ফোনে'], ['desk', 'শুধু কম্পিউটারে']]]];
+export const styleCls = (b) => STYLE_FIELDS.map(([k, , o]) => { const v = (b.s || {})[k]; return v && o.some(([x]) => x === v) ? `${k}-${v}` : ''; }).join(' ');
 export function pageHtml(page, c, extra = {}) {
   const t = TEMPLATES[page.tpl] ? page.tpl : 'academic';
   const color = /^#[0-9a-f]{6}$/i.test(page.color) ? page.color : TEMPLATES[t].color;
@@ -130,7 +133,7 @@ export function pageHtml(page, c, extra = {}) {
     if (!DRAW[b.type] || (b.hide && !extra.edit)) return '';
     const inner = DRAW[b.type](b.d || {}, c, extra);
     if (!inner && !extra.edit) return '';
-    return `<section class="lpx-s s-${b.type} ${b.hide ? 'lpx-hidden' : ''}" data-bid="${esc(b.id)}"><div class="lpx-w">${inner || `<div class="lpx-empty">${esc(BLOCKS[b.type].n)} — এখনো কিছু নেই, বাম পাশ থেকে লিখুন</div>`}</div></section>`;
+    return `<section class="lpx-s s-${b.type} ${styleCls(b)} ${b.hide ? 'lpx-hidden' : ''}" data-bid="${esc(b.id)}"><div class="lpx-w">${inner || `<div class="lpx-empty">${esc(BLOCKS[b.type].n)} — এখনো কিছু নেই, বাম পাশ থেকে লিখুন</div>`}</div></section>`;
   }).join('');
   const hero = (page.blocks || []).find((b) => b.type === 'hero');
   return `<div class="lpx tpl-${t}" style="--lp:${color};font-family:${(FONTS[page.font] || FONTS.noto)[1].replace(/"/g, "'")}">${body}

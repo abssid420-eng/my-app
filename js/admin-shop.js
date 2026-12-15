@@ -1,6 +1,7 @@
 // Admin & teachers: courses, books/materials and orders, live classes (teacher profiles, free
 // time, bookings, monthly tuition requests, refunds and earnings).
-import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, fmtDate, compressImage } from './ui.js';
+import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, fmtDate, compressImage, courierName, courierUrl } from './ui.js';
+import { redxSettings, redxSend, redxStatus, rxConfig, RX_NAME } from './redx.js';
 import { WEEK, DURS, durName, hhmm, subjList, tutorProfileHtml, bindTutorProfile } from './shop.js';
 import * as books from './admin-books.js';
 
@@ -36,7 +37,7 @@ async function takeStock(o) {
 const OMSG = {
   new: (o) => `Orbit Academy: আপনার অর্ডার (${o.code || o.title}) পেয়েছি, মোট ${o.total} টাকা। শিগগিরই পাঠানো হবে। ধন্যবাদ!`,
   packed: (o) => `Orbit Academy: আপনার অর্ডার (${o.code || o.title}) প্যাক হচ্ছে, আজ-কালের মধ্যে কুরিয়ারে যাবে।`,
-  shipped: (o) => `Orbit Academy: আপনার বই কুরিয়ারে পাঠানো হয়েছে।${o.tracking ? ` ট্র্যাক: https://steadfast.com.bd/t/${o.tracking}` : ''}${o.payment === 'cod' ? ` বই হাতে পেয়ে ${o.total} টাকা দেবেন।` : ''}`,
+  shipped: (o) => `Orbit Academy: আপনার বই কুরিয়ারে পাঠানো হয়েছে।${o.tracking ? ` ট্র্যাক: ${courierUrl(o)}` : ''}${o.payment === 'cod' ? ` বই হাতে পেয়ে ${o.total} টাকা দেবেন।` : ''}`,
   delivered: (o) => `Orbit Academy: বই পৌঁছে গেছে — ভালো লাগলে রিভিউ দিন। পড়াশোনায় শুভকামনা!`,
   cancelled: (o) => `Orbit Academy: আপনার অর্ডার (${o.code || o.title}) বাতিল হয়েছে।${o.note ? ' কারণ: ' + o.note : ''} প্রশ্ন থাকলে জানাবেন।`,
 };
@@ -106,7 +107,6 @@ async function payReferral(o) {
 // owner can read. Each order goes once: its own id is the invoice, and Steadfast refuses a repeat.
 const SF = 'https://portal.packzy.com/api/v1';
 const SF_NAME = { pending: 'কুরিয়ারে আছে', in_review: 'কুরিয়ার দেখছে', hold: 'আটকে আছে', delivered: 'পৌঁছেছে', partial_delivered: 'আংশিক পৌঁছেছে', cancelled: 'কুরিয়ারে বাতিল', delivered_approval_pending: 'পৌঁছেছে (অনুমোদনের অপেক্ষায়)', partial_delivered_approval_pending: 'আংশিক (অনুমোদনের অপেক্ষায়)', cancelled_approval_pending: 'বাতিল (অনুমোদনের অপেক্ষায়)', unknown: 'অজানা', unknown_approval_pending: 'অজানা' };
-const trackUrl = (code) => `https://steadfast.com.bd/t/${encodeURIComponent(code || '')}`;
 async function sfCall(k, path, body) {
   let r;
   try { r = await fetch(SF + path, { method: body ? 'POST' : 'GET', headers: { 'Api-Key': k.sfKey, 'Secret-Key': k.sfSecret, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); } catch { throw new Error('Steadfast-এ সংযোগ হয়নি — ইন্টারনেট দেখুন'); }
@@ -139,35 +139,38 @@ async function cancelOrder(o, reason, note) {
   syncTrack(o, { status: 'cancelled' });
   S().notify(o.uid, 'অর্ডার বাতিল হয়েছে', `${o.title}${note ? ' — ' + note : ''}${back ? ` · ${fmtTk(o.total)} ওয়ালেটে ফেরত এসেছে` : ''}`, '#/orders');
 }
-async function sendToSteadfast(k, o) {
+async function shipOrder(o, create) {
   const col = o._col || 'orders';
   const fresh0 = await S().getOne(col, o.id);
-  const fresh = fresh0 && { ...fresh0, _col: col };
+  const fresh = fresh0 && { ...fresh0, id: o.id, _col: col };
   if (!fresh || fresh.cid) throw new Error('আগেই কুরিয়ারে গেছে');
   if (fresh.status === 'cancelled') throw new Error('অর্ডারটা বাতিল');
   if (confirmOn && needsCall(fresh)) throw new Error('আগে ফোন করে অর্ডারটা নিশ্চিত করুন');
   if (fresh.payment === 'advance' && !fresh.advOk) throw new Error('অগ্রিম টাকা আগে মিলিয়ে "টাকা পেয়েছি" চাপুন');
   const phone = String(fresh.phone || '').replace(/\D/g, '').replace(/^88/, '');
   if (!/^01\d{9}$/.test(phone)) throw new Error('মোবাইল নম্বর ঠিক নেই');
+  const sent = await create(fresh, phone, fresh.payment === 'cod' ? fresh.total : 0);
+  await takeStock(fresh);
+  await S().setOne(col, fresh.id, { ...sent, status: 'shipped', shippedBy: C.adminName(), shippedAt: Date.now() });
+  syncTrack(fresh, { status: 'shipped', tracking: sent.tracking, courier: sent.courier });
+  S().notify(fresh.uid, 'অর্ডার কুরিয়ারে পাঠানো হয়েছে', `${fresh.title} · ${courierName(sent)} ট্র্যাকিং ${sent.tracking}`, '#/orders');
+}
+const sendToSteadfast = (k, o) => shipOrder(o, async (fresh, phone, cod) => {
   const j = await sfCall(k, '/create_order', {
     invoice: fresh.id, recipient_name: String(fresh.name || '').slice(0, 100), recipient_phone: phone,
-    recipient_address: `${fresh.address || ''}, ${fresh.district || ''}`.slice(0, 250),
-    cod_amount: fresh.payment === 'cod' || (fresh.payment === 'advance' && !fresh.advOk) ? fresh.total : 0, note: `${fresh.title} × ${fresh.qty}`.slice(0, 200),
+    recipient_address: `${fresh.address || ''}, ${fresh.district || ''}`.slice(0, 250), cod_amount: cod, note: `${fresh.title} × ${fresh.qty}`.slice(0, 200),
   });
   const c = j.consignment || {};
   if (!c.consignment_id) throw new Error(j.message || 'Steadfast কনসাইনমেন্ট দেয়নি');
-  await takeStock(fresh);
-  await S().setOne(col, fresh.id, { courier: 'steadfast', cid: c.consignment_id, tracking: c.tracking_code || '', courierStatus: c.status || 'pending', status: 'shipped', shippedBy: C.adminName(), shippedAt: Date.now() });
-  syncTrack(fresh, { status: 'shipped', tracking: c.tracking_code || '' });
-  S().notify(fresh.uid, 'অর্ডার কুরিয়ারে পাঠানো হয়েছে', `${fresh.title} · Steadfast ট্র্যাকিং ${c.tracking_code || ''}`, '#/orders');
-}
-async function syncSteadfast(k, o) {
-  const j = await sfCall(k, `/status_by_cid/${encodeURIComponent(o.cid)}`);
-  const st = j.delivery_status;
+  return { courier: 'steadfast', cid: c.consignment_id, tracking: c.tracking_code || '', courierStatus: c.status || 'pending' };
+});
+async function syncCourier(sf, rx, o) {
+  let st = '';
+  if (o.courier === 'redx') { if (!rx) return false; st = await redxStatus(rx, o.cid); } else { if (!sf) return false; st = (await sfCall(sf, `/status_by_cid/${encodeURIComponent(o.cid)}`)).delivery_status; }
   if (!st || st === o.courierStatus) return false;
-  const done = st === 'delivered' || st === 'partial_delivered';
+  const done = st === 'delivered' || st === 'partial_delivered' || (o.courier === 'redx' && st === 'paid' && o.status !== 'delivered');
   await S().setOne(o._col || 'orders', o.id, { courierStatus: st, ...(done ? { status: 'delivered' } : {}) });
-  if (done) { S().notify(o.uid, 'অর্ডার পৌঁছেছে', `${o.title} × ${toBn(o.qty)}`, '#/orders'); syncTrack(o, { status: 'delivered' }); await payReferral(o); await payCashback(o); await noteCommission(o); await grantUnlocks(o); }
+  if (done && o.status !== 'delivered') { S().notify(o.uid, 'অর্ডার পৌঁছেছে', `${o.title} × ${toBn(o.qty)}`, '#/orders'); syncTrack(o, { status: 'delivered' }); await payReferral(o); await payCashback(o); await noteCommission(o); await grantUnlocks(o); }
   return true;
 }
 function courierSettings(cur, done) {
@@ -182,11 +185,11 @@ function courierSettings(cur, done) {
     if (!k.sfKey || !k.sfSecret) return toast('দুটো চাবিই দিন', 'bad');
     try {
       const j = await sfCall(k, '/get_balance');
-      await S().setOne('secrets', 'courier', k, false);
+      await S().setOne('secrets', 'courier', k);
       toast(`যুক্ত হয়েছে · Steadfast ব্যালেন্স ৳${toBn(j.current_balance ?? 0)}`, 'ok'); md.close(); done();
     } catch (e) { toast(e.message, 'bad'); }
   });
-  if ($('#sfDel', md.el)) $('#sfDel', md.el).onclick = once($('#sfDel', md.el), async () => { await S().delOne('secrets', 'courier'); toast('মুছে ফেলা হয়েছে', 'ok'); md.close(); done(); });
+  if ($('#sfDel', md.el)) $('#sfDel', md.el).onclick = once($('#sfDel', md.el), async () => { await S().setOne('secrets', 'courier', { sfKey: '', sfSecret: '' }); toast('মুছে ফেলা হয়েছে', 'ok'); md.close(); done(); });
 }
 export async function renderShopAdmin(v) {
   // an order packer (staff with only "pack"): orders only — no prices, products, landing pages or files
@@ -216,6 +219,7 @@ export async function renderShopAdmin(v) {
   };
   const open = list.filter((o) => !['delivered', 'cancelled'].includes(o.status));
   const sf = cour && cour.sfKey && cour.sfSecret ? cour : null;
+  const rx = rxConfig(cour);
   confirmOn = (await S().getAppSettings().catch(() => ({}))).codConfirm !== false;
   const calls = confirmOn ? open.filter(needsCall).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)) : [];
   const toSend = open.filter((o) => !o.cid && !(confirmOn && needsCall(o)));
@@ -226,15 +230,21 @@ export async function renderShopAdmin(v) {
         <span class="row"><a class="btn small ghost" href="tel:${esc(o.phone)}">📞</a><a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/88${esc(String(o.phone).replace(/^\+?88/, ''))}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। আপনার অর্ডার "${o.title}" (মোট ${o.total} টাকা, ক্যাশ অন ডেলিভারি) নিশ্চিত করতে চাইছি — ঠিক থাকলে "হ্যাঁ" লিখুন।`)}">🟢</a><button class="btn small ok" data-cf="${esc(o.id)}">নিশ্চিত</button><button class="btn small ghost" data-nc="${esc(o.id)}">ধরেনি</button><button class="btn small ghost" data-cx="${esc(o.id)}">❌</button></span></div>`).join('')}` : '<p class="small muted" style="margin:0">ফোনে নিশ্চিত করা বন্ধ — নতুন অর্ডার সরাসরি কুরিয়ারে পাঠানো যাবে।</p>'}</div>` : ''}
 <div class="card courier-card"><div class="row-between"><div><b>${ic('send')} Steadfast কুরিয়ার</b> ${sf ? '<span class="chip ok">যুক্ত</span>' : '<span class="chip warn">যুক্ত নয়</span>'}<br>
       <span class="small muted">${sf ? `এক ক্লিকে অর্ডার কুরিয়ারে যায় — ক্যাশ অন ডেলিভারিতে কুরিয়ার টাকা তুলবে, ওয়ালেটে দেওয়া অর্ডারে ৳০। ট্র্যাকিং লিংক ছাত্র নিজে পায়।` : 'Steadfast মার্চেন্ট প্যানেল → API থেকে API Key ও Secret Key এনে বসান (না পেলে Steadfast সাপোর্টের কাছে চাইবেন)।'}</span></div>
-      <span class="row">${sf && toSend.length ? `<button class="btn" id="sfAll">${ic('send')} সব নতুন (${toBn(toSend.length)}) কুরিয়ারে পাঠান</button>` : ''}${sf && onWay.length ? `<button class="btn ghost" id="sfSync">${ic('refresh')} অবস্থা আনুন (${toBn(onWay.length)})</button>` : ''}<button class="btn small ghost" id="sfSet">${ic('sliders')} ${sf ? 'সেটিংস' : 'যুক্ত করুন'}</button></span></div></div>
+      <span class="row">${sf && toSend.length ? `<button class="btn" id="sfAll">${ic('send')} সব নতুন (${toBn(toSend.length)}) কুরিয়ারে পাঠান</button>` : ''}${(sf || rx) && onWay.length ? `<button class="btn ghost" id="sfSync">${ic('refresh')} অবস্থা আনুন (${toBn(onWay.length)})</button>` : ''}<button class="btn small ghost" id="sfSet">${ic('sliders')} ${sf ? 'সেটিংস' : 'যুক্ত করুন'}</button></span></div></div>
+    <div class="card courier-card"><div class="row-between"><div><b>${ic('send')} RedX কুরিয়ার</b> ${rx ? `<span class="chip ok">যুক্ত</span>${rx.test ? ' <span class="chip warn">টেস্ট মোড</span>' : ''}` : '<span class="chip warn">যুক্ত নয়</span>'}<br>
+      <span class="small muted">${rx ? 'অর্ডারের পাশে "RedX" চেপে এলাকা বেছে পাঠান। ক্যাশ অন ডেলিভারিতে RedX টাকা তুলবে।' : 'RedX মার্চেন্ট প্যানেল → Developer APIs থেকে টোকেন এনে বসান।'}</span></div>
+      <span class="row">${rx && toSend.length ? `<button class="btn" id="rxAll">${ic('send')} নতুনগুলো (${toBn(toSend.length)}) RedX-এ</button>` : ''}<button class="btn small ghost" id="rxSet">${ic('sliders')} ${rx ? 'সেটিংস' : 'যুক্ত করুন'}</button></span></div></div>
     <div class="row" style="margin:0 2px 8px;flex-wrap:wrap"><button class="btn small ghost" id="prNew">নতুন/প্যাকিং অর্ডারের স্লিপ</button><button class="btn small ghost" id="csvO">⬇️ সব অর্ডার এক্সেলে (CSV)</button><button class="btn small ghost" id="csvC">⬇️ ক্রেতার তালিকা (CSV)</button><button class="btn small ghost" id="qList">বেশি কপির অনুরোধ</button><button class="btn small ghost" id="pthO">⬇️ Pathao ফাইল</button><button class="btn small ghost" id="rdxO">⬇️ RedX ফাইল</button></div>
     <p class="muted small" style="margin:0 2px 10px">চলমান ${toBn(open.length)}টি · মোট ${toBn(list.length)}টি। ওয়ালেটে পরিশোধিত অর্ডার বাতিল করলে টাকা নিজে থেকে একবার ফেরত যায়।</p>
     ${list.length ? list.map((o) => `<div class="card order"><div class="row-between"><div>${books.itemsOf(o).map((it) => `<b>${esc(it.title)}</b> × ${toBn(it.qty)}`).join('<br>')}<br>মোট <b>${fmtTk(o.total)}</b> <span class="chip ${o.payment === 'wallet' ? 'ok' : 'warn'}">${o.payment === 'wallet' ? 'ওয়ালেটে পরিশোধিত' : o.payment === 'advance' ? (o.advOk ? 'অগ্রিম পাওয়া গেছে' : `অগ্রিম যাচাই বাকি · TrxID ${esc(o.trx || '')} · ${esc(o.payFrom || '')}`) : 'ক্যাশ অন ডেলিভারি'}</span>${o._col === 'guestOrders' ? ` <span class="chip">${ic('user')} অ্যাকাউন্ট ছাড়া · ${esc(o.code || '')}</span>${o.src ? ` <span class="chip ok">${ic('send')} ল্যান্ডিং: ${esc(lpName(o.src) || 'মুছে ফেলা পেজ')}</span>` : ''}` : ''}${o.confirmed ? ' <span class="chip ok">নিশ্চিত</span>' : confirmOn && needsCall(o) ? ' <span class="chip warn">নিশ্চিত বাকি</span>' : ''}${o.cancelReason ? ` <span class="chip bad">${CANCEL_REASONS[o.cancelReason] || ''}</span>` : ''}${riskChip(o)}${o.preorder ? ' <span class="chip warn">প্রি-অর্ডার</span>' : ''}${o.combo ? ` <span class="chip ok">কম্বো −${fmtTk(o.discount || 0)}</span>` : ''}${o.coupon ? ` <span class="chip">🎟️ ${esc(o.coupon)} −${fmtTk(o.discount || 0)}${o.refPaid ? ' · রেফার পুরস্কার দেওয়া' : ''}</span>` : ''}${o.ch && o.ch !== 'direct' ? ` <span class="chip">${{ fb: 'Facebook', fbad: 'FB বিজ্ঞাপন', google: 'Google', search: 'সার্চ', refer: 'রেফার', youtube: '▶️ YouTube', other: 'অন্য সাইট' }[o.ch] || esc(o.ch)}</span>` : ''}
       <br><span class="small">${esc(o.name)} · ${esc(o.phone)} · ${esc(o.district)}<br>${esc(o.address)}</span><br><span class="small muted">${fmtDate(o.createdAt)}${o.refunded ? ' · টাকা ফেরত দেওয়া হয়েছে' : ''}</span>
-      ${o.cid ? `<br><span class="small">${ic('send')} Steadfast · কনসাইনমেন্ট ${esc(String(o.cid))} · <a href="${esc(trackUrl(o.tracking))}" target="_blank" rel="noopener">ট্র্যাক ${esc(o.tracking || '')}</a>${o.courierStatus ? ` · ${esc(SF_NAME[o.courierStatus] || o.courierStatus)}` : ''}</span>` : ''}</div>
-      <span class="row">${sf && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-sf="${esc(o.id)}">${ic('send')} কুরিয়ারে</button>` : ''}<select class="input" data-os="${esc(o.id)}" style="width:auto" ${o.status === 'cancelled' ? 'disabled' : ''}>${Object.entries(OSTAT).map(([k, n]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      ${o.cid ? `<br><span class="small">${ic('send')} ${courierName(o)} · কনসাইনমেন্ট ${esc(String(o.cid))} · <a href="${esc(courierUrl(o))}" target="_blank" rel="noopener">ট্র্যাক ${esc(o.tracking || '')}</a>${o.courierStatus ? ` · ${esc((o.courier === 'redx' ? RX_NAME : SF_NAME)[o.courierStatus] || o.courierStatus)}` : ''}</span>` : ''}</div>
+      <span class="row">${sf && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-sf="${esc(o.id)}">${ic('send')} ${rx ? 'Steadfast' : 'কুরিয়ারে'}</button>` : ''}${rx && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-rx="${esc(o.id)}">${ic('send')} RedX</button>` : ''}<select class="input" data-os="${esc(o.id)}" style="width:auto" ${o.status === 'cancelled' ? 'disabled' : ''}>${Object.entries(OSTAT).map(([k, n]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
         ${o.payment === 'advance' && !o.advOk ? `<button class="btn small ok" data-av="${esc(o.id)}">টাকা পেয়েছি</button>` : ''}<button class="btn small ghost" data-cust="${esc(o.phone)}" title="ক্রেতার ইতিহাস">👤</button><a class="btn small ghost" href="tel:${esc(o.phone)}">${ic('phone')}</a><button class="btn small ghost" data-pr="${esc(o.id)}" title="ইনভয়েস প্রিন্ট">🖨️</button><a class="btn small ghost" href="${smsLink(o)}" title="SMS">💬</a><a class="btn small ghost" target="_blank" rel="noopener" href="${waLink(o)}" title="WhatsApp">🟢</a></span></div></div>`).join('') : '<div class="card empty-state">এখনো কোনো অর্ডার নেই।</div>'}`;
   $('#sfSet', sv).onclick = () => courierSettings(cour, () => renderShopAdmin(v));
+  $('#rxSet', sv).onclick = () => redxSettings(S(), cour, () => renderShopAdmin(v));
+  if ($('#rxAll', sv)) $('#rxAll', sv).onclick = () => redxSend(rx, toSend, shipOrder, () => renderShopAdmin(v));
+  $$('[data-rx]', sv).forEach((b) => b.onclick = () => redxSend(rx, list.filter((x) => x.id === b.dataset.rx), shipOrder, () => renderShopAdmin(v)));
   if ($('#sfAll', sv)) $('#sfAll', sv).onclick = once($('#sfAll', sv), async () => {
     if (!(await confirmBox(`${toBn(toSend.length)}টি অর্ডার Steadfast-এ পাঠানো হবে। নিশ্চিত?`, 'পাঠান'))) return;
     let ok = 0; const bad = [];
@@ -244,7 +254,7 @@ export async function renderShopAdmin(v) {
   });
   if ($('#sfSync', sv)) $('#sfSync', sv).onclick = once($('#sfSync', sv), async () => {
     let n = 0;
-    for (const o of onWay) { try { if (await syncSteadfast(sf, o)) n++; } catch { /* try the rest */ } }
+    for (const o of onWay) { try { if (await syncCourier(sf, rx, o)) n++; } catch { /* try the rest */ } }
     toast(n ? `${toBn(n)}টি অর্ডারের অবস্থা বদলেছে` : 'নতুন কিছু নেই', 'ok');
     renderShopAdmin(v);
   });

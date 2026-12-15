@@ -69,7 +69,7 @@ export async function renderLanding(sv, X, reload) {
     </div>
     <div class="kpi-mini"><span>ল্যান্ডিং পেজ <b>${toBn(lps.length)}</b></span><span>ভিজিট <b>${toBn(totV)}</b></span><span>অর্ডার <b>${toBn(totO)}</b></span><span>বিক্রি <b>${fmtTk(totT)}</b></span><span>কনভার্সন <b>${totV ? toBn((totO / totV * 100).toFixed(1)) : '০'}%</b></span></div>
     <div class="row-between" style="margin:0 2px 12px"><p class="muted small" style="flex:1;min-width:220px">প্রতিটা বিজ্ঞাপনের জন্য আলাদা পেজ বানান: ভিজিটর অ্যাকাউন্ট ছাড়াই পেজেই অর্ডার দেবে (ক্যাশ অন ডেলিভারি)। অর্ডার "অর্ডার" ট্যাবে আসবে — সেখান থেকে এক ক্লিকে Steadfast-এ।</p>
-      <button class="btn" id="lpNew" ${real.length ? '' : 'disabled title="আগে একটা বই প্রকাশ করুন"'}>${ic('plus')} নতুন ল্যান্ডিং পেজ</button></div>
+      <button class="btn" id="lpNew">${ic('plus')} নতুন ল্যান্ডিং পেজ</button></div>
     ${lps.length ? `<div class="bk-admin">${lps.map((l) => { const p = prods.find((x) => x.id === (l.pids || [])[0]); const os = ordOf(l.id); const v = visits(l.id); return `<div class="bk-row">
       <span class="bk-thumb" style="${l.image || (p && (p.cover || p.image)) ? `background-image:url('${esc(l.image || p.cover || p.image)}')` : ''};border-bottom:4px solid ${LP_COLORS[l.color] || LP_COLORS.blue}"></span>
       <div class="grow"><b>${esc(l.name || l.headline || 'ল্যান্ডিং পেজ')}</b> ${l.published ? '<span class="chip ok">চালু</span>' : '<span class="chip">খসড়া</span>'}${l.pixelId ? ' <span class="chip">নিজস্ব Pixel</span>' : ''}${l.deadline && l.deadline < Date.now() ? ' <span class="chip warn">অফারের সময় শেষ</span>' : ''}${abLine(l)}
@@ -108,15 +108,90 @@ export async function renderLanding(sv, X, reload) {
   $('#catDl', sv).onclick = () => import('./admin-tools.js').then((m) => m.catalogCSV(real, siteBase()));
   $('#audB', sv).onclick = once($('#audB', sv), async () => { const [o, g] = await Promise.all([S.list('orders').catch(() => []), S.list('guestOrders').catch(() => [])]); (await import('./admin-tools.js')).audienceCSV([...o, ...g].filter((x) => x.status !== 'cancelled'), 'buyers'); });
   $('#audS', sv).onclick = once($('#audS', sv), async () => { const u = await S.listStudents().catch(() => []); (await import('./admin-tools.js')).audienceCSV(u, 'students'); });
-  if (!$('#lpNew', sv).disabled) $('#lpNew', sv).onclick = () => editLp(X, null, real, reload);
+  $('#lpNew', sv).onclick = () => startLp(X, real, reload);
   $$('[data-lc]', sv).forEach((b) => b.onclick = () => { const l = find(b.dataset.lc); if (!l.published) toast('পেজটা এখনো খসড়া — চালু না করলে ভিজিটর দেখবে না', 'bad'); copyText(lpLink(l.id)); });
-  $$('[data-le]', sv).forEach((b) => b.onclick = () => editLp(X, find(b.dataset.le), real, reload));
+  $$('[data-le]', sv).forEach((b) => b.onclick = once(b, () => designLp(X, find(b.dataset.le), real, reload)));
   $$('[data-lp]', sv).forEach((b) => b.onclick = once(b, async () => { const l = find(b.dataset.lp); await S.setOne('landings', l.id, { published: !l.published }); reload(); }));
   $$('[data-ld]', sv).forEach((b) => b.onclick = once(b, async () => {
     const l = find(b.dataset.ld);
     if (!(await confirmBox(`"${esc(l.name || l.headline)}" মুছবেন? এর লিংকে চলা বিজ্ঞাপন আর কাজ করবে না। আগের অর্ডারগুলো থেকে যাবে।`, 'মুছুন'))) return;
     await S.delOne('landings', l.id); toast('মুছে ফেলা হয়েছে', 'ok'); reload();
   }));
+}
+
+// a new page: pick a book (or add one right here), then the builder opens
+function startLp(X, prods, reload) {
+  const S = X.S;
+  const md = modal(`<h2>${ic('send')} নতুন ল্যান্ডিং পেজ</h2>
+    <label class="field"><span>কোন বইয়ের পেজ?</span><select class="input" id="sB">${prods.map((p) => `<option value="${esc(p.id)}">${esc(p.title)} — ${fmtTk(p.price)}${p.published ? '' : ' (অপ্রকাশিত)'}</option>`).join('')}<option value="">+ নতুন বই যোগ করুন</option></select></label>
+    <div id="sNew"><p class="small muted">বইটা দোকানেও দেখাবে। বাকি তথ্য পরে "বই ও ম্যাটেরিয়াল" থেকে যোগ করতে পারবেন।</p>
+      <label class="field"><span>বইয়ের নাম *</span><input class="input" id="sT"></label>
+      <div class="form-row"><label class="field"><span>বিক্রয় মূল্য (৳) *</span><input class="input" id="sP" type="number" min="1" inputmode="numeric"></label><label class="field"><span>আগের দাম (ঐচ্ছিক)</span><input class="input" id="sM" type="number" min="0" inputmode="numeric"></label></div>
+      <label class="field"><span>কভারের ছবি (ঐচ্ছিক)</span><input type="file" accept="image/*" id="sC"></label></div>
+    <div class="row-end"><button class="btn" id="sGo">${ic('check')} বানানো শুরু করুন</button></div>`);
+  const sync = () => { $('#sNew', md.el).hidden = !!$('#sB', md.el).value; };
+  $('#sB', md.el).onchange = sync; sync();
+  let cover = '';
+  $('#sC', md.el).onchange = async (e) => { try { cover = await compressImage(e.target.files[0], 900, 140000); } catch (er) { toast(er.message, 'bad'); } };
+  $('#sGo', md.el).onclick = once($('#sGo', md.el), async () => {
+    try {
+      let p = prods.find((x) => x.id === $('#sB', md.el).value);
+      if (!p) {
+        const title = $('#sT', md.el).value.trim(); const price = Math.round(+$('#sP', md.el).value || 0); const mrp = Math.round(+$('#sM', md.el).value || 0);
+        if (!title) return toast('বইয়ের নাম দিন', 'bad');
+        if (price < 1) return toast('বিক্রয় মূল্য দিন', 'bad');
+        if (mrp && mrp < price) return toast('আগের দাম বিক্রয় মূল্যের চেয়ে কম হতে পারে না', 'bad');
+        const data = { title, price, mrp, type: 'book', stock: -1, published: true, cover, highlights: [], createdAt: Date.now() };
+        const pid = S.newId('products');
+        await S.setOne('products', pid, data, false);
+        p = { id: pid, ...data }; prods.push(p);
+      }
+      const data = { name: p.title, pids: [p.id], color: 'blue', published: false, createdAt: Date.now() };
+      const id = S.newId('landings');
+      await S.setOne('landings', id, data);
+      md.close();
+      await designLp(X, { id, ...data }, prods, reload);
+    } catch (e) { toast(e.message, 'bad'); }
+    return null;
+  });
+}
+
+// the drag-and-drop builder for one page
+async function designLp(X, l0, prods, reload) {
+  const S = X.S;
+  const [kit, builder, lpage, { effective }, { giftText }] = await Promise.all([import('./lp-book.js'), import('./admin-landing.js'), import('./lpage.js'), import('./coupon.js'), import('./giftcode.js')]);
+  let l = l0; const settings = (await S.getAppSettings()) || {};
+  let c;
+  const load = async () => {
+    const main0 = prods.find((p) => p.id === (l.pids || [])[0]) || prods[0];
+    if (!main0) throw new Error('এই পেজের বইটা পাওয়া যাচ্ছে না — আগে একটা বই যোগ করুন');
+    const main = effective(main0);
+    const extras = (l.pids || []).slice(1).map((id) => prods.find((p) => p.id === id)).filter(Boolean).map(effective);
+    const reviews = (await S.list('reviews', 'pid', main.id).catch(() => [])).filter((r) => !r.hidden && r.text);
+    c = { main, lp: l, extras, reviews, settings };
+  };
+  try { await load(); } catch (e) { return toast(e.message, 'bad'); }
+  const ctx = (edit) => ({ lp: l, main: c.main, prods: [c.main, ...c.extras], reviews: c.reviews, settings, gift: giftText(settings), out: c.main.stock === 0, orderHtml: lpage.orderSection(c.main, c.extras), art: (pic) => lpage.book3d(c.main, pic || l.image || c.main.cover || c.main.image || ''), edit });
+  return builder.openBuilder({
+    title: l.name || c.main.title, viewHref: `index.html${location.search}#/lp/${encodeURIComponent(l.id)}`, draftKey: `lpb_${l.id}`,
+    saved: l.page ? l : null, firstPage: kit.pageFrom('academic', c), locked: kit.LOCKED, single: kit.SINGLE,
+    kit: {
+      BLOCKS: kit.BLOCKS, TEMPLATES: kit.TEMPLATES, FONTS: kit.FONTS, GROUPS: kit.GROUPS,
+      pageFrom: (t, old) => kit.pageFrom(t, c, old), newBlock: (t) => kit.newBlock(t, c),
+      html: (page, edit) => `<div class="lpg bp lpb">${kit.bookPageHtml(page, ctx(edit))}</div>`,
+      after: (frame) => {
+        const pages = frame.querySelector('#lpPages');
+        if (pages) S.list('productPages', 'pid', c.main.id).then((pg) => { pages.innerHTML = pg.sort((a, b) => a.i - b.i).slice(0, 5).map((x, i, a) => `<button type="button" style="--i:${i - (a.length - 1) / 2}"><img src="${esc(x.img)}" alt=""></button>`).join(''); }).catch(() => {});
+      },
+    },
+    save: async (page) => {
+      await S.setOne('landings', l.id, { page, published: true });
+      l = { ...l, page, published: true };
+    },
+    savedMsg: c.main.published ? 'প্রকাশ হয়েছে — "পেজ দেখুন" চাপুন' : 'সংরক্ষণ হয়েছে। বইটা অপ্রকাশিত — "বই ও ম্যাটেরিয়াল" থেকে প্রকাশ করুন।',
+    settings: (redraw) => editLp(X, l, prods, async () => { l = { ...((await S.getOne('landings', l.id)) || l), id: l.id }; await load(); redraw(); }),
+    onClose: reload,
+  });
 }
 
 function editLp(X, l0, prods, reload) {
@@ -128,6 +203,7 @@ function editLp(X, l0, prods, reload) {
     <label class="field"><span>পেজের নাম (শুধু আপনি দেখবেন) *</span><input id="lN" value="${esc(l.name || '')}" placeholder="যেমন: পদার্থবিজ্ঞান গাইড — ডিসেম্বর অফার"></label>
     <label class="field"><span>মূল বই *</span><select id="lP">${pOpt(l.pids[0])}</select></label>
     <div class="field"><span>সাথে অফার করবেন (ঐচ্ছিক, সর্বোচ্চ ৩টি — ক্রেতা টিক দিয়ে যোগ করবে)</span><div class="lp-extras" id="lX">${prods.map((p) => `<label class="check"><input type="checkbox" value="${esc(p.id)}" ${l.pids.slice(1).includes(p.id) ? 'checked' : ''}> ${esc(p.title)} <span class="muted small">${fmtTk(p.price)}</span></label>`).join('')}</div></div>
+    <p class="small muted">পেজের লেখা, ছবি আর অংশগুলো বিল্ডারে পেজের উপরেই বদলান।</p><div hidden>
     <div class="row-between"><b>লেখা</b><button class="btn small ghost" id="lFill" type="button">${ic('sparkle')} বইয়ের তথ্য থেকে ভরে দিন</button></div>
     <label class="field"><span>বড় শিরোনাম (খালি থাকলে বইয়ের নাম)</span><input id="lH" value="${esc(l.headline || '')}" placeholder="যেমন: HSC পদার্থবিজ্ঞানে A+ পেতে একটা বই-ই যথেষ্ট"></label>
     <label class="field"><span>ছোট লাইন</span><input id="lS" value="${esc(l.sub || '')}" placeholder="যেমন: বোর্ড প্রশ্নের সমাধান, শর্টকাট আর মডেল টেস্ট — এক মলাটে"></label>
@@ -146,6 +222,7 @@ function editLp(X, l0, prods, reload) {
     <div class="form-row"><label class="field"><span>ভিডিও (YouTube লিংক, ঐচ্ছিক)</span><input id="lV" value="${esc(l.video || '')}"></label>
       <div class="field"><span>রং</span><div class="lp-colors">${Object.entries(LP_COLORS).map(([k, c]) => `<label title="${COLOR_NAME[k]}"><input type="radio" name="lC" value="${k}" ${l.color === k ? 'checked' : ''}><i style="background:${c}"></i></label>`).join('')}</div></div></div>
     <div class="field"><span>বড় ছবি (ঐচ্ছিক — না দিলে বইয়ের কভার)</span><label class="drop lp-drop"><input type="file" accept="image/*" id="lI" hidden><span id="lIb"></span></label></div>
+    </div>
     <div class="card" style="background:var(--surface-2,#f6f7fb)"><label class="field" style="margin:0"><span>${ic('send')} এই পেজের নিজস্ব Meta Pixel ID (ঐচ্ছিক)</span><input id="lX2" inputmode="numeric" value="${esc(l.pixelId || '')}" placeholder="খালি থাকলে সাইটের মূল Pixel-ই কাজ করবে"></label>
       <p class="small muted" style="margin:6px 0 0">অন্য বিজ্ঞাপন অ্যাকাউন্ট বা আলাদা Pixel দিয়ে এই ক্যাম্পেইন মাপতে চাইলে দিন। দুটোই থাকলে ঘটনা দুটোতেই যাবে।</p></div>
     <details class="card ab-box" ${l.abOn ? 'open' : ''}><summary><b>A/B টেস্ট</b> — দুটো ভার্সনের কোনটায় বেশি বিক্রি</summary><p class="small muted">চালু করলে অর্ধেক ভিজিটর দেখবে ভার্সন B (নিচের যেটুকু দেবেন শুধু সেটুকু বদলাবে)। কোনটা জিতছে তালিকায় দেখাবে।</p>

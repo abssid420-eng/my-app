@@ -1,10 +1,10 @@
 // Offline support: the app's own files are always checked with the server when online (so a reload
 // shows the newest version at once) and served from cache only when offline. Firebase traffic is not touched (it has its own offline cache).
-const CACHE = 'orbit-v50';
+const CACHE = 'orbit-v52';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'css/theme.css', 'css/landing-page.css', 'css/book-page.css', 'css/dashboard.css', 'manifest.json', 'icons/logo.png', 'icons/icon-192.png',
   'js/app.js', 'js/store.js', 'js/config.js', 'js/curriculum.js', 'js/ui.js', 'js/sources.js',
-  'js/student-plus.js', 'js/campaigns.js', 'js/study.js', 'js/shop.js', 'js/notes.js', 'js/bookshop.js', 'js/fullbook.js', 'js/texam.js', 'js/landing.js', 'js/pixel.js', 'js/lpage.js', 'js/celebrate.js', 'js/analytics.js', 'js/coupon.js', 'js/shopx.js', 'js/growth.js', 'js/growth-more.js', 'js/trust.js', 'js/parent.js', 'js/giftcode.js', 'js/course.js', 'js/course-data.js', 'js/course-extra.js', 'js/course-more.js', 'js/install.js', 'js/motion.js', 'js/lp-course.js', 'js/admin-landing.js', 'js/admin-course-make.js', 'js/admin-accounts.js', 'js/admin-ledger.js',
+  'js/student-plus.js', 'js/campaigns.js', 'js/study.js', 'js/shop.js', 'js/notes.js', 'js/bookshop.js', 'js/fullbook.js', 'js/texam.js', 'js/landing.js', 'js/pixel.js', 'js/lpage.js', 'js/lp-book.js', 'js/redx.js', 'js/celebrate.js', 'js/analytics.js', 'js/coupon.js', 'js/shopx.js', 'js/growth.js', 'js/growth-more.js', 'js/trust.js', 'js/parent.js', 'js/giftcode.js', 'js/course.js', 'js/course-data.js', 'js/course-extra.js', 'js/course-more.js', 'js/install.js', 'js/motion.js', 'js/lp-course.js', 'js/admin-landing.js', 'js/admin-course-make.js', 'js/admin-accounts.js', 'js/admin-ledger.js',
 ];
 
 self.addEventListener('install', (e) => {

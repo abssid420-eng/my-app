@@ -1,7 +1,7 @@
 // Student side of learning & shopping: courses, books and study materials, and live classes with
 // teachers (one-time slots of 15 min to 2 hours, or monthly tuition 3/4 days a week).
 // All payments go through S.purchase(): the thing bought and the wallet change together, once.
-import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, openVideo, fmtDate, progressBar } from './ui.js';
+import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, openVideo, fmtDate, progressBar, courierUrl } from './ui.js';
 import { normalizePhone } from './store.js';
 import * as pixel from './pixel.js';
 import { courseCard, setCardCtx } from './course.js';
@@ -112,7 +112,7 @@ export async function renderOrders() {
       <p class="muted small">${fmtDate(o.createdAt)} · ${o.payment === 'wallet' ? 'ওয়ালেটে পরিশোধিত' : o.payment === 'advance' ? (o.advOk ? 'অগ্রিম পাওয়া গেছে ✅' : 'অগ্রিম — TrxID মিলিয়ে দেখা হচ্ছে ⏳') : 'ক্যাশ অন ডেলিভারি'} · ${esc(o.district || '')}</p>
       ${o.status === 'cancelled' ? `<p class="bad-text">${ic('xCircle')} বাতিল${o.refunded ? ' — টাকা ওয়ালেটে ফেরত এসেছে' : ''}${o.note ? ` · ${esc(o.note)}` : ''}</p>`
         : `<div class="steps">${ORDER_STEPS.map(([, n], i) => `<span class="${i <= step ? 'on' : ''}"><i></i>${n}</span>`).join('')}</div>`}
-      ${o.tracking && o.status !== 'cancelled' ? `<a class="btn block ghost" style="margin-top:10px" href="https://steadfast.com.bd/t/${encodeURIComponent(o.tracking)}" target="_blank" rel="noopener">${ic('send')} কুরিয়ারে ট্র্যাক করো (Steadfast ${esc(o.tracking)})</a>` : ''}</div>`;
+      ${o.tracking && o.status !== 'cancelled' ? `<a class="btn block ghost" style="margin-top:10px" href="${esc(courierUrl(o))}" target="_blank" rel="noopener">${ic('send')} কুরিয়ারে ট্র্যাক করো (Steadfast ${esc(o.tracking)})</a>` : ''}</div>`;
   }).join('') : `<div class="card empty-state"><div class="big">${icon('book')}</div>এখনো কোনো অর্ডার নেই।<div class="spacer"></div><button class="btn" id="toShop">বই ও ম্যাটেরিয়াল দেখো</button></div>`;
   if ($('#toShop')) $('#toShop').onclick = () => C.go('#/shop');
   // a delivered order: rate each book (only real buyers can)

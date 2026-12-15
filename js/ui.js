@@ -293,6 +293,9 @@ const ICON_PATHS = {
 };
 export const icon = (name, cls = 'ico-line') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
 // a small icon that sits in a line of text
+// which courier carries an order, and its public tracking page
+export const courierName = (o) => (o && o.courier === 'redx' ? 'RedX' : 'Steadfast');
+export const courierUrl = (o) => (o && o.courier === 'redx' ? `https://redx.com.bd/track-global-parcel/?trackingId=${encodeURIComponent(o.tracking || '')}` : `https://steadfast.com.bd/t/${encodeURIComponent((o && o.tracking) || '')}`);
 export const ic = (name, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
 // a round rank badge (gold / silver / bronze) instead of medal emoji
 export const rankBadge = (n) => `<span class="rankb r${n <= 3 ? n : 'x'}">${String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d])}</span>`;

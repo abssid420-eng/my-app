@@ -1,6 +1,6 @@
 // Shop extras: "tell me when it is back", reviews from real buyers, and order tracking without an
 // account. Kept apart from bookshop.js so that file stays readable.
-import { $, $$, esc, toBn, toast, ic, once, modal } from './ui.js';
+import { $, $$, esc, toBn, toast, ic, once, modal, courierUrl, courierName } from './ui.js';
 import { normalizePhone } from './store.js';
 import { shopCtx } from './shop.js';
 import * as an from './analytics.js';
@@ -95,7 +95,7 @@ export function renderTrack(code0) {
     const at = t.status === 'cancelled' ? -1 : TRACK_ST.findIndex((x) => x[0] === t.status);
     $('#tkOut').innerHTML = `<div class="trk-res"><b>${esc(t.title)}</b><span class="muted small">মোট ${fmtTk(t.total)} · ক্যাশ অন ডেলিভারি</span>
       ${at < 0 ? '<p class="bad-text"><b>অর্ডারটি বাতিল হয়েছে।</b> প্রশ্ন থাকলে আমাদের ফোন করো।</p>' : `<ol class="trk-steps">${TRACK_ST.map(([, e, n], i) => `<li class="${i <= at ? 'on' : ''} ${i === at ? 'now' : ''}"><span>${e}</span>${n}</li>`).join('')}</ol>`}
-      ${t.tracking ? `<a class="btn ghost block" target="_blank" rel="noopener" href="https://steadfast.com.bd/t/${encodeURIComponent(t.tracking)}">${ic('send')} Steadfast-এ লাইভ ট্র্যাক (${esc(t.tracking)})</a>` : ''}</div>`;
+      ${t.tracking ? `<a class="btn ghost block" target="_blank" rel="noopener" href="${esc(courierUrl(t))}">${ic('send')} ${courierName(t)}-এ লাইভ ট্র্যাক (${esc(t.tracking)})</a>` : ''}</div>`;
   };
   $('#tkGo').onclick = go;
   $('#tkP').onkeydown = (e) => { if (e.key === 'Enter') go(); };

@@ -39,10 +39,39 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const left = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60]; };
 
 // the book in 3D: real cover if there is one, else a drawn cover with the title
-function book3d(p, img) {
+export function book3d(p, img) {
   const face = img ? `<img src="${esc(img)}" alt="${esc(p.title)}">`
     : `<div class="b-drawn"><span class="b-kick">${esc(TYPES[p.type] || 'বই')}</span><b>${esc(p.title)}</b>${p.author ? `<span>${esc(p.author)}</span>` : ''}<i>${icon('book')}</i></div>`;
   return `<div class="b3d" id="lpBook"><div class="b-front">${face}<span class="b-shine"></span></div><div class="b-pages"></div><div class="b-back"></div></div>`;
+}
+
+// the order form, used by the plain page and by pages made in the builder
+export function orderSection(main, extras, last = {}, prof = {}, title = '') {
+  return `<section class="lpg-sec lpg-order rv" id="lpOrder"><span class="lpg-tag">অর্ডার</span><h2>${esc(title || '৩ ধাপে অর্ডার — ১ মিনিটও লাগবে না')}</h2>
+      <ol class="lpg-steps"><li class="on" data-s="1"><b>১</b>বই বাছাই</li><li data-s="2"><b>২</b>ঠিকানা</li><li data-s="3"><b>৩</b>কনফার্ম</li></ol>
+      <div class="lpg-ogrid">
+        <div class="lpg-form">
+          <h3>কী নেবে?</h3>
+          <div class="lpg-line on"><span class="lpg-th" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${esc(main.title)}</b><span>${fmtTk(main.price)}</span></div>
+            <div class="lpg-qty"><button data-m="0" type="button" aria-label="কমাও">${ic('minus')}</button><b id="q0">১</b><button data-p="0" type="button" aria-label="বাড়াও">${ic('plus')}</button></div></div>
+          ${extras.length ? `<p class="lpg-also">${esc(lp.extrasTitle || 'সাথে নিতে পারো — একই ডেলিভারিতে, আলাদা চার্জ নেই')}</p>` : ''}
+          ${extras.map((p, k) => `<label class="lpg-line pick"><input type="checkbox" data-x="${k + 1}"><span class="lpg-tick">${ic('check')}</span><span class="lpg-th" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}"></span><div class="grow"><b>${esc(p.title)}</b><span>${fmtTk(p.price)}${offPct(p) ? ` <s class="muted">${fmtTk(p.mrp)}</s>` : ''}</span></div></label>`).join('')}
+          <div id="lpSwapBox"></div>
+          <h3>কোথায় পাঠাব?</h3>
+          <div class="form-row"><label class="field lpg-f"><span>তোমার নাম</span><input id="lpN" autocomplete="name" placeholder="পুরো নাম" value="${esc(last.name || prof.name || '')}"><i>${ic('check')}</i></label>
+            <label class="field lpg-f"><span>মোবাইল নম্বর</span><input id="lpP" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(last.phone || prof.phone || '')}"><i>${ic('check')}</i></label></div>
+          <label class="field lpg-f"><span>জেলা</span><input id="lpD" list="lpDl" placeholder="লিখতে শুরু করো — যেমন: ঢাকা" value="${esc(last.district || '')}"><i>${ic('check')}</i></label>
+          <datalist id="lpDl">${DISTRICTS.map((d) => `<option value="${d}">`).join('')}</datalist>
+          <label class="field lpg-f"><span>পূর্ণ ঠিকানা</span><textarea id="lpA" rows="2" placeholder="বাসা/বাড়ি, রোড, এলাকা, থানা">${esc(last.address || '')}</textarea><i>${ic('check')}</i></label>
+        </div>
+        <aside class="lpg-summary">
+          <div class="lpg-sumtop"><span class="lpg-sumcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}">${coverOf(main) ? '' : icon('book')}</span><div><small>তোমার অর্ডার</small><b>${esc(main.title)}</b></div></div>
+          <div class="cpn-card" id="lpCpn"></div>
+          <div class="order-sum" id="lpSum"></div>
+          <button class="btn big block lpg-cta" id="lpGo"></button>
+          <p class="lpg-safe">${ic('lock')} অগ্রিম টাকা লাগবে না — বই হাতে পেয়ে টাকা দাও</p>
+        </aside>
+      </div></section>`;
 }
 
 export async function renderLp(id, { preview, swap } = {}) {
@@ -98,6 +127,20 @@ export async function renderLp(id, { preview, swap } = {}) {
   const kind = TYPES[main.type] || 'বই';
   const head = (tag, title, sub) => `<header class="bp-head"><span class="bp-tag">${esc(tag)}</span><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</header>`;
   const buy = (label) => (out ? '' : `<div class="bp-mid"><button class="btn big cta lpg-cta" data-go>${ic('cart')} ${label}</button><small>অগ্রিম টাকা লাগবে না · বই হাতে পেয়ে টাকা দাও</small></div>`);
+  if (lp.page) {
+    const kit = await import('./lp-book.js');
+    const lc = await import('./lp-course.js');
+    lc.loadFont();
+    const over = ab === 'b' ? lp0.b || {} : {};
+    const x = { lp, main, prods: [main, ...extras], reviews, settings: C().settings || {}, gift: giftText(C().settings), out, orderHtml: out ? '' : orderSection(main, extras, last, prof), art: (pic) => book3d(main, pic || img), color: over.color ? LP_COLORS[over.color] : '', headline: over.headline, sub: over.sub };
+    root.innerHTML = `<div class="lpg bp lpb" style="--lp:${x.color || lp.page.color}">
+      ${preview ? '<div class="lpg-prev">প্রিভিউ — এভাবেই দেখাবে। অর্ডার বোতাম এখানে কাজ করবে না।</div>' : ''}
+      ${kit.bookPageHtml(lp.page, x)}
+      <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/privacy">গোপনীয়তা নীতি</a></footer>
+      ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div><button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
+    </div>`;
+    lc.bindPage(root);
+  } else {
   root.innerHTML = `<div class="lpg bp" style="--lp:${color}">
     ${preview ? '<div class="lpg-prev">প্রিভিউ — এভাবেই দেখাবে। অর্ডার বোতাম এখানে কাজ করবে না।</div>' : ''}
     ${lp.offer || deadline ? `<div class="bp-strip"><b>${esc(lp.offer || 'বিশেষ অফার চলছে')}</b>${deadline ? '<span>শেষ হবে <em id="lpCdMini"></em></span>' : ''}</div>` : ''}
@@ -152,31 +195,7 @@ export async function renderLp(id, { preview, swap } = {}) {
 
     <section class="bp-sec rv">${head('যেভাবে পাবে', 'অর্ডার থেকে হাতে পাওয়া পর্যন্ত')}<ol class="bp-way"><li><b>১</b><span><strong>অর্ডার করো</strong>নিচের ফর্মে নাম, নম্বর আর ঠিকানা</span></li><li><b>২</b><span><strong>ফোনে নিশ্চিত</strong>আমাদের প্রতিনিধি কল করবেন</span></li><li><b>৩</b><span><strong>কুরিয়ারে পাঠানো</strong>ট্র্যাকিং নম্বরসহ</span></li><li><b>৪</b><span><strong>হাতে পেয়ে টাকা</strong>অগ্রিম কিছু লাগবে না</span></li></ol></section>
 
-    ${out ? '' : `<section class="lpg-sec lpg-order rv" id="lpOrder"><span class="lpg-tag">অর্ডার</span><h2>৩ ধাপে অর্ডার — ১ মিনিটও লাগবে না</h2>
-      <ol class="lpg-steps"><li class="on" data-s="1"><b>১</b>বই বাছাই</li><li data-s="2"><b>২</b>ঠিকানা</li><li data-s="3"><b>৩</b>কনফার্ম</li></ol>
-      <div class="lpg-ogrid">
-        <div class="lpg-form">
-          <h3>কী নেবে?</h3>
-          <div class="lpg-line on"><span class="lpg-th" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${esc(main.title)}</b><span>${fmtTk(main.price)}</span></div>
-            <div class="lpg-qty"><button data-m="0" type="button" aria-label="কমাও">${ic('minus')}</button><b id="q0">১</b><button data-p="0" type="button" aria-label="বাড়াও">${ic('plus')}</button></div></div>
-          ${extras.length ? `<p class="lpg-also">${esc(lp.extrasTitle || 'সাথে নিতে পারো — একই ডেলিভারিতে, আলাদা চার্জ নেই')}</p>` : ''}
-          ${extras.map((p, k) => `<label class="lpg-line pick"><input type="checkbox" data-x="${k + 1}"><span class="lpg-tick">${ic('check')}</span><span class="lpg-th" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}"></span><div class="grow"><b>${esc(p.title)}</b><span>${fmtTk(p.price)}${offPct(p) ? ` <s class="muted">${fmtTk(p.mrp)}</s>` : ''}</span></div></label>`).join('')}
-          <div id="lpSwapBox"></div>
-          <h3>কোথায় পাঠাব?</h3>
-          <div class="form-row"><label class="field lpg-f"><span>তোমার নাম</span><input id="lpN" autocomplete="name" placeholder="পুরো নাম" value="${esc(last.name || prof.name || '')}"><i>${ic('check')}</i></label>
-            <label class="field lpg-f"><span>মোবাইল নম্বর</span><input id="lpP" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(last.phone || prof.phone || '')}"><i>${ic('check')}</i></label></div>
-          <label class="field lpg-f"><span>জেলা</span><input id="lpD" list="lpDl" placeholder="লিখতে শুরু করো — যেমন: ঢাকা" value="${esc(last.district || '')}"><i>${ic('check')}</i></label>
-          <datalist id="lpDl">${DISTRICTS.map((d) => `<option value="${d}">`).join('')}</datalist>
-          <label class="field lpg-f"><span>পূর্ণ ঠিকানা</span><textarea id="lpA" rows="2" placeholder="বাসা/বাড়ি, রোড, এলাকা, থানা">${esc(last.address || '')}</textarea><i>${ic('check')}</i></label>
-        </div>
-        <aside class="lpg-summary">
-          <div class="lpg-sumtop"><span class="lpg-sumcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}">${coverOf(main) ? '' : icon('book')}</span><div><small>তোমার অর্ডার</small><b>${esc(main.title)}</b></div></div>
-          <div class="cpn-card" id="lpCpn"></div>
-          <div class="order-sum" id="lpSum"></div>
-          <button class="btn big block lpg-cta" id="lpGo"></button>
-          <p class="lpg-safe">${ic('lock')} অগ্রিম টাকা লাগবে না — বই হাতে পেয়ে টাকা দাও</p>
-        </aside>
-      </div></section>`}
+    ${out ? '' : orderSection(main, extras, last, prof)}
 
     <section class="bp-sec rv">${head('প্রশ্ন আছে?', 'সাধারণ প্রশ্ন')}<div class="bp-faq">${faqs.map((f) => `<details class="lpg-faq"><summary>${esc(f.q)}<i>${ic('plus')}</i></summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>
 
@@ -184,13 +203,14 @@ export async function renderLp(id, { preview, swap } = {}) {
     <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/privacy">গোপনীয়তা নীতি</a></footer>
     ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div><button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
   </div>`;
+  }
   $$('[data-jump]', root).forEach((b) => b.onclick = () => { const t = document.getElementById(b.dataset.jump); if (t) t.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); });
   window.scrollTo(0, 0);
   bindMotion(off ? main.mrp - main.price : 0);
   import('./shopx.js').then((m) => m.showChat()).catch(() => {});
-  import('./trust.js').then((m) => m.storiesSection($('#lpStories'), 'যারা ইতিমধ্যে পড়ে ভালো করেছে')).catch(() => {});
+  import('./trust.js').then((m) => $('#lpStories') && m.storiesSection($('#lpStories'), 'যারা ইতিমধ্যে পড়ে ভালো করেছে')).catch(() => {});
   // countdown to the real end date the owner set
-  if (deadline) {
+  if (deadline && $('#lpCd')) {
     const draw = () => {
       const el = $('#lpCd'); if (!el) return stopLp();
       const [d, h, m, s] = left(deadline - Date.now());

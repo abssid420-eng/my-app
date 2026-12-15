@@ -103,3 +103,5 @@ body:has(main .hello) .subj .pbar { background: color-mix(in srgb, var(--text) 1
 body:has(main .hello) .subj .pbar > div { background: var(--ink); }
 body:has(main .hello) .bnav button.on { color: var(--text); }
 body:has(main .hello) .bnav button.on::before { background: var(--ink); }
+
+.rx-row { margin-bottom: 10px; } .rx-row.sent { opacity: .55; } .rx-row .rx-w { max-width: 130px; }
