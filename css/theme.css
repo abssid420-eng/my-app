@@ -503,3 +503,5 @@ h1, h2 { font-weight: 700; letter-spacing: -.1px; }
 .pw-wrap { display: flex; align-items: center; gap: 4px; position: relative; } .pw-wrap input { flex: 1; min-width: 0; padding-right: 44px !important; }
 .pw-eye { position: absolute; right: 6px; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 6px; } .pw-eye.on { color: var(--brand); }
 .pw-hint { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; font-size: 14px; } .pw-hint .i { flex: none; color: var(--brand); }
+
+.plan-only { border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 10px; padding: 9px 12px; font-size: 14px; background: var(--card); color: var(--text); }

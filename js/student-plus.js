@@ -136,6 +136,7 @@ export function showPlans(name = '') {
   const ps = plans(C.settings);
   const md = modal(`<h2>${ic('unlock')} সব অধ্যায় খুলে ফেলো</h2>
     <p class="muted">${name ? `<b>${esc(name)}</b> খুলতে সাবস্ক্রিপশন লাগবে। ` : ''}তোমার ${toBn(freeLimit(C.settings))}টি ফ্রি অধ্যায় শেষ। একটা প্ল্যান নিলে সব বিষয়ের সব অধ্যায় খোলা থাকবে।</p>
+    <p class="plan-only">প্ল্যানে শুধু অনুশীলনের অধ্যায় ও মডেল টেস্ট খোলে। <b>কোর্স, বই ও লাইভ ক্লাস আলাদা করে কিনতে হয়।</b></p>
     <div class="plan-grid">${ps.map((p) => `<div class="plan ${p.id === 'yearly' ? 'best' : ''}">${p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}
       <h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div><p class="small muted">${esc(p.note)}</p>
       <button class="btn block" data-plan="${p.id}">ওয়ালেট থেকে কিনুন</button></div>`).join('')}</div>
@@ -198,6 +199,7 @@ export async function renderWallet() {
         <div class="sub-days"><b>${toBn(wallet.free.length)}/${toBn(freeLimit(st))}</b> ফ্রি অধ্যায় ব্যবহার হয়েছে<span>${freeNames.length ? esc(freeNames.join(' · ')) : 'যেকোনো অধ্যায় খুললে সেটা ফ্রি অধ্যায় হিসেবে খুলবে'}</span></div>
         ${progressBar((wallet.free.length / Math.max(1, freeLimit(st))) * 100)}</div>`}
     ${paywallOn(st) ? `<div class="section-h"><h3>${active ? 'মেয়াদ বাড়াও' : 'প্ল্যান বেছে নাও'}</h3></div><p class="muted small" style="margin:-4px 2px 10px">${active ? 'এখন কিনলে বর্তমান মেয়াদ শেষ হওয়ার পর থেকে যোগ হবে — একদিনও নষ্ট হবে না।' : 'একটা প্ল্যান নিলে সব বিষয়ের সব অধ্যায় খুলে যাবে।'}</p>
+    <p class="plan-only">প্ল্যানে শুধু অনুশীলনের অধ্যায় ও মডেল টেস্ট খোলে। <b>কোর্স, বই ও লাইভ ক্লাস আলাদা করে কিনতে হয়।</b></p>
     <div class="plan-grid">${ps.map((p) => { const mine = active && p.id === wallet.plan; return `<div class="plan ${p.id === 'yearly' ? 'best' : ''} ${mine ? 'current' : ''}">${mine ? '<span class="ribbon mine">তোমার প্ল্যান</span>' : p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}<h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div>
       <p class="small muted">${esc(p.note)}</p><button class="btn block ${mine ? '' : 'ghost'}" data-buy="${p.id}">${active ? `+${toBn(p.days)} দিন বাড়াও` : 'কিনুন'}</button></div>`; }).join('')}</div>` : ''}
     <div class="card"><h3>${ic('card')} রিচার্জ করো</h3>
