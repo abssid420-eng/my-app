@@ -105,3 +105,16 @@ body:has(main .hello) .bnav button.on { color: var(--text); }
 body:has(main .hello) .bnav button.on::before { background: var(--ink); }
 
 .rx-row { margin-bottom: 10px; } .rx-row.sent { opacity: .55; } .rx-row .rx-w { max-width: 130px; }
+
+/* ---- carousel ad maker ---- */
+.ad-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; }
+.ad-strip { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 10px; }
+.ad-card { flex: none; width: 300px; max-width: 80%; margin: 0; scroll-snap-align: start; border: 2px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); cursor: pointer; }
+.ad-card.on { border-color: #3056d3; box-shadow: 0 0 0 2px #3056d3; }
+.ad-card canvas { display: block; width: 100%; height: auto; }
+.ad-meta { display: flex; align-items: center; gap: 8px; padding: 9px 10px; }
+.ad-meta div { flex: 1; min-width: 0; } .ad-meta b, .ad-meta span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ad-meta b { font-size: 14px; } .ad-meta span { font-size: 12px; color: var(--muted); }
+.ad-meta em { font-style: normal; font-size: 12px; font-weight: 700; background: var(--bg); border-radius: 8px; padding: 7px 10px; white-space: nowrap; }
+.ad-card small { display: block; text-align: center; color: var(--muted); padding-bottom: 6px; }
+.ad-warn { margin: 0; padding: 0 10px 6px; }
