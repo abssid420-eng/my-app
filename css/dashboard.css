@@ -62,3 +62,44 @@ body:has(.adm) .chip { border-radius: 99px; }
   body:has(.adm) .kpi, body:has(.adm) .ac-kpi { padding: 13px; }
   body:has(.adm) .card { padding: 14px; }
 }
+
+/* ======== the student's home page: the same canvas, ink pill and tinted number cards ======== */
+body:has(main .hello) {
+  --bg: #f3f4f8; --card: #ffffff; --text: #111322; --muted: #6b7080; --line: #e9eaf1;
+  --brand: #3056d3; --brand-soft: #eef1fd; --ink: #15172b; --on-ink: #ffffff; --radius: 18px;
+  --lift: 0 1px 2px rgba(17, 19, 34, .04), 0 8px 24px -16px rgba(17, 19, 34, .18);
+  --t1: #e8edfd; --t2: #e3f5ec; --t3: #fdf0dc; --t4: #f3e9fb; --t5: #fde8e8; --t6: #e2f3f8;
+  background: var(--bg);
+}
+[data-theme="dark"] body:has(main .hello) {
+  --bg: #0d0e12; --card: #16181f; --text: #eceef5; --muted: #9498a8; --line: #262933;
+  --brand: #7b97f5; --brand-soft: #1d2340; --ink: #eceef5; --on-ink: #0d0e12; --lift: none;
+  --t1: #1a2140; --t2: #142a21; --t3: #2c2413; --t4: #261c33; --t5: #311a1d; --t6: #132a31;
+}
+body:has(main .hello) .hello { border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--lift); background: var(--card); }
+body:has(main .hello) .today { background: transparent !important; padding: 0; flex-wrap: wrap; }
+body:has(main .hello) .today-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 8px; }
+body:has(main .hello) .today > .grow { display: contents; }
+body:has(main .hello) .today > .goal-ring { order: 0; }
+body:has(main .hello) .today-h { order: 1; flex: 1; min-width: 150px; align-self: center; font-size: 17px; line-height: 1.5; }
+body:has(main .hello) .today-stats { order: 2; flex: 0 0 100%; }
+body:has(main .hello) .today .chip, body:has(main .hello) .today > .grow > :not(.today-h):not(.today-stats) { order: 3; }
+body:has(main .hello) .today-stats span { background: var(--t1); border-radius: 14px; padding: 12px; font-size: 12.5px; font-weight: 600; color: var(--muted); line-height: 1.4; }
+body:has(main .hello) .today-stats span:nth-child(2) { background: var(--t2); }
+body:has(main .hello) .today-stats span:nth-child(3) { background: var(--t3); }
+body:has(main .hello) .today-stats b { display: block; font-size: 24px; color: var(--text); letter-spacing: -.5px; }
+body:has(main .hello) .gr-card, body:has(main .hello) .continue, body:has(main .hello) .card { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--lift); }
+body:has(main .hello) .trackbar button { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 12px; box-shadow: none; }
+body:has(main .hello) .trackbar button.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: none; }
+body:has(main .hello) .subj { background: var(--t1); border: 0; border-radius: var(--radius); box-shadow: none; }
+body:has(main .hello) .subj:nth-child(6n+2) { background: var(--t2); }
+body:has(main .hello) .subj:nth-child(6n+3) { background: var(--t3); }
+body:has(main .hello) .subj:nth-child(6n+4) { background: var(--t4); }
+body:has(main .hello) .subj:nth-child(6n+5) { background: var(--t5); }
+body:has(main .hello) .subj:nth-child(6n+6) { background: var(--t6); }
+body:has(main .hello) .subj:hover { box-shadow: var(--lift); transform: translateY(-2px); }
+body:has(main .hello) .subj .ico { background: var(--card); color: var(--text); border-radius: 12px; }
+body:has(main .hello) .subj .pbar { background: color-mix(in srgb, var(--text) 10%, transparent); }
+body:has(main .hello) .subj .pbar > div { background: var(--ink); }
+body:has(main .hello) .bnav button.on { color: var(--text); }
+body:has(main .hello) .bnav button.on::before { background: var(--ink); }
