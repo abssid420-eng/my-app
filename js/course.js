@@ -214,7 +214,6 @@ async function qaBox(el, c, l) {
 // ---------- lesson page with the player ----------
 let player = null; // { frame, t, d, off }
 function stopPlayer() { if (player) { player.off(); player = null; } }
-const wmText = () => `${(C.profile || {}).phone || (C.user || {}).email || ''} · ${myName()}`;
 
 async function lessonPage(c, secs, l) {
   const pg = await getProg(c.id);
@@ -228,7 +227,7 @@ async function lessonPage(c, secs, l) {
   const cards = cardsOf(l.cards);
   const items = [['note', 'শিট ও নোট'], ...(cards.length ? [['cards', '🃏 ফ্ল্যাশকার্ড']] : []), ...((l.quiz || []).length ? [['quiz', 'পরীক্ষা']] : []), ...(l.task ? [['task', 'লিখিত']] : []), ['qa', 'প্রশ্ন'], ['mine', 'আমার নোট']];
   set(`<div class="row-between"><button class="btn small ghost" id="back">${ic('back')} কারিকুলাম</button><span class="small muted">${toBn(i + 1)}/${toBn(all.length)}</span></div><h3>${esc(l.title)}</h3>
-    ${l.video ? `<div class="player" id="pl">${src ? `<div class="video-box"><iframe id="yt" src="${esc(yt ? `${src}&enablejsapi=1&fs=0&playsinline=1&origin=${encodeURIComponent(location.origin)}` : src)}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe><span class="wm">${esc(wmText())}</span></div>` : `<a class="btn block" href="${esc(l.video)}" target="_blank" rel="noopener">${ic('play')} ভিডিও খোলো</a>`}
+    ${l.video ? `<div class="player" id="pl">${src ? `<div class="video-box"><iframe id="yt" src="${esc(yt ? `${src}&enablejsapi=1&fs=0&playsinline=1&origin=${encodeURIComponent(location.origin)}` : src)}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : `<a class="btn block" href="${esc(l.video)}" target="_blank" rel="noopener">${ic('play')} ভিডিও খোলো</a>`}
       <div class="pctl">${yt ? '<button class="btn small ghost" data-seek="-10">⏪ ১০</button><button class="btn small ghost" data-seek="10">১০ ⏩</button><select class="input" id="spd">' + [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((s) => `<option value="${s}" ${s === 1 ? 'selected' : ''}>${toBn(s)}x</option>`).join('') + '</select><button class="btn small ghost" id="bm">বুকমার্ক</button>' : ''}<button class="btn small ghost" id="full">বড় পর্দা</button></div>${yt ? '<p class="small muted">ভিডিওর মান (৩৬০p–১০৮০p) প্লেয়ারের ⚙️ থেকে; নেট ধীর হলে নিজে থেকেই কমে যায়।</p>' : ''}</div>` : ''}
     ${yt && topics.length ? `<div class="topics">${topics.map((t) => `<button class="btn small ghost" data-tp="${t.t}">${mmss(t.t)} ${esc(t.x)}</button>`).join('')}</div>` : ''}
     <div class="row-between lnav"><button class="btn ghost" id="prev" ${i ? '' : 'disabled'}>আগের</button><button class="btn ${pg.done[l.id] ? 'ghost' : ''}" id="done">${pg.done[l.id] ? 'শেষ হয়েছে' : 'লেসন শেষ করলাম'}</button><button class="btn ghost" id="nxt" ${i < all.length - 1 ? '' : 'disabled'}>পরের</button></div>

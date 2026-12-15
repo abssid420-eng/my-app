@@ -2169,8 +2169,6 @@ body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .qa-img { max-width: 100%; border-radius: 10px; margin: 6px 0; display: block; }
 .answer { border-left: 3px solid #16a34a; padding: 4px 10px; margin-top: 6px; }
 .player .video-box { position: relative; }
-.player .wm { position: absolute; pointer-events: none; font-size: .75rem; color: rgba(255,255,255,.55); text-shadow: 0 0 3px #000; z-index: 2; white-space: nowrap; animation: wmove 40s linear infinite; }
-@keyframes wmove { 0% { top: 8%; left: 5%; } 25% { top: 70%; left: 55%; } 50% { top: 30%; left: 30%; } 75% { top: 75%; left: 8%; } 100% { top: 8%; left: 5%; } }
 .player:fullscreen { background: #000; display: flex; flex-direction: column; justify-content: center; padding: 8px; }
 .player.theatre { position: fixed; inset: 0; z-index: 90; background: #000; display: flex; flex-direction: column; justify-content: center; }
 .pctl { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .pctl select { width: auto; }
