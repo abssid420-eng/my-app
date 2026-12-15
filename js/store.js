@@ -73,7 +73,9 @@ function friendlyAuthError(e) {
     'auth/invalid-email': 'ইমেইল ঠিকানাটি সঠিক নয়।',
     'auth/user-not-found': 'এই ইমেইলে কোনো অ্যাকাউন্ট নেই।',
     'auth/wrong-password': 'পাসওয়ার্ড ভুল।',
-    'auth/invalid-credential': 'ইমেইল বা পাসওয়ার্ড ভুল।',
+    'auth/invalid-credential': 'ইমেইল বা পাসওয়ার্ড ভুল। Google দিয়ে অ্যাকাউন্ট খুলে থাকলে Google বোতাম দিয়ে ঢুকে পাসওয়ার্ড বানিয়ে নিন।',
+    'auth/requires-recent-login': 'নিরাপত্তার জন্য একবার লগআউট করে আবার ঢুকুন, তারপর চেষ্টা করুন।',
+    'auth/provider-already-linked': 'এই অ্যাকাউন্টে আগে থেকেই পাসওয়ার্ড আছে।',
     'auth/email-already-in-use': 'এই ইমেইলে আগে থেকেই অ্যাকাউন্ট আছে। লগইন করুন।',
     'auth/weak-password': 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
     'auth/too-many-requests': 'অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।',
@@ -232,6 +234,21 @@ async function firebaseStore() {
     },
     async resetPassword(email) {
       try { await authM.sendPasswordResetEmail(auth, email); } catch (e) { throw friendlyAuthError(e); }
+    },
+    // how this account can log in: 'password', 'google.com'
+    async loginMethods() { return ((auth.currentUser && auth.currentUser.providerData) || []).map((p) => p.providerId); },
+    // a Google account gets a password too (Google may ask to sign in once more first)
+    async makePassword(pass) {
+      const u = auth.currentUser;
+      const cred = authM.EmailAuthProvider.credential(u.email, pass);
+      try { await authM.linkWithCredential(u, cred); } catch (e) {
+        if (!e || e.code !== 'auth/requires-recent-login') throw friendlyAuthError(e);
+        try { await authM.reauthenticateWithPopup(u, new authM.GoogleAuthProvider()); await authM.linkWithCredential(u, cred); } catch (e2) { throw friendlyAuthError(e2); }
+      }
+    },
+    async changePassword(old, pass) {
+      const u = auth.currentUser;
+      try { await authM.reauthenticateWithCredential(u, authM.EmailAuthProvider.credential(u.email, old)); await authM.updatePassword(u, pass); } catch (e) { throw friendlyAuthError(e); }
     },
     // phones/{01XXXXXXXXX} = { uid, email }: one number, one account
     async emailForPhone(phone) {
@@ -890,6 +907,15 @@ async function localStore() {
     },
     async signInGoogle() { throw new Error('ডেমো মোডে Google লগইন নেই। Firebase সেটআপের পর চালু হবে।'); },
     async resetPassword() { throw new Error('ডেমো মোডে পাসওয়ার্ড রিসেট ইমেইল যায় না।'); },
+    async loginMethods() { return ['password']; },
+    async makePassword() { throw new Error('ডেমো মোডে দরকার নেই।'); },
+    async changePassword(old, pass) {
+      const uid = localStorage.getItem('mcqpro_demo_session');
+      const all = users();
+      const u = Object.values(all).find((x) => x.uid === uid);
+      if (!u || u.pass !== (await hash(old))) throw new Error('এখনকার পাসওয়ার্ড ভুল।');
+      u.pass = await hash(pass); setUsers(all);
+    },
     async emailForPhone(phone) { const p = (await get('phones')) || {}; return p[phone] ? p[phone].email : null; },
     async claimPhone(uid, phone, email, oldPhone) {
       const p = (await get('phones')) || {};

@@ -3,6 +3,7 @@
 // part where students send photos of their answer scripts), send them to chosen students, see
 // every answer, and mark the written part.
 import { initStore, normalizePhone } from './store.js';
+import { askLogout } from './password.js';
 import { findChapter, chapterKey } from './curriculum.js';
 import { bankKey, TRACKS, VERSIONS } from './config.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, fmtDate, fmtTime, questionHtml, setTheme, initTheme, compressImage, installErrorNet } from './ui.js';
@@ -26,7 +27,7 @@ initTheme();
 $('#themeBtn').innerHTML = ic('moon');
 $('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 $('#outBtn').innerHTML = ic('power');
-$('#outBtn').onclick = async () => { await S.signOut(); location.hash = ''; };
+$('#outBtn').onclick = async () => { if (!(await askLogout())) return; await S.signOut(); location.hash = ''; };
 
 (async function main() {
   try { S = await initStore(); } catch (e) { root.innerHTML = `<div class="card"><h2>সংযোগ হয়নি</h2><p>${esc(e.message)}</p></div>`; return; }

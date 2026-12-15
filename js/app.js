@@ -1,4 +1,5 @@
 import { initStore, normalizePhone, looksLikePhone } from './store.js';
+import { askLogout, passwordWindow, showable } from './password.js';
 import { APP_NAME, TRACKS, GROUPS, VERSIONS, tracksFor, trackExam, bankKey, splitBank } from './config.js';
 // exam rules of a standard (admin may override them in settings)
 const EXAM = (mode) => trackExam(mode, settings);
@@ -332,7 +333,7 @@ function renderStaffAccount() {
     <h2>এটা শিক্ষক / স্টাফের অ্যাকাউন্ট</h2>
     <p class="muted">শিক্ষক ও স্টাফের অ্যাকাউন্ট থেকে ছাত্রদের পরীক্ষা বা প্র্যাকটিস দেওয়া যায় না। আপনার কাজের জন্য শিক্ষক পোর্টাল খুলুন।</p>
     <div class="row-end" style="justify-content:center"><a class="btn big" href="teacher.html">${ic('next')} শিক্ষক পোর্টাল</a><button class="btn ghost" id="soOut">লগআউট</button></div></div>`;
-  $('#soOut').onclick = async () => { await S.signOut(); location.hash = ''; };
+  $('#soOut').onclick = async () => { if (!(await askLogout())) return; await S.signOut(); location.hash = ''; };
 }
 
 // ---------------- progress ----------------
@@ -554,7 +555,7 @@ function renderPhoneStep(fromProfile = false) {
   };
   $('#phGo').onclick = save;
   $('#ph').onkeydown = (e) => { if (e.key === 'Enter') save(); };
-  if ($('#phOut')) $('#phOut').onclick = () => S.signOut();
+  if ($('#phOut')) $('#phOut').onclick = async () => { if (await askLogout()) S.signOut(); };
 }
 
 // ---------------- auth ----------------
@@ -618,6 +619,7 @@ function renderAuth(mode = 'login') {
       btn.disabled = false;
     }
   };
+  showable(root);
   $('#go').onclick = submit;
   $('#pw').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
   if ($('#forgot')) $('#forgot').onclick = async () => {
@@ -639,6 +641,7 @@ function setTop(title, back) {
 }
 
 function openMenu() {
+  if (!user || !profile) return;
   const old = $('.menu');
   if (old) { old.remove(); return; }
   const m = h(`<div class="menu">
@@ -652,6 +655,7 @@ function openMenu() {
     <button data-a="profile">আমার প্রোফাইল</button>
     <button data-a="theme">ডার্ক/লাইট মোড</button>
     ${window.matchMedia('(display-mode: standalone)').matches ? '' : '<button data-a="install">অ্যাপ ইনস্টল করুন</button>'}
+    <button data-a="pass">পাসওয়ার্ড</button>
     <button data-a="out">লগআউট</button></div>`);
   document.body.appendChild(m);
   const close = (e) => { if (!m.contains(e.target) && e.target !== $('#menuBtn')) { m.remove(); document.removeEventListener('click', close); } };
@@ -668,7 +672,8 @@ function openMenu() {
     if (a.dataset.a === 'profile') go('#/profile');
     if (a.dataset.a === 'theme') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
     if (a.dataset.a === 'install') { installApp(); }
-    if (a.dataset.a === 'out') { await saveNow(); await S.signOut(); location.hash = ''; }
+    if (a.dataset.a === 'out') { if (!(await askLogout())) return; await saveNow(); await S.signOut(); location.hash = ''; }
+    if (a.dataset.a === 'pass') passwordWindow(S, user.email);
   };
 }
 
@@ -876,6 +881,13 @@ function renderHome() {
       ${weak.map((w) => `<button class="chap" data-weak="${esc(w.key)}" data-ti="${w.ti}"><span class="no" style="background:var(--bad-soft);color:var(--bad)">${toBn(w.acc)}%</span>
         <span class="body"><span class="nm">${esc(w.topic)}</span><span class="meta"><span>${esc(w.subject)} · ${esc(w.chapter)}</span></span></span></button>`).join('')}</div>` : ''}`;
   bindTrackBar(() => renderHome());
+  if (!localStorage.getItem(`orbit_pw_hint_${user.uid}`)) S.loginMethods().then((how) => {
+    const slot = $('.hello');
+    if (!slot || how.includes('password') || !how.length) return;
+    slot.insertAdjacentHTML('afterend', `<div class="card pw-hint">${ic('lock')}<span class="grow">পাসওয়ার্ড বানিয়ে রাখো — Google ছাড়াও মোবাইল নম্বর দিয়ে ঢুকতে পারবে।</span><button class="btn small" id="pwMake">বানাও</button><button class="linkbtn" id="pwLater" aria-label="পরে">✕</button></div>`);
+    $('#pwLater').onclick = () => { localStorage.setItem(`orbit_pw_hint_${user.uid}`, '1'); $('.pw-hint').remove(); };
+    $('#pwMake').onclick = () => passwordWindow(S, user.email, () => $('.pw-hint')?.remove());
+  }).catch(() => {});
   plus.bindHomeTop();
   tex.fillCard($('#texSlot'));
   growthCard($('#growSlot'));
@@ -1575,10 +1587,6 @@ async function renderExam(key, mode) {
     el.classList.toggle('low', left < 60);
     if (left <= 0) { clearInterval(timer); toast('সময় শেষ! উত্তর জমা হচ্ছে…'); submit(true); }
   };
-  timer = setInterval(tick, 500);
-  tick();
-  leaveGuard = () => clearInterval(timer);
-
   $('#nav').onclick = () => {
     const md = modal(`<h2>প্রশ্ন তালিকা</h2><p class="small muted">নীল = উত্তর দেওয়া</p><div class="navgrid">
       ${qs.map((_, i) => `<button class="${state.picks[i] >= 0 ? 'done' : ''}" data-j="${i}">${toBn(i + 1)}</button>`).join('')}</div>`);
@@ -1602,6 +1610,9 @@ async function renderExam(key, mode) {
     finishExam(key, mode, qs, state);
   };
   $('#submit').onclick = () => submit(false);
+  leaveGuard = () => clearInterval(timer);
+  timer = setInterval(tick, 500);
+  tick();
 }
 
 function finishExam(key, mode, qs, state) {
@@ -1751,7 +1762,7 @@ const studentId = () => {
   return 'OA-' + h.toString(36).toUpperCase().padStart(6, '0').slice(-6);
 };
 const initials = (name) => (name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-const avatarHtml = (size = 84) => profile.photo
+const avatarHtml = (size = 84) => (profile || {}).photo
   ? `<img class="avatar" src="${esc(profile.photo)}" alt="" style="width:${size}px;height:${size}px">`
   : `<span class="avatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size / 2.6)}px">${esc(initials(profile.name))}</span>`;
 const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1910,7 +1921,9 @@ function renderProfile() {
   $('#pwa').onclick = () => go('#/whatsapp');
   $('#pwal').onclick = () => go('#/wallet');
   $('#ptheme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-  $('#pout').onclick = async () => { await saveNow(); await S.signOut(); location.hash = ''; };
+  $('#pout').onclick = async () => { if (!(await askLogout())) return; await saveNow(); await S.signOut(); location.hash = ''; };
+  $('#pout').insertAdjacentHTML('beforebegin', `<button class="btn ghost block" id="ppass" style="margin-bottom:8px">${ic('lock')} পাসওয়ার্ড বানাও / বদলাও</button>`);
+  $('#ppass').onclick = () => passwordWindow(S, user.email);
   if ($('#inst')) $('#inst').onclick = installApp;
 }
 

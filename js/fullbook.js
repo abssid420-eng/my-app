@@ -180,14 +180,14 @@ export async function renderFullExam() {
     el.classList.toggle('low', left < 60);
     if (left <= 0) { clearInterval(timer); toast('সময় শেষ! উত্তর জমা হচ্ছে…'); submit(true); }
   };
-  timer = setInterval(tick, 500);
-  tick();
-  C.setLeave(() => clearInterval(timer));
   $('#nav').onclick = () => {
     const md = modal(`<h2>প্রশ্ন তালিকা</h2><p class="small muted">নীল = উত্তর দেওয়া</p><div class="navgrid">${qs.map((_, i) => `<button class="${state.picks[i] >= 0 ? 'done' : ''}" data-j="${i}">${toBn(i + 1)}</button>`).join('')}</div>`);
     $$('[data-j]', md.el).forEach((b) => b.onclick = () => { md.close(); $(`#fq${b.dataset.j}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   };
   $('#submit').onclick = () => submit(false);
+  C.setLeave(() => clearInterval(timer));
+  timer = setInterval(tick, 500);
+  tick();
 }
 
 function finishFull(state, qs) {

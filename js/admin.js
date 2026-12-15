@@ -1,4 +1,5 @@
 import { initStore } from './store.js';
+import { askLogout, passwordWindow, showable } from './password.js';
 import { parseDocx, imageFileToDataUrl, MISSING_IMG } from './docx-parser.js';
 import { buildDocx } from './docx-writer.js';
 import { patchDocx } from './docx-patch.js';
@@ -51,7 +52,10 @@ $('#themeBtn').innerHTML = ic('moon');
 $('#outBtn').innerHTML = ic('power');
 $('#sideBtn').innerHTML = ic('menu');
 $('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-$('#outBtn').onclick = async () => { await S.signOut(); };
+$('#outBtn').onclick = async () => { if (await askLogout()) await S.signOut(); };
+// password, beside the power button
+$('#outBtn').insertAdjacentHTML('beforebegin', `<button id="passBtn" class="hidden" type="button" title="পাসওয়ার্ড" aria-label="পাসওয়ার্ড">${ic('lock')}</button>`);
+$('#passBtn').onclick = () => passwordWindow(S, user.email);
 
 (async function main() {
   try {
@@ -64,6 +68,7 @@ $('#outBtn').onclick = async () => { await S.signOut(); };
   S.onAuth(async (u) => {
     user = u;
     $('#outBtn').classList.toggle('hidden', !u);
+    $('#passBtn').classList.toggle('hidden', !u);
     if (!u) return renderLogin();
     root.innerHTML = '<div class="spinner"></div>';
     role = await S.isAdmin(u);
@@ -129,6 +134,7 @@ function renderLogin() {
     try { await S.resetPassword(email); toast('পাসওয়ার্ড বদলানোর লিংক ইমেইলে গেছে — Spam ফোল্ডারও দেখুন', 'ok'); } catch (e) { toast(e.message, 'bad'); }
   };
   $('#pw').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+  showable(root);
   if ($('#gg')) $('#gg').onclick = async () => { try { await S.signInGoogle(); } catch (e) { toast(e.message, 'bad'); } };
   if ($('#mk')) $('#mk').onclick = async () => {
     try { await S.signUp('Admin', $('#em').value.trim(), $('#pw').value); } catch (e) { toast(e.message, 'bad'); }
@@ -305,6 +311,7 @@ function renderChapters(v) {
   $$('[data-lv]', v).forEach((b) => b.onclick = () => { level = b.dataset.lv; localStorage.setItem('mcqpro_admin_level', level); render(); });
   $$('[data-ver]', v).forEach((b) => b.onclick = () => { ver = b.dataset.ver; localStorage.setItem('mcqpro_admin_ver', ver); render(); });
   $$('[data-tr]', v).forEach((b) => b.onclick = () => { track = b.dataset.tr; localStorage.setItem('mcqpro_admin_track', track); render(); });
+  if (!v.isConnected) return; // another page was opened while this one was loading
   $('#srch').oninput = (e) => { search = e.target.value; drawSubjects(); };
   $('#addSubj').onclick = addSubject;
   drawSubjects();
@@ -1265,6 +1272,7 @@ async function renderStudents(v) {
           <td>${toBn(sm.tests || 0)}</td><td>${toBn(sm.passed || 0)}</td><td>${fmtDate(u.lastActive)}</td></tr>`;
       }).join('')}</tbody></table></div>
       ${rows.length ? '' : '<div class="empty-state">কোনো ছাত্র নেই</div>'}</div>`;
+    if (!v.isConnected) return;
     $('#sAll').onclick = () => plus.shareModal('Orbit Academy', 'প্রিয় {নাম}, ');
     $$('[data-su]', v).forEach((tr) => tr.onclick = (e) => { if (e.target.closest('a')) return; plus.studentDetail(list.find((x) => x.uid === tr.dataset.su), wallets[tr.dataset.su]); });
     $('#sq').oninput = (e) => { const val = e.target.value; draw(val); const i = $('#sq'); i.focus(); i.setSelectionRange(val.length, val.length); };

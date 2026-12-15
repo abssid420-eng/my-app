@@ -498,3 +498,8 @@ h1, h2 { font-weight: 700; letter-spacing: -.1px; }
 }
 .ac-range button { white-space: nowrap; }
 @media (max-width: 720px) { .ac-range button { font-size: 13.5px; padding-left: 8px; padding-right: 8px; } }
+
+/* password boxes with an eye, and the hint to make a password */
+.pw-wrap { display: flex; align-items: center; gap: 4px; position: relative; } .pw-wrap input { flex: 1; min-width: 0; padding-right: 44px !important; }
+.pw-eye { position: absolute; right: 6px; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 6px; } .pw-eye.on { color: var(--brand); }
+.pw-hint { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; font-size: 14px; } .pw-hint .i { flex: none; color: var(--brand); }
