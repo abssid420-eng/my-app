@@ -568,6 +568,12 @@ function buildQuestions(blocks) {
       fail('অপশন পাওয়া যায়নি', stripTags(cur.stemBlocks.map(blockHtml).join(' ')).slice(0, 80));
       return;
     }
+    if (cur.opts.some((o) => typeof o !== 'string')) { // options seen but no "উত্তর:" line followed
+      const stemTxt = stripTags(cur.stemBlocks.map(blockHtml).join(' '));
+      if (/^উদ্দীপক\s*[:：]/.test(stemTxt)) return; // creative-question stimulus with (ক)(খ)(গ)(ঘ) parts, not an MCQ
+      fail('উত্তর লাইন পাওয়া যায়নি', stemTxt.slice(0, 80));
+      return;
+    }
     const stemParts = [];
     for (const b of cur.stemBlocks) {
       let h = blockHtml(b);
@@ -594,6 +600,8 @@ function buildQuestions(blocks) {
     const stimHtml = cur.stim ? cur.stim.blocks.map(blockHtml).filter(Boolean).join('<br>') : '';
     let tags = cur.tags.length ? cur.tags : cur.stim ? cur.stim.tags : [];
     const expl = cur.expl.map(blockHtml).filter(Boolean).join('<br>').replace(EXPL_PREFIX, '$1$3').replace(/^(<b><\/b>|<i><\/i>|<strong><\/strong>)+/, '');
+    // a creative-question block: its four parts (ক)(খ)(গ)(ঘ) look like options and its answers start with "(ক)"
+    if (cur.ans < 0 && cur.sawAnswer && /^\s*\(?\s*ক\s*\)/.test(stripTags(expl))) return;
     const item = {
       id: hashId(stripTags(stimHtml) + '|' + stripTags(stem) + '|' + cur.opts.map(stripTags).join('|')),
       no: cur.no,
