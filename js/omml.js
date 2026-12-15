@@ -5,6 +5,19 @@ const FUNCS = new Set(['sin', 'cos', 'tan', 'cot', 'sec', 'cosec', 'csc', 'log',
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+// combining accent -> spacing accent that MathML places centred above the base
+const ACCENT_SPACING = {
+  '̂': '^', // hat  (î, ĵ, k̂)
+  '̃': '~', // tilde
+  '̄': '¯', // macron
+  '̇': '˙', // dot above
+  '̈': '¨', // two dots above
+  '⃗': '→', // vector arrow
+  '̌': 'ˇ', // caron
+  '́': '´', // acute
+  '̀': '`', // grave
+};
+
 function kids(el, name) {
   const out = [];
   for (const c of el.children) if (!name || c.localName === name) out.push(c);
@@ -128,8 +141,14 @@ function conv(el) {
     }
     case 'func': return `<mrow>${row(kid(el, 'fName'))}<mo>&#x2061;</mo>${row(kid(el, 'e'))}</mrow>`;
     case 'acc': {
-      const chr = prop(el, 'accPr', 'chr') || '̂';
-      return `<mover accent="true">${row(kid(el, 'e'))}<mo>${esc(chr)}</mo></mover>`;
+      // A combining mark alone has no base, so browsers draw it off to the left of the letter.
+      // Use the spacing look-alike, which MathML centres over the letter.
+      const raw = prop(el, 'accPr', 'chr') || '̂';
+      const chr = ACCENT_SPACING[raw] || raw;
+      let base = row(kid(el, 'e'));
+      // î ĵ: the letter's own dot would sit under the hat, so use the dotless letter
+      if (raw === '̂') base = base.replace(/^<mrow><mi>i<\/mi><\/mrow>$/, '<mrow><mi>ı</mi></mrow>').replace(/^<mrow><mi>j<\/mi><\/mrow>$/, '<mrow><mi>ȷ</mi></mrow>');
+      return `<mover accent="true">${base}<mo stretchy="false">${esc(chr)}</mo></mover>`;
     }
     case 'bar': {
       const pos = prop(el, 'barPr', 'pos');
