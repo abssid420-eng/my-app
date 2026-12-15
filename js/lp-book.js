@@ -152,7 +152,7 @@ const until = (d, x) => d.until || x.lp.deadline || 0;
 const DRAW = {
   hero: (d, x) => {
     const p = x.main; const rated = x.reviews.filter((r) => r.stars); const avg = rated.length ? rated.reduce((a, r) => a + r.stars, 0) / rated.length : 0;
-    const art = `<div class="bp-art" id="lpStage">${d.image ? x.art(d.image) : x.art()}<div class="lpg-floor"></div>${offOf(p) ? `<span class="bp-off"><b>${toBn(offOf(p))}%</b>ছাড়</span>` : ''}</div>`;
+    const art = `<div class="bp-art" id="lpStage">${p.previewCount ? '<button type="button" class="peek-tag" data-read>একটু পড়ে দেখুন <span>⤵</span></button>' : ''}${d.image ? x.art(d.image) : x.art()}<div class="lpg-floor"></div>${offOf(p) ? `<span class="bp-off"><b>${toBn(offOf(p))}%</b>ছাড়</span>` : ''}</div>`;
     return `<div class="bpb-hero ${d.layout || 'left'}">${art}<div class="bpb-copy lpg-copy">${d.kicker ? `<span class="lpx-kicker">${esc(d.kicker)}</span>` : ''}<h1>${esc(d.title || p.title)}</h1>${d.sub ? `<p class="lpx-sub">${esc(d.sub)}</p>` : ''}${rated.length ? `<p class="bp-rate">${star(avg)} <b>${toBn(avg.toFixed(1))}</b> · ${toBn(rated.length)} জন পাঠকের রিভিউ</p>` : ''}${p.author ? `<p class="bp-by">লেখক: <b>${esc(p.author)}</b></p>` : ''}<div class="lpx-buy">${priceTag(p)}${buy(x, d.cta)}</div><ul class="bp-trust"><li>${ic('check')} ক্যাশ অন ডেলিভারি</li><li>${ic('check')} সারাদেশে হোম ডেলিভারি</li></ul></div></div>`;
   },
   order: (d, x) => (x.out ? '<p class="lpg-out">স্টক শেষ — শিগগিরই আবার আসছে।</p>' : x.orderHtml),

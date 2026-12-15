@@ -155,6 +155,7 @@ export async function renderLp(id, { preview, swap } = {}) {
 
     <section class="bp-hero">
       <div class="bp-art" id="lpStage">
+        ${main.previewCount ? '<button type="button" class="peek-tag" data-read>একটু পড়ে দেখুন <span>⤵</span></button>' : ''}
         ${book3d(main, img)}
         <div class="lpg-floor"></div>
         ${off ? `<span class="bp-off"><b>${toBn(off)}%</b>ছাড়</span>` : ''}
@@ -212,6 +213,7 @@ export async function renderLp(id, { preview, swap } = {}) {
     ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div>${waButton(main)}<button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
   </div>`;
   }
+  $$('[data-read]', root).forEach((b) => { b.onclick = () => openReader(main); });
   $$('[data-jump]', root).forEach((b) => b.onclick = () => { const t = document.getElementById(b.dataset.jump); if (t) t.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); });
   window.scrollTo(0, 0);
   bindMotion(off ? main.mrp - main.price : 0);

@@ -150,7 +150,7 @@ export async function renderBook(id) {
   const hasPeek = p.previewCount || p.previewPdf;
   let qty = 1;
   C().root.innerHTML = `<div class="bk-page">
-    <div class="bk-gallery"><div class="bk-big" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}${off ? `<span class="bk-off big">${toBn(off)}%<br>ছাড়</span>` : ''}</div>
+    <div class="bk-gallery">${p.previewCount || p.previewPdf ? '<button type="button" class="peek-tag">একটু পড়ে দেখুন <span>⤵</span></button>' : ''}<div class="bk-big ${p.previewCount || p.previewPdf ? 'can-read' : ''}" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}${off ? `<span class="bk-off big">${toBn(off)}%<br>ছাড়</span>` : ''}</div>
       ${p.video ? `<button class="btn block vid-btn" id="pvid">${ic('play')} ভিডিওতে দেখুন</button>` : ''}
       ${hasPeek ? `<button class="btn block ghost peek-btn" id="peek">${ic('eye')} একটু পড়ে দেখুন${p.previewCount ? ` (${toBn(p.previewCount)} পৃষ্ঠা)` : ''}</button>` : ''}</div>
     <div class="bk-main">
@@ -179,6 +179,7 @@ export async function renderBook(id) {
   showChat();
   drawTogether(p, list);
   if ($('#peek')) $('#peek').onclick = () => openReader(p);
+  $$('.peek-tag, .bk-big.can-read').forEach((b) => { b.onclick = () => openReader(p); });
   if ($('#pvid')) $('#pvid').onclick = () => openVideo(p.video, p.title);
   if ($('#pvid2')) $('#pvid2').onclick = () => openVideo(p.video, p.title);
   const setQ = (n) => { const max = p.stock >= 0 ? p.stock : 20; qty = Math.max(1, Math.min(max, Math.min(20, n))); $('#qv').textContent = toBn(qty); };

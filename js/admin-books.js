@@ -9,7 +9,7 @@ const BINDING = ['পেপারব্যাক', 'হার্ডকভার'
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const offPct = (p) => (p.mrp > p.price ? Math.round((p.mrp - p.price) / p.mrp * 100) : 0);
 const coverOf = (p) => p.cover || p.image || '';
-const MAX_PAGES = 12;
+const MAX_PAGES = 30;
 
 // how many of each was sold (from orders that were not cancelled; old orders have one item)
 export const itemsOf = (o) => (Array.isArray(o.items) && o.items.length ? o.items : o.productId ? [{ id: o.productId, title: o.title, qty: o.qty, price: o.price }] : []);
@@ -88,7 +88,8 @@ async function editBook(sv, X, p0, reload) {
           <div class="grow"><p class="small muted" style="margin-top:0">কভার: সামনের পাতার ছবি (ফোনে তোলা ছবিও চলবে, নিজে থেকে ছোট হয়ে যায়)। অথবা লিংক:</p>
             <input class="input" id="cvUrl" placeholder="https://... (ঐচ্ছিক)" value="${esc(/^https?:/.test(cover) ? cover : '')}">
             <p class="small muted">"একটু পড়ে দেখুন" — সূচিপত্র, ভূমিকা, কয়েকটি নমুনা পাতার ছবি (সর্বোচ্চ ${toBn(MAX_PAGES)}টি, একসাথে অনেকগুলো বাছা যায়, ক্রম বদলানো যায়)।</p>
-            <label class="btn ghost small" style="cursor:pointer">${ic('plus')} পাতার ছবি যোগ<input type="file" accept="image/*" multiple id="pgIn" hidden></label>
+            <label class="btn small" style="cursor:pointer">${ic('file')} PDF আপলোড করুন<input type="file" accept="application/pdf,.pdf" id="pdfIn" hidden></label> <label class="btn ghost small" style="cursor:pointer">${ic('plus')} পাতার ছবি যোগ<input type="file" accept="image/*" multiple id="pgIn" hidden></label>
+            <p class="small muted">PDF দিলে বাছাই করা পাতাগুলো ওয়েবসাইটেই পড়া যাবে — ফোনেও, ডাউনলোড ছাড়া।</p>
             <label class="field" style="margin-top:8px"><span>${ic('video')} ডেমো ভিডিও — বইটা/পণ্যটা ভিডিওতে বুঝিয়ে দিন (YouTube বা Google Drive লিংক, ঐচ্ছিক)</span><input id="bV" value="${esc(p.video || '')}" placeholder="https://youtu.be/..."></label>
             <label class="field"><span>অথবা নমুনা PDF-এর লিংক (Google Drive, ঐচ্ছিক)</span><input id="pdf" value="${esc(p.previewPdf || '')}" placeholder="https://drive.google.com/..."></label></div></div>
         <div class="pg-strip" id="pgStrip"></div></div>
@@ -160,6 +161,11 @@ async function editBook(sv, X, p0, reload) {
     if (pages.length + files.length > MAX_PAGES) toast(`সর্বোচ্চ ${toBn(MAX_PAGES)}টি পাতা — প্রথম ${toBn(MAX_PAGES - pages.length)}টি নেওয়া হলো`, 'bad');
     for (const f of files.slice(0, MAX_PAGES - pages.length)) { try { pages.push(await compressImage(f, 1000, 260000)); drawPages(); } catch (err) { toast(`${f.name}: ${err.message}`, 'bad'); } }
     preview();
+  };
+  $('#pdfIn', sv).onchange = async (e) => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    try { const { addPdfPages } = await import('./pdfpages.js'); await addPdfPages(file, MAX_PAGES - pages.length, (img) => { pages.push(img); drawPages(); preview(); }); } catch (err) { toast(err.message, 'bad'); }
   };
   $$('input,select,textarea', sv).forEach((i) => { if (i.type !== 'file') i.addEventListener('input', () => { if (i.id === 'cvUrl') drawCover(); preview(); }); });
   $('#bkBack', sv).onclick = () => reload();
