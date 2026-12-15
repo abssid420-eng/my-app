@@ -211,10 +211,14 @@ export async function autoSyncCouriers() {
   syncing = true;
   let n = 0;
   try {
+    // parcels the Google script marked delivered still owe their referral, cashback, commission and
+    // practice unlock: those are money rules and stay here
+    const due = (await Promise.all(['orders', 'guestOrders'].map((col) => S().list(col, 'rewardsDue', true).then((l) => l.map((o) => ({ ...o, _col: col }))).catch(() => [])))).flat();
+    for (const o of due) { try { await payReferral(o); await payCashback(o); await noteCommission(o); await grantUnlocks(o); await S().setOne(o._col, o.id, { rewardsDue: false }); n += 1; } catch { /* next time */ } }
     const cour = await S().getOne('secrets', 'courier').catch(() => null);
     const sf = cour && cour.sfKey && cour.sfSecret ? cour : null;
     const rx = rxConfig(cour);
-    if (!sf && !rx) return 0;
+    if (!sf && !rx) return n;
     localStorage.setItem('orbit_sync_at', String(Date.now()));
     const [mine, guests] = await Promise.all([S().list('orders').catch(() => []), S().list('guestOrders').catch(() => [])]);
     const onWay = [...mine, ...guests.map((o) => ({ ...o, _col: 'guestOrders' }))].filter((o) => o.cid && !['delivered', 'cancelled', 'returned'].includes(o.status));
