@@ -37,7 +37,6 @@ let index = {}; // published chapters
 let settings = {};
 let prog = null;
 let qCache = {};
-let installEvt = null;
 let plusReady = false;
 // what the wallet / campaign module may see and do
 // what the shop module may see and do
@@ -107,7 +106,6 @@ const plusCtx = {
   go: (hsh) => go(hsh), route: () => route(), setTop: (t, b) => setTop(t, b), setLeave: (fn) => { leaveGuard = fn; },
 };
 
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; window.dispatchEvent(new Event('orbit-install')); });
 // the bar at the top: theme switch, and links for visitors (students have the bottom menu)
 $('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 $$('#topnav [data-cf]').forEach((x) => x.addEventListener('click', () => sessionStorage.setItem('orbit_cf', x.dataset.cf)));
@@ -125,7 +123,8 @@ async function claimInstallGift() {
   } catch { /* offline or not allowed: tried again next time */ }
 }
 window.addEventListener('appinstalled', () => setTimeout(() => claimInstallGift(), 1500));
-const installPage = () => import('./install.js').then((m) => m.renderInstall({ root, setTop, get settings() { return settings || guestSettings || {}; }, get evt() { return installEvt; }, used: () => { installEvt = null; } }));
+const installPage = () => import('./install.js').then((m) => m.renderInstall({ root, setTop, get settings() { return settings || guestSettings || {}; } }));
+const installApp = () => import('./install.js').then((m) => m.installNow());
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     // an app left open in the background looks for a new version when it comes back
@@ -651,7 +650,7 @@ function openMenu() {
     <button data-a="tickets">আমার টিকেট</button>
     <button data-a="profile">আমার প্রোফাইল</button>
     <button data-a="theme">ডার্ক/লাইট মোড</button>
-    ${installEvt ? '<button data-a="install">অ্যাপ ইনস্টল করুন</button>' : ''}
+    ${window.matchMedia('(display-mode: standalone)').matches ? '' : '<button data-a="install">অ্যাপ ইনস্টল করুন</button>'}
     <button data-a="out">লগআউট</button></div>`);
   document.body.appendChild(m);
   const close = (e) => { if (!m.contains(e.target) && e.target !== $('#menuBtn')) { m.remove(); document.removeEventListener('click', close); } };
@@ -666,7 +665,7 @@ function openMenu() {
     if (['wallet', 'events', 'hall'].includes(a.dataset.a)) go('#/' + a.dataset.a);
     if (a.dataset.a === 'profile') go('#/profile');
     if (a.dataset.a === 'theme') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-    if (a.dataset.a === 'install' && installEvt) { installEvt.prompt(); installEvt = null; }
+    if (a.dataset.a === 'install') { installApp(); }
     if (a.dataset.a === 'out') { await saveNow(); await S.signOut(); location.hash = ''; }
   };
 }
@@ -1892,7 +1891,7 @@ function renderProfile() {
       <div class="set-row"><span>আমার লক্ষ্য</span><b>${esc(TRACKS[track].goal)} <button class="linkbtn" id="pgoal">বদলাও</button></b></div>
       <div class="row-end">
         <button class="btn ghost small" id="ptheme">ডার্ক/লাইট মোড</button>
-        ${installEvt ? '<button class="btn ghost small" id="inst">ফোনে অ্যাপ ইনস্টল</button>' : ''}
+        ${window.matchMedia('(display-mode: standalone)').matches ? '' : '<button class="btn ghost small" id="inst">ফোনে অ্যাপ ইনস্টল</button>'}
         <button class="btn bad small" id="pout">লগআউট</button>
       </div>
       <p class="muted small" style="margin-top:10px">ফোনে অ্যাপ হিসেবে রাখতে: Android (Chrome) মেনু ⋮ → Install app · iPhone (Safari) Share → Add to Home Screen</p></div>
@@ -1909,7 +1908,7 @@ function renderProfile() {
   $('#pwal').onclick = () => go('#/wallet');
   $('#ptheme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   $('#pout').onclick = async () => { await saveNow(); await S.signOut(); location.hash = ''; };
-  if ($('#inst')) $('#inst').onclick = () => { installEvt.prompt(); installEvt = null; };
+  if ($('#inst')) $('#inst').onclick = installApp;
 }
 
 function editProfile() {

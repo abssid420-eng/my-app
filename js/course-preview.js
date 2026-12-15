@@ -1,0 +1,169 @@
+// A course before buying: open to everyone without logging in. The intro video and the free lessons
+// (video, sheet, sample questions) work right here; a locked lesson opens the buying window.
+import { $, $$, esc, toBn, toast, modal, ic, icon, once, embedUrl, fmtDate } from './ui.js';
+import { LEVELS, CTYPES, outlineOf, flat, priceNow, oldPrice, couponId } from './course-data.js';
+import * as pixel from './pixel.js';
+import { isReferCode } from './coupon.js';
+import { qText, qOpt, qExpl } from './course-extra.js';
+import { courseCard, tick } from './course.js';
+import { normalizePhone } from './store.js';
+
+const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
+const stars = (n) => `<span class="stars">${'★'.repeat(Math.round(n))}<i>${'★'.repeat(5 - Math.round(n))}</i></span>`;
+const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+const canPlay = (l) => l.free && (l.video || l.pdfUrl || (l.quiz || []).length);
+
+export async function salesPage(C, c, reopen) {
+  pixel.viewProduct({ ...c, price: priceNow(c) }, 'course');
+  const secs = outlineOf(c);
+  const all = flat(secs);
+  const [reviews, others] = await Promise.all([C.S.list('courseReviews', 'cid', c.id).catch(() => []), c.includes && c.includes.length ? C.S.listCached('courses', 'published', true).catch(() => []) : []]);
+  const rv = reviews.filter((r) => !r.hidden).sort((a, b) => b.at - a.at);
+  const avg = rv.length ? rv.reduce((a, r) => a + r.stars, 0) / rv.length : 0;
+  const inc = (c.includes || []).map((i) => others.find((x) => x.id === i)).filter(Boolean);
+  const free = all.filter(canPlay);
+  let coupon = null;
+  const price = () => (coupon ? coupon.price : priceNow(c));
+  const base = () => Math.max(c.mrp || 0, c.price || 0);
+  const off = () => (base() > price() ? Math.round(((base() - price()) / base()) * 100) : 0);
+  const priceHtml = () => `<b class="cp-now">${price() ? fmtTk(price()) : 'ফ্রি'}</b>${off() ? ` <s>${fmtTk(base())}</s> <span class="cp-off">${toBn(off())}% ছাড়</span>` : ''}`;
+  const buyText = () => (price() ? `কোর্সটি কিনুন — ${fmtTk(price())}` : 'ফ্রিতে এনরোল করুন');
+  const facts = [[ic('video'), `${toBn(all.length || c.lessonsCount || 0)}টি ক্লাস`], c.hours ? [ic('clock'), `${toBn(c.hours)} ঘণ্টা`] : null, all.some((l) => l.hasPdf) ? [ic('file'), `${toBn(all.filter((l) => l.hasPdf).length)}টি লেকচার শিট`] : null, all.some((l) => l.hasQuiz) ? [ic('exam'), `${toBn(all.filter((l) => l.hasQuiz).length)}টি পরীক্ষা`] : null, c.type === 'live' ? [ic('calendar'), 'লাইভ ক্লাস'] : null, c.certificate ? [ic('medal'), 'সার্টিফিকেট'] : null].filter(Boolean);
+  const list = (title, arr) => ((arr || []).length ? `<div class="card"><h3>${title}</h3><ul class="bk-hl two">${arr.map((h) => `<li>${ic('check')} ${esc(h)}</li>`).join('')}</ul></div>` : '');
+  const lesson = (l) => {
+    const open = canPlay(l);
+    return `<button type="button" class="cp-les ${open ? 'open' : 'lock'}" data-l="${esc(l.id)}">${ic(open ? 'play' : 'lock')}<span class="grow">${esc(l.title)}<small>${[l.dur ? `${toBn(l.dur)} মি.` : '', l.hasPdf ? 'শিট' : '', l.hasQuiz ? 'পরীক্ষা' : '', l.hasTask ? 'লিখিত' : ''].filter(Boolean).join(' · ')}</small></span>${open ? '<em>ফ্রি দেখুন</em>' : ''}</button>`;
+  };
+  const buyable = !c.demo;
+
+  C.root.innerHTML = `<div class="cp">
+    <div class="cp-main">
+      <div class="cp-player" id="cpPlay"></div>
+      <div class="card cp-title"><span class="row">${c.level ? `<span class="chip">${esc(LEVELS[c.level] || c.level)}</span>` : ''}${c.subject ? `<span class="chip">${esc(c.subject)}</span>` : ''}<span class="chip">${CTYPES[c.type || 'recorded']}</span>${c.badge ? `<span class="chip warn">${esc(c.badge)}</span>` : ''}</span>
+        <h2>${esc(c.title)}</h2><p class="muted">${c.teacher ? `${ic('user')} ${esc(c.teacher)}` : ''}${rv.length ? ` · ${stars(avg)} ${toBn(avg.toFixed(1))} (${toBn(rv.length)})` : ''}</p>
+        <div class="cp-facts">${facts.map(([i, t]) => `<span>${i} ${t}</span>`).join('')}</div>
+        <div class="row" style="flex-wrap:wrap">${c.trailer ? `<button class="btn small ghost" id="tr">${ic('play')} পরিচিতি ভিডিও</button>` : ''}<button class="btn small ghost" id="shr">${ic('send')} শেয়ার</button></div></div>
+      ${secs.length ? `<div class="card"><h3>কোর্স কারিকুলাম ও ফ্রি ক্লাস</h3><p class="small muted">${toBn(secs.length)}টি অধ্যায় · ${toBn(all.length)}টি ক্লাস${free.length ? ` · ${toBn(free.length)}টি ফ্রিতে দেখা যায়` : ''}</p>${secs.map((s, i) => `<details class="sec" ${i === 0 || s.lessons.some(canPlay) ? 'open' : ''}><summary>${esc(s.t || 'ক্লাস')} <span class="small muted">${toBn(s.lessons.length)}টি</span></summary>${s.lessons.map(lesson).join('')}</details>`).join('')}</div>` : ''}
+      ${inc.length ? `<div class="card"><h3>এই প্যাকেজে যা আছে (${toBn(inc.length)}টি কোর্স)</h3><div class="course-grid">${inc.map(courseCard).join('')}</div></div>` : ''}
+      ${list('এই কোর্সে যা শিখবে', c.highlights)}${list('কাদের জন্য', c.forWhom)}${list('শুরু করতে যা লাগবে', c.requirements)}
+      ${c.desc ? `<div class="card"><h3>কোর্স সম্পর্কে</h3><p class="pre">${esc(c.desc)}</p></div>` : ''}
+      ${c.routine || safeUrl(c.routinePdf) ? `<div class="card"><h3>ক্লাস রুটিন</h3>${c.routine ? `<p class="pre">${esc(c.routine)}</p>` : ''}${safeUrl(c.routinePdf) ? `<a class="btn small ghost" href="${esc(c.routinePdf)}" target="_blank" rel="noopener">${ic('download')} রুটিন / সিলেবাস PDF</a>` : ''}</div>` : ''}
+      ${c.teacher ? `<div class="card teacher-card">${c.teacherPhoto ? `<img src="${esc(c.teacherPhoto)}" alt="">` : `<span class="tc-ph">${icon('user')}</span>`}<div><h3>${esc(c.teacher)}</h3><p class="pre small">${esc(c.teacherBio || 'কোর্স ইন্সট্রাক্টর')}</p></div></div>` : ''}
+      <div class="card"><h3>শিক্ষার্থীদের রিভিউ</h3>${rv.length ? `<p>${stars(avg)} <b>${toBn(avg.toFixed(1))}</b> <span class="muted small">(${toBn(rv.length)}টি রিভিউ)</span></p>${rv.slice(0, 10).map((r) => `<div class="rv"><b>${esc(r.name)}</b> ${stars(r.stars)}<p>${esc(r.text || '')}</p></div>`).join('')}` : '<p class="muted small">এখনো রিভিউ নেই।</p>'}</div>
+      ${(c.faq || []).length ? `<div class="card"><h3>সাধারণ প্রশ্ন</h3>${c.faq.map((f) => `<details class="sec"><summary>${esc(f.q)}</summary><p class="pre">${esc(f.a)}</p></details>`).join('')}</div>` : ''}
+    </div>
+    <aside class="cp-side"><div class="card">
+      ${c.demo ? '<p class="muted">নমুনা কোর্স — শুধু দেখার জন্য।</p>' : `<div class="cp-price" data-price>${priceHtml()}</div>
+      ${c.salePrice && c.saleUntil > Date.now() ? `<p class="small">অফার শেষ হতে <b data-cd="${c.saleUntil}"></b></p>` : ''}
+      <button class="btn big block" data-buy>${buyText()}</button>
+      ${priceNow(c) ? '<div class="cp-cpn"><input class="input" id="cpnIn" placeholder="প্রোমো কোড" maxlength="20"><button class="btn small ghost" id="cpnGo">প্রয়োগ</button></div>' : ''}`}
+      <ul class="cp-list">${facts.map(([, t]) => `<li>${ic('check')} ${t}</li>`).join('')}</ul></div></aside>
+  </div>
+  ${buyable ? `<div class="buybar cp-bar"><div class="grow" data-price>${priceHtml()}</div><button class="btn" data-buy>${price() ? 'কিনুন' : 'ফ্রি শুরু'}</button></div>` : ''}`;
+
+  // ---------- the player at the top ----------
+  const stage = $('#cpPlay', C.root);
+  const frame = (url) => { const src = embedUrl(url); return src ? `<div class="video-box"><iframe src="${esc(src)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : (safeUrl(url) ? `<p><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${ic('play')} ভিডিও খুলুন</a></p>` : ''); };
+  const cover = () => {
+    const first = free.find((l) => l.video);
+    stage.innerHTML = `<button type="button" class="cp-cover" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.trailer || first ? `<span class="cp-play">${icon('play')}</span><em>${c.trailer ? 'কোর্স পরিচিতি দেখুন' : 'ফ্রি ক্লাস দেখুন'}</em>` : icon('video')}</button>`;
+    $('.cp-cover', stage).onclick = () => { if (c.trailer) stage.innerHTML = frame(c.trailer); else if (first) play(first); };
+  };
+  function quiz(el, qs) {
+    el.innerHTML = `<h4>নমুনা প্রশ্ন (${toBn(qs.length)}টি)</h4>${qs.map((q, i) => `<div class="cp-q"><div class="pre"><b>${toBn(i + 1)}.</b> ${qText(q)}</div>${q.o.map((_, j) => `<button type="button" class="cp-opt" data-q="${i}" data-o="${j}">${qOpt(q, j)}</button>`).join('')}<div class="cp-ex" hidden>${q.e ? qExpl(q) : ''}</div></div>`).join('')}`;
+    $$('.cp-opt', el).forEach((b) => b.onclick = () => {
+      const q = qs[+b.dataset.q]; const box = b.closest('.cp-q');
+      $$('.cp-opt', box).forEach((x) => { x.disabled = true; if (+x.dataset.o === q.a) x.classList.add('ok'); });
+      if (+b.dataset.o !== q.a) b.classList.add('bad');
+      if (q.e) $('.cp-ex', box).hidden = false;
+    });
+  }
+  function play(l) {
+    stage.innerHTML = `<div class="cp-now-head"><span class="chip ok">ফ্রি ক্লাস</span> <b>${esc(l.title)}</b></div>${l.video ? frame(l.video) : ''}
+      ${safeUrl(l.pdfUrl) ? `<p><a class="btn small ghost" href="${esc(l.pdfUrl)}" target="_blank" rel="noopener">${ic('file')} লেকচার শিট খুলুন</a></p>` : ''}<div class="cp-quiz"></div>`;
+    if ((l.quiz || []).length) quiz($('.cp-quiz', stage), l.quiz);
+    $$('.cp-les', C.root).forEach((x) => x.classList.toggle('on', x.dataset.l === l.id));
+    stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ---------- coupons ----------
+  const redraw = () => { $$('[data-price]', C.root).forEach((x) => { x.innerHTML = priceHtml(); }); $$('aside [data-buy]', C.root).forEach((x) => { x.textContent = buyText(); }); };
+  async function applyCoupon(raw) {
+    if (C.needLogin(`#/course/${c.id}`, 'কুপন ব্যবহার করতে লগইন করো')) return false;
+    const code = couponId(raw);
+    let d = code ? await C.S.getOne('courseCoupons', code).catch(() => null) : null;
+    // a friend's refer code also takes the refer discount off a course
+    if (!d && isReferCode(code)) {
+      const r = await C.S.getOne('coupons', code).catch(() => null);
+      const cut = Math.round((C.settings || {}).refDisc ?? 30);
+      if (r && r.ref && r.ref !== C.user.uid && r.active !== false && (C.settings || {}).refOn !== false && (c.price || 0) > cut) d = { cid: c.id, price: c.price - cut, ref: true };
+    }
+    if (!d || d.cid !== c.id || (d.until && d.until < Date.now())) { toast('এই কোর্সে কুপনটি চলবে না', 'bad'); return false; }
+    coupon = { code, price: d.price, ref: d.ref }; redraw(); toast('কুপন যোগ হয়েছে', 'ok');
+    return true;
+  }
+
+  // ---------- buying: everything in one window ----------
+  async function buy(lockedTitle) {
+    sessionStorage.setItem('orbit_buy', c.id); // if a login is needed first, this window opens again
+    if (C.needLogin(`#/course/${c.id}`, 'কোর্স নিতে আগে লগইন করো বা অ্যাকাউন্ট খোলো')) return;
+    sessionStorage.removeItem('orbit_buy');
+    await C.refreshWallet().catch(() => {});
+    const tops = await C.S.myTopups(C.user.uid).catch(() => []);
+    const md = modal(`<h2>${lockedTitle ? `${ic('lock')} সম্পূর্ণ কোর্সটি আনলক করুন` : 'কোর্সে ভর্তি'}</h2>${lockedTitle ? `<p class="muted small">"${esc(lockedTitle)}" ক্লাসটি ভর্তি হলে খুলবে।</p>` : ''}<p><b>${esc(c.title)}</b></p><div id="coBody"></div>`);
+    const body = $('#coBody', md.el);
+    const draw = () => {
+      const w = C.wallet() || { balance: 0 };
+      const have = (w.balance || 0) + (w.bonus || 0);
+      const amt = price(); const short = Math.max(0, amt - have);
+      const waiting = tops.filter((t) => t.status === 'open');
+      const info = (C.settings || {}).payInfo || (C.settings || {}).payNote || '';
+      body.innerHTML = `<div class="cp-price">${priceHtml()}</div>
+        ${priceNow(c) ? `<div class="cp-cpn"><input class="input" id="coC" placeholder="প্রোমো কোড" maxlength="20" value="${esc(coupon ? coupon.code : '')}"><button class="btn small ghost" id="coCgo">প্রয়োগ</button></div>` : ''}
+        ${amt ? `<p class="small">ওয়ালেটে আছে <b>${fmtTk(have)}</b></p>` : ''}
+        ${!short ? `<button class="btn big block" id="coBuy">${ic('unlock')} ${amt ? `${fmtTk(amt)} দিয়ে কিনে আনলক করুন` : 'ফ্রিতে এনরোল করুন'}</button>`
+          : `${waiting.length ? `<div class="cp-wait">${ic('clock')} ${fmtTk(waiting.reduce((a, t) => a + t.amount, 0))} রিচার্জের অনুরোধ যাচাই চলছে। টাকা যোগ হলে নোটিফিকেশন পাবে, তারপর এখানে এসে কিনো।</div>` : ''}
+          <div class="cp-pay"><p><b>ধাপ ১:</b> নিচের নম্বরে <b>${fmtTk(short)}</b> পাঠাও</p><div class="payinfo">${info ? esc(info).replace(/\n/g, '<br>') : 'পেমেন্ট নম্বর এখনো দেওয়া হয়নি — আমাদের সাথে যোগাযোগ করো।'}</div>
+          <p><b>ধাপ ২:</b> কোথা থেকে পাঠালে জানাও</p>
+          <div class="form-row"><label class="field"><span>মাধ্যম</span><select class="input" id="coW"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option></select></label><label class="field"><span>কত টাকা</span><input class="input" id="coA" type="number" min="10" value="${Math.max(10, short)}"></label></div>
+          <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input class="input" id="coF" type="tel" inputmode="tel" placeholder="01XXXXXXXXX"></label><label class="field"><span>TrxID</span><input class="input" id="coT" maxlength="30"></label></div>
+          <button class="btn big block" id="coPay">${ic('send')} যাচাইয়ের জন্য পাঠাও</button></div>`}`;
+      if ($('#coCgo', body)) $('#coCgo', body).onclick = once($('#coCgo', body), async () => { if (await applyCoupon($('#coC', body).value)) draw(); });
+      if ($('#coPay', body)) $('#coPay', body).onclick = once($('#coPay', body), async () => {
+        const amount = Math.round(+$('#coA', body).value); const trx = $('#coT', body).value.trim(); const from = normalizePhone($('#coF', body).value);
+        const key = (x) => String(x || '').replace(/\s/g, '').toUpperCase();
+        if (!amount || amount < 10) return toast('টাকার পরিমাণ লেখো', 'bad');
+        if (!from) return toast('যে নম্বর থেকে পাঠিয়েছ সেটা লেখো', 'bad');
+        if (trx.length < 6) return toast('ট্রানজেকশন আইডি লেখো', 'bad');
+        if (tops.some((t) => t.status !== 'rejected' && key(t.trx) === key(trx))) return toast('এই ট্রানজেকশন আইডি দিয়ে আগেই অনুরোধ পাঠানো হয়েছে।', 'bad');
+        try {
+          const t = { uid: C.user.uid, name: C.profile.name || '', phone: C.profile.phone || '', amount, way: $('#coW', body).value, from, trx };
+          await C.S.requestTopup(t);
+          tops.push({ ...t, status: 'open', at: Date.now() });
+          toast('অনুরোধ পাঠানো হয়েছে', 'ok'); draw();
+        } catch (e) { toast(e.message, 'bad'); }
+        return null;
+      });
+      if ($('#coBuy', body)) $('#coBuy', body).onclick = once($('#coBuy', body), async () => {
+        try {
+          await C.S.purchase({ uid: C.user.uid, ref: `course_${c.id}`, price: amt, note: `কোর্স: ${c.title}`, coupon: coupon && coupon.code,
+            create: coupon && coupon.ref ? [{ col: 'courseRefs', id: `${c.id}_${C.user.uid}`, data: { cid: c.id, uid: C.user.uid, code: coupon.code } }] : [] });
+          await C.refreshWallet(); pixel.purchase([{ id: c.id, qty: 1, price: amt }], amt, 'course');
+          C.S.notify(C.user.uid, 'ভর্তি সম্পন্ন', `“${c.title}” খুলে গেছে।`, `#/course/${c.id}`).catch(() => {});
+          md.close(); toast('কোর্স খুলে গেছে! "আমার কোর্স"-এও যোগ হলো।', 'ok'); C.reload();
+        } catch (e) { toast(e.message, 'bad'); }
+      });
+    };
+    draw();
+  }
+
+  cover(); tick();
+  $$('[data-c]', C.root).forEach((b) => b.onclick = () => C.go(`#/course/${b.dataset.c}`));
+  $$('.cp-les', C.root).forEach((b) => b.onclick = () => { const l = all.find((x) => x.id === b.dataset.l); if (canPlay(l)) play(l); else if (buyable) buy(l.title); });
+  $$('[data-buy]', C.root).forEach((b) => b.onclick = () => buy());
+  if ($('#cpnGo', C.root)) $('#cpnGo', C.root).onclick = once($('#cpnGo', C.root), () => applyCoupon($('#cpnIn', C.root).value));
+  if ($('#tr', C.root)) $('#tr', C.root).onclick = () => { stage.innerHTML = frame(c.trailer); stage.scrollIntoView({ behavior: 'smooth' }); };
+  $('#shr', C.root).onclick = async () => { const url = `${location.origin}${location.pathname}#/course/${c.id}`; try { if (navigator.share) await navigator.share({ title: c.title, url }); else { await navigator.clipboard.writeText(url); toast('লিংক কপি হয়েছে', 'ok'); } } catch { /* closed */ } };
+  // back from logging in: carry on where the buyer was
+  if (reopen && C.user && buyable) buy();
+}

@@ -115,72 +115,10 @@ export async function renderCourse(ctx, id, lesson) {
       return l ? lessonPage(c, secs, l) : classroom(c, secs, content, lesson);
     }
   }
-  return salesPage(c);
-}
-
-// ---------- sales page ----------
-async function salesPage(c) {
-  pixel.viewProduct({ ...c, price: priceNow(c) }, 'course');
-  const secs = outlineOf(c);
-  const all = flat(secs);
-  const [reviews, others] = await Promise.all([C.S.list('courseReviews', 'cid', c.id).catch(() => []), c.includes && c.includes.length ? C.S.listCached('courses', 'published', true).catch(() => []) : []]);
-  const rv = reviews.filter((r) => !r.hidden).sort((a, b) => b.at - a.at);
-  const avg = rv.length ? rv.reduce((a, r) => a + r.stars, 0) / rv.length : 0;
-  const p = priceNow(c); const old = oldPrice(c); const off = old ? Math.round(((old - p) / old) * 100) : 0;
-  const sale = p < (c.price || 0);
-  const free = all.filter((l) => l.free && l.video);
-  const inc = (c.includes || []).map((i) => others.find((x) => x.id === i)).filter(Boolean);
-  const list = (title, ic0, arr) => ((arr || []).length ? `<div class="card"><h3>${ic0} ${title}</h3><ul class="bk-hl two">${arr.map((h) => `<li>${ic('check')} ${esc(h)}</li>`).join('')}</ul></div>` : '');
-  set(`<section class="course-hero2"><div class="ch-cover" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.cover ? '' : icon('video')}</div>
-      <div class="ch-info"><span class="row">${c.level ? `<span class="chip">${esc(LEVELS[c.level] || c.level)}</span>` : ''}${c.subject ? `<span class="chip">${esc(c.subject)}</span>` : ''}<span class="chip">${CTYPES[c.type || 'recorded']}</span>${c.badge ? `<span class="chip warn">${esc(c.badge)}</span>` : ''}</span>
-        <h2>${esc(c.title)}</h2><p>${c.teacher ? `${ic('user')} ${esc(c.teacher)}` : ''}${rv.length ? ` · ${stars(avg)} ${toBn(avg.toFixed(1))} (${toBn(rv.length)})` : ''}</p>
-        <p class="ch-stats"><span>${ic('video')} ${toBn(all.length || c.lessonsCount || 0)} লেসন</span>${c.hours ? `<span>${ic('clock')} ${toBn(c.hours)} ঘণ্টা</span>` : ''}${all.some((l) => l.hasQuiz) ? `<span>📝 ${toBn(all.filter((l) => l.hasQuiz).length)}টি পরীক্ষা</span>` : ''}${all.some((l) => l.hasPdf) ? `<span>📄 ${toBn(all.filter((l) => l.hasPdf).length)}টি শিট</span>` : ''}${c.certificate ? '<span>সার্টিফিকেট</span>' : ''}</p>
-        <div class="row">${c.trailer ? `<button class="btn small ghost" id="tr">${ic('play')} কোর্স পরিচিতি ভিডিও</button>` : ''}${free.length ? `<button class="btn small ghost" data-free="${esc(free[0].id)}">${ic('play')} ফ্রি ডেমো ক্লাস</button>` : ''}<button class="btn small ghost" id="shr">${ic('send')} শেয়ার</button></div></div></section>
-    ${inc.length ? `<div class="card"><h3>এই প্যাকেজে যা আছে (${toBn(inc.length)}টি কোর্স)</h3><div class="course-grid">${inc.map(courseCard).join('')}</div><p class="small ok-text">আলাদা কিনলে ${fmtTk(inc.reduce((a, x) => a + priceNow(x), 0))} — প্যাকেজে ${fmtTk(p)}</p></div>` : ''}
-    ${list('এই কোর্সে যা শিখবে', ic('sparkle'), c.highlights)}${list('কাদের জন্য', '🎯', c.forWhom)}${list('শুরু করতে যা লাগবে', '🧰', c.requirements)}
-    ${c.desc ? `<div class="card"><h3>কোর্স সম্পর্কে</h3><p class="pre">${esc(c.desc)}</p></div>` : ''}
-    ${c.routine || c.routinePdf ? `<div class="card"><h3>ক্লাস রুটিন</h3>${c.routine ? `<p class="pre">${esc(c.routine)}</p>` : ''}${c.routinePdf ? `<a class="btn small ghost" href="${esc(c.routinePdf)}" target="_blank" rel="noopener">${ic('download')} রুটিন / সিলেবাস PDF</a>` : ''}</div>` : ''}
-    ${secs.length ? `<div class="card"><h3>${ic('list')} কারিকুলাম (${toBn(secs.length)}টি অধ্যায়, ${toBn(all.length)}টি লেসন)</h3>${secs.map((s, i) => `<details class="sec" ${i === 0 ? 'open' : ''}><summary>${esc(s.t || 'লেসন')} <span class="small muted">${toBn(s.lessons.length)}টি</span></summary>${s.lessons.map((l) => `<div class="lesson"><span class="grow">${esc(l.title)} <small class="muted">${l.dur ? `${toBn(l.dur)} মি.` : ''}${l.hasQuiz ? ' 📝' : ''}${l.hasPdf ? ' 📄' : ''}${l.hasTask ? ' ✍️' : ''}</small></span>${l.free && l.video ? `<button class="btn small" data-free="${esc(l.id)}">ফ্রি দেখো</button>` : ic('lock')}</div>`).join('')}</details>`).join('')}</div>` : ''}
-    ${c.teacher ? `<div class="card teacher-card">${c.teacherPhoto ? `<img src="${esc(c.teacherPhoto)}" alt="">` : `<span class="tc-ph">${icon('user')}</span>`}<div><h3>${esc(c.teacher)}</h3><p class="pre small">${esc(c.teacherBio || 'কোর্স ইন্সট্রাক্টর')}</p></div></div>` : ''}
-    <div class="card"><h3>শিক্ষার্থীদের রিভিউ</h3>${rv.length ? `<p>${stars(avg)} <b>${toBn(avg.toFixed(1))}</b> <span class="muted small">(${toBn(rv.length)}টি রিভিউ)</span></p>${rv.slice(0, 10).map((r) => `<div class="rv"><b>${esc(r.name)}</b> ${stars(r.stars)}<p>${esc(r.text || '')}</p></div>`).join('')}` : '<p class="muted small">এখনো রিভিউ নেই।</p>'}</div>
-    ${(c.faq || []).length ? `<div class="card"><h3>সাধারণ প্রশ্ন</h3>${c.faq.map((f) => `<details class="sec"><summary>${esc(f.q)}</summary><p class="pre">${esc(f.a)}</p></details>`).join('')}</div>` : ''}
-    ${c.demo ? '<div class="buybar"><div class="grow"><span class="small muted">নমুনা কোর্স — শুধু দেখার জন্য</span></div></div>' : `<div class="buybar"><div class="grow"><span class="muted small">${sale ? `অফার শেষ হতে <b data-cd="${c.saleUntil}"></b>` : 'দাম'}${old ? ` · <s>${fmtTk(old)}</s> <span class="off-chip">${toBn(off)}% ছাড়</span>` : ''}</span><b id="pNow">${p ? fmtTk(p) : 'ফ্রি'}</b></div>
-      ${p ? '<button class="btn ghost" id="cpn">কুপন</button>' : ''}<button class="btn big" id="buy">${ic('unlock')} ${p ? 'এনরোল করো' : 'ফ্রি শুরু করো'}</button></div>`}`);
-  tick(); bindCards();
-  $$('[data-free]', C.root).forEach((b) => b.onclick = () => { const l = all.find((x) => x.id === b.dataset.free); openVideo(l.video, `ফ্রি ডেমো: ${l.title}`); });
-  if ($('#tr', C.root)) $('#tr', C.root).onclick = () => openVideo(c.trailer, c.title);
-  $('#shr', C.root).onclick = async () => { const url = `${location.origin}${location.pathname}#/course/${c.id}`; try { if (navigator.share) await navigator.share({ title: c.title, url }); else { await navigator.clipboard.writeText(url); toast('লিংক কপি হয়েছে', 'ok'); } } catch { /* closed */ } };
-  let coupon = null;
-  const price = () => (coupon ? coupon.price : priceNow(c));
-  if ($('#cpn', C.root)) $('#cpn', C.root).onclick = () => {
-    if (C.needLogin('#/course/' + c.id, 'কুপন ব্যবহার করতে লগইন করো')) return;
-    const md = modal('<h2>কুপন কোড</h2><input class="input" id="cc" placeholder="কোড লেখো"><div class="row-end" style="margin-top:10px"><button class="btn" id="ccGo">প্রয়োগ করো</button></div>');
-    $('#ccGo', md.el).onclick = once($('#ccGo', md.el), async () => {
-      const code = couponId($('#cc', md.el).value);
-      let d = code ? await C.S.getOne('courseCoupons', code).catch(() => null) : null;
-      // a friend's refer code also takes the refer discount off a course
-      if (!d && isReferCode(code)) {
-        const r = await C.S.getOne('coupons', code).catch(() => null);
-        const off2 = Math.round((C.settings || {}).refDisc ?? 30);
-        if (r && r.ref && r.ref !== C.user.uid && r.active !== false && (C.settings || {}).refOn !== false && (c.price || 0) > off2) d = { cid: c.id, price: c.price - off2, ref: true };
-      }
-      if (!d || d.cid !== c.id || (d.until && d.until < Date.now())) return toast('এই কোর্সে কুপনটি চলবে না', 'bad');
-      coupon = { code, price: d.price, ref: d.ref }; $('#pNow', C.root).textContent = d.price ? fmtTk(d.price) : 'ফ্রি'; md.close(); toast('কুপন যোগ হয়েছে', 'ok');
-    });
-  };
-  if ($('#buy', C.root)) $('#buy', C.root).onclick = once($('#buy', C.root), async () => {
-    if (C.needLogin('#/course/' + c.id, 'কোর্স নিতে লগইন করো')) return;
-    const w = C.wallet(); const amt = price();
-    if (amt && (!w || w.balance + (w.bonus || 0) < amt)) { toast(`ওয়ালেটে ${fmtTk(amt - ((w && (w.balance + (w.bonus || 0))) || 0))} কম আছে। বিকাশ/নগদে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
-    if (amt && !(await confirmBox(`<b>${esc(c.title)}</b> — ${fmtTk(amt)} ওয়ালেট থেকে কাটা হবে। কিনবে?`, 'কিনুন', 'না'))) return;
-    try {
-      await C.S.purchase({ uid: C.user.uid, ref: `course_${c.id}`, price: amt, note: `কোর্স: ${c.title}`, coupon: coupon && coupon.code,
-        create: coupon && coupon.ref ? [{ col: 'courseRefs', id: `${c.id}_${C.user.uid}`, data: { cid: c.id, uid: C.user.uid, code: coupon.code } }] : [] });
-      await C.refreshWallet(); pixel.purchase([{ id: c.id, qty: 1, price: amt }], amt, 'course');
-      C.S.notify(C.user.uid, 'ভর্তি সম্পন্ন', `“${c.title}” খুলে গেছে।`, `#/course/${c.id}`).catch(() => {});
-      toast('কোর্স খুলে গেছে!', 'ok'); renderCourse(C, c.id);
-    } catch (e) { toast(e.message, 'bad'); }
-  });
+  const { salesPage } = await import('./course-preview.js');
+  // the preview page draws itself; after buying it asks for this page again
+  const ctx2 = Object.create(C, { reload: { value: () => renderCourse(C, c.id) } });
+  return salesPage(ctx2, c, sessionStorage.getItem('orbit_buy') === c.id);
 }
 
 // ---------- classroom (enrolled) ----------

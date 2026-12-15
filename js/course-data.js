@@ -15,9 +15,9 @@ export function outlineOf(c) {
   const o = (c && c.outline) || [];
   if (!o.length) return [];
   if (typeof o[0] === 'string') return [{ t: '', lessons: o.map((t, i) => ({ id: `l0_${i}`, title: t })) }];
-  return o.map((s) => ({ t: s.s || '', lessons: (s.l || []).map((x) => ({ id: x.id, title: x.t, dur: x.d, free: x.free, video: x.v, hasQuiz: x.q, hasPdf: x.p, hasTask: x.a })) }));
+  return o.map((s) => ({ t: s.s || '', lessons: (s.l || []).map((x) => ({ id: x.id, title: x.t, dur: x.d, free: x.free, video: x.v, hasQuiz: x.q, hasPdf: x.p, hasTask: x.a, pdfUrl: x.f, quiz: x.z })) }));
 }
-export const publicOutline = (secs) => secs.map((s) => ({ s: s.t, l: s.lessons.map((l) => ({ id: l.id, t: l.title, d: l.dur || 0, free: !!l.free, q: !!(l.quiz || []).length, p: !!l.pdf, a: !!l.task, ...(l.free && l.video ? { v: l.video } : {}) })) }));
+export const publicOutline = (secs) => secs.map((s) => ({ s: s.t, l: s.lessons.map((l) => ({ id: l.id, t: l.title, d: l.dur || 0, free: !!l.free, q: !!(l.quiz || []).length, p: !!l.pdf, a: !!l.task, ...(l.free && l.video ? { v: l.video } : {}), ...(l.free && l.pdf ? { f: l.pdf } : {}), ...(l.free && (l.quiz || []).length ? { z: l.quiz.slice(0, 10) } : {}) })) }));
 export const flat = (secs) => secs.flatMap((s) => s.lessons);
 
 // price right now: the offer price while its deadline has not passed

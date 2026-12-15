@@ -4,6 +4,7 @@
 import { $, $$, esc, toBn, toast, once, modal } from './ui.js';
 import { findChapter } from './curriculum.js';
 import { celebrate } from './celebrate.js';
+import { installNow, isInstalled } from './install.js';
 
 let C = null;
 export const setMoreCtx = (ctx) => { C = ctx; };
@@ -181,15 +182,9 @@ export async function renderGroup(id) {
 }
 
 // ---------------- "install the app" ----------------
-let deferred = null;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });
 export function installBanner(el) {
   if (!el) return;
-  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  if (standalone || localStorage.getItem('orbit_inst_no') > Date.now()) { el.innerHTML = ''; return; }
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-  if (!deferred && !ios) { el.innerHTML = ''; return; }
-  el.innerHTML = `<div class="inst-bar"><span>📲</span><div class="grow"><b>অ্যাপ হিসেবে ইনস্টল করো</b><small>${ios ? 'Safari-তে নিচের Share ⬆️ চাপো → "Add to Home Screen"' : 'এক ট্যাপে খুলবে, দ্রুত চলবে'}</small></div>${ios ? '' : '<button class="btn small" id="instGo">ইনস্টল</button>'}<button class="linkbtn" id="instNo" aria-label="পরে">✕</button></div>`;
-  if ($('#instGo', el)) $('#instGo', el).onclick = async () => { deferred.prompt(); const r = await deferred.userChoice.catch(() => ({})); deferred = null; el.innerHTML = ''; if (r && r.outcome === 'accepted') toast('ইনস্টল হচ্ছে 🎉', 'ok'); };
-  $('#instNo', el).onclick = () => { localStorage.setItem('orbit_inst_no', String(Date.now() + 7 * DAY)); el.innerHTML = ''; };
+  if (isInstalled()) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="inst-bar"><span>📲</span><div class="grow"><b>অ্যাপ হিসেবে ইনস্টল করো</b><small>এক ট্যাপে খুলবে, দ্রুত চলবে</small></div><button class="btn small" id="instGo">ইনস্টল</button></div>`;
+  $('#instGo', el).onclick = () => installNow();
 }
