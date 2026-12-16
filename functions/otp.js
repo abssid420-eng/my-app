@@ -70,7 +70,8 @@ exports.resetWithOtp = onCall(OPTS, async (req) => {
   const phone = phoneOf(req.data && req.data.phone);
   const code = String((req.data && req.data.code) || '').trim();
   const password = String((req.data && req.data.password) || '');
-  if (password.length < 6 || password.length > 64) throw new HttpsError('invalid-argument', 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দাও।');
+  // an empty password only checks the code (step 2 of the form); the code stays usable
+  if (password && (password.length < 6 || password.length > 64)) throw new HttpsError('invalid-argument', 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দাও।');
   const db = getFirestore();
   const uid = await studentOf(db, phone);
   const ref = db.doc(`otp/${phone}`);
@@ -79,12 +80,13 @@ exports.resetWithOtp = onCall(OPTS, async (req) => {
     if (!o || !o.hash || Date.now() > o.exp) return 'old';
     if (o.tries >= TRIES) return 'many';
     if (hash(code, o.salt) !== o.hash) { t.update(ref, { tries: o.tries + 1 }); return 'wrong'; }
-    t.update(ref, { hash: '' }); // a code works once
+    if (password) t.update(ref, { hash: '' }); // a code changes a password only once
     return 'ok';
   });
   if (result === 'old') throw new HttpsError('deadline-exceeded', 'কোডের সময় শেষ। নতুন কোড নাও।');
   if (result === 'many') throw new HttpsError('resource-exhausted', 'অনেকবার ভুল হয়েছে। নতুন কোড নাও।');
   if (result === 'wrong') throw new HttpsError('invalid-argument', 'কোড মেলেনি।');
+  if (!password) return { ok: true };
   await getAuth().updateUser(uid, { password });
   await getAuth().revokeRefreshTokens(uid);
   return { ok: true };
