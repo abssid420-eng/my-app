@@ -2324,3 +2324,7 @@ body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .guide .linkbtn { display: block; margin: 8px auto 0; }
 .subj.pulse { animation: subj-pulse 1s ease-in-out 3; }
 @keyframes subj-pulse { 50% { box-shadow: 0 0 0 4px var(--brand); } }
+
+/* time left on a throw-away test account */
+.test-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:10px;align-items:center;white-space:nowrap;background:#1e293b;color:#fff;border-radius:999px;padding:6px 8px 6px 14px;font-size:13px}
+.test-bar button{border:0;border-radius:999px;background:#fff;color:#1e293b;font:inherit;font-weight:700;padding:4px 10px;cursor:pointer}

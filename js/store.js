@@ -279,6 +279,20 @@ async function firebaseStore() {
       await setDoc(doc(db, 'users', uid), { phone }, { merge: true });
     },
     async signOut() { await authM.signOut(auth); },
+    // deletes a throw-away test account and its data, through a second app so nobody is logged out
+    async removeTestAccount(email, pass) {
+      const sec = appM.initializeApp(firebaseConfig, 'test-' + now() + Math.random().toString(36).slice(2, 6));
+      const sa = authM.getAuth(sec);
+      try {
+        const { user: u } = await authM.signInWithEmailAndPassword(sa, email, pass);
+        const sdb = fsM.getFirestore(sec);
+        for (const col of ['progress', 'users']) await deleteDoc(doc(sdb, col, u.uid)).catch(() => {});
+        await authM.deleteUser(u);
+        return true;
+      } catch (e) {
+        return ['auth/user-not-found', 'auth/invalid-credential'].includes(e && e.code); // already gone
+      } finally { try { await appM.deleteApp(sec); } catch { /* ignore */ } }
+    },
     // Returns 'owner', 'teacher' or null.
     async isAdmin(user) {
       if (!user) return null;
