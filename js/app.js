@@ -233,10 +233,11 @@ notes.bellBadge($('#bellBtn'), 0);
     if (!profile.phone && pendingPhone) {
       try {
         await S.claimPhone(u.uid, pendingPhone, u.email || '', '');
-        Object.assign(profile, { phone: pendingPhone, whatsapp: pendingPhone });
-        await S.saveProfile(u.uid, { whatsapp: pendingPhone });
+        const wa = pendingWa || pendingPhone;
+        Object.assign(profile, { phone: pendingPhone, whatsapp: wa });
+        await S.saveProfile(u.uid, { whatsapp: wa });
       } catch (e) { toast(e.message, 'bad'); }
-      pendingPhone = null;
+      pendingPhone = pendingWa = null;
     }
     if (!profile.phone) return renderPhoneStep();
     if (!profile.ver || !profile.level || !profile.group || !profile.track) return renderOnboarding();
@@ -558,6 +559,7 @@ function renderPhoneStep(fromProfile = false) {
       <p class="muted">${fromProfile ? 'নতুন নম্বর দিলে পুরনোটা দিয়ে আর লগইন করা যাবে না।' : 'এটা ছাড়া এগোনো যাবে না। পরে ইমেইলের বদলে এই নম্বর দিয়েও লগইন করতে পারবে।'}</p></div>
     <div class="card">
       <label class="field"><span>মোবাইল নম্বর</span><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(fromProfile ? profile.phone || '' : '')}"></label>
+      ${fromProfile ? '' : WA_PICK}
       <p class="muted small">একটি নম্বর শুধু একটি অ্যাকাউন্টে ব্যবহার করা যায়।</p>
       <button class="btn block big" id="phGo" style="margin-top:12px">${fromProfile ? 'সংরক্ষণ করো' : 'এগিয়ে যাও'}</button>
       ${fromProfile ? '' : '<div class="row-end" style="margin-top:8px"><button class="linkbtn" id="phOut">অন্য অ্যাকাউন্টে লগইন করো</button></div>'}
@@ -568,9 +570,10 @@ function renderPhoneStep(fromProfile = false) {
     const btn = $('#phGo');
     btn.disabled = true;
     try {
+      const wa = readWa(p);
       await S.claimPhone(user.uid, p, user.email || profile.email || '', profile.phone);
       profile.phone = p;
-      if (!profile.whatsapp) { profile.whatsapp = p; await S.saveProfile(user.uid, { whatsapp: p }); }
+      if (!profile.whatsapp) { profile.whatsapp = wa; await S.saveProfile(user.uid, { whatsapp: wa }); }
       toast('মোবাইল নম্বর যুক্ত হয়েছে', 'ok');
       $('#menuBtn').classList.remove('hidden');
       if (fromProfile) go('#/profile');
@@ -582,6 +585,7 @@ function renderPhoneStep(fromProfile = false) {
     }
   };
   $('#phGo').onclick = save;
+  bindWa();
   $('#ph').onkeydown = (e) => { if (e.key === 'Enter') save(); };
   if ($('#phOut')) $('#phOut').onclick = async () => { if (await askLogout()) S.signOut(); };
 }
@@ -589,6 +593,17 @@ function renderPhoneStep(fromProfile = false) {
 // ---------------- auth ----------------
 let pendingName = null;
 let pendingPhone = null;
+let pendingWa = null;
+// "the same number is my WhatsApp": ticked unless the student says otherwise
+const WA_PICK = '<label class="check"><input type="checkbox" id="waSame" checked> এই নম্বরেই আমার WhatsApp আছে</label><label class="field" id="waBox" hidden><span>WhatsApp নম্বর</span><input id="wa" type="tel" inputmode="tel" placeholder="01XXXXXXXXX"></label>';
+const bindWa = () => { const c = $('#waSame'); if (c) c.onchange = () => { $('#waBox').hidden = c.checked; if (!c.checked) $('#wa').focus(); }; };
+// the WhatsApp number from the form, or "phone" when the box stays ticked
+function readWa(phone) {
+  if (!$('#waSame') || $('#waSame').checked) return phone;
+  const w = normalizePhone($('#wa').value);
+  if (!w) throw new Error('সঠিক WhatsApp নম্বর দাও, যেমন 01712345678');
+  return w;
+}
 // an account made with only a mobile number has this stand-in address; it is never shown or mailed
 const PHONE_DOMAIN = '@phone.orbitacademyonline.com';
 // Facebook / Messenger / Instagram / TikTok open links in their own view, where Google blocks sign-in
@@ -620,7 +635,7 @@ function renderAuth(mode = 'login') {
         <button data-m="signup" class="${mode === 'signup' ? 'on' : ''}">নতুন অ্যাকাউন্ট</button>
       </div>
       ${mode === 'signup' ? `<label class="field"><span>তোমার নাম</span><input id="nm" autocomplete="name"></label>
-      <label class="field"><span>মোবাইল নম্বর</span><input id="mb" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></label>` : ''}
+      <label class="field"><span>মোবাইল নম্বর</span><input id="mb" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></label>${WA_PICK}` : ''}
       ${mode === 'login' ? `<label class="field"><span>মোবাইল নম্বর (বা ইমেইল)</span><input id="em" type="text" inputmode="tel" autocomplete="username" placeholder="01XXXXXXXXX"></label>` : ''}
       <label class="field"><span>পাসওয়ার্ড ${mode === 'signup' ? '(কমপক্ষে ৬ অক্ষর)' : ''}</span><input id="pw" type="password" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}"></label>
       ${mode === 'signup' ? `<details class="auth-more"><summary>ইমেইল যোগ করো (ইচ্ছা হলে)</summary>
@@ -648,6 +663,7 @@ function renderAuth(mode = 'login') {
         if (pw.length < 6) throw new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দাও।');
         if (await S.emailForPhone(ph)) throw new Error('এই নম্বরে আগেই অ্যাকাউন্ট আছে। "লগইন" থেকে ঢোকো।');
         pendingName = nm;
+        pendingWa = readWa(ph);
         pendingPhone = ph;
         const u = await S.signUp(nm, em || ph + PHONE_DOMAIN, pw);
         await S.saveProfile(u.uid, { name: nm, email: em, createdAt: Date.now() });
@@ -663,6 +679,7 @@ function renderAuth(mode = 'login') {
   };
   showable(root);
   $('#go').onclick = submit;
+  bindWa();
   $('#pw').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
   if ($('#forgot')) $('#forgot').onclick = async () => {
     const em = $('#em').value.trim();

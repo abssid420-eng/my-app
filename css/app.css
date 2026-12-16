@@ -2325,3 +2325,4 @@ body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .guide .linkbtn { display: block; margin: 8px auto 0; }
 .subj.pulse { animation: subj-pulse 1s ease-in-out 3; }
 @keyframes subj-pulse { 50% { box-shadow: 0 0 0 4px var(--brand); } }
+#waBox[hidden] { display: none; }
