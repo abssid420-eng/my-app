@@ -13,6 +13,7 @@ export async function smsCard(el, S) {
       <p class="muted small" id="smsLen"></p>
       <label class="field"><span>Sender ID</span><input id="smsFrom" autocomplete="off" inputmode="numeric"></label>
       <label class="check"><input type="checkbox" id="smsOn" ${st.on || !st.hasKey ? 'checked' : ''}> লগইন পাতায় SMS দিয়ে পাসওয়ার্ড ফেরত চালু</label>
+      <label class="check"><input type="checkbox" id="smsSignup" ${st.signup || !st.hasKey ? 'checked' : ''}> নতুন অ্যাকাউন্ট খুলতে OTP লাগবে (SMS ব্যালেন্স ফুরালে বন্ধ করে দিন)</label>
       <div class="row-end"><button type="button" class="btn" id="smsGo">সেভ করে পরীক্ষা করুন</button></div></div>`;
     $('#smsFrom', el).value = st.senderId || '8809604902876';
     const bal = $('#smsBal', el);
@@ -27,7 +28,7 @@ export async function smsCard(el, S) {
     };
     $('#smsGo', el).onclick = once($('#smsGo', el), async () => {
       try {
-        st = await S.smsKeys({ save: { apiKey: $('#smsKey', el).value.trim(), senderId: $('#smsFrom', el).value.trim(), on: $('#smsOn', el).checked } });
+        st = await S.smsKeys({ save: { apiKey: $('#smsKey', el).value.trim(), senderId: $('#smsFrom', el).value.trim(), on: $('#smsOn', el).checked, signup: $('#smsSignup', el).checked } });
         toast('BulkSMSBD-র সাথে সংযোগ ঠিক আছে, সংরক্ষণ হয়েছে', 'ok');
         draw();
       } catch (e) { toast(e.message, 'bad'); }

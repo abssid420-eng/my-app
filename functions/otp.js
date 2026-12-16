@@ -10,7 +10,7 @@ const API = 'https://bulksmsbd.net/api';
 const LIFE = 5 * 60000;   // a code works for 5 minutes
 const GAP = 60000;        // one SMS a minute to the same number
 const PER_NUMBER = 4;     // and at most 4 a day
-const PER_DAY = 200;      // all numbers together (about 70 taka)
+const PER_DAY = 500;      // all numbers together (about 175 taka)
 const TRIES = 5;
 
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10); // Bangladesh date
@@ -35,6 +35,10 @@ async function keys(db) {
   return k;
 }
 
+async function mustBeNew(db, phone) {
+  if ((await db.doc(`phones/${phone}`).get()).exists) throw new HttpsError('already-exists', 'এই নম্বরে আগেই অ্যাকাউন্ট আছে। "লগইন" থেকে ঢোকো।');
+}
+
 // checks the code; spend = it cannot be used again
 async function useCode(db, phone, code, spend) {
   const ref = db.doc(`otp/${phone}`);
@@ -56,7 +60,9 @@ exports.sendOtp = onCall(OPTS, async (req) => {
   const db = getFirestore();
   if (!((await db.doc('config/app').get()).data() || {}).otpOn) throw new HttpsError('failed-precondition', 'SMS ব্যবস্থা এখন বন্ধ আছে।');
   const k = await keys(db);
-  await studentOf(db, phone);
+  // a new account needs a number nobody uses; a forgotten password needs one with a student behind it
+  if (req.data.signup) await mustBeNew(db, phone);
+  else await studentOf(db, phone);
   const code = String(crypto.randomInt(100000, 1000000));
   const salt = crypto.randomBytes(8).toString('hex');
   const ref = db.doc(`otp/${phone}`);
@@ -114,21 +120,18 @@ exports.smsKeys = onCall({ region: 'asia-south1', maxInstances: 1 }, async (req)
     if (out.balance === undefined) throw new HttpsError('invalid-argument', `BulkSMSBD মানেনি: ${WHY[out.response_code] || out.error_message || 'API key মিলছে না'}`);
     balance = out.balance;
     await ref.set({ ...k, at: Date.now(), by: uid });
-    await db.doc('config/app').set({ otpOn: !!save.on }, { merge: true });
+    await db.doc('config/app').set({ otpOn: !!save.on, otpSignup: !!save.signup, otpLogin: false }, { merge: true });
   }
   const k = (await ref.get()).data() || {};
   const cfg = (await db.doc('config/app').get()).data() || {};
-  return { senderId: k.senderId || '', hasKey: !!k.apiKey, on: !!cfg.otpOn, balance };
+  return { senderId: k.senderId || '', hasKey: !!k.apiKey, on: !!cfg.otpOn, signup: !!cfg.otpSignup, balance };
 });
 
-// log in with the SMS code alone (no password): the server hands out a one-time sign-in token.
-// Needs the function's service account to be allowed to sign tokens (see my-app-notes).
-exports.loginWithOtp = onCall(OPTS, async (req) => {
+// the code typed on the sign-up form, before the account is made
+exports.checkSignupOtp = onCall(OPTS, async (req) => {
   const phone = phoneOf(req.data && req.data.phone);
-  const code = String((req.data && req.data.code) || '').trim();
   const db = getFirestore();
-  if (!((await db.doc('config/app').get()).data() || {}).otpLogin) throw new HttpsError('failed-precondition', 'OTP লগইন এখন বন্ধ আছে।');
-  const uid = await studentOf(db, phone);
-  await useCode(db, phone, code, true);
-  return { token: await getAuth().createCustomToken(uid) };
+  await mustBeNew(db, phone);
+  await useCode(db, phone, String((req.data && req.data.code) || '').trim(), true);
+  return { ok: true };
 });

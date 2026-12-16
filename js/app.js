@@ -642,7 +642,7 @@ function renderAuth(mode = 'login') {
         <label class="field"><span>ইমেইল</span><input id="em" type="email" autocomplete="email"></label>
         <p class="muted small">ইমেইল দিলে পাসওয়ার্ড ভুলে গেলে নিজেই নতুন বানাতে পারবে।</p></details>` : ''}
       <button class="btn block big" id="go">${mode === 'signup' ? 'অ্যাকাউন্ট খুলুন' : 'লগইন'}</button>
-      ${mode === 'login' ? '<div class="row-end" style="margin-top:6px"><button class="linkbtn" id="forgot">পাসওয়ার্ড ভুলে গেছি</button></div><button type="button" class="btn ghost block" id="otpLogin" style="margin-top:8px" hidden>মোবাইল নম্বর আর OTP দিয়ে লগইন</button>' : ''}
+      ${mode === 'login' ? '<div class="row-end" style="margin-top:6px"><button class="linkbtn" id="forgot">পাসওয়ার্ড ভুলে গেছি</button></div>' : ''}
       ${S.mode === 'firebase' ? (inAppView() ? `<div class="or">অথবা</div><div class="gg-note"><b>Google লগইন এই ব্রাউজারে চলে না</b><span>Facebook বা Messenger-এর ভেতরের ব্রাউজারে Google সাইন-ইন বন্ধ থাকে। ইমেইল দিয়ে অ্যাকাউন্ট খুলুন, অথবা Chrome-এ খুলে Google দিয়ে ঢুকুন।</span><button class="btn ghost block" id="ggOpen">Chrome-এ খুলুন</button></div>` : '<div class="or">অথবা</div><button class="btn ghost block" id="gg">Google দিয়ে চালিয়ে যান</button>') : ''}
       <p class="muted small" style="text-align:center;margin-top:12px">একবার লগইন করলে যেকোনো ফোন থেকে তোমার সব অগ্রগতি দেখতে পাবে।</p>
     </div>
@@ -662,6 +662,12 @@ function renderAuth(mode = 'login') {
         if (!ph) throw new Error('সঠিক মোবাইল নম্বর দাও, যেমন 01712345678');
         if (pw.length < 6) throw new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দাও।');
         if (await S.emailForPhone(ph)) throw new Error('এই নম্বরে আগেই অ্যাকাউন্ট আছে। "লগইন" থেকে ঢোকো।');
+        // the number is proved with an SMS code before the account is made
+        const sms = S.sendOtp ? await S.getAppSettings().catch(() => ({})) : {};
+        if (sms.otpOn && sms.otpSignup) {
+          const { signupOtp } = await import('./reset-sms.js');
+          if (!(await signupOtp(S, ph))) { btn.disabled = false; return; }
+        }
         pendingName = nm;
         pendingWa = readWa(ph);
         pendingPhone = ph;
@@ -681,10 +687,6 @@ function renderAuth(mode = 'login') {
   $('#go').onclick = submit;
   bindWa();
   $('#pw').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
-  // shown only when the owner has switched OTP login on
-  const otpBtn = $('#otpLogin');
-  if (otpBtn && S.sendOtp) S.getAppSettings().then((c) => { otpBtn.hidden = !(c.otpOn && c.otpLogin); }).catch(() => {});
-  if (otpBtn) otpBtn.onclick = async () => (await import('./reset-sms.js')).smsReset(S, $('#em').value.trim(), null, 'login');
   if ($('#forgot')) $('#forgot').onclick = async () => {
     const em = $('#em').value.trim();
     // with SMS on, a window asks for the number step by step, whatever is (or isn't) typed here

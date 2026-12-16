@@ -291,11 +291,8 @@ async function firebaseStore() {
       try { return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), name)(data)).data; }
       catch (e) { throw new Error(e && e.message && !/^(internal|not-found)$/i.test(e.message) ? e.message : 'এখন করা যাচ্ছে না, একটু পরে চেষ্টা করো।'); }
     },
-    sendOtp(phone) { return this.otpCall('sendOtp', { phone }); },
-    async loginWithOtp(phone, code) {
-      const { token } = await this.otpCall('loginWithOtp', { phone, code });
-      await authM.signInWithCustomToken(auth, token);
-    },
+    sendOtp(phone, signup = false) { return this.otpCall('sendOtp', { phone, signup }); },
+    checkSignupOtp(phone, code) { return this.otpCall('checkSignupOtp', { phone, code }); },
     resetWithOtp(phone, code, password) { return this.otpCall('resetWithOtp', { phone, code, password }); },
     smsKeys(data) { return this.otpCall('smsKeys', data); },
     // opens an SSLCommerz payment page for a wallet recharge (functions/pay.js)
