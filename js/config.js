@@ -85,3 +85,8 @@ export const GROUPS = {
   business: 'ব্যবসায় শিক্ষা',
   humanities: 'মানবিক',
 };
+
+// While the app is still being built: every open phone or computer checks for a new version every
+// half minute and reloads itself at once, so a change shows up in real time.
+// When the app is final, set this to false: then a new version waits for the next page change instead.
+export const REALTIME_UPDATE = true;

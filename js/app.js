@@ -1,7 +1,7 @@
 import { initStore, normalizePhone, looksLikePhone } from './store.js';
 import { paywallOn } from './campaigns.js';
 import { askLogout, passwordWindow, showable } from './password.js';
-import { APP_NAME, TRACKS, GROUPS, VERSIONS, tracksFor, trackExam, bankKey, splitBank } from './config.js';
+import { APP_NAME, TRACKS, GROUPS, VERSIONS, tracksFor, trackExam, bankKey, splitBank, REALTIME_UPDATE } from './config.js';
 // exam rules of a standard (admin may override them in settings)
 const EXAM = (mode) => trackExam(mode, settings);
 import { chapterKey, findChapter } from './curriculum.js';
@@ -130,6 +130,23 @@ const installApp = () => import('./install.js').then((m) => m.installNow());
 if ('serviceWorker' in navigator) {
   // a new version took over while the page was open: switch to it on the student's next tap on a link,
   // so nobody is thrown out of a video or an exam, but nobody stays on an old version either
+  if (REALTIME_UPDATE) {
+    // look at the published version number every 30 seconds and whenever the app comes back to the front
+    let running = null;
+    const look = async () => {
+      try {
+        const t = await fetch(`sw.js?v=${Date.now()}`, { cache: 'no-store' }).then((r) => r.text());
+        const v = (t.match(/CACHE = '([^']+)'/) || [])[1];
+        if (!v) return;
+        if (running === null) { running = v; return; }
+        // not in the middle of an exam: it would be saved, but the clock keeps running
+        if (v !== running && !document.body.classList.contains('qz-on')) location.reload();
+      } catch { /* offline: try again later */ }
+    };
+    look();
+    setInterval(look, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+  }
   const hadSw = !!navigator.serviceWorker.controller;
   let newVersion = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSw) newVersion = true; });
