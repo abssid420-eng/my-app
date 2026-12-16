@@ -74,9 +74,10 @@ self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   // only pages of this app are opened from a notice
   const link = String((e.notification.data && e.notification.data.link) || '');
-  const url = new URL(link.startsWith('#') ? `index.html${link}` : 'index.html', self.registration.scope).href;
+  const admin = !!link && !link.startsWith('#'); // a plain word is a tab of the admin page (owner notices)
+  const url = new URL(admin ? 'admin.html' : link ? `index.html${link}` : 'index.html', self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-    const open = list.find((c) => !/\/(admin|teacher)\.html/.test(c.url));
+    const open = list.find((c) => /\/(admin|teacher)\.html/.test(c.url) === admin);
     return open ? open.focus().then((c) => c.navigate(url)).catch(() => self.clients.openWindow(url)) : self.clients.openWindow(url);
   }));
 });

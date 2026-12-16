@@ -122,6 +122,10 @@ exports.smsKeys = onCall({ region: 'asia-south1', maxInstances: 1 }, async (req)
     await ref.set({ ...k, at: Date.now(), by: uid });
     await db.doc('config/app').set({ otpOn: !!save.on, otpSignup: !!save.signup, otpLogin: false }, { merge: true });
   }
+  if (balance === null && old.apiKey && !save) {
+    const out = await fetch(`${API}/getBalanceApi?api_key=${encodeURIComponent(old.apiKey)}`).then((r) => r.json()).catch(() => ({}));
+    balance = out.balance === undefined ? null : out.balance;
+  }
   const k = (await ref.get()).data() || {};
   const cfg = (await db.doc('config/app').get()).data() || {};
   return { senderId: k.senderId || '', hasKey: !!k.apiKey, on: !!cfg.otpOn, signup: !!cfg.otpSignup, balance };
