@@ -63,7 +63,7 @@ export async function renderFullSetup(level, sid) {
         <p class="small muted" style="margin:8px 0 0">${k25(rules)}</p></div>
       <div class="card"><div class="row-between"><h3 style="margin:0">${ic('list')} কোন কোন অধ্যায়</h3>
         <span class="row"><button class="linkbtn" id="selAll">সব</button><button class="linkbtn" id="selNone">কোনোটি না</button></span></div>
-        <p class="small muted">পুরো বইয়ের জন্য সব রাখো; শুধু সিলেবাসের অংশ চাইলে বাদ দাও।</p>
+        
         <div class="full-chaps">${list.map((x) => { const ok = C.access(x.key); return `<label class="full-ch ${ok ? '' : 'locked'}"><input type="checkbox" data-k="${esc(x.key)}" ${ok && pickState.keys.has(x.key) ? 'checked' : ''} ${ok ? '' : 'disabled'}>
           <span class="grow">${esc(x.c.name)}</span><span class="small muted">${ok ? `${toBn(C.index[x.key].count || 0)}টি প্রশ্ন` : `${ic('lock')} সাবস্ক্রিপশন`}</span></label>`; }).join('')}</div>
         ${locked ? `<div class="lock-note" style="margin-top:10px">${ic('lock')} ${open.length ? `${toBn(locked)}টি অধ্যায় তোমার ফ্রি অধ্যায়ের বাইরে।` : 'এই বিষয়ের কোনো অধ্যায় এখনো তোমার জন্য খোলা নেই — কোনো অধ্যায়ে ঢুকে ফ্রি অধ্যায় হিসেবে খুলে নিতে পারো।'} পুরো বইয়ের পরীক্ষা সব অধ্যায় থেকে দিতে সাবস্ক্রিপশন নাও। <button class="linkbtn" id="toWallet">সাবস্ক্রিপশন দেখো</button></div>` : ''}</div>

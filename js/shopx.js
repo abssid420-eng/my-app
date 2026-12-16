@@ -54,7 +54,7 @@ export async function drawReviews(p) {
     ${n ? `<div class="rv-sum"><div class="rv-avg"><b>${toBn(avg.toFixed(1))}</b><span class="rv-st">${stars(avg)}</span><small>${toBn(n)}টি রিভিউ</small></div>
       <div class="rv-bars">${[5, 4, 3, 2, 1].map((s) => { const k = list.filter((r) => r.stars === s).length; return `<div><span>${toBn(s)}★</span><i><em style="width:${(k / n) * 100}%"></em></i><span>${toBn(k)}</span></div>`; }).join('')}</div></div>
       ${list.slice(0, 8).map((r) => `<div class="rv-item"><div class="row-between"><b>${esc(r.name || 'ক্রেতা')}</b><span class="rv-st">${stars(r.stars)}</span></div>${r.text ? `<p>${esc(r.text)}</p>` : ''}<span class="small muted">যাচাইকৃত ক্রেতা${r.district ? ' · ' + esc(r.district) : ''}</span></div>`).join('')}`
-      : '<p class="muted small" style="margin:0">এখনো রিভিউ নেই। বইটা কিনে হাতে পাওয়ার পর "আমার অর্ডার" থেকে তুমিই প্রথম রিভিউ দিতে পারো।</p>'}</div>`;
+      : '<p class="muted small" style="margin:0">এখনো রিভিউ নেই।</p>'}</div>`;
 }
 // the review form, opened from "আমার অর্ডার" for a delivered order
 export function reviewForm(o, item, done) {

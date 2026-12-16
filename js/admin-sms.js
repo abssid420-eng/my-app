@@ -12,10 +12,15 @@ export async function smsCard(el, S) {
       <label class="field"><span>API Key ${st.hasKey ? '(বদলাতে না চাইলে খালি রাখুন)' : ''}</span><input id="smsKey" autocomplete="off" spellcheck="false" placeholder="key অথবা পুরো API লিংক পেস্ট করুন"></label>
       <p class="muted small" id="smsLen"></p>
       <label class="field"><span>Sender ID</span><input id="smsFrom" autocomplete="off" inputmode="numeric"></label>
+      <label class="field"><span>অ্যাকাউন্ট খোলার SMS</span><input id="smsMsg1" maxlength="140"></label>
+      <label class="field"><span>পাসওয়ার্ড ভোলার SMS</span><input id="smsMsg2" maxlength="140"></label>
+      <p class="muted small">{code} লেখা জায়গায় কোড বসবে। বাংলা লিখলে SMS-এর খরচ বেশি হতে পারে।</p>
       <label class="check"><input type="checkbox" id="smsOn" ${st.on || !st.hasKey ? 'checked' : ''}> লগইন পাতায় SMS দিয়ে পাসওয়ার্ড ফেরত চালু</label>
       <label class="check"><input type="checkbox" id="smsSignup" ${st.signup || !st.hasKey ? 'checked' : ''}> নতুন অ্যাকাউন্ট খুলতে OTP লাগবে (SMS ব্যালেন্স ফুরালে বন্ধ করে দিন)</label>
       <div class="row-end"><button type="button" class="btn" id="smsGo">সেভ করে পরীক্ষা করুন</button></div></div>`;
     $('#smsFrom', el).value = st.senderId || '8809604902876';
+    $('#smsMsg1', el).value = st.msgSignup || 'Your Orbit Academy OTP is {code}';
+    $('#smsMsg2', el).value = st.msgReset || 'Your Orbit Academy OTP is {code}';
     const bal = $('#smsBal', el);
     if (bal) bal.textContent = st.balance;
     // a whole API link may be pasted: only the key inside it is kept
@@ -28,7 +33,7 @@ export async function smsCard(el, S) {
     };
     $('#smsGo', el).onclick = once($('#smsGo', el), async () => {
       try {
-        st = await S.smsKeys({ save: { apiKey: $('#smsKey', el).value.trim(), senderId: $('#smsFrom', el).value.trim(), on: $('#smsOn', el).checked, signup: $('#smsSignup', el).checked } });
+        st = await S.smsKeys({ save: { apiKey: $('#smsKey', el).value.trim(), senderId: $('#smsFrom', el).value.trim(), on: $('#smsOn', el).checked, signup: $('#smsSignup', el).checked, msgSignup: $('#smsMsg1', el).value, msgReset: $('#smsMsg2', el).value } });
         toast('BulkSMSBD-র সাথে সংযোগ ঠিক আছে, সংরক্ষণ হয়েছে', 'ok');
         draw();
       } catch (e) { toast(e.message, 'bad'); }

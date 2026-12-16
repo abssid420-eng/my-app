@@ -287,7 +287,7 @@ export async function renderCart() {
         ${adv ? payOpt('advance', 'send', `বিকাশ/নগদে আগে দাও${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি!' : ''}`, 'টাকা পাঠিয়ে TrxID দাও', false) : ''}</div>
       ${adv ? `<div class="adv-box hidden" id="advBox"><p>📲 <b>${esc(cfg.advNumber)}</b> নম্বরে (বিকাশ/নগদ — Send Money) <b id="advAmt"></b> পাঠাও, তারপর নিচে দাও:</p>
         <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input id="advFrom" type="tel" placeholder="01XXXXXXXXX"></label><label class="field"><span>TrxID</span><input id="advTrx" placeholder="যেমন 9A7B6C5D4E" style="text-transform:uppercase"></label></div>
-        <p class="small muted">আমরা মিলিয়ে দেখে অর্ডার নিশ্চিত করব। ভুল TrxID দিলে অর্ডার আটকে থাকবে।</p></div>` : ''}
+        <p class="small muted">সঠিক TrxID দাও।</p></div>` : ''}
       ${C().user ? '' : `<button class="linkbtn small" id="oLogin" type="button">${ic('wallet')} ওয়ালেট থেকে দিতে চাইলে লগইন করুন</button>`}</div>
     <div class="card cpn-card" id="cpnBox"></div>
     <div class="card order-sum" id="osum"></div>
@@ -400,8 +400,8 @@ export function orderDone(o, root = C().root) {
   window.scrollTo(0, 0);
   root.innerHTML = `<div class="card od-done"><div class="od-tick">${icon('check')}</div><h2>অর্ডার হয়েছে, ধন্যবাদ!</h2>
     <p>অর্ডার নম্বর <b class="od-code">${esc(o.code)}</b> <button class="linkbtn small" id="odCopy">${ic('copy')} কপি</button></p>
-    <p class="small muted">এই নম্বরটা রেখে দিন — যেকোনো সময় "অর্ডার ট্র্যাক" পাতায় অবস্থা দেখতে পারবেন।</p>
-    <p class="muted">আমাদের প্রতিনিধি শিগগিরই <b>${esc(o.phone)}</b> নম্বরে ফোন করে অর্ডারটা নিশ্চিত করবেন। তারপর কুরিয়ারে পাঠানো হবে${o.payment === 'advance' ? '।' : ' — বই হাতে পেয়ে টাকা দেবেন।'}</p>
+    <p class="small muted">"অর্ডার ট্র্যাক"-এ অবস্থা দেখা যাবে।</p>
+    <p class="muted"><b>${esc(o.phone)}</b> নম্বরে ফোন করে নিশ্চিত করা হবে${o.payment === 'advance' ? '।' : ' — বই হাতে পেয়ে টাকা দেবেন।'}</p>
     <div class="order-sum">${o.items.map((x) => `<div><span>${esc(x.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.price * x.qty)}</span></div>`).join('')}${o.discount ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(o.discount)}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${o.delivery ? fmtTk(o.delivery) : 'ফ্রি'}</span></div><div><span>সর্বমোট (${o.payment === 'advance' ? 'অগ্রিম — TrxID মিলিয়ে দেখা হচ্ছে' : 'ক্যাশ অন ডেলিভারি'})</span><span>${fmtTk(o.total)}</span></div></div>
     <div class="bk-gift" style="text-align:left">🎁 <span>বইয়ের সাথে অ্যাপ সাবস্ক্রিপশন ফ্রি — অ্যাকাউন্ট থাকলে বই পৌঁছালে নিজে থেকে যোগ হয়, নতুন হলে বইয়ের কোড বসাও (অ্যাপ → ওয়ালেট)।</span></div>
     <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="odTrack">${ic('truck')} অর্ডার ট্র্যাক করুন</button><button class="btn ghost" id="odShop">${ic('book')} আরও বই দেখুন</button></div></div>`;

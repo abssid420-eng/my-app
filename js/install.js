@@ -63,7 +63,7 @@ export function renderInstall(X) {
   X.setTop('অ্যাপ ডাউনলোড', true);
   const st = X.settings || {}; const g = st.appGift ?? 200; const m = st.appMatch ?? 200; const min = st.appMatchMin ?? 200;
   const installed = isInstalled();
-  const gift = g > 0 ? `<div class="card inst-steps"><h3>${toBn(g)} টাকা নিশ্চিত উপহার</h3><ol><li>ইনস্টল করা অ্যাপ খুলে লগইন করো — ওয়ালেটে ৳${toBn(g)} যোগ হবে।</li>${m > 0 ? `<li>এরপর ৳${toBn(min)} রিচার্জ করলে আরও ৳${toBn(m)} পাবে।</li>` : ''}</ol><p class="small muted">উপহারের টাকা শুধু কোর্স ও প্ল্যানে খরচ করা যায়, বই কেনা যায় না। প্রতি অ্যাকাউন্টে একবার।</p></div>` : '';
+  const gift = g > 0 ? `<div class="card inst-steps"><h3>${toBn(g)} টাকা নিশ্চিত উপহার</h3><ol><li>ইনস্টল করা অ্যাপ খুলে লগইন করো — ওয়ালেটে ৳${toBn(g)} যোগ হবে।</li>${m > 0 ? `<li>এরপর ৳${toBn(min)} রিচার্জ করলে আরও ৳${toBn(m)} পাবে।</li>` : ''}</ol><p class="small muted">শুধু কোর্স ও প্ল্যানে, একবার।</p></div>` : '';
   X.root.innerHTML = `<div class="card inst-card"><img src="icons/icon-192.png" alt=""><h2>Orbit Academy অ্যাপ</h2><p class="muted">Play Store ছাড়াই, সরাসরি এই সাইট থেকে। নিজে থেকে আপডেট হয়।</p>
     ${installed ? '<p class="ok-text"><b>অ্যাপ ইনস্টল করা আছে — তুমি এখন অ্যাপেই আছ।</b></p>' : `<button class="btn big block cta" id="instGo">${ic('download')} অ্যাপ ইনস্টল করো</button><p class="small muted">কয়েক সেকেন্ডের কাজ · জায়গা নেয় খুব অল্প</p>`}</div>${gift}`;
   if ($('#instGo')) $('#instGo').onclick = once($('#instGo'), installNow);

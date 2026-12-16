@@ -29,7 +29,7 @@ export async function renderQuiz(el, env) {
   const wrongNow = qs.map((q, i) => (pg.wrong && pg.wrong[qKey(l.id, q)] ? i : -1)).filter((i) => i >= 0);
   el.innerHTML = `<div class="card qz-intro"><div class="qz-i-head"><span class="si">${ic('exam')}</span><div><h3>${toBn(qs.length)}টি প্রশ্নের পরীক্ষা</h3><small class="muted">${l.liveAt ? 'লাইভ কুইজ' : 'যতবার খুশি দেওয়া যায়'}</small></div></div>
       <div class="qz-facts"><div><small>সময়</small><b>${toBn(mins)} মি.</b></div><div><small>নেগেটিভ</small><b>${l.neg ? `−${toBn(l.neg)}` : 'নেই'}</b></div><div><small>তোমার সেরা</small><b>${best ? `${num(best.s)}/${toBn(best.n)}` : '—'}</b></div></div>
-      <p class="small muted">মেরিট লিস্টে প্রথম চেষ্টার নম্বর যায়। অনুশীলন মোডে সময় নেই, প্রতিটা উত্তরের পরেই ব্যাখ্যা দেখা যায়, নম্বর গোনা হয় না।</p>
+      <p class="small muted">মেরিট লিস্টে প্রথম চেষ্টার নম্বর যায়।</p>
       ${saved ? `<div class="qz-resume">${ic('clock')} অসমাপ্ত পরীক্ষা আছে — বাকি <b id="qzLeft">${mmss(Math.max(0, Math.round((saved.end - Date.now()) / 1000)))}</b> <button class="btn small" id="qzRes">চালিয়ে যাও</button></div>` : ''}
       <div class="row qz-start"><button class="btn big grow" id="qzGo">${best ? 'আবার পরীক্ষা দাও' : 'পরীক্ষা শুরু করো'}</button><button class="btn big ghost" id="qzPr">অনুশীলন</button></div>
       ${wrongNow.length ? `<button class="btn ghost block" id="qzWr">${ic('refresh')} আগের ${toBn(wrongNow.length)}টি ভুল প্রশ্ন আবার করো</button>` : ''}</div>${l.liveAt ? '<div id="lrank"></div>' : ''}`;

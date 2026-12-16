@@ -151,7 +151,7 @@ export async function renderGrowth() {
 // exam plan: chapters not yet passed, spread over the days left (the last week kept for revision)
 function drawPlan(subjects, prof) {
   const box = $('#planBox'); if (!box) return;
-  if (!prof.examDate) { box.innerHTML = `<h3>পরীক্ষার প্ল্যান</h3><p class="small muted">পরীক্ষার তারিখ দিলে প্রতিদিন কতগুলো অধ্যায় শেষ করতে হবে, তার প্ল্যান বানিয়ে দেব।</p><button class="btn small" id="planSet">পরীক্ষার তারিখ দাও</button>`; $('#planSet').onclick = () => C.go('#/profile'); return; }
+  if (!prof.examDate) { box.innerHTML = `<h3>পরীক্ষার প্ল্যান</h3><p class="small muted">তারিখ দাও, প্ল্যান বানিয়ে দেব।</p><button class="btn small" id="planSet">পরীক্ষার তারিখ দাও</button>`; $('#planSet').onclick = () => C.go('#/profile'); return; }
   const days = Math.ceil((new Date(prof.examDate + 'T09:00:00').getTime() - Date.now()) / DAY);
   const keyOf = (s, c) => C.keyOf(prof.level || 'ssc', s.id, c.id);
   const all = subjects.flatMap(({ s, chaps }) => chaps.map((c) => ({ s, c, k: keyOf(s, c) })));

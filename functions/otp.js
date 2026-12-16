@@ -13,6 +13,14 @@ const PER_NUMBER = 4;     // and at most 4 a day
 const PER_DAY = 500;      // all numbers together (about 175 taka)
 const TRIES = 5;
 
+// the owner can word the two messages; {code} becomes the code
+const DEFAULT_MSG = { signup: 'Your Orbit Academy OTP is {code}', reset: 'Your Orbit Academy OTP is {code}' };
+const cleanMsg = (v, fallback) => {
+  const m = String(v || '').replace(/\s+/g, ' ').trim();
+  if (!m) return fallback;
+  if (!m.includes('{code}') || m.length > 140) throw new HttpsError('invalid-argument', 'SMS-এর লেখায় {code} থাকতে হবে, আর ১৪০ অক্ষরের মধ্যে।');
+  return m;
+};
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10); // Bangladesh date
 const hash = (code, salt) => crypto.createHash('sha256').update(salt + code).digest('hex');
 const phoneOf = (v) => {
@@ -79,7 +87,7 @@ exports.sendOtp = onCall(OPTS, async (req) => {
     t.set(ref, { hash: hash(code, salt), salt, exp: now + LIFE, tries: 0, sentAt: now, day: today(), n: n + 1 });
     t.set(total, { n: all + 1 });
   });
-  const body = new URLSearchParams({ api_key: k.apiKey, type: 'text', number: `88${phone}`, senderid: k.senderId, message: `Your Orbit Academy OTP is ${code}` });
+  const body = new URLSearchParams({ api_key: k.apiKey, type: 'text', number: `88${phone}`, senderid: k.senderId, message: String((req.data.signup ? k.msgSignup : k.msgReset) || DEFAULT_MSG.reset).split('{code}').join(code) });
   const out = await fetch(`${API}/smsapi`, { method: 'POST', body }).then((r) => r.json()).catch(() => ({}));
   if (Number(out.response_code) !== 202) {
     console.error('SMS failed', out.response_code, out.error_message);
@@ -114,7 +122,7 @@ exports.smsKeys = onCall({ region: 'asia-south1', maxInstances: 1 }, async (req)
   const save = req.data && req.data.save;
   let balance = null;
   if (save) {
-    const k = { apiKey: String(save.apiKey || '').trim() || old.apiKey || '', senderId: String(save.senderId || '').trim() };
+    const k = { apiKey: String(save.apiKey || '').trim() || old.apiKey || '', senderId: String(save.senderId || '').trim(), msgSignup: cleanMsg(save.msgSignup, DEFAULT_MSG.signup), msgReset: cleanMsg(save.msgReset, DEFAULT_MSG.reset) };
     if (!k.apiKey || !k.senderId || k.apiKey.length > 200 || k.senderId.length > 30) throw new HttpsError('invalid-argument', 'API key আর Sender ID দুটোই দিন।');
     const out = await fetch(`${API}/getBalanceApi?api_key=${encodeURIComponent(k.apiKey)}`).then((r) => r.json()).catch(() => ({}));
     if (out.balance === undefined) throw new HttpsError('invalid-argument', `BulkSMSBD মানেনি: ${WHY[out.response_code] || out.error_message || 'API key মিলছে না'}`);
@@ -128,7 +136,7 @@ exports.smsKeys = onCall({ region: 'asia-south1', maxInstances: 1 }, async (req)
   }
   const k = (await ref.get()).data() || {};
   const cfg = (await db.doc('config/app').get()).data() || {};
-  return { senderId: k.senderId || '', hasKey: !!k.apiKey, on: !!cfg.otpOn, signup: !!cfg.otpSignup, balance };
+  return { senderId: k.senderId || '', hasKey: !!k.apiKey, on: !!cfg.otpOn, signup: !!cfg.otpSignup, balance, msgSignup: k.msgSignup || DEFAULT_MSG.signup, msgReset: k.msgReset || DEFAULT_MSG.reset };
 });
 
 // the code typed on the sign-up form, before the account is made

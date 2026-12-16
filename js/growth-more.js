@@ -27,10 +27,10 @@ export function fill(el) {
       ${run >= need ? `<div class="gm-code">তোমার পুরস্কার কোড: <b>${esc(code)}</b> <span class="small">(কার্টে দাও)</span></div>` : `<p class="small" style="margin:6px 0 0">আর <b>${toBn(need - run)}</b> দিন!</p>`}</div>` : ''}
     <div class="in-grid">
       <div class="card"><h3>মনোযোগ টাইমার</h3><p class="small muted">২৫ মিনিট পড়া, ৫ মিনিট বিশ্রাম — প্রতি সেশনে XP। আজ ${toBn(((C.prog.focus || {})[dk(Date.now())]) || 0)} মিনিট।</p><button class="btn" id="gmFocus">শুরু করো</button></div>
-      <div class="card"><h3>আমার ভুলের খাতা</h3><p class="small muted">যেসব প্রশ্নে ভুল করেছ, সঠিক উত্তর আর ব্যাখ্যাসহ এক জায়গায় — প্রিন্ট করে পড়ো।</p><button class="btn" id="gmWrong">বানাও ও প্রিন্ট</button></div>
+      <div class="card"><h3>আমার ভুলের খাতা</h3><p class="small muted">তোমার ভুল প্রশ্নগুলো প্রিন্ট করো।</p><button class="btn" id="gmWrong">বানাও ও প্রিন্ট</button></div>
     </div>
-    <div class="card"><h3>আমার সার্টিফিকেট</h3>${passed.length ? `<div class="gm-certs">${passed.slice(0, 30).map((x) => `<button class="gm-cert" data-cert="${esc(x.k)}">🎓 <b>${esc(x.loc.chapter.name)}</b><small>${esc(x.loc.subject.name)}</small></button>`).join('')}</div>` : '<p class="small muted" style="margin:0">কোনো অধ্যায়ের মডেল টেস্টে পাস করলেই নামসহ সার্টিফিকেট পাবে — বন্ধুদের সাথে শেয়ার করতে পারবে।</p>'}</div>
-    <div class="card"><h3>পড়ার গ্রুপ</h3><p class="small muted">বন্ধুদের নিয়ে গ্রুপ বানাও, সপ্তাহের লক্ষ্য ঠিক করো — সবাই মিলে পূরণ করো।</p><div id="gmGroups"><div class="spinner"></div></div>
+    <div class="card"><h3>আমার সার্টিফিকেট</h3>${passed.length ? `<div class="gm-certs">${passed.slice(0, 30).map((x) => `<button class="gm-cert" data-cert="${esc(x.k)}">🎓 <b>${esc(x.loc.chapter.name)}</b><small>${esc(x.loc.subject.name)}</small></button>`).join('')}</div>` : '<p class="small muted" style="margin:0">মডেল টেস্টে পাস করলেই সার্টিফিকেট।</p>'}</div>
+    <div class="card"><h3>পড়ার গ্রুপ</h3><p class="small muted">বন্ধুদের সাথে সাপ্তাহিক লক্ষ্য।</p><div id="gmGroups"><div class="spinner"></div></div>
       <div class="row" style="margin-top:8px"><button class="btn small" id="gmNewG">নতুন গ্রুপ</button><button class="btn small ghost" id="gmJoinG">কোড দিয়ে যোগ দাও</button></div></div>
     <div class="card"><h3>আমার স্কুল/কলেজ</h3><p class="small muted">দিলে লিডারবোর্ডে নিজের স্কুলের তালিকাও দেখতে পাবে।</p><div class="row"><input class="input" id="gmSchool" value="${esc(prof.school || '')}" placeholder="যেমন: ঢাকা কলেজিয়েট স্কুল"><button class="btn small" id="gmSchoolGo">সংরক্ষণ</button></div></div>`;
   $('#gmFocus').onclick = () => C.go('#/focus');

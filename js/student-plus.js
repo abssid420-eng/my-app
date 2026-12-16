@@ -82,7 +82,7 @@ export function renderWhatsAppStep(fromProfile = false) {
   C.root.innerHTML = `<div class="auth-box">
     <div class="brand-hero"><img src="icons/logo-192.png" alt="" style="width:84px;height:84px">
       <h1 style="font-size:22px;margin-top:8px">তোমার সক্রিয় WhatsApp নম্বর</h1>
-      <p class="muted">পরীক্ষার খবর, ক্যাম্পেইন, ফলাফল আর উপহারের খবর এই নম্বরে পাঠানো হবে। যে নম্বরে WhatsApp চালু আছে, সেটাই দাও।</p></div>
+      <p class="muted">খবর আর ফলাফল এই নম্বরে যাবে।</p></div>
     <div class="card">
       <label class="check"><input type="checkbox" id="same" ${!p.whatsapp || p.whatsapp === p.phone ? 'checked' : ''}> মোবাইল নম্বরটাই (${esc(p.phone || '')}) আমার WhatsApp</label>
       <label class="field" id="waBox"><span>WhatsApp নম্বর</span><input id="wa" type="tel" inputmode="tel" placeholder="01XXXXXXXXX" value="${esc(p.whatsapp && p.whatsapp !== p.phone ? p.whatsapp : '')}"></label>
@@ -137,7 +137,7 @@ export function showPlans(name = '') {
   const ps = plans(C.settings);
   const md = modal(`<h2>${ic('unlock')} সব অধ্যায় খুলে ফেলো</h2>
     <p class="muted">${name ? `<b>${esc(name)}</b> খুলতে সাবস্ক্রিপশন লাগবে। ` : ''}তোমার ${toBn(freeLimit(C.settings))}টি ফ্রি অধ্যায় শেষ। একটা প্ল্যান নিলে সব বিষয়ের সব অধ্যায় খোলা থাকবে।</p>
-    <p class="plan-only">প্ল্যানে শুধু অনুশীলনের অধ্যায় ও মডেল টেস্ট খোলে। <b>কোর্স, বই ও লাইভ ক্লাস আলাদা করে কিনতে হয়।</b></p>
+    <p class="plan-only"><b>কোর্স, বই ও লাইভ ক্লাস আলাদা।</b></p>
     <div class="plan-grid">${ps.map((p) => `<div class="plan ${p.id === 'yearly' ? 'best' : ''}">${p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}
       <h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div><p class="small muted">${esc(p.note)}</p>
       <button class="btn block" data-plan="${p.id}">ওয়ালেট থেকে কিনুন</button></div>`).join('')}</div>
@@ -182,7 +182,7 @@ export async function renderWallet() {
   const openTops = tops.filter((t) => t.status === 'open');
   C.root.innerHTML = `
     <div class="hero wallet-hero"><div class="row-between"><div><p class="sub">ওয়ালেট ব্যালেন্স</p><h1 style="margin:2px 0">${fmtTk(wallet.balance)}</h1>
-      <p class="sub">${openTops.length ? `${ic('clock')} ${toBn(openTops.length)}টি রিচার্জ অনুরোধ যাচাই চলছে` : 'রিচার্জ করে সাবস্ক্রিপশন বা ক্যাম্পেইনে ব্যবহার করো'}</p></div>
+      <p class="sub">${openTops.length ? `${ic('clock')} ${toBn(openTops.length)}টি রিচার্জ অনুরোধ যাচাই চলছে` : ''}</p></div>
       <div class="wbig">${icon('wallet')}</div></div></div>
     ${wallet.bonus ? `<div class="card bonus-card"><div class="row-between"><div><b>গিফট বোনাস ${fmtTk(wallet.bonus)}</b><br><span class="small muted">শুধু কোর্স, প্ল্যান ও ক্যাম্পেইনে। বই বা অন্য জিনিস কেনা যাবে না।</span></div><a class="btn small cta" href="#/courses">কোর্স দেখো</a></div></div>` : ''}
     ${(st.appGift ?? 200) > 0 && !wallet.appGift ? `<div class="card bonus-card"><div class="row-between"><div><b>অ্যাপ ইনস্টল করে ${fmtTk(st.appGift ?? 200)} নাও</b><br><span class="small muted">ইনস্টল করা অ্যাপ থেকে ঢুকলেই ওয়ালেটে যোগ হবে।</span></div><a class="btn small cta" href="#/app">ইনস্টল করো</a></div></div>` : ''}
@@ -200,8 +200,8 @@ export async function renderWallet() {
           <div class="grow"><span class="sub-k">আমার সাবস্ক্রিপশন</span><b>এখনো নেওয়া হয়নি</b></div><span class="sub-badge off">ফ্রি</span></div>
         <div class="sub-days"><b>${toBn(wallet.free.length)}/${toBn(freeLimit(st))}</b> ফ্রি অধ্যায় ব্যবহার হয়েছে<span>${freeNames.length ? esc(freeNames.join(' · ')) : 'যেকোনো অধ্যায় খুললে সেটা ফ্রি অধ্যায় হিসেবে খুলবে'}</span></div>
         ${progressBar((wallet.free.length / Math.max(1, freeLimit(st))) * 100)}</div>`}
-    ${paywallOn(st) ? `<div class="section-h"><h3>${active ? 'মেয়াদ বাড়াও' : 'প্ল্যান বেছে নাও'}</h3></div><p class="muted small" style="margin:-4px 2px 10px">${active ? 'এখন কিনলে বর্তমান মেয়াদ শেষ হওয়ার পর থেকে যোগ হবে — একদিনও নষ্ট হবে না।' : 'একটা প্ল্যান নিলে সব বিষয়ের সব অধ্যায় খুলে যাবে।'}</p>
-    <p class="plan-only">প্ল্যানে শুধু অনুশীলনের অধ্যায় ও মডেল টেস্ট খোলে। <b>কোর্স, বই ও লাইভ ক্লাস আলাদা করে কিনতে হয়।</b></p>
+    ${paywallOn(st) ? `<div class="section-h"><h3>${active ? 'মেয়াদ বাড়াও' : 'প্ল্যান বেছে নাও'}</h3></div><p class="muted small" style="margin:-4px 2px 10px">${active ? 'বাকি দিনগুলো হারাবে না।' : 'সব অধ্যায় খুলে যাবে।'}</p>
+    <p class="plan-only"><b>কোর্স, বই ও লাইভ ক্লাস আলাদা।</b></p>
     <div class="plan-grid">${ps.map((p) => { const mine = active && p.id === wallet.plan; return `<div class="plan ${p.id === 'yearly' ? 'best' : ''} ${mine ? 'current' : ''}">${mine ? '<span class="ribbon mine">তোমার প্ল্যান</span>' : p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}<h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div>
       <p class="small muted">${esc(p.note)}</p><button class="btn block ${mine ? '' : 'ghost'}" data-buy="${p.id}">${active ? `+${toBn(p.days)} দিন বাড়াও` : 'কিনুন'}</button></div>`; }).join('')}</div>` : ''}
     ${st.sslOn && C.S.startRecharge ? `<div class="card"><h3>${ic('card')} অনলাইনে রিচার্জ</h3><p class="muted small">বিকাশ, নগদ বা কার্ড দিয়ে দাও, টাকা সাথে সাথে ওয়ালেটে যোগ হবে।</p>
@@ -211,7 +211,7 @@ export async function renderWallet() {
       <div class="payinfo">${st.payInfo || st.payNote ? esc(st.payInfo || st.payNote).replace(/\n/g, '<br>') : 'বিকাশ/নগদে টাকা পাঠানোর নম্বর শিগগিরই এখানে দেওয়া হবে। আপাতত টিকেট দিয়ে যোগাযোগ করো।'}</div>
       ${payNumber ? `<button type="button" class="btn ghost block" id="copyNum">${ic('copy')} নম্বর কপি করো: <b>${esc(payNumber)}</b></button>` : ''}
       <ol class="pay-steps"><li>উপরের নম্বরে <b>Send Money</b> করো</li><li>বিকাশ/নগদের SMS থেকে <b>TrxID</b> কপি করো</li><li>নিচের ঘরগুলো পূরণ করে অনুরোধ পাঠাও</li></ol>
-      <p class="muted small">যাচাই হলে টাকা ওয়ালেটে যোগ হবে আর তুমি নোটিফিকেশন পাবে। তারপর উপরে থেকে প্ল্যান কিনবে।</p>
+      <p class="muted small">যাচাই হলে নোটিফিকেশন পাবে।</p>
       <div class="form-row"><label class="field"><span>কত টাকা</span><input id="tAmt" type="number" min="10" inputmode="numeric" placeholder="৫০০"></label>
         <label class="field"><span>মাধ্যম</span><select id="tWay"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option><option>অন্যান্য</option></select></label></div>
       <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input id="tFrom" type="tel" inputmode="tel" placeholder="01XXXXXXXXX"></label>

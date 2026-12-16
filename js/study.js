@@ -209,7 +209,7 @@ export function bindCountdown(after) {
   b.onclick = () => {
     const p = C.profile;
     const def = p.level === 'hsc' ? 'HSC পরীক্ষা' : 'SSC পরীক্ষা';
-    const md = modal(`<h2>${ic('calendar')} পরীক্ষার তারিখ</h2><p class="muted small">হোমে প্রতিদিন দেখাবে কত দিন বাকি — পড়ার গতি ঠিক রাখতে সাহায্য করবে।</p>
+    const md = modal(`<h2>${ic('calendar')} পরীক্ষার তারিখ</h2>
       <label class="field"><span>কোন পরীক্ষা</span><input id="cdN" value="${esc(p.examName || def)}" maxlength="40"></label>
       <label class="field"><span>তারিখ</span><input id="cdD" type="date" value="${esc(p.examDate || '')}" min="${dk(Date.now())}"></label>
       <div class="row-end">${p.examDate ? '<button class="btn ghost" id="cdX">সরিয়ে দাও</button>' : ''}<button class="btn" id="cdOk">সংরক্ষণ</button></div>`);

@@ -15,7 +15,7 @@ export const giftWhat = (d) => (d.r === 'course' ? `“${d.course || 'কোর�
 export function codeBox(el, X, code = '') {
   if (!el) return;
   el.innerHTML = `<div class="card gift-box"><div class="gift-ico">🎁</div><h3>বইয়ের গিফট কোড</h3>
-    <p class="small muted">Orbit Academy-র বইয়ের ভেতরের কার্ডে একটা কোড আছে। এখানে লেখো — উপহার সাথে সাথে তোমার অ্যাকাউন্টে যোগ হবে।</p>
+    <p class="small muted">বইয়ের ভেতরের কার্ডের কোডটা লেখো।</p>
     <div class="gift-in"><input class="input" id="gcIn" maxlength="16" autocomplete="off" spellcheck="false" placeholder="OB-XXXX-XXXX" value="${esc(showCode(code))}"><button class="btn" id="gcGo">${ic('check')} ব্যবহার করো</button></div>
     <div id="gcOut"></div></div>`;
   const inp = $('#gcIn', el);

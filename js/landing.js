@@ -150,7 +150,7 @@ export async function renderLanding(ctx) {
       <div class="lp-price reveal"><span class="lp-pname">মাসিক</span><b>${tk(monthly)}</b><small>৩০ দিন</small><ul><li>${ic('check')} সব অধ্যায়, সব স্ট্যান্ডার্ড</li><li>${ic('check')} আনলিমিটেড মডেল টেস্ট</li><li>${ic('check')} পুরো বইয়ের পরীক্ষা</li></ul><a class="lp-btn blue" href="#/signup">মাসিক নাও</a></div>
       <div class="lp-price best reveal"><span class="lp-badge">সেরা মূল্য</span><span class="lp-pname">বাৎসরিক</span><b>${tk(yearly)}</b><small>৩৬৫ দিন · মাসে ${tk(Math.round(yearly / 12))}${monthly * 12 > yearly ? ` · ${tk(monthly * 12 - yearly)} সাশ্রয়` : ''}</small><ul><li>${ic('check')} মাসিকের সব সুবিধা</li><li>${ic('check')} পুরো বছর নিশ্চিন্ত প্রস্তুতি</li><li>${ic('check')} মেয়াদ থাকতে নিলে শেষে যোগ হয়</li></ul><a class="lp-btn gold" href="#/signup">বাৎসরিক নাও</a></div>
     </div>
-    <p class="lp-note reveal plan-only">প্ল্যানে শুধু অনুশীলনের অধ্যায় ও মডেল টেস্ট খোলে। <b>কোর্স, বই ও লাইভ ক্লাস আলাদা করে কিনতে হয়।</b> প্রতিটির দাম তার পাতায় লেখা থাকে।</p>
+    <p class="lp-note reveal plan-only"><b>কোর্স, বই ও লাইভ ক্লাস আলাদা।</b></p>
   </section>
 
   <div class="lp-sec" id="hpStories"></div>

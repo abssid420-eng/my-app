@@ -353,7 +353,7 @@ function stopSessionGuard(forget) {
 function showKicked(k) {
   modal(`<div class="resume"><div class="resume-ico">${icon('lock')}</div><h2>অন্য ডিভাইসে লগইন হয়েছে</h2>
     <p class="muted">তোমার অ্যাকাউন্টে এইমাত্র ${typeof k === 'string' ? `<b>${esc(k)}</b> থেকে` : 'অন্য একটি ডিভাইস থেকে'} লগইন করা হয়েছে, তাই এখানে লগআউট হলো। একটি অ্যাকাউন্ট একসাথে একটি ডিভাইসেই চলে।</p>
-    <p class="small muted">তুমি নিজে না করে থাকলে আবার লগইন করে পাসওয়ার্ড বদলে নাও।</p></div>`);
+    <p class="small muted">তুমি না করলে পাসওয়ার্ড বদলাও।</p></div>`);
 }
 
 function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
@@ -619,7 +619,7 @@ function renderAuth(mode = 'login') {
     <div>
       <div class="hero-logo"><img src="icons/logo-192.png" alt="Orbit Academy"></div>
       <h1>${APP_NAME}<br><span>MCQ-তে হও সেরা</span></h1>
-      <p class="lead">SSC ও HSC-এর প্রতিটি অধ্যায়ের বোর্ড প্রশ্ন, সমাধানসহ প্র্যাকটিস আর আনলিমিটেড মডেল টেস্ট — এক জায়গায়।</p>
+      <p class="lead">SSC ও HSC-এর MCQ প্র্যাকটিস আর মডেল টেস্ট।</p>
       <div class="feat">
         <div>${icon('book')}অধ্যায় ও টপিকভিত্তিক প্র্যাকটিস</div>
         <div>${icon('exam')}বোর্ড ও ভর্তি মানের মডেল টেস্ট</div>
@@ -629,7 +629,7 @@ function renderAuth(mode = 'login') {
     </div>
     <div class="auth-card">
       <h2>${mode === 'signup' ? 'নতুন অ্যাকাউন্ট খোলো' : 'আবার স্বাগতম '}</h2>
-      <p class="muted small" style="margin-bottom:14px">${mode === 'signup' ? 'এক মিনিটেই শুরু করো, একদম ফ্রি' : 'তোমার অ্যাকাউন্টে লগইন করো'}</p>
+      
       <div class="tabs" style="box-shadow:none;padding:0;margin-bottom:12px">
         <button data-m="login" class="${mode === 'login' ? 'on' : ''}">লগইন</button>
         <button data-m="signup" class="${mode === 'signup' ? 'on' : ''}">নতুন অ্যাকাউন্ট</button>
@@ -640,11 +640,11 @@ function renderAuth(mode = 'login') {
       <label class="field"><span>পাসওয়ার্ড ${mode === 'signup' ? '(কমপক্ষে ৬ অক্ষর)' : ''}</span><input id="pw" type="password" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}"></label>
       ${mode === 'signup' ? `<details class="auth-more"><summary>ইমেইল যোগ করো (ইচ্ছা হলে)</summary>
         <label class="field"><span>ইমেইল</span><input id="em" type="email" autocomplete="email"></label>
-        <p class="muted small">ইমেইল দিলে পাসওয়ার্ড ভুলে গেলে নিজেই নতুন বানাতে পারবে।</p></details>` : ''}
+        </details>` : ''}
       <button class="btn block big" id="go">${mode === 'signup' ? 'অ্যাকাউন্ট খুলুন' : 'লগইন'}</button>
       ${mode === 'login' ? '<div class="row-end" style="margin-top:6px"><button class="linkbtn" id="forgot">পাসওয়ার্ড ভুলে গেছি</button></div>' : ''}
       ${S.mode === 'firebase' ? (inAppView() ? `<div class="or">অথবা</div><div class="gg-note"><b>Google লগইন এই ব্রাউজারে চলে না</b><span>Facebook বা Messenger-এর ভেতরের ব্রাউজারে Google সাইন-ইন বন্ধ থাকে। ইমেইল দিয়ে অ্যাকাউন্ট খুলুন, অথবা Chrome-এ খুলে Google দিয়ে ঢুকুন।</span><button class="btn ghost block" id="ggOpen">Chrome-এ খুলুন</button></div>` : '<div class="or">অথবা</div><button class="btn ghost block" id="gg">Google দিয়ে চালিয়ে যান</button>') : ''}
-      <p class="muted small" style="text-align:center;margin-top:12px">একবার লগইন করলে যেকোনো ফোন থেকে তোমার সব অগ্রগতি দেখতে পাবে।</p>
+      
     </div>
   </div>
   <p class="foot">© ${new Date().getFullYear()} Orbit Academy</p>`;
@@ -971,7 +971,7 @@ function renderHome() {
         <span class="subj-meta"><span>${toBn(chaps.length)}টি অধ্যায়</span><b>${toBn(Math.round(pct))}%</b></span>${progressBar(pct)}</button>`;
     }).join('')}</div>` : `<div class="card empty-state"><div class="big">${icon('book')}</div>${esc(TRACKS[track].name)}-এ তোমার বিভাগের জন্য এখনো কোনো অধ্যায় যোগ হয়নি।<br>শিগগিরই আসছে!</div>`}
     ${weak.length ? `<div class="section-h"><h3>আজ এগুলোতে জোর দাও</h3></div><div class="card flat">
-      <p class="muted small" style="margin-bottom:8px">যে টপিকগুলোতে তোমার ভুল বেশি — এগুলো ঠিক করলেই পাস সহজ হবে।</p>
+      
       ${weak.map((w) => `<button class="chap" data-weak="${esc(w.key)}" data-ti="${w.ti}"><span class="no" style="background:var(--bad-soft);color:var(--bad)">${toBn(w.acc)}%</span>
         <span class="body"><span class="nm">${esc(w.topic)}</span><span class="meta"><span>${esc(w.subject)} · ${esc(w.chapter)}</span></span></span></button>`).join('')}</div>` : ''}`;
   bindTrackBar(() => renderHome());
@@ -1122,7 +1122,7 @@ async function renderChapter(key, section = '') {
       <button data-sec="exam" class="${section === 'exam' ? 'on' : ''}"><span class="big-ico ico-exam">${icon('exam')}</span><span class="t">এক্সাম</span>
         <span class="d">পাস ${toBn(rules.pass)}/${toBn(rules.questions)}</span></button>
     </div>
-    ${section ? '' : '<p class="hint">কী দিয়ে শুরু করবে বেছে নাও। নতুন অধ্যায় হলে আগে ভিডিও, তারপর প্র্যাকটিস, শেষে এক্সাম।</p>'}
+    ${section ? '' : '<p class="hint">আগে ভিডিও, তারপর প্র্যাকটিস, শেষে এক্সাম।</p>'}
     <div id="chVid"></div>
     <div id="secBox"></div>`;
   $$('[data-sec]').forEach((b) => b.onclick = () => {
@@ -1144,7 +1144,7 @@ async function renderChapter(key, section = '') {
     return `
     <div class="card">
       <h3>প্র্যাকটিস মোড <span class="chip gray">সময়ের সীমা নেই</span></h3>
-      <p class="muted small">ভুল করলে লাল দাগ আর নিচে সমাধান দেখাবে। না বুঝলে টিকেট দাও।</p>
+      
       <div class="spacer"></div>
       <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">
         <button class="btn" data-p="all">সব প্রশ্ন${(c.pp && c.pp.all) || c.pos ? ' (চালিয়ে যাও)' : ''}</button>
@@ -1154,11 +1154,11 @@ async function renderChapter(key, section = '') {
         <button class="btn ghost" data-p="rand">এলোমেলো</button>
       </div>
     </div>
-    <div class="card sheet-card"><div><h3>প্র্যাকটিস শীট (PDF)</h3><p class="muted small">স্ক্রিনে বেশি সময় থাকতে না চাইলে: শীট নামিয়ে কাগজে প্র্যাকটিস করো, তারপর অ্যাপে এসে মডেল টেস্ট দাও।</p></div>
+    <div class="card sheet-card"><div><h3>প্র্যাকটিস শীট (PDF)</h3><p class="muted small">কাগজে পড়তে চাইলে শীট নামাও।</p></div>
       <button class="btn" id="sheetBtn">শীট নামাও</button></div>
     <div id="srcBox"></div>
     ${meta.topics && meta.topics.length ? `<div class="card"><h3>টপিকভিত্তিক দক্ষতা</h3>
-      <p class="muted small">কোন টপিকে তুমি কতটা পারো — লাল মানে আরও প্র্যাকটিস দরকার। টপিকে চাপ দিলে শুধু সেই টপিকের প্রশ্ন আসবে।</p>
+      <p class="muted small">লাল টপিকে আরও প্র্যাকটিস দরকার।</p>
       <div style="margin-top:8px">${meta.topics.map((t, i) => {
         const [a, ok] = (c.tp || {})[t] || [0, 0];
         const accT = a ? Math.round((ok / a) * 100) : null;
@@ -1173,7 +1173,7 @@ async function renderChapter(key, section = '') {
     return `
     <div class="card">
       <h3>এক্সাম মোড (মডেল টেস্ট)</h3>
-      <p class="muted small">প্রতিবার নতুন এলোমেলো প্রশ্নে আনলিমিটেড মডেল টেস্ট। ${toBn(rules.questions)}-এ ${toBn(rules.pass)} হলে অধ্যায় শেষ, তারপর চাইলে পরের টার্গেট ${toBn(rules.target)}/${toBn(rules.questions)}।</p>
+      <p class="muted small">${toBn(rules.questions)}-এ ${toBn(rules.pass)} পেলে অধ্যায় শেষ।</p>
       ${lockLoc ? `<div class="lock-note" style="margin-top:10px">${ic('lock')} আগে <b>${esc(lockLoc.chapter.name)}</b> অধ্যায়ে ${toBn(rules.questions)}-এ ${toBn(rules.pass)} পাও, তারপর এই অধ্যায়ের মডেল টেস্ট খুলবে। <button class="linkbtn" data-go="${esc(lock)}">ওই অধ্যায়ে যাও</button></div>` : ''}
       <div class="spacer"></div>
       ${modes.map((m) => {
@@ -1206,7 +1206,7 @@ async function fillSources(key) {
   const sm = sourceSummary(qs);
   if (!sm.years.length && !sm.school) return;
   box.innerHTML = `<div class="card"><h3>উৎস অনুযায়ী প্র্যাকটিস</h3>
-    <p class="muted small">শুধু নির্দিষ্ট বছরের বোর্ড প্রশ্ন, অথবা শুধু স্কুল-কলেজের প্রশ্ন প্র্যাকটিস করো।</p>
+    <p class="muted small">বছর বা উৎস বেছে প্র্যাকটিস করো।</p>
     <div class="srcchips">${sm.years.map(([y, n]) => `<button data-src="yr-${y}">${toBn(y)} <span>${toBn(n)}</span></button>`).join('')}
       ${sm.board ? `<button data-src="board">সব বোর্ড <span>${toBn(sm.board)}</span></button>` : ''}
       ${sm.school ? `<button data-src="school">স্কুল-কলেজ <span>${toBn(sm.school)}</span></button>` : ''}</div></div>`;
@@ -1224,13 +1224,13 @@ async function renderVideoSection(key, box) {
   const strip = (h) => h.replace(/<math[\s\S]*?<\/math>/g, '…').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   box.innerHTML = `
     <div class="card"><h3>অধ্যায়ের ওভারভিউ ক্লাস</h3>
-      <p class="muted small">পুরো অধ্যায়টা আগে একবার বুঝে নাও, তারপর প্র্যাকটিস করো।</p><div class="spacer"></div>
+      <div class="spacer"></div>
       ${ov.length ? ov.map((v, i) => `<button class="vid-row" data-ov="${i}"><span class="play">▶</span><span class="body"><span class="nm">${esc(v.title || `ক্লাস ${toBn(i + 1)}`)}</span>
         <span class="muted small" style="display:block">পর্ব ${toBn(i + 1)}</span></span></button>`).join('')
         : '<div class="empty-state small">এই অধ্যায়ের ওভারভিউ ভিডিও শিগগিরই আসছে।</div>'}
     </div>
     <div class="card"><h3>MCQ সমাধান ভিডিও</h3>
-      <p class="muted small">প্রতিটি MCQ ধরে ধরে সমাধান। প্র্যাকটিসে কোনো প্রশ্ন না পারলে সেখান থেকেও সরাসরি ভিডিওতে যেতে পারবে।</p><div class="spacer"></div>
+      <p class="muted small">প্রতিটি MCQ-এর সমাধান।</p><div class="spacer"></div>
       ${solve.length ? solve.map(({ q, i }) => `<button class="vid-row" data-sv="${i}"><span class="play">▶</span><span class="body">
         <span class="nm">প্রশ্ন ${toBn(i + 1)}</span><span class="muted small" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(strip(q.stem).slice(0, 90))}</span></span></button>`).join('')
         : '<div class="empty-state small">MCQ সমাধান ভিডিও শিগগিরই আসছে।</div>'}
@@ -1519,7 +1519,7 @@ function openTicket(key, q, picked) {
   q = q.orig || q;
   const fee = settings.videoFee ? `${toBn(settings.videoFee)} টাকা` : '';
   const m = modal(`<h2>শিক্ষককে জিজ্ঞেস করো</h2>
-    <p class="muted small">তোমার সাপোর্ট টিকেট আমাদের শিক্ষকদের কাছে যাবে, তাঁরা বুঝিয়ে দেবেন। উত্তর মেনুর "আমার টিকেট"-এ দেখতে পাবে।</p>
+    <p class="muted small">উত্তর পাবে "আমার টিকেট"-এ।</p>
     <label class="field"><span>কোন জায়গাটা বুঝোনি? লেখো</span><textarea id="tmsg" placeholder="যেমন: ব্যাখ্যার দ্বিতীয় লাইনটা বুঝিনি"></textarea></label>
     <label class="check"><input type="checkbox" id="tvid"><span>ভিডিও ক্লাসে বুঝিয়ে দিতে চাই ${fee ? `(ফি ${fee})` : '(ফি প্রযোজ্য)'}</span></label>
     ${settings.payNote ? `<div class="lock-note hidden" id="pay">${esc(settings.payNote)}</div>` : ''}
@@ -1562,7 +1562,7 @@ function openReport(key, shown, picked) {
   const q = shown.orig || shown;
   const labels = q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS;
   const m = modal(`<h2>${ic('alert')} প্রশ্নে ভুল আছে?</h2>
-    <p class="muted small">তোমার রিপোর্ট আমাদের শিক্ষকরা দেখে যাচাই করবেন। ভুল হলে ঠিক করে দেওয়া হবে, আর তুমি "আমার টিকেট"-এ ফলাফল দেখতে পাবে। ধন্যবাদ!</p>
+    <p class="muted small">ফলাফল পাবে "আমার টিকেট"-এ।</p>
     <div style="margin:10px 0">${Object.entries(REPORT_TYPES).map(([k, v], i) => `<label class="check"><input type="radio" name="rtype" value="${k}" ${i === 0 ? 'checked' : ''}><span>${v}</span></label>`).join('')}</div>
     <label class="field" id="rAnsBox"><span>তোমার মতে সঠিক উত্তর কোনটি?</span>
       <select id="rAns"><option value="-1">জানি না</option>${labels.map((l, k) => `<option value="${k}">(${l})</option>`).join('')}</select></label>
@@ -1667,7 +1667,7 @@ async function renderExam(key, mode) {
     <div class="runbar"><span class="timer" id="tm">--:--</span>
       <span class="small grow"><b id="an">${toBn(answeredN())}</b>/${toBn(qs.length)} উত্তর</span>
       <button class="btn ghost small" id="nav">${ic('list')} তালিকা</button></div>
-    <p class="muted small" style="margin:0 4px 10px">${esc(loc ? loc.chapter.name : '')} · প্রতিটি প্রশ্নের একটি উত্তর বাছাই করো। জমা দেওয়ার আগে পর্যন্ত উত্তর বদলানো যাবে।</p>
+    <p class="muted small" style="margin:0 4px 10px">${esc(loc ? loc.chapter.name : '')} · জমা দেওয়ার আগে উত্তর বদলানো যায়।</p>
     ${(() => { const lay = stimLayout(qs); return qs.map((q, i) => `<div id="eq${i}">${questionHtml(q, { number: i + 1, picked: state.picks[i], ...lay[i] })}</div>`).join(''); })()}
     <div style="height:70px"></div>
     <div class="bottombar"><button class="btn ok big" id="submit">${ic('check')} জমা দাও</button></div>`;
@@ -1989,7 +1989,7 @@ function renderProfile() {
       ${strong.length || weak.length ? `<div class="sw-grid">
         <div><p class="small" style="color:var(--ok)"><b>যেগুলোতে তুমি দারুণ</b></p>${strong.map((x) => `<div class="sw ok"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">আরও প্র্যাকটিস করলে দেখাবে</p>'}</div>
         <div><p class="small" style="color:var(--bad)"><b>যেগুলোতে আরও কাজ দরকার</b></p>${weak.map((x) => `<div class="sw bad"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">কোনো দুর্বল টপিক নেই</p>'}</div>
-      </div>` : '<p class="muted">কোনো টপিকে অন্তত ৫টি প্রশ্নের উত্তর দিলে এখানে তোমার শক্তি-দুর্বলতা দেখাবে।</p>'}</div>
+      </div>` : '<p class="muted">কোনো টপিকে ৫টি উত্তর দিলে এখানে দেখাবে।</p>'}</div>
     </div>
 
     <div class="psec ${profTab === 'win' ? 'on' : ''}" data-sec="win">
