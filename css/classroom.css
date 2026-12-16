@@ -330,3 +330,7 @@
 .inst-done h2 { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 6px; font-size: 1.15rem; }
 .inst-done h2 svg.i { color: var(--ok); width: 1.3em; height: 1.3em; }
 .inst-where { text-align: left; margin: 10px auto 12px; padding-left: 22px; display: grid; gap: 8px; line-height: 1.6; max-width: 320px; }
+.boot .boot-addr { font-size: .82rem; margin-top: 10px; }
+.lf-addr { font-style: normal; font-size: .85rem; line-height: 1.7; margin: 10px 0; }
+.lf-addr svg.i { width: 1em; height: 1em; margin-right: 4px; vertical-align: -2px; }
+.lf-addr a { color: inherit; text-decoration: underline; }

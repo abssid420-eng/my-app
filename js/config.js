@@ -90,3 +90,14 @@ export const GROUPS = {
 // half minute and reloads itself at once, so a change shows up in real time.
 // When the app is final, set this to false: then a new version waits for the next page change instead.
 export const REALTIME_UPDATE = true;
+
+// The institution's public contact details, shown in the footer and given to search engines.
+// (the phone and address are the same on Google Maps, so Google trusts that they belong together)
+export const ORG = {
+  name: 'Orbit Academy',
+  phone: '01940397703',
+  address: '১৫, মোস্তফা মিয়া প্লাজা (মোস্তফা প্লাজা), ২৭ চাপাইন রোড, ডগরমুড়া — শাহবাগ ৩ রাস্তার মোড়, সাভার, ঢাকা ১৩৪৩',
+  map: 'https://maps.app.goo.gl/rNDx8gxpXXptneZU6',
+  facebook: 'https://www.facebook.com/orbitacademyonline/',
+  youtube: 'https://www.youtube.com/@OrbitAcademyOnline',
+};
