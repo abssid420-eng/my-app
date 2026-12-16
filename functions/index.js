@@ -99,3 +99,26 @@ Object.assign(exports, require('./pay'));
 
 // ---------- SMS code for a forgotten password ----------
 Object.assign(exports, require('./otp'));
+
+// ---------- tell the owner(s) ----------
+async function owners(db) {
+  const all = await db.collection('admins').get();
+  return all.docs.filter((d) => d.data().role !== 'teacher').map((d) => d.id);
+}
+exports.topupAlert = onDocumentCreated({ document: 'topups/{id}', region: 'asia-south1', maxInstances: 2 }, async (e) => {
+  const t = e.data && e.data.data();
+  if (!t || t.status !== 'open') return;
+  const db = getFirestore();
+  await sendNotes(db, (await owners(db)).map((to) => ({ to, title: 'নতুন রিচার্জ অনুরোধ', body: `${String(t.name || 'ছাত্র').slice(0, 40)} · ${Number(t.amount) || 0} টাকা। যাচাই করুন।`, link: 'money' })));
+});
+
+// once a day: SMS balance below about 40 messages (a sign-up stops working at zero)
+exports.smsBalanceAlert = onSchedule({ schedule: 'every day 10:00', timeZone: 'Asia/Dhaka', region: 'asia-south1', maxInstances: 1 }, async () => {
+  const db = getFirestore();
+  const k = (await db.doc('serverSecrets/bulksms').get()).data();
+  if (!k || !k.apiKey) return;
+  const out = await fetch(`https://bulksmsbd.net/api/getBalanceApi?api_key=${encodeURIComponent(k.apiKey)}`).then((r) => r.json()).catch(() => ({}));
+  const balance = Number(out.balance);
+  if (out.balance === undefined || balance >= 14) return;
+  await sendNotes(db, (await owners(db)).map((to) => ({ to, title: 'SMS ব্যালেন্স কমে গেছে', body: `আছে ${balance} টাকা। রিচার্জ না করলে মোবাইল নম্বরে সাইনআপ বন্ধ হবে।`, link: 'money' })));
+});

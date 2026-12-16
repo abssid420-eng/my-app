@@ -130,3 +130,20 @@ export function cashbackOf(sub, cfg) {
   const v = Math.floor((sub * c.pct) / 100);
   return c.max > 0 ? Math.min(v, c.max) : v;
 }
+
+// "tell a friend" on a result: the score, the site and (when referrals are on) the student's code
+export async function shareResult({ S, user, sid, settings }, line) {
+  const cfg = settings || {};
+  let text = `${line} তুমিও Orbit Academy-তে প্র্যাকটিস করো: ${location.origin}/`;
+  if (cfg.refOn !== false && user && sid) {
+    const code = referCodeOf(sid);
+    let c = await S.getOne('coupons', code).catch(() => null);
+    if (!c) {
+      const value = Math.round(cfg.refDisc ?? 30);
+      try { await S.setOne('coupons', code, { ref: user.uid, kind: 'flat', value, active: true, min: 0, createdAt: Date.now() }, false); c = { value }; } catch { c = null; }
+    }
+    if (c) text += `\nআমার কোড ${code} দিলে বই বা কোর্সে ছাড় পাবে।`;
+  }
+  if (navigator.share) { try { await navigator.share({ title: 'Orbit Academy', text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}

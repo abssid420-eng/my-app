@@ -171,6 +171,7 @@ export async function renderWallet() {
   let tops = [];
   try { await refresh(); [tx, tops] = await Promise.all([C.S.myTx(C.user.uid).catch(() => []), C.S.myTopups(C.user.uid).catch(() => [])]); } catch { /* show what we have */ }
   const st = C.settings;
+  const payNumber = (String(st.payInfo || st.payNote || '').match(/01[3-9]\d{8}/) || [])[0];
   const ps = plans(st);
   const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইনে অংশগ্রহণ', refer: 'রেফার পুরস্কার 🎁', cashback: 'ক্যাশব্যাক 💰', code: 'বইয়ের গিফট কোড', gift: 'গিফট বোনাস' };
   const active = planActive();
@@ -208,7 +209,9 @@ export async function renderWallet() {
       <button class="btn block big" id="oGo">পেমেন্ট করো</button></div>` : ''}
     <div class="card"><h3>${ic('card')} ${st.sslOn ? 'টাকা পাঠিয়ে রিচার্জ' : 'রিচার্জ করো'}</h3>
       <div class="payinfo">${st.payInfo || st.payNote ? esc(st.payInfo || st.payNote).replace(/\n/g, '<br>') : 'বিকাশ/নগদে টাকা পাঠানোর নম্বর শিগগিরই এখানে দেওয়া হবে। আপাতত টিকেট দিয়ে যোগাযোগ করো।'}</div>
-      <p class="muted small">টাকা পাঠিয়ে নিচের ফর্মে ট্রানজেকশন আইডি দাও। অ্যাডমিন যাচাই করে তোমার ওয়ালেটে টাকা যোগ করে দেবেন।</p>
+      ${payNumber ? `<button type="button" class="btn ghost block" id="copyNum">${ic('copy')} নম্বর কপি করো: <b>${esc(payNumber)}</b></button>` : ''}
+      <ol class="pay-steps"><li>উপরের নম্বরে <b>Send Money</b> করো</li><li>বিকাশ/নগদের SMS থেকে <b>TrxID</b> কপি করো</li><li>নিচের ঘরগুলো পূরণ করে অনুরোধ পাঠাও</li></ol>
+      <p class="muted small">যাচাই হলে টাকা ওয়ালেটে যোগ হবে আর তুমি নোটিফিকেশন পাবে। তারপর উপরে থেকে প্ল্যান কিনবে।</p>
       <div class="form-row"><label class="field"><span>কত টাকা</span><input id="tAmt" type="number" min="10" inputmode="numeric" placeholder="৫০০"></label>
         <label class="field"><span>মাধ্যম</span><select id="tWay"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option><option>অন্যান্য</option></select></label></div>
       <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input id="tFrom" type="tel" inputmode="tel" placeholder="01XXXXXXXXX"></label>
@@ -225,6 +228,7 @@ export async function renderWallet() {
     toast(pay === 'ok' ? 'রিচার্জ সফল হয়েছে' : pay === 'review' ? 'পেমেন্ট যাচাই চলছে, একটু পরে দেখো' : 'পেমেন্ট সম্পন্ন হয়নি', pay === 'fail' ? 'bad' : 'ok');
     history.replaceState(null, '', '#/wallet');
   }
+  if ($('#copyNum')) $('#copyNum').onclick = async () => { try { await navigator.clipboard.writeText(payNumber); toast('নম্বর কপি হয়েছে', 'ok'); } catch { toast(payNumber); } };
   if ($('#oGo')) $('#oGo').onclick = once($('#oGo'), async () => {
     const a = Number($('#oAmt').value);
     if (!Number.isInteger(a) || a < 10 || a > 20000) return toast('১০ থেকে ২০,০০০ টাকার মধ্যে দাও', 'bad');

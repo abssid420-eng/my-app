@@ -958,7 +958,7 @@ function renderHome() {
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${guide}
-    ${newbie ? '' : `<div id="texSlot"></div>${planNotice()}<div id="instSlot"></div><div id="growSlot"></div>${study.dailyCard()}`}
+    ${newbie ? '' : `<div id="texSlot"></div>${planNotice()}<div id="instSlot"></div><div id="pushSlot"></div><div id="growSlot"></div>${study.dailyCard()}`}
     ${newbie && track === 'board' ? '' : trackBar()}
     ${newbie ? '' : plus.homeTop()}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}
@@ -996,6 +996,7 @@ function renderHome() {
     tex.fillCard($('#texSlot'));
     growthCard($('#growSlot'));
     import('./growth-more.js').then((m) => m.installBanner($('#instSlot'))).catch(() => {});
+    import('./push.js').then((m) => m.pushCard($('#pushSlot'), S, user.uid, { ic, toast })).catch(() => {});
     study.bindDaily();
   }
   study.bindCountdown(() => renderHome());
@@ -1806,10 +1807,12 @@ function renderResult(key, mode, qs, state, score, { wasPassed, passedNow, dur }
         <div class="stat"><b>${fmtTime(dur / 1000)}</b><span>সময় লেগেছে</span></div>
       </div>
       <div class="row-end" style="justify-content:center">${actions}</div>
+      <button type="button" class="linkbtn" id="shareRes" style="margin-top:10px">${ic('send')} বন্ধুকে ফল জানাও</button>
     </div>
     <div class="row-between" style="margin:4px 4px 10px"><h3>উত্তরপত্র</h3>
       <label class="check small"><input type="checkbox" id="onlyWrong"> শুধু ভুল/বাদ</label></div>
     <div id="review"></div>`;
+  $('#shareRes').onclick = async () => (await import('./coupon.js')).shareResult({ S, user, sid: (profile || {}).sid, settings }, `আমি মডেল টেস্টে ${toBn(score)}/${toBn(qs.length)} পেয়েছি!`);
   if (score >= m.target || (passedNow && !wasPassed)) confetti();
   const lay = stimLayout(qs);
   const drawReview = (onlyWrong) => {

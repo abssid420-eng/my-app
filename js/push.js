@@ -15,3 +15,15 @@ export async function enablePush(S, uid, ask = false) {
   localStorage.setItem('orbit_push_uid', uid);
   return true;
 }
+// a card on the home page, until notifications are on or the student says no
+export function pushCard(el, S, uid, { ic, toast }) {
+  if (!el || S.mode !== 'firebase' || !pushSupported() || pushOn(uid) || Notification.permission === 'denied' || localStorage.getItem(`orbit_push_no_${uid}`)) return;
+  el.innerHTML = `<div class="card push-card">${ic('bell')}<span class="grow"><b>নোটিফিকেশন চালু করো</b><small>পড়ার রিমাইন্ডার, রিচার্জ আর নতুন খবর ফোনে পাবে</small></span>
+    <button type="button" class="btn small" data-on>চালু করো</button><button type="button" class="linkbtn small" data-no>পরে</button></div>`;
+  el.querySelector('[data-no]').onclick = () => { localStorage.setItem(`orbit_push_no_${uid}`, '1'); el.innerHTML = ''; };
+  el.querySelector('[data-on]').onclick = async () => {
+    try {
+      if (await enablePush(S, uid, true)) { el.innerHTML = ''; toast('নোটিফিকেশন চালু হয়েছে', 'ok'); } else toast('ফোনের সেটিংস থেকে অনুমতি দাও', 'bad');
+    } catch (e) { toast(e.message, 'bad'); }
+  };
+}
