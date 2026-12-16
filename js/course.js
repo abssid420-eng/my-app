@@ -7,6 +7,7 @@ import { catOf, catTabs, bySection } from './perks.js';
 import { badgeCard, badgesOf, weekBest, cardsOf, flashcards, formulaSheet } from './course-more.js';
 import { isReferCode } from './coupon.js';
 import { qText, qOpt, qExpl, qKey, wrongList, mistakeBook, planCard, askPlan, calendarFile, lockedMap, topicsOf } from './course-extra.js';
+import { heroHtml, resumeHtml, statsHtml, statsOf, curriculumHtml, overviewHtml, filesHtml, notesText, reviewsHtml, sideList, nextCard, hhmm } from './course-room.js';
 
 let C = null; // the shop context from app.js
 export const setCardCtx = (ctx) => { C = ctx; };
@@ -138,14 +139,29 @@ async function classroom(c, secs, content, tab) {
   const locks = C.staff ? {} : lockedMap(c, secs, pg);
   const next = all.find((l) => l.id === pg.last && !locks[l.id]) || all.find((l) => !pg.done[l.id] && !locks[l.id]) || all[0];
   const lives = (content.live || []).slice().sort((a, b) => b.at - a.at);
-  const items = [['cur', 'কারিকুলাম'], ...(lives.length ? [['live', 'লাইভ']] : []), ['res', 'রেজাল্ট'], ...(content.formula ? [['formula', 'সূত্র']] : []), ['qa', 'প্রশ্নোত্তর'], ['info', 'তথ্য ও রিভিউ']];
-  set(`<div class="card dash"><h3>${esc(c.title)}</h3><div class="row-between"><span class="small muted">${toBn(n)}/${toBn(all.length)} লেসন শেষ</span><b>${toBn(Math.round(pct))}%</b></div>${progressBar(pct, 'ok')}
-      <div class="row" style="margin-top:10px">${next ? `<button class="btn" data-l="${esc(next.id)}">${ic('play')} ${pg.last ? 'যেখানে ছিলে' : 'শুরু করো'}: ${esc(next.title)}</button>` : ''}
-      ${c.certificate && allDone(secs, pg) ? '<button class="btn ghost" id="cert">সার্টিফিকেট নাও</button>' : c.certificate ? '<span class="small muted">সব লেসন শেষ করলে সার্টিফিকেট</span>' : ''}</div></div>
+  const items = [['cur', 'কারিকুলাম'], ['ov', 'সারাংশ'], ['files', 'নোট ও ফাইল'], ...(lives.length ? [['live', 'লাইভ']] : []), ['res', 'রেজাল্ট'], ...(content.formula ? [['formula', 'সূত্র']] : []), ['qa', 'প্রশ্নোত্তর'], ['info', 'তথ্য ও রিভিউ']];
+  const st = statsOf(all, pg);
+  const left = all.length - n;
+  set(`${heroHtml(c, st, pct)}${resumeHtml(next, pg, st, c)}${statsHtml(st)}
+    ${c.certificate ? `<div class="card cr-cert row-between"><span class="small muted">${allDone(secs, pg) ? 'অভিনন্দন! কোর্স শেষ।' : `সার্টিফিকেট পেতে আর ${toBn(left)}টি লেসন বাকি`}</span>${allDone(secs, pg) ? '<button class="btn" id="cert">সার্টিফিকেট নাও</button>' : ''}</div>` : ''}
     ${all.length > 1 ? planCard(secs, pg) : ''}${c.includes && c.includes.length ? '<div id="inc"></div>' : ''}${tabs(items, tab && items.some((x) => x[0] === tab) ? tab : 'cur')}`);
   const box = () => $('#tab', C.root);
+  const cf = { f: 'all', q: '' };
+  const drawCur = () => {
+    box().innerHTML = secs.length ? curriculumHtml(secs, pg, locks, next && next.id, cf.f, cf.q) : '<div class="card muted">লেসন শিগগিরই যোগ হবে।</div>';
+    $$('[data-cf]', box()).forEach((b) => b.onclick = () => { cf.f = b.dataset.cf; drawCur(); });
+    const qi = $('#crq', box());
+    if (qi) { qi.oninput = () => { cf.q = qi.value; const pos = qi.selectionStart; drawCur(); const n2 = $('#crq', box()); n2.focus(); n2.setSelectionRange(pos, pos); }; }
+    $$('[data-l]', box()).forEach((b) => b.onclick = () => (locks[b.dataset.l] ? toast(locks[b.dataset.l], 'bad') : C.go(`#/course/${c.id}/${b.dataset.l}`)));
+  };
   const show = (k) => {
-    if (k === 'cur') box().innerHTML = secs.map((s) => { const d = s.lessons.filter((l) => pg.done[l.id]).length; return `<details class="card sec" open><summary>${esc(s.t || 'লেসন')} <span class="small muted">${toBn(d)}/${toBn(s.lessons.length)}</span></summary>${s.lessons.map((l) => `<button class="lesson ${locks[l.id] ? 'locked' : 'open'} lrow" data-l="${esc(l.id)}"><span class="no ${pg.done[l.id] ? 'done' : ''}">${pg.done[l.id] ? '✓' : ic(locks[l.id] ? 'lock' : 'play')}</span><span class="grow">${esc(l.title)} <small class="muted">${l.dur ? `${toBn(l.dur)} মি.` : ''}${(l.quiz || []).length ? ' 📝' : ''}${l.pdf ? ' 📄' : ''}${l.task ? ' ✍️' : ''}${locks[l.id] ? ` · ${esc(locks[l.id])}` : ''}</small></span>${pg.quiz[l.id] ? `<span class="chip ok">${toBn(pg.quiz[l.id].s)}/${toBn(pg.quiz[l.id].n)}</span>` : ''}${ic('next')}</button>`).join('')}</details>`; }).join('') || '<div class="card muted">লেসন শিগগিরই যোগ হবে।</div>';
+    if (k === 'cur') drawCur();
+    if (k === 'ov') box().innerHTML = overviewHtml(c, st, content);
+    if (k === 'files') {
+      box().innerHTML = filesHtml(secs, pg);
+      const ex = $('#exNotes', box());
+      if (ex) ex.onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([notesText(c, secs, pg)], { type: 'text/plain;charset=utf-8' })); a.download = 'আমার-নোট.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+    }
     if (k === 'live') { box().innerHTML = `<div class="card">${lives.map((l) => liveRow(l)).join('')}</div>`; bindRec(); tick(); $$('[data-att]', box()).forEach((a) => a.addEventListener('click', () => { pg.att = pg.att || {}; pg.att[a.dataset.att] = Date.now(); saveProg(pg, true); })); }
     if (k === 'formula') formulaSheet(box(), c, content.formula);
     if (k === 'res') results(box(), c, secs, pg);
@@ -155,7 +171,7 @@ async function classroom(c, secs, content, tab) {
   };
   bindTabs(show);
   show(tab && items.some((x) => x[0] === tab) ? tab : 'cur');
-  $$('.dash [data-l], .plan-c [data-l]', C.root).forEach((b) => b.onclick = () => (locks[b.dataset.l] ? toast(locks[b.dataset.l], 'bad') : C.go(`#/course/${c.id}/${b.dataset.l}`)));
+  $$('.cr-resume [data-l], .plan-c [data-l]', C.root).forEach((b) => b.onclick = () => (locks[b.dataset.l] ? toast(locks[b.dataset.l], 'bad') : C.go(`#/course/${c.id}/${b.dataset.l}`)));
   $$('[data-plan]', C.root).forEach((b) => b.onclick = () => askPlan(secs, pg, () => saveProg(pg, true), () => classroom(c, secs, content)));
   $$('[data-ics]', C.root).forEach((b) => b.onclick = () => calendarFile(c, content.live, pg));
   if ($('#cert', C.root)) $('#cert', C.root).onclick = once($('#cert', C.root), () => makeCert(c, pg));
@@ -163,11 +179,10 @@ async function classroom(c, secs, content, tab) {
 }
 
 async function infoTab(el, c) {
-  const mine = await C.S.getOne('courseReviews', `${c.id}_${C.user.uid}`).catch(() => null);
+  const [mine, revs] = await Promise.all([C.S.getOne('courseReviews', `${c.id}_${C.user.uid}`).catch(() => null), C.S.list('courseReviews', 'cid', c.id).catch(() => [])]);
   el.innerHTML = `${c.routine || c.routinePdf ? `<div class="card"><h3>রুটিন</h3><p class="pre">${esc(c.routine || '')}</p>${c.routinePdf ? `<a class="btn small ghost" href="${esc(c.routinePdf)}" target="_blank" rel="noopener">${ic('download')} PDF</a>` : ''}</div>` : ''}
     ${c.group_link ? `<div class="card"><h3>ব্যাচের গ্রুপ</h3><a class="btn small" href="${esc(c.group_link)}" target="_blank" rel="noopener">গ্রুপে যোগ দাও</a></div>` : ''}
-    <div class="card"><h3>তোমার রিভিউ</h3><select class="input" id="rs">${[5, 4, 3, 2, 1].map((s) => `<option value="${s}" ${mine && mine.stars === s ? 'selected' : ''}>${'★'.repeat(s)}</option>`).join('')}</select>
-      <textarea class="input" id="rt" rows="3" maxlength="500" placeholder="কোর্সটা কেমন লাগছে?">${esc((mine && mine.text) || '')}</textarea><button class="btn small" id="rgo">জমা দাও</button></div>`;
+    ${reviewsHtml(revs, mine)}`;
   $('#rgo', el).onclick = once($('#rgo', el), async () => {
     try { await C.S.setOne('courseReviews', `${c.id}_${C.user.uid}`, { cid: c.id, uid: C.user.uid, name: myName().split(/\s+/)[0], stars: +$('#rs', el).value, text: $('#rt', el).value.trim(), at: Date.now() }, false); toast('ধন্যবাদ!', 'ok'); } catch (e) { toast(e.message, 'bad'); }
   });
@@ -226,13 +241,27 @@ async function lessonPage(c, secs, l) {
   const yt = src && src.includes('youtube');
   const cards = cardsOf(l.cards);
   const items = [['note', 'শিট ও নোট'], ...(cards.length ? [['cards', '🃏 ফ্ল্যাশকার্ড']] : []), ...((l.quiz || []).length ? [['quiz', 'পরীক্ষা']] : []), ...(l.task ? [['task', 'লিখিত']] : []), ['qa', 'প্রশ্ন'], ['mine', 'আমার নোট']];
-  set(`<div class="row-between"><button class="btn small ghost" id="back">${ic('back')} কারিকুলাম</button><span class="small muted">${toBn(i + 1)}/${toBn(all.length)}</span></div><h3>${esc(l.title)}</h3>
-    ${l.video ? `<div class="player" id="pl">${src ? `<div class="video-box"><iframe id="yt" src="${esc(yt ? `${src}&enablejsapi=1&fs=0&playsinline=1&origin=${encodeURIComponent(location.origin)}` : src)}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : `<a class="btn block" href="${esc(l.video)}" target="_blank" rel="noopener">${ic('play')} ভিডিও খোলো</a>`}
-      <div class="pctl">${yt ? '<button class="btn small ghost" data-seek="-10">⏪ ১০</button><button class="btn small ghost" data-seek="10">১০ ⏩</button><select class="input" id="spd">' + [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((s) => `<option value="${s}" ${s === 1 ? 'selected' : ''}>${toBn(s)}x</option>`).join('') + '</select><button class="btn small ghost" id="bm">বুকমার্ক</button>' : ''}<button class="btn small ghost" id="full">বড় পর্দা</button></div>${yt ? '<p class="small muted">ভিডিওর মান (৩৬০p–১০৮০p) প্লেয়ারের ⚙️ থেকে; নেট ধীর হলে নিজে থেকেই কমে যায়।</p>' : ''}</div>` : ''}
+  const secOf = secs.find((s) => s.lessons.some((x) => x.id === l.id));
+  const doneN = all.filter((x) => pg.done[x.id]).length;
+  const nextL = all[i + 1] || null;
+  const autoOn = () => localStorage.getItem('cr_auto') !== '0';
+  const metaChips = [l.dur ? [ic('clock'), hhmm(l.dur)] : null, (l.quiz || []).length ? [ic('exam'), `${toBn(l.quiz.length)}টি প্রশ্নের পরীক্ষা`] : null, l.pdf ? [ic('file'), 'লেকচার শিট'] : null, l.task ? [ic('edit'), 'লিখিত কাজ'] : null, l.free ? [ic('unlock'), 'ফ্রি প্রিভিউ'] : null].filter(Boolean);
+  set(`<div class="ls-wrap"><div class="ls-main">
+    <div class="ls-top"><button class="btn small ghost" id="back">${ic('back')} কারিকুলাম</button><div class="grow"><small class="muted">${esc((secOf && secOf.t) || '')}</small></div><span class="chip">${toBn(i + 1)}/${toBn(all.length)}</span></div>
+    <div class="ls-bar" title="কোর্সের অগ্রগতি"><i style="width:${all.length ? (doneN / all.length) * 100 : 0}%"></i></div>
+    <h3 class="ls-title">${esc(l.title)}</h3>
+    ${metaChips.length ? `<div class="ls-meta">${metaChips.map(([ico, t]) => `<span>${ico} ${t}</span>`).join('')}</div>` : ''}
+    ${l.video ? `<div class="player ls-player" id="pl">${src ? `<div class="video-box"><iframe id="yt" src="${esc(yt ? `${src}&enablejsapi=1&fs=0&playsinline=1&origin=${encodeURIComponent(location.origin)}` : src)}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : `<a class="btn block" href="${esc(l.video)}" target="_blank" rel="noopener">${ic('play')} ভিডিও খোলো</a>`}
+      <div class="ls-ctl">${yt ? `<button class="btn small ghost" data-seek="-10">${ic('back')} ১০ সে.</button><button class="btn small ghost" data-seek="10">১০ সে. ${ic('next')}</button><div class="ls-spd" id="spd">${[0.75, 1, 1.25, 1.5, 2].map((s) => `<button type="button" data-sp="${s}" class="${s === 1 ? 'on' : ''}">${toBn(s)}x</button>`).join('')}</div><button class="btn small ghost" id="bm">${ic('bookmark')} বুকমার্ক</button><button class="btn small ghost" id="nt">${ic('edit')} নোট</button>` : ''}<button class="btn small ghost" id="full">বড় পর্দা</button>${yt ? `<label class="ls-toggle"><input type="checkbox" id="auto" ${autoOn() ? 'checked' : ''}> অটো-প্লে</label>` : ''}</div>
+      ${yt ? `<div class="ls-note-row" id="ntRow" hidden><input class="input" id="ntIn" maxlength="100" placeholder="ভিডিওর এই মুহূর্তে কী নোট রাখবে?"><button class="btn small" id="ntSave">সেভ</button></div><p class="ls-keys"><kbd>←</kbd> <kbd>→</kbd> ১০ সেকেন্ড · <kbd>K</kbd> থামাও/চালাও · <kbd>N</kbd> পরের · <kbd>P</kbd> আগের · <kbd>B</kbd> বুকমার্ক। ভিডিওর মান প্লেয়ারের গিয়ার থেকে।</p>` : ''}</div>` : ''}
     ${yt && topics.length ? `<div class="topics">${topics.map((t) => `<button class="btn small ghost" data-tp="${t.t}">${mmss(t.t)} ${esc(t.x)}</button>`).join('')}</div>` : ''}
     <div class="row-between lnav"><button class="btn ghost" id="prev" ${i ? '' : 'disabled'}>আগের</button><button class="btn ${pg.done[l.id] ? 'ghost' : ''}" id="done">${pg.done[l.id] ? 'শেষ হয়েছে' : 'লেসন শেষ করলাম'}</button><button class="btn ghost" id="nxt" ${i < all.length - 1 ? '' : 'disabled'}>পরের</button></div>
-    ${tabs(items, 'note')}`);
+    ${nextCard(nextL, nextL && locks[nextL.id])}
+    ${tabs(items, 'note')}</div>${sideList(secs, pg, locks, l.id)}</div>`);
   $('#back', C.root).onclick = () => C.go(`#/course/${c.id}`);
+  if (nextL && $('#nextCard', C.root)) $('#nextCard', C.root).onclick = () => (locks[nextL.id] ? toast(locks[nextL.id], 'bad') : C.go(`#/course/${c.id}/${nextL.id}`));
+  $$('.ls-aside [data-l]', C.root).forEach((b) => b.onclick = () => (locks[b.dataset.l] ? toast(locks[b.dataset.l], 'bad') : C.go(`#/course/${c.id}/${b.dataset.l}`)));
+  const curItem = $('.ls-aside .ls-item.cur', C.root); if (curItem && curItem.scrollIntoView) { const a = $('.ls-aside', C.root); if (a) a.scrollTop = Math.max(0, curItem.offsetTop - 120); }
   if (i) $('#prev', C.root).onclick = () => C.go(`#/course/${c.id}/${all[i - 1].id}`);
   if (i < all.length - 1) $('#nxt', C.root).onclick = () => C.go(`#/course/${c.id}/${all[i + 1].id}`);
   const markDone = (on) => { const had = badgesOf(pg, all.length).filter((b) => b[3]).map((b) => b[1]); if (on) pg.done[l.id] = Date.now(); else delete pg.done[l.id]; saveProg(pg, true); const won = badgesOf(pg, all.length).filter((b) => b[3] && !had.includes(b[1])); if (on && won.length) toast(`${won[0][0]} নতুন ব্যাজ: ${won[0][1]}!`, 'ok'); const b = $('#done', C.root); if (b) { b.textContent = on ? 'শেষ হয়েছে' : 'লেসন শেষ করলাম'; b.classList.toggle('ghost', on); } };
@@ -244,12 +273,31 @@ async function lessonPage(c, secs, l) {
     const frame = $('#yt', C.root);
     const send = (o) => frame.contentWindow && frame.contentWindow.postMessage(JSON.stringify(o), '*');
     const cmd = (func, ...args) => send({ event: 'command', func, args });
-    const st = { t: 0, d: 0, resumed: false, saved: 0 };
+    const st = { t: 0, d: 0, resumed: false, saved: 0, state: -1, ended: false, rateSet: false };
+    let cdT = null;
+    const stopCd = () => { clearInterval(cdT); cdT = null; const o = $('#lsAuto', C.root); if (o) o.remove(); };
+    // the lesson ended: mark it done and (if switched on) count down to the next lesson
+    const endLesson = () => {
+      if (st.ended) return;
+      st.ended = true;
+      if (!pg.done[l.id]) markDone(true);
+      if (!nextL || locks[nextL.id] || !autoOn()) return;
+      const vb = $('.video-box', C.root);
+      if (!vb || $('#lsAuto', C.root)) return;
+      let n = 6;
+      vb.insertAdjacentHTML('beforeend', `<div class="ls-auto" id="lsAuto"><span>পরের লেসন</span><b>${esc(nextL.title)}</b><div class="cnt" id="lsCnt">${toBn(n)}</div><div class="row"><button class="btn" id="lsGo">এখনই যাও</button><button class="btn ghost" id="lsNo">বাতিল</button></div></div>`);
+      const go = () => { stopCd(); C.go(`#/course/${c.id}/${nextL.id}`); };
+      $('#lsGo', C.root).onclick = go;
+      $('#lsNo', C.root).onclick = stopCd;
+      cdT = setInterval(() => { n--; const el = $('#lsCnt', C.root); if (el) el.textContent = toBn(n); if (n <= 0) go(); }, 1000);
+    };
     const onMsg = (e) => {
       if (e.source !== frame.contentWindow) return;
       let d; try { d = JSON.parse(e.data); } catch { return; }
       const info = d.info || {};
       if (info.duration) st.d = info.duration;
+      if (st.d && !st.rateSet) { st.rateSet = true; const sp = +localStorage.getItem('cr_spd') || 1; if (sp !== 1) cmd('setPlaybackRate', sp); }
+      if (typeof info.playerState === 'number') { st.state = info.playerState; if (st.state === 0) endLesson(); else if (st.state === 1) { st.ended = false; stopCd(); } }
       if (typeof info.currentTime !== 'number') return;
       if (!st.resumed && st.d) { st.resumed = true; const at = pg.pos[l.id] || 0; if (at > 15 && at < st.d - 30 && info.currentTime < 3) { cmd('seekTo', at, true); return; } }
       st.t = info.currentTime;
@@ -258,10 +306,35 @@ async function lessonPage(c, secs, l) {
     };
     window.addEventListener('message', onMsg);
     const hello = setInterval(() => { if (!document.body.contains(frame)) return stopPlayer(); if (!st.d) send({ event: 'listening', id: 'yt' }); return null; }, 700);
-    player = { off: () => { window.removeEventListener('message', onMsg); clearInterval(hello); } };
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target;
+      if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+      const back = () => cmd('seekTo', Math.max(0, st.t - 10), true);
+      const fwd = () => cmd('seekTo', st.t + 10, true);
+      const toggle = () => cmd(st.state === 1 ? 'pauseVideo' : 'playVideo');
+      const act = {
+        arrowleft: back, j: back, arrowright: fwd, l: fwd, k: toggle, ' ': toggle,
+        n: () => { if (nextL && !locks[nextL.id]) C.go(`#/course/${c.id}/${nextL.id}`); },
+        p: () => { if (i) C.go(`#/course/${c.id}/${all[i - 1].id}`); },
+        b: () => addBm(''),
+        f: () => { const fb = $('#full', C.root); if (fb) fb.click(); },
+      }[e.key.toLowerCase()];
+      if (act) { e.preventDefault(); act(); }
+    };
+    document.addEventListener('keydown', onKey);
+    player = { off: () => { window.removeEventListener('message', onMsg); document.removeEventListener('keydown', onKey); clearInterval(hello); stopCd(); } };
     $$('[data-seek]', C.root).forEach((b) => b.onclick = () => cmd('seekTo', Math.max(0, st.t + +b.dataset.seek), true));
-    $('#spd', C.root).onchange = (e) => cmd('setPlaybackRate', +e.target.value);
-    $('#bm', C.root).onclick = () => { (pg.marks[l.id] = pg.marks[l.id] || []).push({ t: Math.round(st.t), x: '' }); saveProg(pg, true); toast(`${mmss(st.t)} বুকমার্ক হলো`, 'ok'); if ($('[data-tab="mine"]', C.root).classList.contains('on')) show('mine'); };
+    const sp0 = +localStorage.getItem('cr_spd') || 1;
+    $$('[data-sp]', C.root).forEach((b) => { b.classList.toggle('on', +b.dataset.sp === sp0); b.onclick = () => { cmd('setPlaybackRate', +b.dataset.sp); localStorage.setItem('cr_spd', b.dataset.sp); $$('[data-sp]', C.root).forEach((x) => x.classList.toggle('on', x === b)); }; });
+    $('#auto', C.root).onchange = (e) => { localStorage.setItem('cr_auto', e.target.checked ? '1' : '0'); if (!e.target.checked) stopCd(); };
+    const addBm = (text) => { (pg.marks[l.id] = pg.marks[l.id] || []).push({ t: Math.round(st.t), x: text }); saveProg(pg, true); toast(`${mmss(st.t)} ${text ? 'নোট' : 'বুকমার্ক'} হলো`, 'ok'); const mt = $('[data-tab="mine"]', C.root); if (mt && mt.classList.contains('on')) show('mine'); };
+    $('#bm', C.root).onclick = () => addBm('');
+    // a note pinned to the exact second of the video
+    $('#nt', C.root).onclick = () => { const row = $('#ntRow', C.root); row.hidden = !row.hidden; if (!row.hidden) { cmd('pauseVideo'); $('#ntIn', C.root).focus(); } };
+    const saveNote = () => { const inp = $('#ntIn', C.root); const x = inp.value.trim().slice(0, 100); addBm(x); inp.value = ''; $('#ntRow', C.root).hidden = true; cmd('playVideo'); };
+    $('#ntSave', C.root).onclick = saveNote;
+    $('#ntIn', C.root).onkeydown = (e) => { if (e.key === 'Enter') saveNote(); };
     st.jump = (t) => { cmd('seekTo', t, true); cmd('playVideo'); frame.scrollIntoView({ behavior: 'smooth' }); };
     player.jump = st.jump;
     player.now = () => Math.round(st.t);
