@@ -1,11 +1,8 @@
-// Wallet recharge through SSLCommerz (bKash, Nagad, cards). The store id and password live only in
-// Google's secret vault. Money is added only after SSLCommerz's own validation server confirms it.
+// Wallet recharge through SSLCommerz (bKash, Nagad, cards). The store id and password are kept in
+// serverSecrets/sslcommerz, which the database rules let no browser read or write. Money is added only after SSLCommerz's own validation server confirms it.
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
-const { defineSecret } = require('firebase-functions/params');
 const { getFirestore } = require('firebase-admin/firestore');
 
-const STORE_ID = defineSecret('SSL_STORE_ID');
-const STORE_PASS = defineSecret('SSL_STORE_PASS');
 const REGION = 'asia-south1';
 const SITE = 'https://orbitacademyonline.com/';
 const RETURN = `https://${REGION}-orbit-academy-4f898.cloudfunctions.net/payReturn`;
@@ -15,8 +12,49 @@ const MAX = 20000;
 // config/app.sslSandbox = true sends everything to the test gateway (with a sandbox store id)
 async function appCfg(db) { return (await db.doc('config/app').get()).data() || {}; }
 const host = (cfg) => (cfg.sslSandbox ? 'https://sandbox.sslcommerz.com' : 'https://securepay.sslcommerz.com');
+async function keys(db) {
+  const k = (await db.doc('serverSecrets/sslcommerz').get()).data();
+  if (!k || !k.storeId || !k.storePass) throw new HttpsError('failed-precondition', 'অনলাইন পেমেন্ট এখনো চালু হয়নি।');
+  return k;
+}
 
-exports.startRecharge = onCall({ region: REGION, maxInstances: 3, secrets: [STORE_ID, STORE_PASS] }, async (req) => {
+// asks the gateway for a payment page; also how a saved id and password are checked
+async function openSession(cfg, k, id, amount, u) {
+  const body = new URLSearchParams({
+    store_id: k.storeId, store_passwd: k.storePass,
+    total_amount: String(amount), currency: 'BDT', tran_id: id,
+    success_url: RETURN, fail_url: RETURN, cancel_url: RETURN, ipn_url: RETURN,
+    cus_name: String(u.name || 'Student').slice(0, 50), cus_email: String(u.email || 'student@orbitacademyonline.com'),
+    cus_phone: String(u.phone || '01940397703'), cus_add1: 'Bangladesh', cus_city: 'Dhaka', cus_country: 'Bangladesh',
+    shipping_method: 'NO', product_name: 'Wallet recharge', product_category: 'Education', product_profile: 'non-physical-goods',
+  });
+  const res = await fetch(`${host(cfg)}/gwprocess/v4/api.php`, { method: 'POST', body });
+  return res.json().catch(() => ({}));
+}
+
+// the owner saves the store id and password (the password is never sent back)
+exports.payKeys = onCall({ region: REGION, maxInstances: 1 }, async (req) => {
+  const uid = req.auth && req.auth.uid;
+  const db = getFirestore();
+  const me = uid ? (await db.doc(`admins/${uid}`).get()) : null;
+  if (!me || !me.exists || me.data().role === 'teacher') throw new HttpsError('permission-denied', 'শুধু মালিক এটা করতে পারবেন।');
+  const ref = db.doc('serverSecrets/sslcommerz');
+  const old = (await ref.get()).data() || {};
+  const save = req.data && req.data.save;
+  if (save) {
+    const k = { storeId: String(save.storeId || '').trim(), storePass: String(save.storePass || '').trim() || old.storePass || '' };
+    if (!k.storeId || !k.storePass || k.storeId.length > 100 || k.storePass.length > 200) throw new HttpsError('invalid-argument', 'Store ID আর Password দুটোই দিন।');
+    const out = await openSession({ sslSandbox: !!save.sandbox }, k, 'CHECK' + Date.now().toString(36), 10, {});
+    if (out.status !== 'SUCCESS') throw new HttpsError('invalid-argument', `SSLCommerz মানেনি: ${out.failedreason || 'ID বা Password মিলছে না'}`);
+    await ref.set({ ...k, at: Date.now(), by: uid });
+    await db.doc('config/app').set({ sslOn: !!save.on, sslSandbox: !!save.sandbox }, { merge: true });
+  }
+  const k = (await ref.get()).data() || {};
+  const cfg = await appCfg(db);
+  return { storeId: k.storeId || '', hasPass: !!k.storePass, on: !!cfg.sslOn, sandbox: !!cfg.sslSandbox };
+});
+
+exports.startRecharge = onCall({ region: REGION, maxInstances: 3 }, async (req) => {
   const uid = req.auth && req.auth.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'আগে লগইন করো।');
   const amount = Number(req.data && req.data.amount);
@@ -26,18 +64,9 @@ exports.startRecharge = onCall({ region: REGION, maxInstances: 3, secrets: [STOR
   const u = (await db.doc(`users/${uid}`).get()).data() || {};
   const id = 'R' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   await db.doc(`payments/${id}`).set({ uid, amount, status: 'pending', at: Date.now() });
-  const body = new URLSearchParams({
-    store_id: STORE_ID.value(), store_passwd: STORE_PASS.value(),
-    total_amount: String(amount), currency: 'BDT', tran_id: id,
-    success_url: RETURN, fail_url: RETURN, cancel_url: RETURN, ipn_url: RETURN,
-    cus_name: String(u.name || 'Student').slice(0, 50), cus_email: String(u.email || 'student@orbitacademyonline.com'),
-    cus_phone: String(u.phone || '01940397703'), cus_add1: 'Bangladesh', cus_city: 'Dhaka', cus_country: 'Bangladesh',
-    shipping_method: 'NO', product_name: 'Wallet recharge', product_category: 'Education', product_profile: 'non-physical-goods',
-  });
-  const res = await fetch(`${host(cfg)}/gwprocess/v4/api.php`, { method: 'POST', body });
-  const out = await res.json().catch(() => ({}));
+  const out = await openSession(cfg, await keys(db), id, amount, u);
   if (out.status !== 'SUCCESS' || !out.GatewayPageURL) {
-    console.error('SSLCommerz session failed', out.failedreason || res.status);
+    console.error('SSLCommerz session failed', out.failedreason || out.status);
     throw new HttpsError('unavailable', 'পেমেন্ট পাতা খোলা গেল না। একটু পরে চেষ্টা করো।');
   }
   return { url: out.GatewayPageURL };
@@ -50,7 +79,8 @@ async function settle(db, id, valId) {
   if (!first) return 'fail';
   if (first.status === 'paid') return 'ok';
   const cfg = await appCfg(db);
-  const q = new URLSearchParams({ val_id: valId, store_id: STORE_ID.value(), store_passwd: STORE_PASS.value(), format: 'json' });
+  const k = await keys(db);
+  const q = new URLSearchParams({ val_id: valId, store_id: k.storeId, store_passwd: k.storePass, format: 'json' });
   const v = await (await fetch(`${host(cfg)}/validator/api/validationserverAPI.php?${q}`)).json();
   const good = ['VALID', 'VALIDATED'].includes(v.status) && v.tran_id === id && v.currency_type === 'BDT' && Math.abs(Number(v.currency_amount) - first.amount) < 0.01;
   if (!good) return 'fail';
@@ -88,7 +118,7 @@ async function settle(db, id, valId) {
 }
 
 // SSLCommerz sends the student back here, and also reports the payment here (IPN)
-exports.payReturn = onRequest({ region: REGION, maxInstances: 3, secrets: [STORE_ID, STORE_PASS] }, async (req, res) => {
+exports.payReturn = onRequest({ region: REGION, maxInstances: 3 }, async (req, res) => {
   const b = req.body || {};
   const id = String(b.tran_id || '');
   const status = String(b.status || '');

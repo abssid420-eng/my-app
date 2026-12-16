@@ -279,6 +279,12 @@ async function firebaseStore() {
       await setDoc(doc(db, 'users', uid), { phone }, { merge: true });
     },
     async signOut() { await authM.signOut(auth); },
+    // the owner's payment settings (functions/pay.js); the saved password never comes back
+    async payKeys(data) {
+      const fn = await import(FB + 'firebase-functions.js');
+      try { return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'payKeys')(data)).data; }
+      catch (e) { throw new Error(e && e.message && !/^(internal|not-found)$/i.test(e.message) ? e.message : 'সংরক্ষণ করা যায়নি।'); }
+    },
     // opens an SSLCommerz payment page for a wallet recharge (functions/pay.js)
     async startRecharge(amount) {
       const fn = await import(FB + 'firebase-functions.js');

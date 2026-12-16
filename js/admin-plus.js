@@ -251,7 +251,9 @@ export async function renderMoney(v) {
       <div class="form-row"><label class="field"><span>বাৎসরিক দাম (৳) — খালি রাখলে মাসিক × ৬</span><input id="py" type="number" min="0" value="${(cfg.prices || {}).yearly || ''}" placeholder="${ps[0].price * 6}"></label>
         <span></span></div>
       <label class="field"><span>রিচার্জের নির্দেশনা (ছাত্রদের ওয়ালেট পেজে দেখাবে)</span><textarea id="pinfo" placeholder="বিকাশ (পার্সোনাল): 01XXXXXXXXX — Send Money করে নিচে TrxID দাও">${esc(cfg.payInfo || cfg.payNote || '')}</textarea></label>
-      <div class="row-end"><button class="btn" id="psave">সংরক্ষণ</button></div></div>`;
+      <div class="row-end"><button class="btn" id="psave">সংরক্ষণ</button></div></div>
+    <div id="sslSlot"></div>`;
+  import('./admin-pay.js').then((m) => m.payCard($('#sslSlot'), S())).catch(() => {});
   // pending top-ups
   // one request = one credit; the TrxID is the key, so the same payment can never be added twice
   const lockRow = (id) => $$(`[data-tok="${id}"], [data-tno="${id}"]`, v).forEach((x) => { x.disabled = true; });
