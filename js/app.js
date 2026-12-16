@@ -584,6 +584,8 @@ function renderPhoneStep(fromProfile = false) {
 
 // ---------------- auth ----------------
 let pendingName = null;
+// Facebook / Messenger / Instagram / TikTok open links in their own view, where Google blocks sign-in
+const inAppView = () => /FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|Snapchat|Line\//i.test(navigator.userAgent || '');
 function renderAuth(mode = 'login') {
   hideNav();
   setTop(APP_NAME, false);
@@ -615,7 +617,7 @@ function renderAuth(mode = 'login') {
       <label class="field"><span>পাসওয়ার্ড ${mode === 'signup' ? '(কমপক্ষে ৬ অক্ষর)' : ''}</span><input id="pw" type="password" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}"></label>
       <button class="btn block big" id="go">${mode === 'signup' ? 'অ্যাকাউন্ট খুলুন' : 'লগইন'}</button>
       ${mode === 'login' ? '<div class="row-end" style="margin-top:6px"><button class="linkbtn" id="forgot">পাসওয়ার্ড ভুলে গেছি</button></div>' : ''}
-      ${S.mode === 'firebase' ? '<div class="or">অথবা</div><button class="btn ghost block" id="gg">Google দিয়ে চালিয়ে যান</button>' : ''}
+      ${S.mode === 'firebase' ? (inAppView() ? `<div class="or">অথবা</div><div class="gg-note"><b>Google লগইন এই ব্রাউজারে চলে না</b><span>Facebook বা Messenger-এর ভেতরের ব্রাউজারে Google সাইন-ইন বন্ধ থাকে। ইমেইল দিয়ে অ্যাকাউন্ট খুলুন, অথবা Chrome-এ খুলে Google দিয়ে ঢুকুন।</span><button class="btn ghost block" id="ggOpen">Chrome-এ খুলুন</button></div>` : '<div class="or">অথবা</div><button class="btn ghost block" id="gg">Google দিয়ে চালিয়ে যান</button>') : ''}
       <p class="muted small" style="text-align:center;margin-top:12px">একবার লগইন করলে যেকোনো ফোন থেকে তোমার সব অগ্রগতি দেখতে পাবে।</p>
     </div>
   </div>
@@ -652,6 +654,11 @@ function renderAuth(mode = 'login') {
     try { await S.resetPassword(await toEmail(em)); toast('পাসওয়ার্ড রিসেটের লিংক ইমেইলে পাঠানো হয়েছে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
   };
   if ($('#gg')) $('#gg').onclick = async () => { try { await S.signInGoogle(); } catch (e) { toast(e.message, 'bad'); } };
+  if ($('#ggOpen')) $('#ggOpen').onclick = () => {
+    const u = location.host + location.pathname + location.search;
+    if (/android/i.test(navigator.userAgent)) location.href = 'intent://' + u + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(location.origin + '/') + ';end';
+    else toast('উপরে বা নিচে ⋯ চাপো, তারপর "Open in browser" বা "Safari-তে খোলো" বেছে নাও', 'ok');
+  };
 }
 
 // ---------------- chrome ----------------

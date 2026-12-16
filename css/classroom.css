@@ -334,3 +334,8 @@
 .lf-addr { font-style: normal; font-size: .85rem; line-height: 1.7; margin: 10px 0; }
 .lf-addr svg.i { width: 1em; height: 1em; margin-right: 4px; vertical-align: -2px; }
 .lf-addr a { color: inherit; text-decoration: underline; }
+
+/* login inside Facebook/Messenger in-app browsers */
+.gg-note { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-2, var(--card)); text-align: center; }
+.gg-note b { font-size: .95rem; }
+.gg-note span { color: var(--muted); font-size: .85rem; line-height: 1.5; }
