@@ -65,7 +65,7 @@ function startActivity() {
 export function countAnswer(ok) { pend.q++; if (ok === true) pend.c++; else if (ok === false) pend.w++; }
 export function countExam() { pend.x++; }
 async function flushActivity() {
-  if (!C || !C.user || (C.profile && C.profile.test)) return;
+  if (!C || !C.user) return;
   // count the time since the last tick too
   if (document.visibilityState === 'visible') { pend.ms += Math.min(Date.now() - lastTick, 60000); lastTick = Date.now(); }
   const inc = pend;
@@ -75,7 +75,7 @@ async function flushActivity() {
 }
 
 // ---------------- WhatsApp number ----------------
-export const needWhatsApp = () => !C.profile.whatsapp && !C.profile.test;
+export const needWhatsApp = () => !C.profile.whatsapp;
 export function renderWhatsAppStep(fromProfile = false) {
   const p = C.profile;
   C.setTop('WhatsApp নম্বর', fromProfile);

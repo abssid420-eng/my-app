@@ -20,7 +20,6 @@ import * as growth from './growth.js';
 import * as trust from './trust.js';
 import * as an from './analytics.js';
 import * as pixel from './pixel.js';
-import * as test from './test-account.js';
 import { celebrate, celebrateOnce } from './celebrate.js';
 // never run inside another site's frame (clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
@@ -187,8 +186,6 @@ notes.bellBadge($('#bellBtn'), 0);
     $('#bellBtn').classList.toggle('hidden', !u);
     $('#loginBtn').classList.toggle('hidden', !!u);
     plusReady = false;
-    test.stopWatch();
-    if (S.mode === 'firebase') test.sweep(S, u).catch(() => {});
     if (!u) {
       stopSessionGuard(true);
       notes.stopNotes();
@@ -218,17 +215,8 @@ notes.bellBadge($('#bellBtn'), 0);
       profile = { name: u.name || pendingName || (u.email || '').split('@')[0], email: String(u.email || '').endsWith(PHONE_DOMAIN) ? '' : u.email, createdAt: Date.now() };
       await S.saveProfile(u.uid, profile);
     }
-    if (test.isTestUser(u)) {
-      // a test account: not counted in statistics or ads, and no phone number is asked for
-      profile.test = true;
-      an.markStaff(true);
-      S.saveProfile(u.uid, { test: true }).catch(() => {});
-      test.watchTest(S, u, () => { clearTimeout(saveTimer); prog = null; test.endTest(S, u).then(() => { location.hash = '#/signup'; toast('ডেমো অ্যাকাউন্ট মুছে ফেলা হয়েছে', 'ok'); }); });
-      if (test.timeLeft(u) <= 0) return;
-    } else {
-      pixel.initPixel(settings && settings.metaPixel, { am: !!(settings && settings.pxAM) });
-      pixel.setUser({ phone: profile.phone, name: profile.name, uid: u.uid });
-    }
+    pixel.initPixel(settings && settings.metaPixel, { am: !!(settings && settings.pxAM) });
+    pixel.setUser({ phone: profile.phone, name: profile.name, uid: u.uid });
     trust.setTrust(S, settings);
     // logged out or switched account while this was loading: the newer login takes over
     if (!user || user.uid !== u.uid || !profile) return;
@@ -250,7 +238,7 @@ notes.bellBadge($('#bellBtn'), 0);
       } catch (e) { toast(e.message, 'bad'); }
       pendingPhone = null;
     }
-    if (!profile.phone && !profile.test) return renderPhoneStep();
+    if (!profile.phone) return renderPhoneStep();
     if (!profile.ver || !profile.level || !profile.group || !profile.track) return renderOnboarding();
     route();
   });
@@ -655,7 +643,6 @@ function renderAuth(mode = 'login') {
       if (mode === 'signup') {
         const nm = $('#nm').value.trim();
         if (!nm) throw new Error('তোমার নাম লেখো।');
-        if (S.mode === 'firebase' && test.isTestName(nm)) { pendingName = 'ডেমো ছাত্র'; pendingPhone = null; await test.createTest(S); return; }
         const ph = normalizePhone($('#mb').value);
         if (!ph) throw new Error('সঠিক মোবাইল নম্বর দাও, যেমন 01712345678');
         if (pw.length < 6) throw new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দাও।');

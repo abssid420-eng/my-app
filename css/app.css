@@ -2049,8 +2049,9 @@ body.adpage #root { padding-bottom: 90px; overflow-x: clip; }
 .gm-ring::before { content: ''; position: absolute; inset: 14px; border-radius: 50%; background: var(--card); }
 .gm-ring.rest { background: conic-gradient(var(--ok) var(--p), var(--line) 0); }
 .gm-ring b { position: relative; font-size: 3rem; font-variant-numeric: tabular-nums; }
-.inst-bar { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; padding: 10px 12px; border-radius: 16px; background: linear-gradient(120deg, var(--brand-soft), var(--card)); border: 1px solid var(--line); }
-.inst-bar > span { font-size: 1.6rem; } .inst-bar .grow { display: flex; flex-direction: column; } .inst-bar small { color: var(--muted); }
+.inst-bar { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; padding: 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }
+.inst-bar > span { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); font-size: 1.4rem; }
+.inst-bar .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; line-height: 1.35; } .inst-bar b { color: var(--text); } .inst-bar small { color: var(--muted); } .inst-bar .btn { flex: none; }
 /* Facebook tools & chat */
 .chat-fab { position: fixed; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 45; }
 body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -2324,7 +2325,3 @@ body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .guide .linkbtn { display: block; margin: 8px auto 0; }
 .subj.pulse { animation: subj-pulse 1s ease-in-out 3; }
 @keyframes subj-pulse { 50% { box-shadow: 0 0 0 4px var(--brand); } }
-
-/* time left on a throw-away test account */
-.test-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;display:flex;gap:10px;align-items:center;white-space:nowrap;background:#1e293b;color:#fff;border-radius:999px;padding:6px 8px 6px 14px;font-size:13px}
-.test-bar button{border:0;border-radius:999px;background:#fff;color:#1e293b;font:inherit;font-weight:700;padding:4px 10px;cursor:pointer}

@@ -49,7 +49,7 @@ body, body.landing { background: var(--bg); color: var(--text); }
 .chip { border-radius: 6px; }
 .demo-tag, .cbadge, .course-cover .cbadge { background: var(--brand-soft); color: var(--brand); }
 .pbar { background: var(--line); }
-.pbar > div, .pbar.ok > div, .in-fun em, .fs-bar i, .gr-xp i, .earn-bars .eb i, .inst-bar, .lp-sprog i { background: var(--brand); }
+.pbar > div, .pbar.ok > div, .in-fun em, .fs-bar i, .gr-xp i, .earn-bars .eb i, .lp-sprog i { background: var(--brand); }
 
 /* ---- the big coloured headers become calm panels ---- */
 .hero, .hello, .learn-hero, .learn-hero2, .full-hero, .full-card, .chap-hero, .course-hero, .course-hero2, .tutor-hero, .t-hero, .wallet-hero, .earn-hero, .pub-hero, .gr-hero, .tp-top,
