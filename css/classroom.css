@@ -317,3 +317,9 @@
 .cp-bar .grow { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
 .cp-bar .grow .cp-off { align-self: center; }
 .cp-bar .cp-now { line-height: 1.2; }
+
+/* the text a search engine (or a slow phone) sees before the app has drawn itself */
+.boot { text-align: center; padding: 36px 16px 0; }
+.boot h1 { font-size: 1.35rem; margin: 0 0 6px; color: var(--brand-deep); }
+[data-theme="dark"] .boot h1 { color: var(--text); }
+.boot p { color: var(--muted); margin: 0 auto; max-width: 420px; line-height: 1.6; font-size: .92rem; }

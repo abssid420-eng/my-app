@@ -661,7 +661,7 @@ function setTop(title, back) {
   if (['learn', 'review', 'wallet', 'profile'].includes(page) && user && !$('#bnav').classList.contains('hidden')) back = false;
   $('#title').textContent = title;
   $('#backBtn').classList.toggle('hidden', !back);
-  document.title = title === APP_NAME ? APP_NAME : `${title} — ${APP_NAME}`;
+  document.title = title === APP_NAME ? 'Orbit Academy | HSC ও SSC MCQ প্র্যাকটিস, মডেল টেস্ট, কোর্স ও বই' : `${title} — ${APP_NAME}`;
 }
 
 function openMenu() {
