@@ -124,7 +124,7 @@ async function claimInstallGift() {
     celebrate({ level: 'pass', name: 'উপহার পেয়েছ!', sub: `৳${toBn(amount)} গিফট বোনাস ওয়ালেটে যোগ হলো` });
   } catch { /* offline or not allowed: tried again next time */ }
 }
-window.addEventListener('appinstalled', () => setTimeout(() => claimInstallGift(), 1500));
+window.addEventListener('appinstalled', () => { import('./install.js').then((m) => m.installedModal()); setTimeout(() => claimInstallGift(), 1500); });
 const installPage = () => import('./install.js').then((m) => m.renderInstall({ root, setTop, get settings() { return settings || guestSettings || {}; } }));
 const installApp = () => import('./install.js').then((m) => m.installNow());
 if ('serviceWorker' in navigator) {

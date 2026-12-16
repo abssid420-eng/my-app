@@ -14,7 +14,23 @@ function how(steps, extra = '') {
   modal(`<h2>আর ২টা চাপ বাকি</h2><ol class="inst-how">${steps.map((s) => `<li>${s}</li>`).join('')}</ol>${extra}`);
 }
 
+// "installed" - what to do next, so nobody keeps using the browser tab and wonders where the app went
+export function installedModal(already = false) {
+  if (window.__instShown) return;
+  window.__instShown = true;
+  const md = modal(`<div class="inst-done"><img src="icons/icon-192.png" alt=""><h2>${ic('checkCircle')} ${already ? 'অ্যাপ আগেই ইনস্টল করা আছে' : 'অ্যাপ ইনস্টল হয়েছে!'}</h2>
+    <p>এখন এই ব্রাউজারটা <b>বন্ধ করো</b>, তারপর অ্যাপটা এভাবে খোলো:</p>
+    <ol class="inst-where"><li>ফোনের <b>হোম স্ক্রিনে</b> বা <b>অ্যাপের তালিকায়</b> (নিচ থেকে ওপরে সোয়াইপ) যাও</li><li><b>Orbit Academy</b> আইকনে চাপ দাও</li></ol>
+    <p class="small muted">কম্পিউটারে হলে ডেস্কটপ বা স্টার্ট মেনু থেকে খোলো।</p>
+    <button class="btn big block" id="instOk">বুঝেছি</button></div>`, { onClose: () => { window.__instShown = false; } });
+  const ok = $('#instOk', md.el); if (ok) ok.onclick = () => md.close();
+}
+const isFirefox = () => /firefox|fxios/i.test(ua()) && !/seamonkey/i.test(ua());
+const isSamsung = () => /samsungbrowser/i.test(ua());
+
 export async function installNow() {
+  // already on this phone (Chrome can tell, when the app was installed from this site)
+  try { const rel = navigator.getInstalledRelatedApps ? await navigator.getInstalledRelatedApps() : []; if (rel && rel.length && !isInstalled()) return installedModal(true); } catch { /* not supported */ }
   if (!window.__install && isAndroid() && !inApp()) {
     // the browser's offer can arrive a moment late
     await new Promise((res) => { const done = () => { window.removeEventListener('orbit-install', done); res(); }; window.addEventListener('orbit-install', done); setTimeout(done, 1500); });
@@ -24,10 +40,11 @@ export async function installNow() {
     window.__install = null;
     e.prompt();
     const r = await e.userChoice.catch(() => ({}));
-    if (r.outcome === 'accepted') toast('ইনস্টল হচ্ছে — হোম স্ক্রিনে আইকন দেখো', 'ok');
-    else window.__install = e;
+    if (r.outcome === 'accepted') { toast('ইনস্টল হচ্ছে…', 'ok'); setTimeout(() => installedModal(), 900); } else window.__install = e;
     return;
   }
+  if (isAndroid() && isFirefox()) { how(['উপরে ডানে <b>⋮</b> মেনু চাপো', '<b>Install</b> চাপো (না পেলে <b>Add to Home screen</b>)']); return; }
+  if (isAndroid() && isSamsung()) { how(['নিচে বা উপরে <b>≡</b> মেনু চাপো', '<b>Add page to</b> → <b>Home screen</b> চাপো']); return; }
   if (inApp() && isAndroid()) {
     // open the same page in Chrome, where it can be installed
     location.href = `intent://${location.host}${location.pathname}?go=app#Intent;scheme=https;package=com.android.chrome;end`;

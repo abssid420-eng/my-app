@@ -323,3 +323,10 @@
 .boot h1 { font-size: 1.35rem; margin: 0 0 6px; color: var(--brand-deep); }
 [data-theme="dark"] .boot h1 { color: var(--text); }
 .boot p { color: var(--muted); margin: 0 auto; max-width: 420px; line-height: 1.6; font-size: .92rem; }
+
+/* "the app is installed" popup */
+.inst-done { text-align: center; }
+.inst-done img { width: 76px; height: 76px; border-radius: 20px; box-shadow: var(--shadow); }
+.inst-done h2 { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 6px; font-size: 1.15rem; }
+.inst-done h2 svg.i { color: var(--ok); width: 1.3em; height: 1.3em; }
+.inst-where { text-align: left; margin: 10px auto 12px; padding-left: 22px; display: grid; gap: 8px; line-height: 1.6; max-width: 320px; }
