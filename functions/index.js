@@ -96,3 +96,6 @@ exports.pushNote = onDocumentCreated({ document: 'notes/{id}', region: 'asia-sou
 
 // ---------- online payment ----------
 Object.assign(exports, require('./pay'));
+
+// ---------- SMS code for a forgotten password ----------
+Object.assign(exports, require('./otp'));

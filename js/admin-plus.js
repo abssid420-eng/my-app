@@ -252,7 +252,8 @@ export async function renderMoney(v) {
         <span></span></div>
       <label class="field"><span>রিচার্জের নির্দেশনা (ছাত্রদের ওয়ালেট পেজে দেখাবে)</span><textarea id="pinfo" placeholder="বিকাশ (পার্সোনাল): 01XXXXXXXXX — Send Money করে নিচে TrxID দাও">${esc(cfg.payInfo || cfg.payNote || '')}</textarea></label>
       <div class="row-end"><button class="btn" id="psave">সংরক্ষণ</button></div></div>
-    <div id="sslSlot"></div>`;
+    <div id="sslSlot"></div><div id="smsSlot"></div>`;
+  import('./admin-sms.js').then((m) => m.smsCard($('#smsSlot'), S())).catch(() => {});
   import('./admin-pay.js').then((m) => m.payCard($('#sslSlot'), S())).catch(() => {});
   // pending top-ups
   // one request = one credit; the TrxID is the key, so the same payment can never be added twice

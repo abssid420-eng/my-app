@@ -686,6 +686,10 @@ function renderAuth(mode = 'login') {
     if (!em) return toast('আগে ইমেইল বা মোবাইল নম্বর লেখো', 'bad');
     try {
       const to = await toEmail(em);
+      // a mobile number gets an SMS code when that is switched on
+      const ph = looksLikePhone(em) && normalizePhone(em);
+      const cfg = ph && S.sendOtp ? await S.getAppSettings().catch(() => ({})) : {};
+      if (cfg.otpOn) return (await import('./reset-sms.js')).smsReset(S, ph, (np) => S.signIn(to, np).catch((e) => toast(e.message, 'bad')));
       if (to.endsWith(PHONE_DOMAIN)) return toast('এই অ্যাকাউন্টে ইমেইল নেই। 01940397703 নম্বরে WhatsApp করো।', 'bad');
       await S.resetPassword(to); toast('পাসওয়ার্ড রিসেটের লিংক ইমেইলে পাঠানো হয়েছে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
   };
