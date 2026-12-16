@@ -212,7 +212,7 @@ notes.bellBadge($('#bellBtn'), 0);
       return;
     }
     if (!profile) {
-      profile = { name: u.name || pendingName || (u.email || '').split('@')[0], email: u.email, createdAt: Date.now() };
+      profile = { name: u.name || pendingName || (u.email || '').split('@')[0], email: String(u.email || '').endsWith(PHONE_DOMAIN) ? '' : u.email, createdAt: Date.now() };
       await S.saveProfile(u.uid, profile);
     }
     pixel.initPixel(settings && settings.metaPixel, { am: !!(settings && settings.pxAM) });
@@ -230,6 +230,14 @@ notes.bellBadge($('#bellBtn'), 0);
     // the student ID is kept on the profile so a teacher can find the student by it
     if (profile.sid !== studentId()) { profile.sid = studentId(); S.saveProfile(u.uid, { sid: profile.sid }).catch(() => {}); }
     // first time: a mobile number is required, then level, group and goal
+    if (!profile.phone && pendingPhone) {
+      try {
+        await S.claimPhone(u.uid, pendingPhone, u.email || '', '');
+        Object.assign(profile, { phone: pendingPhone, whatsapp: pendingPhone });
+        await S.saveProfile(u.uid, { whatsapp: pendingPhone });
+      } catch (e) { toast(e.message, 'bad'); }
+      pendingPhone = null;
+    }
     if (!profile.phone) return renderPhoneStep();
     if (!profile.ver || !profile.level || !profile.group || !profile.track) return renderOnboarding();
     route();
@@ -478,36 +486,31 @@ function renderOnboarding(fromProfile = false) {
   hideNav();
   setTop(fromProfile ? 'আমার লক্ষ্য' : 'শুরু করার আগে', fromProfile);
   $('#menuBtn').classList.toggle('hidden', !fromProfile);
-  const st = { ver: profile.ver || '', level: profile.level || '', group: profile.group || '', track: profile.track || '' };
+  // most students: Bangla version and the board exam, so those are already chosen
+  const st = { ver: profile.ver || 'bn', level: profile.level || '', group: profile.group || '', track: profile.track || 'board' };
+  const chip = (attr, id, on, text, sub = '') => `<button type="button" data-${attr}="${id}" class="${on ? 'on' : ''}">${text}${sub ? `<small>${sub}</small>` : ''}</button>`;
   const draw = () => {
-    const goals = st.level === 'hsc' ? tracksFor('hsc', st.group) : [];
-    const step = !st.ver ? 0 : !st.level ? 1 : !st.group ? 2 : st.level === 'hsc' && !st.track ? 3 : 4;
-    root.innerHTML = `<div class="auth-box" style="max-width:560px">
-      <div class="brand-hero"><img src="icons/logo-192.png" alt="" style="width:84px;height:84px">
-        <h1 style="font-size:22px;margin-top:8px">${fromProfile ? 'তোমার লক্ষ্য বদলাও' : `স্বাগতম, ${esc(profile.name || '')}! `}</h1>
-        <p class="muted">কয়েকটা ছোট প্রশ্ন — তোমার জন্য ঠিক প্রশ্নগুলোই দেখাব</p></div>
-      ${progressBar((step / 4) * 100)}<div class="spacer"></div>
-      <div class="card"><h3>তুমি কোন ভার্সনে পড়ো? <span class="muted small">Which version do you study in?</span></h3><div class="choose" style="grid-template-columns:1fr 1fr;margin:8px 0 0">
-        ${Object.values(VERSIONS).map((v) => `<button data-ver="${v.id}" class="${st.ver === v.id ? 'on' : ''}"><span class="t">${esc(v.name)}</span>
-          <span class="d">${v.id === 'bn' ? 'বাংলা মাধ্যমের প্রশ্ন' : 'Questions in English'}</span></button>`).join('')}</div></div>
-      ${st.ver ? `<div class="card"><h3>১. তুমি কোন পরীক্ষার্থী?</h3><div class="choose" style="grid-template-columns:1fr 1fr;margin:8px 0 0">
-        ${Object.entries(cur.levels).map(([k, l]) => `<button data-lv="${k}" class="${st.level === k ? 'on' : ''}"><span class="t">${esc(l.name)}</span>
-          <span class="d">${k === 'ssc' ? 'নবম-দশম শ্রেণি' : 'একাদশ-দ্বাদশ ও ভর্তি প্রস্তুতি'}</span></button>`).join('')}</div></div>` : ''}
-      ${st.level ? `<div class="card"><h3>২. তোমার বিভাগ</h3><div class="choose" style="margin:8px 0 0">
-        ${['science', 'humanities', 'business'].map((g) => `<button data-gr="${g}" class="${st.group === g ? 'on' : ''}"><span class="t">${{ science: '', humanities: '', business: '' }[g]} ${GROUPS[g]}</span></button>`).join('')}</div></div>` : ''}
-      ${st.level === 'hsc' && st.group ? `<div class="card"><h3>৩. তোমার লক্ষ্য কী?</h3>
-        <p class="muted small">যেটা বাছবে, সেই স্ট্যান্ডার্ডের প্রশ্নই তোমার কাছে আসবে। পরে প্রোফাইল থেকে বদলাতে পারবে।</p>
-        <div class="choose" style="grid-template-columns:1fr 1fr;margin:8px 0 0">
-        ${goals.map((t) => `<button data-tr="${t.id}" class="${st.track === t.id ? 'on' : ''}"><span class="big-ico ico-prac">${icon(t.id === 'board' ? 'book' : 'cap')}</span><span class="t">${esc(t.goal)}</span>
-          <span class="d">${t.id === 'board' ? 'HSC পরীক্ষার প্রস্তুতি' : `${esc(t.short)} ভর্তি পরীক্ষার মানের প্রশ্ন`}</span></button>`).join('')}</div></div>` : ''}
-      <button class="btn block big" id="obGo" ${step < 4 ? 'disabled' : ''}>${fromProfile ? 'সংরক্ষণ করো' : 'শুরু করি '}</button>
+    const goals = st.level === 'hsc' && st.group ? tracksFor('hsc', st.group) : [];
+    const ready = st.level && st.group;
+    root.innerHTML = `<div class="auth-box ob">
+      <div class="ob-head"><img src="icons/logo-192.png" alt=""><div>
+        <h1>${fromProfile ? 'তোমার লক্ষ্য বদলাও' : `স্বাগতম, ${esc((profile.name || '').split(' ')[0])}!`}</h1>
+        <p>শুধু দুটো জিনিস বেছে নাও, তারপর পড়া শুরু।</p></div></div>
+      <div class="card ob-step ${st.level ? 'done' : 'now'}"><h3><b>১</b> তুমি কোন পরীক্ষা দেবে?</h3>
+        <div class="ob-chips two">${chip('lv', 'ssc', st.level === 'ssc', 'SSC', 'নবম-দশম')}${chip('lv', 'hsc', st.level === 'hsc', 'HSC', 'একাদশ-দ্বাদশ')}</div></div>
+      <div class="card ob-step ${st.group ? 'done' : st.level ? 'now' : 'off'}"><h3><b>২</b> তোমার বিভাগ কোনটি?</h3>
+        <div class="ob-chips">${['science', 'humanities', 'business'].map((g) => chip('gr', g, st.group === g, GROUPS[g])).join('')}</div></div>
+      ${goals.length > 1 ? `<div class="card ob-step done"><h3>ভর্তি প্রস্তুতি নিতে চাও? <small>না চাইলে বোর্ডই থাকুক</small></h3>
+        <div class="ob-chips">${goals.map((t) => chip('tr', t.id, st.track === t.id, esc(t.short))).join('')}</div></div>` : ''}
+      <details class="card ob-ver" ${st.ver === 'en' ? 'open' : ''}><summary>ভার্সন: <b>${st.ver === 'en' ? 'English Version' : 'বাংলা ভার্সন'}</b> <span>বদলাও</span></summary>
+        <div class="ob-chips two">${Object.values(VERSIONS).map((v) => chip('ver', v.id, st.ver === v.id, esc(v.name))).join('')}</div></details>
+      <button class="btn block big" id="obGo" ${ready ? '' : 'disabled'}>${fromProfile ? 'সংরক্ষণ করো' : ready ? 'পড়া শুরু করি' : 'উপরের দুটো বেছে নাও'}</button>
     </div>`;
     $$('[data-ver]').forEach((b) => b.onclick = () => { st.ver = b.dataset.ver; draw(); });
-    $$('[data-lv]').forEach((b) => b.onclick = () => { st.level = b.dataset.lv; st.track = st.level === 'ssc' ? 'board' : ''; draw(); });
+    $$('[data-lv]').forEach((b) => b.onclick = () => { st.level = b.dataset.lv; st.track = 'board'; draw(); });
     $$('[data-gr]').forEach((b) => b.onclick = () => {
       st.group = b.dataset.gr;
-      if (st.level === 'ssc') st.track = 'board';
-      else if (st.track && !tracksFor('hsc', st.group).some((t) => t.id === st.track)) st.track = '';
+      if (st.level !== 'hsc' || !tracksFor('hsc', st.group).some((t) => t.id === st.track)) st.track = 'board';
       draw();
     });
     $$('[data-tr]').forEach((b) => b.onclick = () => { st.track = b.dataset.tr; draw(); });
@@ -516,7 +519,7 @@ function renderOnboarding(fromProfile = false) {
       Object.assign(profile, st);
       await S.saveProfile(user.uid, { ver: st.ver, level: st.level, group: st.group, track: st.track });
       $('#menuBtn').classList.remove('hidden');
-      toast('ঠিক আছে! তোমার জন্য সাজানো হলো ', 'ok');
+      toast('ঠিক আছে! এবার একটা বিষয় বেছে নাও', 'ok');
       if (fromProfile) go('#/'); else route();
     };
   };
@@ -567,6 +570,7 @@ function renderPhoneStep(fromProfile = false) {
     try {
       await S.claimPhone(user.uid, p, user.email || profile.email || '', profile.phone);
       profile.phone = p;
+      if (!profile.whatsapp) { profile.whatsapp = p; await S.saveProfile(user.uid, { whatsapp: p }); }
       toast('মোবাইল নম্বর যুক্ত হয়েছে', 'ok');
       $('#menuBtn').classList.remove('hidden');
       if (fromProfile) go('#/profile');
@@ -584,6 +588,9 @@ function renderPhoneStep(fromProfile = false) {
 
 // ---------------- auth ----------------
 let pendingName = null;
+let pendingPhone = null;
+// an account made with only a mobile number has this stand-in address; it is never shown or mailed
+const PHONE_DOMAIN = '@phone.orbitacademyonline.com';
 // Facebook / Messenger / Instagram / TikTok open links in their own view, where Google blocks sign-in
 const inAppView = () => /FBAN|FBAV|FB_IAB|Instagram|Messenger|TikTok|musical_ly|Snapchat|Line\//i.test(navigator.userAgent || '');
 function renderAuth(mode = 'login') {
@@ -612,9 +619,13 @@ function renderAuth(mode = 'login') {
         <button data-m="login" class="${mode === 'login' ? 'on' : ''}">লগইন</button>
         <button data-m="signup" class="${mode === 'signup' ? 'on' : ''}">নতুন অ্যাকাউন্ট</button>
       </div>
-      ${mode === 'signup' ? `<label class="field"><span>তোমার নাম</span><input id="nm" autocomplete="name"></label>` : ''}
-      <label class="field"><span>${mode === 'signup' ? 'ইমেইল' : 'ইমেইল অথবা মোবাইল নম্বর'}</span><input id="em" type="${mode === 'signup' ? 'email' : 'text'}" autocomplete="${mode === 'signup' ? 'email' : 'username'}" ${mode === 'signup' ? 'inputmode="email"' : ''} placeholder="${mode === 'signup' ? 'you@example.com' : 'ইমেইল বা 01XXXXXXXXX'}"></label>
+      ${mode === 'signup' ? `<label class="field"><span>তোমার নাম</span><input id="nm" autocomplete="name"></label>
+      <label class="field"><span>মোবাইল নম্বর</span><input id="mb" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></label>` : ''}
+      ${mode === 'login' ? `<label class="field"><span>মোবাইল নম্বর (বা ইমেইল)</span><input id="em" type="text" inputmode="tel" autocomplete="username" placeholder="01XXXXXXXXX"></label>` : ''}
       <label class="field"><span>পাসওয়ার্ড ${mode === 'signup' ? '(কমপক্ষে ৬ অক্ষর)' : ''}</span><input id="pw" type="password" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}"></label>
+      ${mode === 'signup' ? `<details class="auth-more"><summary>ইমেইল যোগ করো (ইচ্ছা হলে)</summary>
+        <label class="field"><span>ইমেইল</span><input id="em" type="email" autocomplete="email"></label>
+        <p class="muted small">ইমেইল দিলে পাসওয়ার্ড ভুলে গেলে নিজেই নতুন বানাতে পারবে।</p></details>` : ''}
       <button class="btn block big" id="go">${mode === 'signup' ? 'অ্যাকাউন্ট খুলুন' : 'লগইন'}</button>
       ${mode === 'login' ? '<div class="row-end" style="margin-top:6px"><button class="linkbtn" id="forgot">পাসওয়ার্ড ভুলে গেছি</button></div>' : ''}
       ${S.mode === 'firebase' ? (inAppView() ? `<div class="or">অথবা</div><div class="gg-note"><b>Google লগইন এই ব্রাউজারে চলে না</b><span>Facebook বা Messenger-এর ভেতরের ব্রাউজারে Google সাইন-ইন বন্ধ থাকে। ইমেইল দিয়ে অ্যাকাউন্ট খুলুন, অথবা Chrome-এ খুলে Google দিয়ে ঢুকুন।</span><button class="btn ghost block" id="ggOpen">Chrome-এ খুলুন</button></div>` : '<div class="or">অথবা</div><button class="btn ghost block" id="gg">Google দিয়ে চালিয়ে যান</button>') : ''}
@@ -632,8 +643,13 @@ function renderAuth(mode = 'login') {
       if (mode === 'signup') {
         const nm = $('#nm').value.trim();
         if (!nm) throw new Error('তোমার নাম লেখো।');
+        const ph = normalizePhone($('#mb').value);
+        if (!ph) throw new Error('সঠিক মোবাইল নম্বর দাও, যেমন 01712345678');
+        if (pw.length < 6) throw new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দাও।');
+        if (await S.emailForPhone(ph)) throw new Error('এই নম্বরে আগেই অ্যাকাউন্ট আছে। "লগইন" থেকে ঢোকো।');
         pendingName = nm;
-        const u = await S.signUp(nm, em, pw);
+        pendingPhone = ph;
+        const u = await S.signUp(nm, em || ph + PHONE_DOMAIN, pw);
         await S.saveProfile(u.uid, { name: nm, email: em, createdAt: Date.now() });
         pixel.registered();
         an.hit('signup', { always: true });
@@ -651,7 +667,10 @@ function renderAuth(mode = 'login') {
   if ($('#forgot')) $('#forgot').onclick = async () => {
     const em = $('#em').value.trim();
     if (!em) return toast('আগে ইমেইল বা মোবাইল নম্বর লেখো', 'bad');
-    try { await S.resetPassword(await toEmail(em)); toast('পাসওয়ার্ড রিসেটের লিংক ইমেইলে পাঠানো হয়েছে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
+    try {
+      const to = await toEmail(em);
+      if (to.endsWith(PHONE_DOMAIN)) return toast('এই অ্যাকাউন্টে ইমেইল নেই। 01940397703 নম্বরে WhatsApp করো।', 'bad');
+      await S.resetPassword(to); toast('পাসওয়ার্ড রিসেটের লিংক ইমেইলে পাঠানো হয়েছে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
   };
   if ($('#gg')) $('#gg').onclick = async () => { try { await S.signInGoogle(); } catch (e) { toast(e.message, 'bad'); } };
   if ($('#ggOpen')) $('#ggOpen').onclick = () => {
@@ -878,6 +897,17 @@ function renderHome() {
   const lastKey = active[0] || Object.entries(prog.ch).filter(([key, c]) => mineKey(key) && c.t1 && !isPassed(key)).sort((a, b) => b[1].t1 - a[1].t1).map(([key]) => key)[0];
   const lastLoc = lastKey ? findChapter(cur, lastKey) : null;
   const goalPct = Math.min(100, (todayN / goal) * 100);
+  // a new student sees only what is needed to begin: three steps and the subjects
+  const newbie = prog.tot.a < 20 && !prog.tot.t && !localStorage.getItem(`orbit_guide_off_${user.uid}`);
+  const stepNo = !Object.keys(prog.ch).length ? 1 : prog.tot.a < 10 ? 2 : 3;
+  const guideStep = (n, title, text) => `<li class="${n < stepNo ? 'done' : n === stepNo ? 'now' : ''}"><b>${n < stepNo ? ic('check') : toBn(n)}</b><span><strong>${title}</strong><small>${text}</small></span></li>`;
+  const guide = !newbie ? '' : `<section class="card guide"><h3>শুরু করো ৩টি ধাপে</h3><ol>
+      ${guideStep(1, 'একটা বিষয় বেছে নাও', 'নিচের বিষয়গুলোর যেকোনোটায় চাপ দাও')}
+      ${guideStep(2, 'অধ্যায় খুলে ১০টি প্রশ্ন করো', `উত্তরে চাপ দিলেই ঠিক-ভুল ও ব্যাখ্যা দেখবে (${toBn(Math.min(prog.tot.a, 10))}/১০)`)}
+      ${guideStep(3, 'একটা মডেল টেস্ট দাও', 'অধ্যায়ের ভেতরে "মডেল টেস্ট"। পাস করলে পরের ধাপ')}
+    </ol>
+    <button class="btn block big" id="guideGo">${stepNo === 1 ? 'বিষয় দেখাও' : 'যেখানে ছিলে সেখানে যাও'}</button>
+    <button type="button" class="linkbtn small" id="guideOff">বুঝেছি, আর দেখিও না</button></section>`;
   root.innerHTML = `
     ${staffUser ? `<a class="card admin-jump" href="admin.html${location.search}">${ic('sliders')}<span class="grow"><b>অ্যাডমিন প্যানেল খুলুন</b><small>বই, কোর্স, অর্ডার, ছাত্র ও হিসাব</small></span>${ic('next')}</a>` : ''}
     <section class="hello">
@@ -886,7 +916,7 @@ function renderHome() {
         <div class="grow"><span class="hello-greet">${greet},</span><b class="hello-name">${esc((profile.name || '').split(' ')[0])}</b></div>
         ${streak ? `<span class="streak" title="টানা ${toBn(streak)} দিন">${icon('fire')}<b>${toBn(streak)}</b></span>` : ''}
       </div>
-      <div class="today">
+      <div class="today ${newbie ? 'hidden' : ''}">
         <div class="goal-ring big" style="--p:${goalPct}"><div><b>${toBn(todayN)}</b><span>/${toBn(goal)}</span></div></div>
         <div class="grow">
           <b class="today-h">${todayN >= goal ? `আজকের লক্ষ্য পূরণ! ${ic('sparkle', 'gold')}` : todayN ? `আর ${toBn(goal - todayN)}টি MCQ বাকি` : `আজ ${toBn(goal)}টি MCQ — শুরু করো!`}</b>
@@ -901,15 +931,12 @@ function renderHome() {
         <b>${esc(lastLoc.chapter.name)}</b><span class="continue-s">${esc(lastLoc.subject.name)} · ${toBn(Math.round(chapterPct(lastKey)))}% সমাধান</span>
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
-    <div id="texSlot"></div>
-    ${planNotice()}
-    <div id="instSlot"></div>
-    <div id="growSlot"></div>
-    ${study.dailyCard()}
-    ${trackBar()}
-    ${plus.homeTop()}
+    ${guide}
+    ${newbie ? '' : `<div id="texSlot"></div>${planNotice()}<div id="instSlot"></div><div id="growSlot"></div>${study.dailyCard()}`}
+    ${newbie && track === 'board' ? '' : trackBar()}
+    ${newbie ? '' : plus.homeTop()}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}
-    <div class="section-h"><h3>বিষয়সমূহ</h3><span class="muted small">${esc(TRACKS[track].name)}</span></div>
+    <div class="section-h" id="subjH"><h3>${newbie ? 'তোমার বিষয়গুলো' : 'বিষয়সমূহ'}</h3><span class="muted small">${esc(TRACKS[track].name)}</span></div>
     ${subs.length ? `<div class="grid subjects">${subs.map(({ s, chaps }, si) => {
       const pct = chaps.reduce((a, c) => a + chapterPct(bankKey(chapterKey(level, s.id, c.id), track, curVer())), 0) / chaps.length;
       const hue = [210, 165, 30, 340, 260, 190, 120, 15][si % 8];
@@ -922,18 +949,29 @@ function renderHome() {
       ${weak.map((w) => `<button class="chap" data-weak="${esc(w.key)}" data-ti="${w.ti}"><span class="no" style="background:var(--bad-soft);color:var(--bad)">${toBn(w.acc)}%</span>
         <span class="body"><span class="nm">${esc(w.topic)}</span><span class="meta"><span>${esc(w.subject)} · ${esc(w.chapter)}</span></span></span></button>`).join('')}</div>` : ''}`;
   bindTrackBar(() => renderHome());
-  if (!localStorage.getItem(`orbit_pw_hint_${user.uid}`)) S.loginMethods().then((how) => {
+  if ($('#guideOff')) {
+    $('#guideOff').onclick = () => { localStorage.setItem(`orbit_guide_off_${user.uid}`, '1'); renderHome(); };
+    $('#guideGo').onclick = () => {
+      const k = Object.keys(prog.ch).pop();
+      if (stepNo > 1 && k) return go(`#/c/${k}`);
+      $('#subjH').scrollIntoView({ behavior: 'smooth' });
+      $$('.subj').forEach((b) => b.classList.add('pulse'));
+    };
+  }
+  if (!newbie && !localStorage.getItem(`orbit_pw_hint_${user.uid}`)) S.loginMethods().then((how) => {
     const slot = $('.hello');
     if (!slot || how.includes('password') || !how.length) return;
     slot.insertAdjacentHTML('afterend', `<div class="card pw-hint">${ic('lock')}<span class="grow">পাসওয়ার্ড বানিয়ে রাখো — Google ছাড়াও মোবাইল নম্বর দিয়ে ঢুকতে পারবে।</span><button class="btn small" id="pwMake">বানাও</button><button class="linkbtn" id="pwLater" aria-label="পরে">✕</button></div>`);
     $('#pwLater').onclick = () => { localStorage.setItem(`orbit_pw_hint_${user.uid}`, '1'); $('.pw-hint').remove(); };
     $('#pwMake').onclick = () => passwordWindow(S, user.email, () => $('.pw-hint')?.remove());
   }).catch(() => {});
-  plus.bindHomeTop();
-  tex.fillCard($('#texSlot'));
-  growthCard($('#growSlot'));
-  import('./growth-more.js').then((m) => m.installBanner($('#instSlot'))).catch(() => {});
-  study.bindDaily();
+  if (!newbie) {
+    plus.bindHomeTop();
+    tex.fillCard($('#texSlot'));
+    growthCard($('#growSlot'));
+    import('./growth-more.js').then((m) => m.installBanner($('#instSlot'))).catch(() => {});
+    study.bindDaily();
+  }
   study.bindCountdown(() => renderHome());
   $$('[data-s]').forEach((b) => b.onclick = () => go(`#/s/${level}/${b.dataset.s}`));
   $$('[data-weak]').forEach((b) => b.onclick = () => go(`#/practice/${b.dataset.weak}/topic-${b.dataset.ti}`));
@@ -999,7 +1037,7 @@ function renderSubject(level, sid) {
   const active = prog.locks[`${level}_${sid}.${track}.${curVer()}`];
   const activeLoc = active && index[active] && !isPassed(active) ? findChapter(cur, active) : null;
   root.innerHTML = `
-    ${trackBar()}
+    ${newbie && track === 'board' ? '' : trackBar()}
     ${activeLoc ? `<div class="lock-note">${ic('lock')} তুমি এখন <b>${esc(activeLoc.chapter.name)}</b> অধ্যায়ের মডেল টেস্ট দিচ্ছ। ${toBn(rules.questions)}-এ ${toBn(rules.pass)} না পাওয়া পর্যন্ত এই বিষয়ের অন্য অধ্যায়ের মডেল টেস্ট বন্ধ থাকবে। প্র্যাকটিস সবসময় খোলা।</div>` : ''}
     <div class="card"><h2>${esc(s.name)}</h2><p class="muted small">${TRACKS[track].icon} ${esc(TRACKS[track].name)} · ${toBn(chaps.length)}টি অধ্যায় · যেকোনো অধ্যায় বেছে নাও</p></div>
     ${full.fullCard(level, sid)}
@@ -1468,7 +1506,7 @@ function openTicket(key, q, picked) {
     btn.disabled = true;
     try {
       await S.createTicket({
-        uid: user.uid, name: profile.name || '', email: user.email || '', chapterKey: key, qid: q.id,
+        uid: user.uid, name: profile.name || '', email: profile.email || '', chapterKey: key, qid: q.id,
         question: { id: q.id, stem: q.stem, opts: q.opts, ans: q.ans, expl: q.expl || '', stim: q.stim || '', tags: q.tags || '' },
         picked, message: msg, wantsVideo: vid.checked,
       });
@@ -1513,7 +1551,7 @@ function openReport(key, shown, picked) {
     btn.disabled = true;
     try {
       await S.createReport({
-        uid: user.uid, name: profile.name || '', email: user.email || '', phone: profile.phone || '',
+        uid: user.uid, name: profile.name || '', email: profile.email || '', phone: profile.phone || '',
         chapterKey: key, qid: q.id, type, detail, picked: realPick(shown, picked ?? -1),
         suggested: type === 'answer' ? realPick(shown, +$('#rAns', m.el).value) : -1,
         question: { id: q.id, no: q.no || null, stem: q.stem, opts: q.opts, ans: q.ans, expl: q.expl || '', stim: q.stim || '', tags: q.tags || '', lang: q.lang || '' },
@@ -1938,7 +1976,7 @@ function renderProfile() {
 
     <div class="psec ${profTab === 'acc' ? 'on' : ''}" data-sec="acc">
     <div class="card"><h3>অ্যাকাউন্ট ও সেটিংস</h3>
-      <div class="set-row"><span>ইমেইল</span><b>${esc(user.email || '—')}</b></div>
+      <div class="set-row"><span>ইমেইল</span><b>${esc(String(user.email || '').endsWith(PHONE_DOMAIN) ? '—' : user.email || '—')}</b></div>
       <div class="set-row"><span>মোবাইল</span><b>${esc(profile.phone || '—')} <button class="linkbtn" id="pphone">বদলাও</button></b></div>
       <div class="set-row"><span>WhatsApp</span><b>${esc(profile.whatsapp || '—')} <button class="linkbtn" id="pwa">বদলাও</button></b></div>
       <div class="set-row"><span>ওয়ালেট</span><b>${(() => { const w = plus.walletInfo(); return w ? '৳' + toBn(w.balance || 0) : '—'; })()} <button class="linkbtn" id="pwal">দেখো</button></b></div>
