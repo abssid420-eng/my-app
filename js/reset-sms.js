@@ -3,7 +3,9 @@
 import { $, toast, modal, esc } from './ui.js';
 import { looksLikePhone, normalizePhone } from './store.js';
 
-export function smsReset(S, typed, onDone) {
+export function smsReset(S, typed, onDone, mode = 'reset') {
+  const login = mode === 'login';
+  const total = login ? '২' : '৩';
   const md = modal('<div id="rsBody"></div>', { locked: true });
   const body = $('#rsBody', md.el);
   const q = (s) => $(s, body);
@@ -11,7 +13,7 @@ export function smsReset(S, typed, onDone) {
   let code = '';
   let again = null; // countdown for "send again"
 
-  const head = (step, title, note) => `<p class="muted small">ধাপ ${step}/৩</p><h2>${title}</h2><p class="muted">${note}</p>`;
+  const head = (step, title, note) => `<p class="muted small">ধাপ ${step}/${total}</p><h2>${title}</h2><p class="muted">${note}</p>`;
   const field = (id, label, attrs) => `<label class="field"><span>${label}</span><input id="${id}" ${attrs}></label>`;
   const button = (id, text) => `<button type="button" class="btn block big" id="${id}">${text}</button>`;
   // one press at a time, and Enter works like the button
@@ -29,14 +31,14 @@ export function smsReset(S, typed, onDone) {
 
   function askNumber() {
     clearInterval(again);
-    body.innerHTML = head('১', 'পাসওয়ার্ড ভুলে গেছ?', 'যে মোবাইল নম্বরে অ্যাকাউন্ট খুলেছ সেটা লেখো।')
-      + field('rsId', 'মোবাইল নম্বর (বা ইমেইল)', 'autocomplete="username" placeholder="01XXXXXXXXX"')
+    body.innerHTML = head('১', login ? 'OTP দিয়ে লগইন' : 'পাসওয়ার্ড ভুলে গেছ?', 'যে মোবাইল নম্বরে অ্যাকাউন্ট খুলেছ সেটা লেখো।')
+      + field('rsId', login ? 'মোবাইল নম্বর' : 'মোবাইল নম্বর (বা ইমেইল)', 'autocomplete="username" placeholder="01XXXXXXXXX"')
       + button('rsSend', 'কোড পাঠাও');
     q('#rsId').value = phone || typed || '';
     q('#rsId').focus();
     bind('#rsSend', '#rsId', async () => {
       const v = q('#rsId').value.trim();
-      if (v.includes('@')) {
+      if (!login && v.includes('@')) {
         await S.resetPassword(v);
         md.el.querySelector('.modal-x')?.click();
         return toast('পাসওয়ার্ড বদলানোর লিংক ইমেইলে পাঠানো হয়েছে', 'ok');
@@ -52,7 +54,7 @@ export function smsReset(S, typed, onDone) {
   function askCode() {
     body.innerHTML = head('২', 'কোড লেখো', `<b>${esc(phone)}</b> নম্বরে SMS-এ ৬ অঙ্কের কোড পাঠানো হয়েছে।`)
       + field('rsCode', 'কোড', 'inputmode="numeric" autocomplete="one-time-code" maxlength="6"')
-      + button('rsNext', 'পরের ধাপ')
+      + button('rsNext', login ? 'লগইন করো' : 'পরের ধাপ')
       + '<div class="row-between"><button type="button" class="linkbtn" id="rsBack">নম্বর বদলাও</button><button type="button" class="linkbtn" id="rsAgain"></button></div>';
     q('#rsCode').focus();
     q('#rsBack').onclick = askNumber;
@@ -74,6 +76,12 @@ export function smsReset(S, typed, onDone) {
     bind('#rsNext', '#rsCode', async () => {
       const v = q('#rsCode').value.trim();
       if (!/^\d{6}$/.test(v)) return toast('৬ অঙ্কের কোড লেখো', 'bad');
+      if (login) {
+        await S.loginWithOtp(phone, v);
+        clearInterval(again);
+        md.el.querySelector('.modal-x')?.click();
+        return;
+      }
       await S.resetWithOtp(phone, v, ''); // only checks the code
       code = v;
       askPassword();

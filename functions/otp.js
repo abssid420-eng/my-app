@@ -35,6 +35,22 @@ async function keys(db) {
   return k;
 }
 
+// checks the code; spend = it cannot be used again
+async function useCode(db, phone, code, spend) {
+  const ref = db.doc(`otp/${phone}`);
+  const result = await db.runTransaction(async (t) => {
+    const o = (await t.get(ref)).data();
+    if (!o || !o.hash || Date.now() > o.exp) return 'old';
+    if (o.tries >= TRIES) return 'many';
+    if (hash(code, o.salt) !== o.hash) { t.update(ref, { tries: o.tries + 1 }); return 'wrong'; }
+    if (spend) t.update(ref, { hash: '' });
+    return 'ok';
+  });
+  if (result === 'old') throw new HttpsError('deadline-exceeded', 'কোডের সময় শেষ। নতুন কোড নাও।');
+  if (result === 'many') throw new HttpsError('resource-exhausted', 'অনেকবার ভুল হয়েছে। নতুন কোড নাও।');
+  if (result === 'wrong') throw new HttpsError('invalid-argument', 'কোড মেলেনি।');
+}
+
 exports.sendOtp = onCall(OPTS, async (req) => {
   const phone = phoneOf(req.data && req.data.phone);
   const db = getFirestore();
@@ -74,18 +90,7 @@ exports.resetWithOtp = onCall(OPTS, async (req) => {
   if (password && (password.length < 6 || password.length > 64)) throw new HttpsError('invalid-argument', 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দাও।');
   const db = getFirestore();
   const uid = await studentOf(db, phone);
-  const ref = db.doc(`otp/${phone}`);
-  const result = await db.runTransaction(async (t) => {
-    const o = (await t.get(ref)).data();
-    if (!o || !o.hash || Date.now() > o.exp) return 'old';
-    if (o.tries >= TRIES) return 'many';
-    if (hash(code, o.salt) !== o.hash) { t.update(ref, { tries: o.tries + 1 }); return 'wrong'; }
-    if (password) t.update(ref, { hash: '' }); // a code changes a password only once
-    return 'ok';
-  });
-  if (result === 'old') throw new HttpsError('deadline-exceeded', 'কোডের সময় শেষ। নতুন কোড নাও।');
-  if (result === 'many') throw new HttpsError('resource-exhausted', 'অনেকবার ভুল হয়েছে। নতুন কোড নাও।');
-  if (result === 'wrong') throw new HttpsError('invalid-argument', 'কোড মেলেনি।');
+  await useCode(db, phone, code, !!password); // an empty password keeps the code usable
   if (!password) return { ok: true };
   await getAuth().updateUser(uid, { password });
   await getAuth().revokeRefreshTokens(uid);
@@ -114,4 +119,16 @@ exports.smsKeys = onCall({ region: 'asia-south1', maxInstances: 1 }, async (req)
   const k = (await ref.get()).data() || {};
   const cfg = (await db.doc('config/app').get()).data() || {};
   return { senderId: k.senderId || '', hasKey: !!k.apiKey, on: !!cfg.otpOn, balance };
+});
+
+// log in with the SMS code alone (no password): the server hands out a one-time sign-in token.
+// Needs the function's service account to be allowed to sign tokens (see my-app-notes).
+exports.loginWithOtp = onCall(OPTS, async (req) => {
+  const phone = phoneOf(req.data && req.data.phone);
+  const code = String((req.data && req.data.code) || '').trim();
+  const db = getFirestore();
+  if (!((await db.doc('config/app').get()).data() || {}).otpLogin) throw new HttpsError('failed-precondition', 'OTP লগইন এখন বন্ধ আছে।');
+  const uid = await studentOf(db, phone);
+  await useCode(db, phone, code, true);
+  return { token: await getAuth().createCustomToken(uid) };
 });
