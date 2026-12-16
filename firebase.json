@@ -3,7 +3,7 @@
   "hosting": {
     "public": ".",
     "cleanUrls": false,
-    "ignore": ["firebase.json", ".firebaserc", "**/.*", "_test/**", "firestore.rules", "functions/**", "**/*.md"],
+    "ignore": ["firebase.json", ".firebaserc", "**/.*", "_test/**", "firestore.rules", "functions/**", "tools/**", "**/*.md"],
     "headers": [
       {
         "source": "**",
