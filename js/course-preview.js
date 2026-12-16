@@ -72,7 +72,7 @@ export async function salesPage(C, c, reopen) {
 
   // ---------- the player at the top ----------
   const stage = $('#cpPlay', C.root);
-  const frame = (url) => { const src = embedUrl(url); return src ? `<div class="video-box"><iframe src="${esc(src)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : (safeUrl(url) ? `<p><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${ic('play')} ভিডিও খুলুন</a></p>` : ''); };
+  const frame = (url) => { const src = embedUrl(url); return src ? `<div class="video-box"><iframe ${src.includes('youtube') ? 'sandbox="allow-scripts allow-same-origin allow-presentation"' : ''} src="${esc(src)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : (safeUrl(url) ? `<p><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${ic('play')} ভিডিও খুলুন</a></p>` : ''); };
   const cover = () => {
     const first = free.find((l) => l.video);
     stage.innerHTML = `<button type="button" class="cp-cover" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.trailer || first ? `<span class="cp-play">${icon('play')}</span><em>${c.trailer ? 'কোর্স পরিচিতি দেখুন' : 'ফ্রি ক্লাস দেখুন'}</em>` : icon('video')}</button>`;
