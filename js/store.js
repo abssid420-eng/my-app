@@ -279,6 +279,13 @@ async function firebaseStore() {
       await setDoc(doc(db, 'users', uid), { phone }, { merge: true });
     },
     async signOut() { await authM.signOut(auth); },
+    // this phone's push address, saved through a server function
+    async savePushToken(vapidKey, serviceWorkerRegistration) {
+      const [msg, fn] = await Promise.all([import(FB + 'firebase-messaging.js'), import(FB + 'firebase-functions.js')]);
+      const token = await msg.getToken(msg.getMessaging(app), { vapidKey, serviceWorkerRegistration });
+      if (!token) throw new Error('নোটিফিকেশন চালু করা যায়নি।');
+      await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'savePushToken')({ token });
+    },
     // server function (functions/index.js): the owner gives a student a new password
     async setStudentPassword(uid, password) {
       const fn = await import(FB + 'firebase-functions.js');

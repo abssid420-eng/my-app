@@ -57,3 +57,39 @@ exports.dailyReminders = onSchedule({ schedule: 'every day 19:00', timeZone: 'As
   ending.forEach((d) => notes.push({ to: d.id, title: 'সাবস্ক্রিপশন শেষ হতে যাচ্ছে', body: 'আর ৩ দিনের কম আছে। চালিয়ে যেতে নবায়ন করো।', link: '#/wallet' }));
   await sendNotes(db, notes);
 });
+
+// ---------- push notifications ----------
+const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { getMessaging } = require('firebase-admin/messaging');
+
+// a phone tells which account it belongs to (one phone, one account: the last who logged in)
+exports.savePushToken = onCall(OPTS, async (req) => {
+  const uid = req.auth && req.auth.uid;
+  const token = String((req.data && req.data.token) || '');
+  if (!uid) throw new HttpsError('unauthenticated', 'আগে লগইন করুন।');
+  if (token.length < 20 || token.length > 4096) throw new HttpsError('invalid-argument', 'ঠিকানাটা সঠিক নয়।');
+  const db = getFirestore();
+  const others = await db.collection('pushTokens').where('tokens', 'array-contains', token).get();
+  for (const d of others.docs) if (d.id !== uid) await d.ref.update({ tokens: d.data().tokens.filter((x) => x !== token) });
+  const ref = db.doc(`pushTokens/${uid}`);
+  const old = ((await ref.get()).data() || {}).tokens || [];
+  await ref.set({ tokens: [...old.filter((x) => x !== token), token].slice(-5), at: Date.now() });
+  return { ok: true };
+});
+
+// every new note (the bell) is also pushed to the person's phones
+exports.pushNote = onDocumentCreated({ document: 'notes/{id}', region: 'asia-south1', maxInstances: 3 }, async (e) => {
+  const n = e.data && e.data.data();
+  if (!n || !n.to) return;
+  const ref = getFirestore().doc(`pushTokens/${n.to}`);
+  const tokens = ((await ref.get()).data() || {}).tokens || [];
+  if (!tokens.length) return;
+  const res = await getMessaging().sendEachForMulticast({
+    tokens,
+    data: { id: e.params.id, title: String(n.title || ''), body: String(n.body || ''), link: String(n.link || '') },
+    webpush: { headers: { Urgency: 'high', TTL: '86400' } },
+  });
+  // forget phones that no longer exist
+  const dead = tokens.filter((t, i) => { const err = res.responses[i].error; return err && /not-registered|invalid-registration-token/.test(err.code); });
+  if (dead.length) await ref.update({ tokens: tokens.filter((t) => !dead.includes(t)) });
+});

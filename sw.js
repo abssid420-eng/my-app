@@ -1,10 +1,10 @@
 // Offline support: the app's own files are always checked with the server when online (so a reload
 // shows the newest version at once) and served from cache only when offline. Firebase traffic is not touched (it has its own offline cache).
-const CACHE = 'orbit-v100';
+const CACHE = 'orbit-v101';
 const SHELL = [
   './', 'index.html', 'admin.html', 'teacher.html', 'css/app.css', 'css/theme.css', 'css/landing-page.css', 'css/book-page.css', 'css/dashboard.css', 'css/classroom.css', 'manifest.json', 'icons/logo.png', 'icons/logo-192.png', 'icons/icon-192.png',
   'js/app.js', 'js/store.js', 'js/config.js', 'js/curriculum.js', 'js/ui.js', 'js/mathfix.js', 'js/course-room.js', 'js/course-quiz.js', 'js/iconize.js', 'js/sources.js',
-  'js/student-plus.js', 'js/campaigns.js', 'js/study.js', 'js/shop.js', 'js/notes.js', 'js/bookshop.js', 'js/fullbook.js', 'js/texam.js', 'js/landing.js', 'js/pixel.js', 'js/lpage.js', 'js/lp-book.js', 'js/redx.js', 'js/pdfpages.js', 'js/invoice.js', 'js/course-dash.js', 'js/course-preview.js', 'js/early.js', 'js/password.js', 'js/perks.js', 'js/cards.js', 'js/leads.js', 'js/admin-course-hub.js', 'js/admin-ads.js', 'js/celebrate.js', 'js/analytics.js', 'js/coupon.js', 'js/shopx.js', 'js/growth.js', 'js/growth-more.js', 'js/trust.js', 'js/parent.js', 'js/giftcode.js', 'js/course.js', 'js/course-data.js', 'js/course-extra.js', 'js/course-more.js', 'js/install.js', 'js/motion.js', 'js/lp-course.js', 'js/admin-landing.js', 'js/admin-course-make.js', 'js/admin-accounts.js', 'js/admin-ledger.js',
+  'js/student-plus.js', 'js/campaigns.js', 'js/study.js', 'js/shop.js', 'js/notes.js', 'js/bookshop.js', 'js/fullbook.js', 'js/texam.js', 'js/landing.js', 'js/pixel.js', 'js/push.js', 'js/lpage.js', 'js/lp-book.js', 'js/redx.js', 'js/pdfpages.js', 'js/invoice.js', 'js/course-dash.js', 'js/course-preview.js', 'js/early.js', 'js/password.js', 'js/perks.js', 'js/cards.js', 'js/leads.js', 'js/admin-course-hub.js', 'js/admin-ads.js', 'js/celebrate.js', 'js/analytics.js', 'js/coupon.js', 'js/shopx.js', 'js/growth.js', 'js/growth-more.js', 'js/trust.js', 'js/parent.js', 'js/giftcode.js', 'js/course.js', 'js/course-data.js', 'js/course-extra.js', 'js/course-more.js', 'js/install.js', 'js/motion.js', 'js/lp-course.js', 'js/admin-landing.js', 'js/admin-course-make.js', 'js/admin-accounts.js', 'js/admin-ledger.js',
 ];
 
 // every file of one version goes into one cache at install; a file that fails does not stop the others
@@ -63,3 +63,20 @@ function fetchAndKeep(req, url, cache) {
     return res;
   }).catch(() => offline(req, url));
 }
+
+// push notifications sent by the server (functions/index.js)
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data.json().data || {}; } catch { /* a push without our data shows the plain notice */ }
+  e.waitUntil(self.registration.showNotification(d.title || 'Orbit Academy', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.id || undefined, data: { link: d.link || '' } }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  // only pages of this app are opened from a notice
+  const link = String((e.notification.data && e.notification.data.link) || '');
+  const url = new URL(link.startsWith('#') ? `index.html${link}` : 'index.html', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const open = list.find((c) => !/\/(admin|teacher)\.html/.test(c.url));
+    return open ? open.focus().then((c) => c.navigate(url)).catch(() => self.clients.openWindow(url)) : self.clients.openWindow(url);
+  }));
+});
