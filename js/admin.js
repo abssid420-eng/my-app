@@ -176,7 +176,7 @@ const NAV = [
     ['reports', 'alert', 'ভুলের রিপোর্ট', 'ছাত্ররা যেসব প্রশ্নে ভুল পেয়েছে'],
   ]],
   ['আয় ও প্রচার', [
-    ['money', 'wallet', 'ওয়ালেট ও রিচার্জ', 'রিচার্জের অনুরোধ, লেনদেন, দাম ও ফ্রি অধ্যায়', true],
+    ['money', 'wallet', 'ওয়ালেট ও রিচার্জ', 'রিচার্জের অনুরোধ, লেনদেন, দাম ও ফ্রি অধ্যায়', true], ['smslog', 'send', 'SMS রিপোর্ট', 'কোন কাজে কাকে কত SMS গেছে', true],
     ['ledger', 'list', 'হিসাব-নিকাশ', 'আয়-ব্যয়, বাকি-পাওনা, বাজেট, রিপোর্ট, স্টক'],
     ['ads', 'image', 'বিজ্ঞাপন বানান', 'সরিয়ে দেখার (carousel) বিজ্ঞাপনের ছবি ও লেখা'],
     ['stories', 'star', 'সাফল্যের গল্প', 'ছাত্রদের ফল ও কথা, "এইমাত্র কিনেছেন" পপআপ'],
@@ -270,6 +270,7 @@ function render() {
   const v = $('#view');
   if (tab === 'dash') { if (role === 'teacher') shopA.renderTeacherDash(v); else plus.renderDashboard(v).then(() => todayCard(v)); }
   else if (tab === 'money') plus.renderMoney(v);
+  else if (tab === 'smslog') import('./admin-smslog.js').then((m) => m.renderSmsReport(v, { S, openStudent: async (uid) => { const u = (await plus.loadStudents()).find((x) => x.uid === uid); if (!u) return toast('ছাত্রের প্রোফাইল পাওয়া যায়নি', 'bad'); plus.studentDetail(u, await S.getWallet(uid).catch(() => null)); } }));
   else if (tab === 'campaigns') plus.renderCampaigns(v);
   else if (tab === 'success') plus.renderSuccess(v);
   else if (tab === 'trash') plus.renderTrash(v);

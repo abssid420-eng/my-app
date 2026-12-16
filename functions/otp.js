@@ -2,6 +2,7 @@
 // database rules let no browser read or write. Every send is limited, so nobody can drain the balance.
 const crypto = require('crypto');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { logSms } = require('./smslog');
 const { getFirestore } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 
@@ -89,6 +90,7 @@ exports.sendOtp = onCall(OPTS, async (req) => {
   });
   const body = new URLSearchParams({ api_key: k.apiKey, type: 'text', number: `88${phone}`, senderid: k.senderId, message: String((req.data.signup ? k.msgSignup : k.msgReset) || DEFAULT_MSG.reset).split('{code}').join(code) });
   const out = await fetch(`${API}/smsapi`, { method: 'POST', body }).then((r) => r.json()).catch(() => ({}));
+  await logSms(db, phone, req.data.signup ? 'signup' : 'reset', Number(out.response_code) === 202);
   if (Number(out.response_code) !== 202) {
     console.error('SMS failed', out.response_code, out.error_message);
     throw new HttpsError('unavailable', 'কোড পাঠানো গেল না। একটু পরে চেষ্টা করো।');

@@ -101,6 +101,7 @@ Object.assign(exports, require('./pay'));
 Object.assign(exports, require('./otp'));
 // SMS about recharges and purchases
 Object.assign(exports, require('./txsms'));
+exports.smsReport = require('./smslog').report;
 
 // ---------- tell the owner(s) ----------
 async function owners(db) {

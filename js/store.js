@@ -295,6 +295,7 @@ async function firebaseStore() {
     checkSignupOtp(phone, code) { return this.otpCall('checkSignupOtp', { phone, code }); },
     resetWithOtp(phone, code, password) { return this.otpCall('resetWithOtp', { phone, code, password }); },
     smsKeys(data) { return this.otpCall('smsKeys', data); },
+    smsReport(days) { return this.otpCall('smsReport', { days }); },
     // opens an SSLCommerz payment page for a wallet recharge (functions/pay.js)
     async startRecharge(amount) {
       const fn = await import(FB + 'firebase-functions.js');
