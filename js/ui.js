@@ -37,7 +37,7 @@ export function toast(msg, type = '') {
 }
 
 // Modal dialog. Returns { el, close }.
-export function modal(html, { wide = false, onClose } = {}) {
+export function modal(html, { wide = false, locked = false, onClose } = {}) {
   const wrap = h(`<div class="modal-back"><div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">
     <button class="modal-x" aria-label="বন্ধ করুন">${ic('close')}</button>${html}</div></div>`);
   document.body.appendChild(wrap);
@@ -47,7 +47,7 @@ export function modal(html, { wide = false, onClose } = {}) {
     if (!$('.modal-back')) document.body.classList.remove('no-scroll');
     if (onClose) onClose();
   };
-  wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+  wrap.addEventListener('click', (e) => { if (e.target === wrap && !locked) close(); });
   $('.modal-x', wrap).addEventListener('click', close);
   return { el: $('.modal', wrap), close };
 }

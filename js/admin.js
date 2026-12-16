@@ -1060,19 +1060,69 @@ function cleanHtml(html) {
 // Opens an editor for one question. onSave(updatedQuestion) is awaited.
 function editQuestion(q, { onSave, title = 'প্রশ্ন এডিট' } = {}) {
   const labels = q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS;
-  const field = (name, label, html, big) => `<label class="field"><span>${label}</span>
-    <div class="ed" contenteditable="true" data-f="${name}" style="${big ? 'min-height:70px' : ''}">${html || ''}</div>
-    <button type="button" class="linkbtn small" data-pic="${name}">+ ছবি যোগ</button></label>`;
-  const m = modal(`<h2>${ic('edit')} ${esc(title)}</h2>
-    <p class="muted small">লেখা সরাসরি বদলান। সমীকরণ ও ছবি যেমন আছে থাকবে; চাইলে মুছে দিতে বা নতুন ছবি যোগ করতে পারেন।</p>
-    ${q.stim ? field('stim', 'উদ্দীপক', q.stim, true) : ''}
-    ${field('stem', 'প্রশ্ন', q.stem, true)}
-    ${q.opts.map((o, i) => field('opt' + i, `অপশন (${labels[i]})`, o)).join('')}
-    <label class="field"><span>সঠিক উত্তর</span><select id="edAns">${labels.map((l, i) => `<option value="${i}" ${q.ans === i ? 'selected' : ''}>(${l})</option>`).join('')}</select></label>
-    ${field('expl', 'ব্যাখ্যা / সমাধান', q.expl, true)}
-    <label class="field"><span>বোর্ড/স্কুল ট্যাগ (যেমন: ঢা. বো. ২৫; রা. বো. ২৩)</span><input id="edTags" value="${esc(q.tags || '')}"></label>
-    <label class="field"><span>টপিক</span><input id="edTopic" value="${esc(q.topic || '')}"></label>
-    <div class="row-end"><button class="btn ok" id="edSave">${ic('checkCircle')} সংরক্ষণ</button></div>`, { wide: true });
+  const box = (name, html, cls = '') => `<div class="qed ${cls}" contenteditable="true" data-f="${name}">${html || ''}</div>`;
+  const pic = (name, text = 'ছবি যোগ') => `<button type="button" class="qe-pic" data-pic="${name}">${ic('image')} ${text}</button>`;
+  const sec = (name, label, html, cls) => `<section class="qe-sec"><div class="qe-h"><span>${label}</span>${pic(name)}</div>${box(name, html, cls)}</section>`;
+  const m = modal(`
+    <header class="qe-top"><div class="grow"><h2>${ic('edit')} ${esc(title)}</h2>
+      <p>${q.no ? `Word-এ প্রশ্ন নং ${toBn(q.no)} · ` : ''}বাইরে ক্লিক করলে বন্ধ হবে না</p></div>
+      <button class="btn ok" id="edSave">${ic('checkCircle')} সংরক্ষণ</button></header>
+    <div class="qe-tabs"><button type="button" data-v="form" class="on">সম্পাদনা</button><button type="button" data-v="see">ছাত্র যা দেখবে</button></div>
+    <div class="qe-body">
+      <div class="qe-form">
+        ${q.stim ? sec('stim', 'উদ্দীপক', q.stim, 'tall') : ''}
+        ${sec('stem', 'প্রশ্ন', q.stem, 'tall')}
+        <section class="qe-sec"><div class="qe-h"><span>অপশন</span><small>সঠিক উত্তরের অক্ষরে চাপ দিন</small></div>
+          ${q.opts.map((o, i) => `<div class="qe-opt ${q.ans === i ? 'right' : ''}">
+            <label class="qe-key" title="সঠিক উত্তর"><input type="radio" name="edAns" value="${i}" ${q.ans === i ? 'checked' : ''}><span>${labels[i]}</span></label>
+            ${box('opt' + i, o)}
+            <button type="button" class="qe-pic icon" data-pic="opt${i}" aria-label="অপশন ${labels[i]}-এ ছবি যোগ">${ic('image')}</button></div>`).join('')}
+        </section>
+        ${sec('expl', 'ব্যাখ্যা / সমাধান', q.expl, 'tall')}
+        <section class="qe-sec qe-two">
+          <label class="field"><span>বোর্ড/স্কুল ট্যাগ</span><input id="edTags" class="input" value="${esc(q.tags || '')}" placeholder="ঢা. বো. ২৫; রা. বো. ২৩"></label>
+          <label class="field"><span>টপিক</span><input id="edTopic" class="input" value="${esc(q.topic || '')}"></label>
+        </section>
+      </div>
+      <aside class="qe-see"><div class="qe-h"><span>ছাত্র যা দেখবে</span></div><div id="qeSee"></div></aside>
+    </div>`, { wide: true, locked: true, onClose: () => { removeEventListener('popstate', onBack); if (history.state && history.state.qe) history.back(); } });
+  m.el.classList.add('qe');
+
+  const val = (name) => cleanHtml((m.el.querySelector(`.qed[data-f="${name}"]`) || {}).innerHTML || '');
+  const read = () => {
+    const next = { ...q, stem: val('stem'), opts: q.opts.map((_, i) => val('opt' + i)), expl: val('expl'),
+      ans: +((m.el.querySelector('input[name=edAns]:checked') || {}).value ?? q.ans),
+      tags: $('#edTags', m.el).value.trim(), topic: $('#edTopic', m.el).value.trim() };
+    if (q.stim) next.stim = val('stim');
+    return next;
+  };
+  const see = () => {
+    const n = read();
+    $('#qeSee', m.el).innerHTML = `${questionHtml(n, { reveal: true })}${n.expl ? `<div class="expl"><div class="expl-h">ব্যাখ্যা</div><div class="expl-b">${n.expl}</div></div>` : ''}`;
+  };
+  // the phone's Back button closes this screen, not the whole admin page
+  const onBack = () => { removeEventListener('popstate', onBack); m.close(); };
+  history.pushState({ qe: 1 }, '');
+  addEventListener('popstate', onBack);
+
+  let timer = 0;
+  const changed = () => { clearTimeout(timer); timer = setTimeout(see, 250); };
+  m.el.addEventListener('input', changed);
+  m.el.addEventListener('change', (e) => {
+    if (e.target.name !== 'edAns') return;
+    $$('.qe-opt', m.el).forEach((row, i) => row.classList.toggle('right', i === +e.target.value));
+    see();
+  });
+  // a tap on a picture inside an editor offers to remove it
+  m.el.addEventListener('click', async (e) => {
+    const img = e.target.closest('.qed img');
+    if (img && await confirmBox('এই ছবিটা সরিয়ে দেবেন?', 'সরান')) { img.remove(); see(); }
+  });
+  $$('[data-v]', m.el).forEach((b) => b.onclick = () => {
+    $$('[data-v]', m.el).forEach((x) => x.classList.toggle('on', x === b));
+    m.el.classList.toggle('show-see', b.dataset.v === 'see');
+    see();
+  });
   $$('[data-pic]', m.el).forEach((b) => b.onclick = () => {
     const inp = document.createElement('input');
     inp.type = 'file';
@@ -1081,24 +1131,23 @@ function editQuestion(q, { onSave, title = 'প্রশ্ন এডিট' } =
       if (!inp.files[0]) return;
       try {
         const url = await imageFileToDataUrl(inp.files[0]);
-        const ed = m.el.querySelector(`.ed[data-f="${b.dataset.pic}"]`);
+        const ed = m.el.querySelector(`.qed[data-f="${b.dataset.pic}"]`);
         const missing = ed.querySelector('.img-missing');
         const img = document.createElement('img');
         img.src = url;
         if (missing) missing.replaceWith(img); else ed.appendChild(img);
+        see();
       } catch (e) { toast(e.message, 'bad'); }
     };
     inp.click();
   });
+  see();
   $('#edSave', m.el).onclick = async () => {
-    const val = (name) => cleanHtml((m.el.querySelector(`.ed[data-f="${name}"]`) || {}).innerHTML || '');
-    const next = { ...q, stem: val('stem'), opts: q.opts.map((_, i) => val('opt' + i)), expl: val('expl'), ans: +$('#edAns', m.el).value,
-      tags: $('#edTags', m.el).value.trim(), topic: $('#edTopic', m.el).value.trim() };
-    if (q.stim) next.stim = val('stim');
+    const next = read();
     const plain = (h) => h.replace(/<(img|math)[\s\S]*?(<\/math>|>)/g, 'x').replace(/<[^>]+>/g, '').trim();
     if (!plain(next.stem)) return toast('প্রশ্নের লেখা খালি রাখা যাবে না', 'bad');
     if (next.opts.some((o) => !plain(o))) return toast('কোনো অপশন খালি রাখা যাবে না', 'bad');
-    if ([next.stem, next.stim || '', ...next.opts, next.expl].some((h) => h.includes('img-missing'))) return toast('যেখানে ছবি দেখা যাচ্ছে না, সেখানে ছবি দিন বা অংশটি মুছুন', 'bad');
+    if ([next.stem, next.stim || '', ...next.opts, next.expl].some((h) => h.includes('img-missing'))) return toast('যেখানে ছবি দেখা যাচ্ছে না, সেখানে ছবি দিন বা লেখাটি মুছুন', 'bad');
     const btn = $('#edSave', m.el);
     btn.disabled = true;
     try {

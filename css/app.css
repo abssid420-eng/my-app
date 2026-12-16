@@ -488,9 +488,9 @@ body.landing { background: var(--brand-deep) radial-gradient(rgba(255,255,255,.0
 @media (max-width: 720px) { .dup-grid { grid-template-columns: 1fr; } }
 
 /* admin question editor */
-.ed { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--card); min-height: 44px; overflow-x: auto; outline: none; }
-.ed:focus { border-color: var(--brand); }
-.ed img { max-width: 100%; }
+.qed { border: 1.5px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--card); min-height: 44px; overflow-x: auto; outline: none; }
+.qed:focus { border-color: var(--brand); }
+.qed img { max-width: 100%; }
 
 .sheet-card { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; border-left: 4px solid var(--accent); }
 
@@ -2210,3 +2210,43 @@ body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .fcard { width: 100%; min-height: 170px; border: 2px solid #febf32; border-radius: 16px; background: none; color: inherit; font: inherit; font-size: 1.2rem; padding: 20px; cursor: pointer; white-space: pre-line; }
 .fcard.back { border-color: #16a34a; background: rgba(22,163,74,.1); }
 @media print { body:has(.formula) * { visibility: hidden; } body:has(.formula) .formula, body:has(.formula) .formula * { visibility: visible; color: #000; } body:has(.formula) .formula { position: absolute; left: 0; top: 0; width: 100%; } body:has(.formula) .formula .btn { display: none; } }
+
+/* figures inside a question, option or explanation: on their own line, never oversized */
+.stem img, .stim img, .expl-b img, .q img { display: block; max-width: min(100%, 420px); max-height: 320px; width: auto; height: auto; margin: 8px auto; }
+.otext img, .opt img { max-width: min(100%, 260px); max-height: 180px; height: auto; }
+
+/* question editor */
+.modal.qe { max-width: 1180px; height: 100%; max-height: 100%; border-radius: 0; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+@media (min-width: 900px) { .modal.qe { height: 92vh; max-height: 92vh; border-radius: 18px; } }
+.qe .modal-x { top: 14px; right: 14px; }
+.qe-top { display: flex; align-items: center; gap: 12px; padding: 12px 58px 12px 16px; border-bottom: 1px solid var(--line); }
+.qe-top h2 { margin: 0; padding: 0; font-size: 17px; }
+.qe-top p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.qe-tabs { display: flex; gap: 6px; padding: 8px 12px 0; }
+.qe-tabs button { flex: 1; border: 1px solid var(--line); background: var(--card); color: inherit; border-radius: 10px; padding: 9px; font: inherit; font-weight: 600; cursor: pointer; }
+.qe-tabs button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.qe-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.qe-form, .qe-see { overflow: auto; padding: 14px 16px 28px; }
+.qe-see { display: none; }
+.qe.show-see .qe-form { display: none; }
+.qe.show-see .qe-see { display: block; }
+@media (min-width: 900px) {
+  .qe-tabs { display: none; }
+  .qe-body { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .qe-form, .qe.show-see .qe-form { display: block; }
+  .qe-see { display: block; border-left: 1px solid var(--line); background: var(--brand-soft); }
+}
+.qe-sec { margin-bottom: 16px; }
+.qe-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-weight: 700; }
+.qe-h small { font-weight: 400; color: var(--muted); }
+.qe .qed.tall { min-height: 74px; }
+.qe .qed img { display: block; max-height: 220px; width: auto; margin: 8px 0; cursor: pointer; }
+.qe-pic { border: 1px dashed var(--line); background: none; color: var(--brand); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.qe-pic.icon { padding: 9px; }
+.qe-opt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+.qe-key input { position: absolute; opacity: 0; }
+.qe-key span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--line); font-weight: 700; cursor: pointer; }
+.qe-key input:checked + span { background: #16803c; border-color: #16803c; color: #fff; }
+.qe-key input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
+.qe-opt.right .qed { border-color: #16803c; }
+.qe-two { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
