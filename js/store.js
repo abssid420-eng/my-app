@@ -283,7 +283,7 @@ async function firebaseStore() {
     async setStudentPassword(uid, password) {
       const fn = await import(FB + 'firebase-functions.js');
       try { await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'setStudentPassword')({ uid, password }); }
-      catch (e) { throw new Error(e && e.message && e.message !== 'internal' ? e.message : 'পাসওয়ার্ড বদলানো যায়নি।'); }
+      catch (e) { throw new Error(e && e.message && !/^(internal|not-found)$/i.test(e.message) ? e.message : 'পাসওয়ার্ড বদলানো যায়নি। সার্ভার ফাংশন এখনো চালু হয়নি কি না দেখুন।'); }
     },
     // Returns 'owner', 'teacher' or null.
     async isAdmin(user) {

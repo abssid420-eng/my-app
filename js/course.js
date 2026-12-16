@@ -143,9 +143,19 @@ async function classroom(c, secs, content, tab) {
   const items = [['cur', 'কারিকুলাম'], ['ov', 'সারাংশ'], ['files', 'নোট ও ফাইল'], ...(lives.length ? [['live', 'লাইভ']] : []), ['res', 'রেজাল্ট'], ...(content.formula ? [['formula', 'সূত্র']] : []), ['qa', 'প্রশ্নোত্তর'], ['info', 'তথ্য ও রিভিউ']];
   const st = statsOf(all, pg);
   const left = all.length - n;
-  set(`${heroHtml(c, st, pct)}${resumeHtml(next, pg, st, c)}${statsHtml(st)}
+  // a student who has not finished anything yet gets three plain steps instead of numbers
+  const newbie = !C.staff && !n && all.length > 0 && !localStorage.getItem(`cr_guide_off_${C.user.uid}`);
+  const step = !pg.last ? 1 : 2;
+  const li = (no, title, text) => `<li class="${no < step ? 'done' : no === step ? 'now' : ''}"><b>${no < step ? ic('check') : toBn(no)}</b><span><strong>${title}</strong><small>${text}</small></span></li>`;
+  const guide = !newbie ? '' : `<section class="card guide"><h3>কোর্স শুরু করো ৩টি ধাপে</h3><ol>
+      ${li(1, 'প্রথম লেসনটা খোলো', 'নিচের বোতামে চাপ দাও, ভিডিও চালু করো')}
+      ${li(2, 'দেখা শেষে শিট পড়ো ও পরীক্ষা দাও', 'ভিডিওর নিচেই "শিট ও নোট" আর "পরীক্ষা"')}
+      ${li(3, '"লেসন শেষ করলাম" চাপো', 'অগ্রগতি জমা হবে, পরের লেসনে যাবে')}</ol>
+    <button class="btn block big" data-gl="${next.id}">${step === 1 ? 'প্রথম লেসন শুরু করো' : 'যে লেসনে ছিলে সেখানে যাও'}</button>
+    <button type="button" class="linkbtn small" id="crGuideOff">বুঝেছি, আর দেখিও না</button></section>`;
+  set(`${heroHtml(c, st, pct)}${guide}${newbie ? '' : resumeHtml(next, pg, st, c) + statsHtml(st)}
     ${c.certificate ? `<div class="card cr-cert row-between"><span class="small muted">${allDone(secs, pg) ? 'অভিনন্দন! কোর্স শেষ।' : `সার্টিফিকেট পেতে আর ${toBn(left)}টি লেসন বাকি`}</span>${allDone(secs, pg) ? '<button class="btn" id="cert">সার্টিফিকেট নাও</button>' : ''}</div>` : ''}
-    ${all.length > 1 ? planCard(secs, pg) : ''}${c.includes && c.includes.length ? '<div id="inc"></div>' : ''}${tabs(items, tab && items.some((x) => x[0] === tab) ? tab : 'cur')}`);
+    ${all.length > 1 && !newbie ? planCard(secs, pg) : ''}${c.includes && c.includes.length ? '<div id="inc"></div>' : ''}${tabs(items, tab && items.some((x) => x[0] === tab) ? tab : 'cur')}`);
   const box = () => $('#tab', C.root);
   const cf = { f: 'all', q: '' };
   const drawCur = () => {
@@ -171,6 +181,10 @@ async function classroom(c, secs, content, tab) {
     $$('[data-l]', box()).forEach((b) => b.onclick = () => (locks[b.dataset.l] ? toast(locks[b.dataset.l], 'bad') : C.go(`#/course/${c.id}/${b.dataset.l}`)));
   };
   bindTabs(show);
+  if ($('#crGuideOff', C.root)) {
+    $('#crGuideOff', C.root).onclick = () => { localStorage.setItem(`cr_guide_off_${C.user.uid}`, '1'); classroom(c, secs, content, tab); };
+    $('[data-gl]', C.root).onclick = (e) => C.go(`#/course/${c.id}/${e.currentTarget.dataset.gl}`);
+  }
   show(tab && items.some((x) => x[0] === tab) ? tab : 'cur');
   $$('.cr-resume [data-l], .plan-c [data-l]', C.root).forEach((b) => b.onclick = () => (locks[b.dataset.l] ? toast(locks[b.dataset.l], 'bad') : C.go(`#/course/${c.id}/${b.dataset.l}`)));
   $$('[data-plan]', C.root).forEach((b) => b.onclick = () => askPlan(secs, pg, () => saveProg(pg, true), () => classroom(c, secs, content)));

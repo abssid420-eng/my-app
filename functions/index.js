@@ -31,3 +31,29 @@ exports.setStudentPassword = onCall(OPTS, async (req) => {
   await db.collection('adminLog').add({ what: 'password', uid, by: caller, at: Date.now() });
   return { ok: true };
 });
+
+// ---------- smart reminders, once a day at 7 pm Bangladesh time ----------
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+const DAY = 86400000;
+
+// write in-app notes (the bell), at most 500 in one batch
+async function sendNotes(db, list) {
+  for (let i = 0; i < list.length; i += 450) {
+    const b = db.batch();
+    for (const n of list.slice(i, i + 450)) b.set(db.collection('notes').doc(), { read: false, at: Date.now(), ...n });
+    await b.commit();
+  }
+}
+
+exports.dailyReminders = onSchedule({ schedule: 'every day 19:00', timeZone: 'Asia/Dhaka', region: 'asia-south1', maxInstances: 1 }, async () => {
+  const db = getFirestore();
+  const t = Date.now();
+  const notes = [];
+  // stopped studying 3 days ago: the one-day window means each pause is reminded only once
+  const idle = await db.collection('users').where('lastActive', '>=', t - 4 * DAY).where('lastActive', '<', t - 3 * DAY).limit(2000).get();
+  idle.forEach((d) => notes.push({ to: d.id, title: 'পড়া থেমে আছে', body: 'আজ মাত্র ১০টা প্রশ্ন করো, ধারাটা আবার শুরু হবে।', link: '#/' }));
+  // subscription ends in 2 to 3 days
+  const ending = await db.collection('wallets').where('planUntil', '>=', t + 2 * DAY).where('planUntil', '<', t + 3 * DAY).limit(2000).get();
+  ending.forEach((d) => notes.push({ to: d.id, title: 'সাবস্ক্রিপশন শেষ হতে যাচ্ছে', body: 'আর ৩ দিনের কম আছে। চালিয়ে যেতে নবায়ন করো।', link: '#/wallet' }));
+  await sendNotes(db, notes);
+});
