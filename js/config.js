@@ -96,6 +96,8 @@ export const REALTIME_UPDATE = true;
 export const ORG = {
   name: 'Orbit Academy',
   phone: '01940397703',
+  whatsapp: '01940397703',
+  since: '২০২৪',
   address: '১৫, মোস্তফা মিয়া প্লাজা (মোস্তফা প্লাজা), ২৭ চাপাইন রোড, ডগরমুড়া — শাহবাগ ৩ রাস্তার মোড়, সাভার, ঢাকা ১৩৪৩',
   map: 'https://maps.app.goo.gl/rNDx8gxpXXptneZU6',
   facebook: 'https://www.facebook.com/orbitacademyonline/',

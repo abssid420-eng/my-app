@@ -172,9 +172,9 @@ export async function renderLanding(ctx) {
 
   <footer class="lp-foot2">
     <div class="lf-grid">
-      <div class="lf-brand"><b>Orbit Academy</b><p>SSC ও HSC-এর গোছানো বই আর MCQ প্রস্তুতি — এক জায়গায়।</p>
+      <div class="lf-brand"><b>Orbit Academy</b><p>SSC ও HSC-এর গোছানো বই আর MCQ প্রস্তুতি — এক জায়গায়। ${ORG.since} সাল থেকে সাভারে অফলাইন ক্লাস।</p>
         <address class="lf-addr">${ic('pin')} ${esc(ORG.address)}<br>${ic('phone')} <a href="tel:+88${ORG.phone}">${toBn(ORG.phone)}</a> · <a href="${ORG.map}" target="_blank" rel="noopener">মানচিত্রে দেখো</a></address>
-        <div class="lf-social"><a href="${ORG.facebook}" target="_blank" rel="noopener">Facebook</a><a href="${ORG.youtube}" target="_blank" rel="noopener">YouTube</a>${st.fbPage ? `<a href="https://m.me/${encodeURIComponent(st.fbPage)}" target="_blank" rel="noopener">Messenger</a>` : ''}${st.waNumber ? `<a href="https://wa.me/88${esc(st.waNumber)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div></div>
+        <div class="lf-social"><a href="${ORG.facebook}" target="_blank" rel="noopener">Facebook</a><a href="${ORG.youtube}" target="_blank" rel="noopener">YouTube</a>${st.fbPage ? `<a href="https://m.me/${encodeURIComponent(st.fbPage)}" target="_blank" rel="noopener">Messenger</a>` : ''}<a href="https://wa.me/88${esc(st.waNumber || ORG.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></div></div>
       <div><h4>বই ও কোর্স</h4><a href="#/shop">সব বই</a><a href="#/courses">ভিডিও কোর্স</a><a href="#/gift">বইয়ের গিফট কোড</a></div>
       <div><h4>MCQ প্রস্তুতি</h4><a href="#/signup">ফ্রি অ্যাকাউন্ট খোলো</a><a href="#/login">লগইন</a><button class="lf-lnk" data-scroll="price">প্ল্যান ও দাম</button></div>
       <div><h4>সাহায্য</h4><a href="#/app">অ্যাপ ডাউনলোড</a><a href="#/track">অর্ডার ট্র্যাক</a><a href="#/privacy">গোপনীয়তা নীতি</a><a href="teacher.html">শিক্ষক লগইন</a></div>
