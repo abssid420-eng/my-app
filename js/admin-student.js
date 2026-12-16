@@ -144,6 +144,7 @@ export async function studentReport(u, w, env) {
       ${u.phone ? `<a class="btn small ghost" href="tel:${esc(u.phone)}">${ic('phone')} কল</a>` : ''}
       <button type="button" class="btn small ghost" data-go="guard">${ic('send')} অভিভাবককে জানান</button>
       <button type="button" class="btn small ghost" id="srPrint">${ic('download')} প্রিন্ট / PDF</button>
+      <button type="button" class="btn small ghost" id="srPw">${ic('lock')} নতুন পাসওয়ার্ড দিন</button>
       <button type="button" class="btn small ghost" id="srUid">${ic('copy')} UID</button></div>
 
     <div class="sr-range sr-noprint">${[7, 30].map((n) => `<button type="button" data-n="${n}" class="${n === period ? 'on' : ''}">গত ${toBn(n)} দিন</button>`).join('')}</div>
@@ -186,6 +187,7 @@ export async function studentReport(u, w, env) {
 
     $$('[data-n]', md.el).forEach((b) => b.onclick = () => { period = +b.dataset.n; draw(); });
     $('[data-go]', md.el).onclick = () => $('#srGuard', md.el).scrollIntoView({ behavior: 'smooth' });
+    $('#srPw', md.el).onclick = () => newPassword(S, u);
     $('#srUid', md.el).onclick = () => { navigator.clipboard.writeText(u.uid); toast('UID কপি হয়েছে', 'ok'); };
     $('#srCopy', md.el).onclick = () => { navigator.clipboard.writeText($('#srMsg', md.el).value); toast('বার্তা কপি হয়েছে', 'ok'); };
     $('#srSend', md.el).onclick = () => {
@@ -201,4 +203,26 @@ export async function studentReport(u, w, env) {
     };
   };
   draw();
+}
+
+// for a student who forgot the password: set a new one and send it to them
+function newPassword(S, u) {
+  const n = new Uint32Array(1);
+  crypto.getRandomValues(n);
+  const md = modal(`<h2>নতুন পাসওয়ার্ড</h2>
+    <p class="muted small">${esc(u.name || '')} · ${esc(u.phone || u.email || '')}<br>আগে নিশ্চিত হোন যে অনুরোধটা এই ছাত্রই করেছে (ওর নিজের নম্বর থেকে)।</p>
+    <label class="field"><span>পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</span><input id="npw" class="input" value="${100000 + (n[0] % 900000)}"></label>
+    <button type="button" class="btn block" id="npGo">পাসওয়ার্ড বদলান</button><div id="npDone"></div>`, { locked: true });
+  const go = md.el.querySelector('#npGo');
+  go.onclick = async () => {
+    const pw = md.el.querySelector('#npw').value.trim();
+    if (pw.length < 6) return toast('কমপক্ষে ৬ অক্ষর দিন', 'bad');
+    go.disabled = true;
+    try {
+      await S.setStudentPassword(u.uid, pw);
+      const wa = u.whatsapp || u.phone;
+      const text = `Orbit Academy: তোমার নতুন পাসওয়ার্ড ${pw}। লগইন করে পাসওয়ার্ড বদলে নাও।`;
+      md.el.querySelector('#npDone').innerHTML = `<p><b>বদলানো হয়েছে।</b></p>${wa ? `<a class="btn block ghost" target="_blank" rel="noopener" href="https://wa.me/88${esc(wa)}?text=${encodeURIComponent(text)}">WhatsApp-এ ছাত্রকে পাঠান</a>` : ''}`;
+    } catch (e) { toast(e.message, 'bad'); go.disabled = false; }
+  };
 }

@@ -1,8 +1,9 @@
 {
+  "functions": { "source": "functions" },
   "hosting": {
     "public": ".",
     "cleanUrls": false,
-    "ignore": ["firebase.json", ".firebaserc", "**/.*", "_test/**", "firestore.rules", "**/*.md"],
+    "ignore": ["firebase.json", ".firebaserc", "**/.*", "_test/**", "firestore.rules", "functions/**", "**/*.md"],
     "headers": [
       {
         "source": "**",

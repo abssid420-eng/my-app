@@ -279,6 +279,12 @@ async function firebaseStore() {
       await setDoc(doc(db, 'users', uid), { phone }, { merge: true });
     },
     async signOut() { await authM.signOut(auth); },
+    // server function (functions/index.js): the owner gives a student a new password
+    async setStudentPassword(uid, password) {
+      const fn = await import(FB + 'firebase-functions.js');
+      try { await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'setStudentPassword')({ uid, password }); }
+      catch (e) { throw new Error(e && e.message && e.message !== 'internal' ? e.message : 'পাসওয়ার্ড বদলানো যায়নি।'); }
+    },
     // Returns 'owner', 'teacher' or null.
     async isAdmin(user) {
       if (!user) return null;
