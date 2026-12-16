@@ -170,3 +170,28 @@
 .ls-auto .row { justify-content: center; }
 .ls-note-row[hidden], .ls-auto[hidden] { display: none; }
 .ls-ctl .btn.small { padding: 7px 12px; }
+
+/* ---- phone first: the video stays in view, bigger touch targets, tighter controls ---- */
+.ls-stick { position: sticky; top: 56px; z-index: 15; margin: 0 -14px; padding: 0 14px 8px; background: var(--bg); }
+.ls-stick .player { margin: 0; }
+@media (min-width: 1000px) { .ls-stick { position: static; margin: 0; padding: 0; background: none; } }
+.ls-ctl { gap: 6px; }
+.ls-ctl .lbl { display: none; }
+@media (min-width: 420px) { .ls-ctl .lbl { display: inline; } }
+@media (pointer: coarse) {
+  .ls-ctl .btn.small, .cr-filter button, .ls-spd button { min-height: 42px; }
+  .ls-ctl .btn.small { padding: 8px 14px; }
+  .ls-spd button { padding: 8px 11px; }
+  .lnav .btn { min-height: 48px; }
+  .cr-les { padding: 14px; }
+  .cr-search input { padding: 13px 0; }
+  .ls-item { padding: 12px 14px; }
+}
+.lnav { gap: 8px; }
+.lnav .btn { flex: 1; justify-content: center; }
+.lnav #done { flex: 2; }
+@media (max-width: 420px) {
+  .ls-spd button { padding: 8px 7px; font-size: .76rem; }
+  .ls-ctl .btn.small { padding: 8px 10px; }
+  .ls-spd { padding: 2px; }
+}
