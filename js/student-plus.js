@@ -79,7 +79,7 @@ export function renderWhatsAppStep(fromProfile = false) {
   const p = C.profile;
   C.setTop('WhatsApp নম্বর', fromProfile);
   C.root.innerHTML = `<div class="auth-box">
-    <div class="brand-hero"><img src="icons/logo.png" alt="" style="width:84px;height:84px">
+    <div class="brand-hero"><img src="icons/logo-192.png" alt="" style="width:84px;height:84px">
       <h1 style="font-size:22px;margin-top:8px">তোমার সক্রিয় WhatsApp নম্বর</h1>
       <p class="muted">পরীক্ষার খবর, ক্যাম্পেইন, ফলাফল আর উপহারের খবর এই নম্বরে পাঠানো হবে। যে নম্বরে WhatsApp চালু আছে, সেটাই দাও।</p></div>
     <div class="card">

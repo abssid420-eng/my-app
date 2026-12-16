@@ -195,7 +195,12 @@ async function firebaseStore() {
   ]);
   const app = appM.initializeApp(firebaseConfig);
   // App Check in the background: a slow or blocked reCAPTCHA must never hold up the app
-  if (APPCHECK_SITE_KEY && APPCHECK_HOSTS.includes(location.hostname)) import(FB + 'firebase-app-check.js').then((ac) => ac.initializeAppCheck(app, { provider: new ac.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true })).catch(() => {});
+  // (its reCAPTCHA file is big, so it starts a little after the first screen is up, not in competition with it)
+  if (APPCHECK_SITE_KEY && APPCHECK_HOSTS.includes(location.hostname)) {
+    const startAppCheck = () => import(FB + 'firebase-app-check.js').then((ac) => ac.initializeAppCheck(app, { provider: new ac.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true })).catch(() => {});
+    const later = () => setTimeout(startAppCheck, 2500);
+    if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
+  }
   const auth = authM.getAuth(app);
   let db;
   try {

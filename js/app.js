@@ -483,7 +483,7 @@ function renderOnboarding(fromProfile = false) {
     const goals = st.level === 'hsc' ? tracksFor('hsc', st.group) : [];
     const step = !st.ver ? 0 : !st.level ? 1 : !st.group ? 2 : st.level === 'hsc' && !st.track ? 3 : 4;
     root.innerHTML = `<div class="auth-box" style="max-width:560px">
-      <div class="brand-hero"><img src="icons/logo.png" alt="" style="width:84px;height:84px">
+      <div class="brand-hero"><img src="icons/logo-192.png" alt="" style="width:84px;height:84px">
         <h1 style="font-size:22px;margin-top:8px">${fromProfile ? 'তোমার লক্ষ্য বদলাও' : `স্বাগতম, ${esc(profile.name || '')}! `}</h1>
         <p class="muted">কয়েকটা ছোট প্রশ্ন — তোমার জন্য ঠিক প্রশ্নগুলোই দেখাব</p></div>
       ${progressBar((step / 4) * 100)}<div class="spacer"></div>
@@ -550,7 +550,7 @@ function renderPhoneStep(fromProfile = false) {
   setTop(fromProfile ? 'মোবাইল নম্বর' : 'মোবাইল নম্বর দাও', fromProfile);
   $('#menuBtn').classList.toggle('hidden', !fromProfile);
   root.innerHTML = `<div class="auth-box">
-    <div class="brand-hero"><img src="icons/logo.png" alt="" style="width:84px;height:84px">
+    <div class="brand-hero"><img src="icons/logo-192.png" alt="" style="width:84px;height:84px">
       <h1 style="font-size:22px;margin-top:8px">${fromProfile ? 'মোবাইল নম্বর বদলাও' : 'তোমার মোবাইল নম্বর'}</h1>
       <p class="muted">${fromProfile ? 'নতুন নম্বর দিলে পুরনোটা দিয়ে আর লগইন করা যাবে না।' : 'এটা ছাড়া এগোনো যাবে না। পরে ইমেইলের বদলে এই নম্বর দিয়েও লগইন করতে পারবে।'}</p></div>
     <div class="card">
@@ -593,7 +593,7 @@ function renderAuth(mode = 'login') {
     ${sessionStorage.getItem(AFTER_LOGIN) ? `<div class="card demo-note small" style="max-width:520px;margin:0 auto 12px">${ic('lock')} কেনা বা বুক করতে লগইন লাগবে। লগইন করলে তুমি যে পাতায় ছিলে সেখানেই ফিরে যাবে।</div>` : ''}
     <div class="landing landing-wrap">
     <div>
-      <div class="hero-logo"><img src="icons/logo.png" alt="Orbit Academy"></div>
+      <div class="hero-logo"><img src="icons/logo-192.png" alt="Orbit Academy"></div>
       <h1>${APP_NAME}<br><span>MCQ-তে হও সেরা</span></h1>
       <p class="lead">SSC ও HSC-এর প্রতিটি অধ্যায়ের বোর্ড প্রশ্ন, সমাধানসহ প্র্যাকটিস আর আনলিমিটেড মডেল টেস্ট — এক জায়গায়।</p>
       <div class="feat">

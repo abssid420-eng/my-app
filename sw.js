@@ -1,14 +1,15 @@
 // Offline support: the app's own files are always checked with the server when online (so a reload
 // shows the newest version at once) and served from cache only when offline. Firebase traffic is not touched (it has its own offline cache).
-const CACHE = 'orbit-v86';
+const CACHE = 'orbit-v87';
 const SHELL = [
-  './', 'index.html', 'admin.html', 'teacher.html', 'css/app.css', 'css/theme.css', 'css/landing-page.css', 'css/book-page.css', 'css/dashboard.css', 'css/classroom.css', 'manifest.json', 'icons/logo.png', 'icons/icon-192.png',
+  './', 'index.html', 'admin.html', 'teacher.html', 'css/app.css', 'css/theme.css', 'css/landing-page.css', 'css/book-page.css', 'css/dashboard.css', 'css/classroom.css', 'manifest.json', 'icons/logo.png', 'icons/logo-192.png', 'icons/icon-192.png',
   'js/app.js', 'js/store.js', 'js/config.js', 'js/curriculum.js', 'js/ui.js', 'js/mathfix.js', 'js/course-room.js', 'js/course-quiz.js', 'js/iconize.js', 'js/sources.js',
   'js/student-plus.js', 'js/campaigns.js', 'js/study.js', 'js/shop.js', 'js/notes.js', 'js/bookshop.js', 'js/fullbook.js', 'js/texam.js', 'js/landing.js', 'js/pixel.js', 'js/lpage.js', 'js/lp-book.js', 'js/redx.js', 'js/pdfpages.js', 'js/invoice.js', 'js/course-dash.js', 'js/course-preview.js', 'js/early.js', 'js/password.js', 'js/perks.js', 'js/cards.js', 'js/leads.js', 'js/admin-course-hub.js', 'js/admin-ads.js', 'js/celebrate.js', 'js/analytics.js', 'js/coupon.js', 'js/shopx.js', 'js/growth.js', 'js/growth-more.js', 'js/trust.js', 'js/parent.js', 'js/giftcode.js', 'js/course.js', 'js/course-data.js', 'js/course-extra.js', 'js/course-more.js', 'js/install.js', 'js/motion.js', 'js/lp-course.js', 'js/admin-landing.js', 'js/admin-course-make.js', 'js/admin-accounts.js', 'js/admin-ledger.js',
 ];
 
+// every file of one version goes into one cache at install; a file that fails does not stop the others
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -45,13 +46,20 @@ self.addEventListener('fetch', (e) => {
     })));
     return;
   }
-  // own files: network first, cache as fallback. 'no-cache' asks the server every time (an unchanged
-  // file costs almost nothing); without it the browser may reuse a ten-minute-old copy
-  e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
-    if (res.ok) {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(req, copy));
-    }
-    return res;
-  }).catch(() => offline(req, url)));
+  // the version number file is always asked of the server: the page compares it to find out about a new version
+  if (sameOrigin && /\/sw\.js$/.test(url.pathname)) return;
+  // own files that belong to this version come from the phone at once (the page opens in a blink);
+  // a new version replaces the whole set together (see 'install'), and every open page then reloads itself
+  e.respondWith(caches.open(CACHE).then(async (cache) => {
+    const hit = await cache.match(req, { ignoreSearch: req.mode === 'navigate' });
+    if (hit) return hit;
+    return fetchAndKeep(req, url, cache);
+  }));
 });
+
+function fetchAndKeep(req, url, cache) {
+  return fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
+    if (res.ok) cache.put(req, res.clone());
+    return res;
+  }).catch(() => offline(req, url));
+}
