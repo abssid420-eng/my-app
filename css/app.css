@@ -2291,3 +2291,5 @@ body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
   body.print-report .modal.sr * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 @media (max-width: 560px) { .sr-sub { grid-template-columns: minmax(0, 1fr) 64px 40px; gap: 8px; } }
+.su-row { cursor: pointer; }
+.su-row:hover, .su-row:focus-visible { background: var(--brand-soft); }

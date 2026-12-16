@@ -102,11 +102,22 @@ export async function renderDashboard(v) {
     };
   });
   const METRICS = { active: 'সক্রিয় ছাত্র', time: 'মোট মিনিট', answers: 'উত্তর', exams: 'মডেল টেস্ট', signups: 'নতুন ছাত্র', sales: 'বিক্রি (৳)' };
+  // only questions the student actually answered (right or wrong, practice or test); the split is
+  // shown when every one of them has it (answers from before the split was recorded do not)
+  const answered = (p) => `${toBn(p.q)} উত্তর${p.q && p.c + p.w === p.q ? ` (ঠিক ${toBn(p.c)}, ভুল ${toBn(p.w)})` : ''}${p.x ? ` · ${toBn(p.x)} টেস্ট` : ''}`;
+  // a tap on any student's name opens the full profile
+  v.onclick = (e) => {
+    const row = e.target.closest('.su-row[data-su]');
+    const u = row && byUid.get(row.dataset.su);
+    if (u) studentDetail(u, wallets[u.uid]);
+    else if (row) toast('এই ছাত্রের তথ্য পাওয়া যায়নি', 'bad');
+  };
+  v.onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('.su-row')) e.target.click(); };
   // who studied most in the period
   const per = new Map();
   for (const dk of cur) for (const [uid, u] of Object.entries(daily[dk] || {})) {
-    const p = per.get(uid) || { uid, name: u.n || (byUid.get(uid) || {}).name || '', ms: 0, q: 0, x: 0, days: 0, lv: u.lv };
-    p.ms += u.ms || 0; p.q += u.q || 0; p.x += u.x || 0; p.days++;
+    const p = per.get(uid) || { uid, name: u.n || (byUid.get(uid) || {}).name || '', ms: 0, q: 0, c: 0, w: 0, x: 0, days: 0, lv: u.lv };
+    p.ms += u.ms || 0; p.q += u.q || 0; p.c += u.c || 0; p.w += u.w || 0; p.x += u.x || 0; p.days++;
     per.set(uid, p);
   }
   const top = [...per.values()].sort((a, b) => b.ms - a.ms).slice(0, 10);
@@ -153,7 +164,7 @@ export async function renderDashboard(v) {
       <div class="barlabels">${series.map((s, i) => `<span>${n <= 31 || i % 7 === 0 ? toBn(+s.dk.slice(8)) : ''}</span>`).join('')}</div>
       <p class="muted small">কোনো দিনের বারে চাপ দিলে সেদিন কে কতক্ষণ পড়েছে দেখাবে।</p><div id="dayList"></div></div>` : '<div class="card"><h3>আজ যারা পড়েছে</h3><div id="dayList"></div></div>'}
     <div class="split">
-      <div class="card"><h3>${ic('clock')} সবচেয়ে বেশি সময় দিয়েছে (${rangeName[dashRange]})</h3>${top.length ? top.map((p, i) => `<div class="brow">${rankBadge(i + 1)}<span class="grow">${esc(p.name || '—')} <span class="muted small">${esc(levelName(p.lv))}</span></span><b>${hm(p.ms)}</b><span class="small muted">${toBn(p.q)} উত্তর · ${toBn(p.days)} দিন</span></div>`).join('') : '<p class="muted">এই সময়ে কেউ পড়েনি।</p>'}</div>
+      <div class="card"><h3>${ic('clock')} সবচেয়ে বেশি সময় দিয়েছে (${rangeName[dashRange]})</h3>${top.length ? top.map((p, i) => `<div class="brow su-row" data-su="${esc(p.uid)}" tabindex="0" role="button" title="প্রোফাইল দেখুন">${rankBadge(i + 1)}<span class="grow">${esc(p.name || '—')} <span class="muted small">${esc(levelName(p.lv))}</span></span><b>${hm(p.ms)}</b><span class="small muted">${answered(p)} · ${toBn(p.days)} দিন</span></div>`).join('') : '<p class="muted">এই সময়ে কেউ পড়েনি।</p>'}</div>
       <div class="card"><h3>সক্রিয় ছাত্রদের ভাগ</h3>
         <p class="small muted">লেভেল</p>${hbars(split('level', { ssc: 'SSC', hsc: 'HSC' }))}
         <p class="small muted">বিভাগ</p>${hbars(split('group', GROUPS))}
@@ -172,7 +183,7 @@ export async function renderDashboard(v) {
     const us = Object.entries(daily[dk] || {}).map(([uid, u]) => ({ uid, ...u })).sort((a, b) => (b.ms || 0) - (a.ms || 0));
     $('#dayList').innerHTML = `<h4 style="margin-top:10px">${fmtDate(new Date(dk + 'T12:00:00').getTime())} — ${toBn(us.length)} জন</h4>
       ${us.length ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>নাম</th><th>লেভেল</th><th>সময়</th><th>উত্তর</th><th>টেস্ট</th><th>অ্যাপ খুলেছে</th><th>শেষবার</th></tr></thead><tbody>
-      ${us.map((u) => `<tr><td>${esc(u.n || (byUid.get(u.uid) || {}).name || '—')}</td><td>${esc(levelName(u.lv))}</td><td>${hm(u.ms)}</td><td>${toBn(u.q || 0)}</td><td>${toBn(u.x || 0)}</td><td>${toBn(u.o || 0)}</td><td>${fmtDT(u.last)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">কেউ আসেনি</p>'}`;
+      ${us.map((u) => `<tr class="su-row" data-su="${esc(u.uid)}"><td>${esc(u.n || (byUid.get(u.uid) || {}).name || '—')}</td><td>${esc(levelName(u.lv))}</td><td>${hm(u.ms)}</td><td>${toBn(u.q || 0)}${u.c + u.w === u.q && u.q ? `<br><small class="muted">ঠিক ${toBn(u.c)} · ভুল ${toBn(u.w)}</small>` : ''}</td><td>${toBn(u.x || 0)}</td><td>${toBn(u.o || 0)}</td><td>${fmtDT(u.last)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">কেউ আসেনি</p>'}`;
   };
   dayList(cur[cur.length - 1]);
   const tip = document.createElement('div');

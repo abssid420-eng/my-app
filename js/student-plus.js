@@ -42,7 +42,7 @@ const mine = (ev) => {
 };
 
 // ---------------- activity (time spent, for the admin dashboard) ----------------
-let pend = { ms: 0, q: 0, x: 0, o: 1 };
+let pend = { ms: 0, q: 0, c: 0, w: 0, x: 0, o: 1 };
 let lastTick = Date.now();
 let activityOn = false;
 function startActivity() {
@@ -61,7 +61,8 @@ function startActivity() {
   setTimeout(flushActivity, 5000);
   window.addEventListener('pagehide', () => { flushActivity(); });
 }
-export function countAnswer() { pend.q++; }
+// an answered question (right or wrong); skipped ones are never counted
+export function countAnswer(ok) { pend.q++; if (ok === true) pend.c++; else if (ok === false) pend.w++; }
 export function countExam() { pend.x++; }
 async function flushActivity() {
   if (!C || !C.user) return;
@@ -69,7 +70,7 @@ async function flushActivity() {
   if (document.visibilityState === 'visible') { pend.ms += Math.min(Date.now() - lastTick, 60000); lastTick = Date.now(); }
   const inc = pend;
   if (!inc.ms && !inc.q && !inc.x && !inc.o) return;
-  pend = { ms: 0, q: 0, x: 0, o: 0 };
+  pend = { ms: 0, q: 0, c: 0, w: 0, x: 0, o: 0 };
   try { await C.S.logActivity(C.user.uid, inc, C.profile); } catch { /* the dashboard just misses a little */ }
 }
 

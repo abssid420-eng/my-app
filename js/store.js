@@ -846,7 +846,7 @@ async function firebaseStore() {
     async logActivity(uid, inc, info) {
       const day = dayOf(now());
       await setDoc(doc(db, 'daily', day), { users: { [uid]: {
-        ms: fsM.increment(inc.ms || 0), q: fsM.increment(inc.q || 0), x: fsM.increment(inc.x || 0), o: fsM.increment(inc.o || 0),
+        ms: fsM.increment(inc.ms || 0), q: fsM.increment(inc.q || 0), c: fsM.increment(inc.c || 0), w: fsM.increment(inc.w || 0), x: fsM.increment(inc.x || 0), o: fsM.increment(inc.o || 0),
         n: info.name || '', lv: info.level || '', g: info.group || '', last: now(),
       } } }, { merge: true });
     },

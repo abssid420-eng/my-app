@@ -412,7 +412,7 @@ function recordAnswer(key, q, picked) {
   const keys = Object.keys(prog.days).sort();
   while (keys.length > 120) delete prog.days[keys.shift()];
   prog.tot.a++;
-  plus.countAnswer();
+  plus.countAnswer(ok);
   if (ok) {
     prog.tot.c++;
     c.s[q.id] = 1;
@@ -1658,6 +1658,7 @@ async function renderExam(key, mode) {
 
 function finishExam(key, mode, qs, state) {
   const m = EXAM(mode);
+  plus.countExam();
   localStorage.removeItem('mcqpro_exam_' + user.uid);
   let score = 0;
   const seen = new Set();

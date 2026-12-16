@@ -4,6 +4,7 @@
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic } from './ui.js';
 import { qText, qOpt, qExpl, qKey, loadKatex, hasTex } from './course-extra.js';
 import { ring } from './course-room.js';
+import { countAnswer, countExam } from './student-plus.js';
 
 const LBL = 'কখগঘ';
 const mmss = (s) => `${toBn(Math.floor(s / 60))}:${toBn(String(Math.floor(s % 60)).padStart(2, '0'))}`;
@@ -122,6 +123,8 @@ export async function renderQuiz(el, env) {
       const wrong = pick.filter((p, i) => p >= 0 && p !== list[i].a).length;
       const s = Math.max(0, +(right - wrong * (l.neg || 0)).toFixed(2));
       const secs = Math.max(1, Math.round((Math.min(Date.now(), st.end || Date.now()) - st.t0) / 1000));
+      pick.forEach((p, i) => { if (p >= 0) countAnswer(p === list[i].a); });
+      if (exam) countExam();
       pg.wrong = pg.wrong || {};
       list.forEach((q, i) => { const k = qKey(l.id, q); if (pick[i] === q.a) delete pg.wrong[k]; else if (pick[i] >= 0 || exam) pg.wrong[k] = Date.now(); });
       let rank = null;
