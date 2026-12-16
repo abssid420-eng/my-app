@@ -99,6 +99,8 @@ Object.assign(exports, require('./pay'));
 
 // ---------- SMS code for a forgotten password ----------
 Object.assign(exports, require('./otp'));
+// SMS about recharges and purchases
+Object.assign(exports, require('./txsms'));
 
 // ---------- tell the owner(s) ----------
 async function owners(db) {

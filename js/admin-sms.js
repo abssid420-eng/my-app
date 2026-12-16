@@ -17,6 +17,7 @@ export async function smsCard(el, S) {
       <p class="muted small">{code} লেখা জায়গায় কোড বসবে। বাংলা লিখলে SMS-এর খরচ বেশি হতে পারে।</p>
       <label class="check"><input type="checkbox" id="smsOn" ${st.on || !st.hasKey ? 'checked' : ''}> লগইন পাতায় SMS দিয়ে পাসওয়ার্ড ফেরত চালু</label>
       <label class="check"><input type="checkbox" id="smsSignup" ${st.signup || !st.hasKey ? 'checked' : ''}> নতুন অ্যাকাউন্ট খুলতে OTP লাগবে (SMS ব্যালেন্স ফুরালে বন্ধ করে দিন)</label>
+      <label class="check"><input type="checkbox" id="smsTx" ${st.tx ? 'checked' : ''}> রিচার্জ, কোর্স আর বই কেনার SMS পাঠাও</label>
       <div class="row-end"><button type="button" class="btn" id="smsGo">সেভ করে পরীক্ষা করুন</button></div></div>`;
     $('#smsFrom', el).value = st.senderId || '8809604902876';
     $('#smsMsg1', el).value = st.msgSignup || 'Your Orbit Academy OTP is {code}';
@@ -33,7 +34,7 @@ export async function smsCard(el, S) {
     };
     $('#smsGo', el).onclick = once($('#smsGo', el), async () => {
       try {
-        st = await S.smsKeys({ save: { apiKey: $('#smsKey', el).value.trim(), senderId: $('#smsFrom', el).value.trim(), on: $('#smsOn', el).checked, signup: $('#smsSignup', el).checked, msgSignup: $('#smsMsg1', el).value, msgReset: $('#smsMsg2', el).value } });
+        st = await S.smsKeys({ save: { apiKey: $('#smsKey', el).value.trim(), senderId: $('#smsFrom', el).value.trim(), on: $('#smsOn', el).checked, signup: $('#smsSignup', el).checked, msgSignup: $('#smsMsg1', el).value, msgReset: $('#smsMsg2', el).value, tx: $('#smsTx', el).checked } });
         toast('BulkSMSBD-র সাথে সংযোগ ঠিক আছে, সংরক্ষণ হয়েছে', 'ok');
         draw();
       } catch (e) { toast(e.message, 'bad'); }

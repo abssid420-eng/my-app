@@ -128,7 +128,7 @@ exports.smsKeys = onCall({ region: 'asia-south1', maxInstances: 1 }, async (req)
     if (out.balance === undefined) throw new HttpsError('invalid-argument', `BulkSMSBD মানেনি: ${WHY[out.response_code] || out.error_message || 'API key মিলছে না'}`);
     balance = out.balance;
     await ref.set({ ...k, at: Date.now(), by: uid });
-    await db.doc('config/app').set({ otpOn: !!save.on, otpSignup: !!save.signup, otpLogin: false }, { merge: true });
+    await db.doc('config/app').set({ otpOn: !!save.on, otpSignup: !!save.signup, otpLogin: false, txSms: !!save.tx }, { merge: true });
   }
   if (balance === null && old.apiKey && !save) {
     const out = await fetch(`${API}/getBalanceApi?api_key=${encodeURIComponent(old.apiKey)}`).then((r) => r.json()).catch(() => ({}));
@@ -136,7 +136,7 @@ exports.smsKeys = onCall({ region: 'asia-south1', maxInstances: 1 }, async (req)
   }
   const k = (await ref.get()).data() || {};
   const cfg = (await db.doc('config/app').get()).data() || {};
-  return { senderId: k.senderId || '', hasKey: !!k.apiKey, on: !!cfg.otpOn, signup: !!cfg.otpSignup, balance, msgSignup: k.msgSignup || DEFAULT_MSG.signup, msgReset: k.msgReset || DEFAULT_MSG.reset };
+  return { senderId: k.senderId || '', hasKey: !!k.apiKey, on: !!cfg.otpOn, signup: !!cfg.otpSignup, tx: !!cfg.txSms, balance, msgSignup: k.msgSignup || DEFAULT_MSG.signup, msgReset: k.msgReset || DEFAULT_MSG.reset };
 });
 
 // the code typed on the sign-up form, before the account is made
