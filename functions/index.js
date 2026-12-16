@@ -93,3 +93,6 @@ exports.pushNote = onDocumentCreated({ document: 'notes/{id}', region: 'asia-sou
   const dead = tokens.filter((t, i) => { const err = res.responses[i].error; return err && /not-registered|invalid-registration-token/.test(err.code); });
   if (dead.length) await ref.update({ tokens: tokens.filter((t) => !dead.includes(t)) });
 });
+
+// ---------- online payment ----------
+Object.assign(exports, require('./pay'));

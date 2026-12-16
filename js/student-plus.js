@@ -203,7 +203,10 @@ export async function renderWallet() {
     <p class="plan-only">প্ল্যানে শুধু অনুশীলনের অধ্যায় ও মডেল টেস্ট খোলে। <b>কোর্স, বই ও লাইভ ক্লাস আলাদা করে কিনতে হয়।</b></p>
     <div class="plan-grid">${ps.map((p) => { const mine = active && p.id === wallet.plan; return `<div class="plan ${p.id === 'yearly' ? 'best' : ''} ${mine ? 'current' : ''}">${mine ? '<span class="ribbon mine">তোমার প্ল্যান</span>' : p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}<h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div>
       <p class="small muted">${esc(p.note)}</p><button class="btn block ${mine ? '' : 'ghost'}" data-buy="${p.id}">${active ? `+${toBn(p.days)} দিন বাড়াও` : 'কিনুন'}</button></div>`; }).join('')}</div>` : ''}
-    <div class="card"><h3>${ic('card')} রিচার্জ করো</h3>
+    ${st.sslOn && C.S.startRecharge ? `<div class="card"><h3>${ic('card')} অনলাইনে রিচার্জ</h3><p class="muted small">বিকাশ, নগদ বা কার্ড দিয়ে দাও, টাকা সাথে সাথে ওয়ালেটে যোগ হবে।</p>
+      <label class="field"><span>কত টাকা</span><input id="oAmt" type="number" min="10" max="20000" inputmode="numeric" placeholder="৫০০"></label>
+      <button class="btn block big" id="oGo">পেমেন্ট করো</button></div>` : ''}
+    <div class="card"><h3>${ic('card')} ${st.sslOn ? 'টাকা পাঠিয়ে রিচার্জ' : 'রিচার্জ করো'}</h3>
       <div class="payinfo">${st.payInfo || st.payNote ? esc(st.payInfo || st.payNote).replace(/\n/g, '<br>') : 'বিকাশ/নগদে টাকা পাঠানোর নম্বর শিগগিরই এখানে দেওয়া হবে। আপাতত টিকেট দিয়ে যোগাযোগ করো।'}</div>
       <p class="muted small">টাকা পাঠিয়ে নিচের ফর্মে ট্রানজেকশন আইডি দাও। অ্যাডমিন যাচাই করে তোমার ওয়ালেটে টাকা যোগ করে দেবেন।</p>
       <div class="form-row"><label class="field"><span>কত টাকা</span><input id="tAmt" type="number" min="10" inputmode="numeric" placeholder="৫০০"></label>
@@ -216,6 +219,17 @@ export async function renderWallet() {
     <div id="giftSlot"></div><div id="refSlot"></div>
     <div class="card"><h3>${ic('list')} লেনদেনের ইতিহাস</h3>${tx.length ? tx.map((t) => `<div class="txrow"><span><b>${esc(kindName[t.kind] || t.kind)}</b>${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}</span></span>
       <span class="amt ${t.amount >= 0 ? 'in' : 'out'}">${t.amount >= 0 ? '+' : '−'}${fmtTk(Math.abs(t.amount))}</span></div>`).join('') : '<p class="muted">এখনো কোনো লেনদেন নেই।</p>'}</div>`;
+  // back from the payment page
+  const pay = (location.hash.match(/[?&]pay=(ok|review|fail)/) || [])[1];
+  if (pay) {
+    toast(pay === 'ok' ? 'রিচার্জ সফল হয়েছে' : pay === 'review' ? 'পেমেন্ট যাচাই চলছে, একটু পরে দেখো' : 'পেমেন্ট সম্পন্ন হয়নি', pay === 'fail' ? 'bad' : 'ok');
+    history.replaceState(null, '', '#/wallet');
+  }
+  if ($('#oGo')) $('#oGo').onclick = once($('#oGo'), async () => {
+    const a = Number($('#oAmt').value);
+    if (!Number.isInteger(a) || a < 10 || a > 20000) return toast('১০ থেকে ২০,০০০ টাকার মধ্যে দাও', 'bad');
+    try { location.href = await C.S.startRecharge(a); } catch (e) { toast(e.message, 'bad'); }
+  });
   // every money button works once at a time (a double tap can't buy twice)
   if ($('#giftSlot')) import('./giftcode.js').then((m) => m.codeBox($('#giftSlot'), { S: C.S, user: C.user, after: () => setTimeout(() => { if (location.hash.startsWith('#/wallet')) renderWallet(); }, 5000) })).catch(() => {});
   if ($('#refSlot')) import('./coupon.js').then((m) => m.referCard($('#refSlot'), { S: C.S, user: C.user, sid: (C.profile || {}).sid, settings: C.settings })).catch(() => {});

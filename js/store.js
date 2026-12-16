@@ -279,6 +279,12 @@ async function firebaseStore() {
       await setDoc(doc(db, 'users', uid), { phone }, { merge: true });
     },
     async signOut() { await authM.signOut(auth); },
+    // opens an SSLCommerz payment page for a wallet recharge (functions/pay.js)
+    async startRecharge(amount) {
+      const fn = await import(FB + 'firebase-functions.js');
+      try { return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'startRecharge')({ amount })).data.url; }
+      catch (e) { throw new Error(e && e.message && !/^(internal|not-found)$/i.test(e.message) ? e.message : 'পেমেন্ট পাতা খোলা গেল না।'); }
+    },
     // this phone's push address, saved through a server function
     async savePushToken(vapidKey, serviceWorkerRegistration) {
       const [msg, fn] = await Promise.all([import(FB + 'firebase-messaging.js'), import(FB + 'firebase-functions.js')]);
