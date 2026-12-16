@@ -7,7 +7,7 @@ import { pointsOf } from './course-more.js';
 
 const L = (n) => toBn(Math.round(n || 0));
 // a plain filled triangle (the app's round play icon would fill into a disc)
-const PLAY = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+export const PLAY = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
 const mmss = (s) => `${toBn(Math.floor(s / 60))}:${toBn(String(Math.floor(s % 60)).padStart(2, '0'))}`;
 
 // 95 -> "১ ঘ ৩৫ মি.", 40 -> "৪০ মি."
@@ -217,3 +217,6 @@ export function nextCard(nextLesson, locked) {
   if (!nextLesson) return '';
   return `<button type="button" class="ls-next ${locked ? 'locked' : ''}" id="nextCard"><span class="cr-play sm">${(locked ? ic('lock') : PLAY)}</span><span class="grow"><small class="muted">পরের লেসন</small><b>${esc(nextLesson.title)}</b>${locked ? `<small class="muted">${esc(locked)}</small>` : nextLesson.dur ? `<small class="muted">${hhmm(nextLesson.dur)}</small>` : ''}</span>${ic('next')}</button>`;
 }
+
+// the rating summary and the written reviews, without the "write your own" form (for the sales page)
+export const ratingHtml = (list) => reviewsHtml(list, null).split('<div class="card"><h3>তোমার রিভিউ</h3>')[0];

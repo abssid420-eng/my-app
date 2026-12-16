@@ -2,10 +2,33 @@
 import { $, esc, toBn, toast, modal, fmtDate, ic } from './ui.js';
 import { flat } from './course-data.js';
 
+// Typed questions may hold maths between dollar signs, e.g. $\frac{a}{b}$ or $x^2+1$.
+// KaTeX turns it into MathML (the same kind the app's question bank already uses); it loads
+// only when a question has a formula, and until then the text shows as typed.
+let katexP = null;
+export const loadKatex = () => {
+  if (window.katex) return Promise.resolve(true);
+  if (!katexP) {
+    katexP = new Promise((ok) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js';
+      s.onload = () => ok(!!window.katex);
+      s.onerror = () => ok(false);
+      document.head.appendChild(s);
+    });
+  }
+  return katexP;
+};
+export const hasTex = (qs) => (qs || []).some((q) => !q.h && /\$[^$]+\$/.test(`${q.q}|${(q.o || []).join('|')}|${q.e || ''}`));
+const unesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const tex = (s) => (!window.katex ? s : s.replace(/\$\$([^$]+)\$\$|\$([^$\n]+)\$/g, (m, a, b) => {
+  try { return window.katex.renderToString(unesc(a || b), { output: 'mathml', throwOnError: false, displayMode: !!a }); } catch { return m; }
+}));
+
 // a quiz question: plain text typed by the team, or ready HTML copied from the app's question bank
-export const qText = (q) => (q.h ? `${q.s ? `<div class="stim">${q.s}</div>` : ''}${q.q}` : esc(q.q));
-export const qOpt = (q, j) => (q.h ? q.o[j] : esc(q.o[j]));
-export const qExpl = (q) => (q.h ? q.e : esc(q.e));
+export const qText = (q) => (q.h ? `${q.s ? `<div class="stim">${q.s}</div>` : ''}${q.q}` : tex(esc(q.q)));
+export const qOpt = (q, j) => (q.h ? q.o[j] : tex(esc(q.o[j])));
+export const qExpl = (q) => (q.h ? q.e : tex(esc(q.e)));
 const L = 'কখগঘ';
 // which question it was, so it can be found again even after the course is edited
 export const qKey = (lid, q) => { let h = 0; for (const ch of `${q.q}|${q.o.join('|')}`) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return `${lid}_${h.toString(36)}`; };

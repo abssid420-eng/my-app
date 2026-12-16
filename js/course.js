@@ -7,6 +7,7 @@ import { catOf, catTabs, bySection } from './perks.js';
 import { badgeCard, badgesOf, weekBest, cardsOf, flashcards, formulaSheet } from './course-more.js';
 import { isReferCode } from './coupon.js';
 import { qText, qOpt, qExpl, qKey, wrongList, mistakeBook, planCard, askPlan, calendarFile, lockedMap, topicsOf } from './course-extra.js';
+import { renderQuiz } from './course-quiz.js';
 import { heroHtml, resumeHtml, statsHtml, statsOf, curriculumHtml, overviewHtml, filesHtml, notesText, reviewsHtml, sideList, nextCard, hhmm } from './course-room.js';
 
 let C = null; // the shop context from app.js
@@ -109,7 +110,7 @@ function saveProg(p, now = false) {
 
 // ---------------- one course ----------------
 export async function renderCourse(ctx, id, lesson) {
-  C = ctx; C.setTop('কোর্স', true); spin(); stopPlayer();
+  C = ctx; C.setTop('কোর্স', true); set('<div class="sk" aria-hidden="true"><div class="sk-hero"></div><div class="sk-line w70"></div><div class="sk-line w40"></div><div class="sk-row"><i></i><i></i><i></i></div><div class="sk-card"></div><div class="sk-card"></div></div>'); stopPlayer(); document.body.classList.remove('qz-on');
   const c = await C.S.getOne('courses', id).catch(() => null);
   if (!c || !c.published || !visible(c)) return set('<div class="card">কোর্সটি পাওয়া যায়নি।</div>');
   if (C.user && (has(c) || C.staff)) {
@@ -386,29 +387,7 @@ function quizTab(el, c, l, pg, markDone) {
     tick(); setTimeout(() => { if (document.body.contains(el) && $('[data-cd]', el)) quizTab(el, c, l, pg, markDone); }, Math.min(2 ** 31 - 1, l.liveAt - Date.now() + 500));
     return;
   }
-  el.innerHTML = `<div class="card"><h3>📝 ${toBn(qs.length)}টি প্রশ্ন · ${toBn(mins)} মিনিট</h3><p class="small muted">${l.neg ? `প্রতিটা ভুলে −${toBn(l.neg)} নম্বর।` : 'নেগেটিভ মার্কিং নেই।'} মেরিট লিস্টে প্রথম চেষ্টার নম্বর যায়।</p>${best ? `<p>তোমার সেরা: <b>${toBn(best.s)}/${toBn(best.n)}</b></p>` : ''}<button class="btn" id="qz">${best ? 'আবার দাও' : 'পরীক্ষা শুরু'}</button></div>${l.liveAt ? '<div id="lrank"></div>' : ''}`;
-  if (l.liveAt) liveRanking(el, c, l);
-  $('#qz', el).onclick = () => {
-    const pick = []; const t0 = Date.now(); const end = t0 + mins * 60000; let over = false;
-    el.innerHTML = `<div class="card qtimer">⏱ <b id="qt"></b></div>${qs.map((q, i) => `<div class="card"><div class="pre"><b>${toBn(i + 1)}.</b> ${qText(q)}</div>${q.o.map((_, j) => `<label class="qopt"><input type="radio" name="q${i}" value="${j}"> ${'কখগঘ'[j]}) ${qOpt(q, j)}</label>`).join('')}</div>`).join('')}<button class="btn big block" id="qsub">জমা দাও</button>`;
-    const finish = async () => {
-      if (over) return; over = true;
-      qs.forEach((q, i) => { const r = $(`input[name="q${i}"]:checked`, el); pick[i] = r ? +r.value : -1; });
-      const right = qs.filter((q, i) => pick[i] === q.a).length; const wrong = pick.filter((p, i) => p >= 0 && p !== qs[i].a).length;
-      const s = Math.max(0, +(right - wrong * (l.neg || 0)).toFixed(2));
-      pg.wrong = pg.wrong || {};
-      qs.forEach((q, i) => { const k = qKey(l.id, q); if (pick[i] === q.a) delete pg.wrong[k]; else pg.wrong[k] = Date.now(); });
-      if (!pg.quiz[l.id] || s > pg.quiz[l.id].s) pg.quiz[l.id] = { s, n: qs.length, at: Date.now() };
-      if (s / qs.length >= 0.4 && !pg.done[l.id]) markDone(true); else saveProg(pg, true);
-      if (!best) C.S.setOne('courseBoard', `${c.id}_${l.id}_${C.user.uid}`, { cid: c.id, lid: l.id, uid: C.user.uid, name: myName(), s, n: qs.length, secs: Math.round((Date.now() - t0) / 1000), at: Date.now() }, false).catch(() => {});
-      el.innerHTML = `<div class="card qres"><h2>${toBn(s)} / ${toBn(qs.length)}</h2><p>সঠিক ${toBn(right)} · ভুল ${toBn(wrong)} · বাদ ${toBn(qs.length - right - wrong)}</p></div>${qs.map((q, i) => `<div class="card"><div class="pre"><b>${toBn(i + 1)}.</b> ${qText(q)}</div>${q.o.map((_, j) => `<div class="qopt ${j === q.a ? 'right' : pick[i] === j ? 'wrong' : ''}">${'কখগঘ'[j]}) ${qOpt(q, j)}</div>`).join('')}${q.e ? `<div class="small ex">💡 ${qExpl(q)}</div>` : ''}</div>`).join('')}`;
-      el.scrollIntoView();
-      if (l.liveAt) { el.insertAdjacentHTML('afterbegin', '<div id="lrank"></div>'); setTimeout(() => liveRanking(el, c, l), 800); }
-    };
-    const clock = () => { const x = $('#qt', el); if (!x || over) return; const s = Math.max(0, Math.round((end - Date.now()) / 1000)); x.textContent = mmss(s); if (!s) return finish(); setTimeout(clock, 500); };
-    clock();
-    $('#qsub', el).onclick = async () => { const left = qs.filter((q, i) => !$(`input[name="q${i}"]:checked`, el)).length; if (!left || (await confirmBox(`${toBn(left)}টি প্রশ্ন বাকি। তবুও জমা দেবে?`, 'জমা দাও', 'না'))) finish(); };
-  };
+  renderQuiz(el, { C, c, l, pg, markDone, saveProg, myName, liveRanking, tick, fmtDT });
 }
 
 // ---------- written (CQ) work: photos of the script, checked by the teacher ----------
