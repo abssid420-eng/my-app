@@ -128,6 +128,12 @@ window.addEventListener('appinstalled', () => setTimeout(() => claimInstallGift(
 const installPage = () => import('./install.js').then((m) => m.renderInstall({ root, setTop, get settings() { return settings || guestSettings || {}; } }));
 const installApp = () => import('./install.js').then((m) => m.installNow());
 if ('serviceWorker' in navigator) {
+  // a new version took over while the page was open: switch to it on the student's next tap on a link,
+  // so nobody is thrown out of a video or an exam, but nobody stays on an old version either
+  const hadSw = !!navigator.serviceWorker.controller;
+  let newVersion = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSw) newVersion = true; });
+  window.addEventListener('hashchange', () => { if (newVersion) { newVersion = false; location.reload(); } });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     // an app left open in the background looks for a new version when it comes back
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
