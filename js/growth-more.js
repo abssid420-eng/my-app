@@ -135,7 +135,7 @@ async function drawGroups() {
   let list = [];
   try { list = await C.S.listHas('groups', 'mem', C.user.uid); } catch { list = []; }
   if (!$('#gmGroups')) return;
-  box.innerHTML = list.length ? list.map((gr) => `<button class="gr-today" data-grp="${esc(gr.id)}"><span>👥 ${esc(gr.name)}</span><small>${toBn((gr.mem || []).length)} জন · লক্ষ্য ${toBn(gr.goal)} MCQ/সপ্তাহ</small></button>`).join('') : '<p class="small muted" style="margin:0">এখনো কোনো গ্রুপে নেই।</p>';
+  box.innerHTML = list.length ? list.map((gr) => `<button class="gr-today" data-grp="${esc(gr.id)}"><span>👥 ${esc(gr.name)}</span><small>${toBn((gr.mem || []).length)} জন · লক্ষ্য ${toBn(gr.goal || 500)} MCQ/সপ্তাহ</small></button>`).join('') : '<p class="small muted" style="margin:0">এখনো কোনো গ্রুপে নেই।</p>';
   $$('[data-grp]', box).forEach((b) => b.onclick = () => C.go('#/group/' + b.dataset.grp));
 }
 function newGroup() {
@@ -169,7 +169,7 @@ export async function renderGroup(id) {
   const tot = rows.reduce((a, r) => a + r.p, 0);
   const link = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}#/growth`;
   C.root.innerHTML = `<div class="card ch-head"><span class="ch-vs">👥</span><h2>${esc(gr.name)}</h2><p class="small muted">কোড <b class="cpn-code">${esc(gr.code)}</b> · ${toBn(rows.length)} জন</p>
-      <p style="margin:10px 0 4px">এই সপ্তাহে সবাই মিলে <b>${toBn(tot)}</b> / ${toBn(gr.goal)} MCQ</p><div class="gr-xp"><i style="width:${Math.min(100, Math.round((tot / gr.goal) * 100))}%"></i></div>
+      <p style="margin:10px 0 4px">এই সপ্তাহে সবাই মিলে <b>${toBn(tot)}</b> / ${toBn(gr.goal || 500)} MCQ</p><div class="gr-xp"><i style="width:${Math.min(100, Math.round((tot / gr.goal) * 100))}%"></i></div>
       ${tot >= gr.goal ? '<p class="ok-text"><b>লক্ষ্য পূরণ! দারুণ টিমওয়ার্ক!</b></p>' : `<p class="small muted">আর ${toBn(gr.goal - tot)}টি — চালিয়ে যাও!</p>`}
       <div class="row" style="justify-content:center"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`আমাদের পড়ার গ্রুপ "${gr.name}"-এ যোগ দাও! Orbit Academy-তে "আমার প্রোগ্রেস" → "কোড দিয়ে যোগ দাও" → ${gr.code} ${link}`)}">বন্ধুকে ডাকো</a><button class="btn small ghost" id="grLeave">গ্রুপ ছাড়ো</button></div></div>
     <div class="card"><h3>এই সপ্তাহে কে কত</h3><ol class="lb-list">${rows.map((r, i) => `<li class="${r.uid === C.user.uid ? 'me' : ''}"><span class="lb-r">${['🥇', '🥈', '🥉'][i] || toBn(i + 1)}</span><b>${esc(r.n)}</b><span>${toBn(r.p)} MCQ</span></li>`).join('')}</ol></div>`;

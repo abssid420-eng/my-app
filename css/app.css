@@ -2415,3 +2415,12 @@ body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
   .tx-q { break-inside: avoid; margin-bottom: 10px; }
   .tx-key { break-before: page; column-span: all; } .tx-key span { display: inline-block; min-width: 70px; margin-bottom: 4px; }
 }
+/* compact, like a real paper: number beside the question, plain options */
+.tx-print .tx-q { display: flex; gap: 6px; align-items: flex-start; }
+.tx-print .tx-q > b { flex: none; }
+.tx-print .tx-q .q { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+.tx-print .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 10px; margin-top: 3px; }
+.tx-print .opt { display: flex; gap: 4px; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font-size: inherit; }
+.tx-print .opt { flex-direction: row; align-items: baseline; text-align: left; }
+.tx-print .opt .lab { display: inline; flex: none; width: auto; height: auto; min-width: 0; border: 0; background: none; } .tx-print .opt .lab::after { content: ')'; }
+.tx-print .tx-key span { display: inline-block; min-width: 56px; }

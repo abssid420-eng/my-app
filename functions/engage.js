@@ -14,7 +14,7 @@ async function gather(db, uid) {
   // repeating the same test on the same day counts once (the best of them)
   const best = {};
   for (const t of ((logDoc.data() || {}).tries || []).filter((x) => x.n)) {
-    const k = `||`;
+    const k = `${xp.dayOf(t.at)}|${t.key}|${t.mode}`;
     const pct = Math.round((t.score / t.n) * 100);
     if (!best[k] || pct > best[k].pct) best[k] = { at: t.at, pct };
   }
