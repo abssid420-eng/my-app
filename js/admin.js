@@ -166,6 +166,7 @@ function renderNotAdmin() {
 const NAV = [
   ['সারসংক্ষেপ', [['dash', 'grid', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে'], ['studio', 'clock', 'লাইভ অ্যানালিটিক্স', 'এখন কে পড়ছে, ৬০ মিনিট থেকে ৯০ দিন', true], ['counsel', 'video', 'কাউন্সেলিং', 'BUET/মেডিকেল কাউন্সেলর ও বুকিং', true], ['xp', 'sparkle', 'XP-র নিয়ম', 'পয়েন্টের প্রতিটা নিয়ম বদলান', true], ['exams', 'award', 'পরীক্ষা অনুমোদন', 'আপনার অনুমোদন ছাড়া কোনো পরীক্ষা হবে না', true], ['advice', 'bulb', 'ব্যবসার পরামর্শ', 'ডেটা দেখে কখন কী করবেন', true], ['insight', 'chart', 'অ্যানালিটিক্স ও ট্র্যাকিং', 'ভিজিট, বিক্রির ধাপ, Pixel, প্র্যাকটিস ও পরামর্শ'], ['notifs', 'bell', 'নোটিফিকেশন', 'নতুন বুকিং, রিকোয়েস্ট ও টাকার খবর']]],
   ['প্রশ্ন ও কনটেন্ট', [
+    ['content', 'sparkle', 'গেম ও কন্টেন্ট', 'কোথায় কী যোগ করবেন, সাবজেক্ট গেম বানানো ও লাইভে দেখা', true],
     ['chapters', 'layers', 'অধ্যায় ও আপলোড', 'Word আপলোড, প্রশ্ন দেখা ও এডিট, ভিডিও, পাবলিশ', true],
     ['missed', 'alert', 'বেশি ভুল প্রশ্ন', 'কোন প্রশ্নে ছাত্ররা আটকাচ্ছে', true], ['videos', 'video', 'ভিডিও লেকচার', 'অধ্যায়ের পাশে YouTube ভিডিও — কোনো আপলোড খরচ নেই'],
     ['dupes', 'compare', 'মিল রিভিউ', 'প্রায় একই প্রশ্ন — কোনটা থাকবে ঠিক করুন'],
@@ -273,6 +274,7 @@ function render() {
   else if (tab === 'counsel') import('./admin-counsel.js').then((m) => m.renderCounselAdmin(v, { S, refund: (b) => S.credit(b.uid, b.price, 'refund', `কাউন্সেলিং ফেরত: ${b.tname}`, 'Orbit Academy', { txId: `refund_bookings_${b.id}`, mark: { col: 'bookings', id: b.id, flag: 'refunded', patch: { refunded: true, status: 'cancelled' } } }) }));
   else if (tab === 'missed') import('./admin-missed.js').then((m) => m.renderMissed(v, { S, chapter: (k) => { const l = findChapter(cur, k); return l && { title: `${l.subject.name} · ${l.chapter.name || k}` }; }, openChapters: () => { tab = 'chapters'; render(); } }));
   else if (tab === 'studio') import('./admin-studio.js').then((m) => m.renderStudio(v, { S, students: () => plus.loadStudents(), chapter: (k) => { const l = findChapter(cur, k); return l && { title: `${l.subject.name} · ${l.chapter.name || k}` }; }, openStudent: async (u) => u && plus.studentDetail(u, await S.getOne('wallets', u.uid).catch(() => null)) }));
+  else if (tab === 'content') import('./admin-content.js').then((m) => m.renderContent(v, { S, cur, open: (id) => { tab = id; render(); } }));
   else if (tab === 'xp') import('./admin-xp.js').then((m) => m.renderXpRules(v, { S }));
   else if (tab === 'exams') import('./admin-exams.js').then((m) => m.renderExamDesk(v, { S }));
   else if (tab === 'advice') import('./admin-advice.js').then((m) => m.renderAdvice(v, { S, students: () => plus.loadStudents(), open: (id) => { tab = id; render(); }, openStudent: async (u) => plus.studentDetail(u, await S.getOne('wallets', u.uid).catch(() => null)) }));

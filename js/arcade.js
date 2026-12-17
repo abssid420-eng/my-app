@@ -12,7 +12,7 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i -= 1) { const j = M
 const hearts = (n) => `<span class="bt-hearts" aria-label="${n} লাইফ">${'❤️'.repeat(n)}${'🤍'.repeat(3 - n)}</span>`;
 
 // one question on screen; resolves with the chosen option (-1: time over, null: the screen was left)
-function ask(root, q, head, sec, here) {
+export function ask(root, q, head, sec, here) {
   return new Promise((done) => {
     root.innerHTML = `<div class="bt-game">${head}${sec ? '<div class="bt-time"><u id="btTime"></u></div>' : ''}<div id="btQ">${questionHtml(q)}</div><div class="bt-pts" id="btPts" aria-live="polite"></div></div>`;
     window.scrollTo(0, 0);

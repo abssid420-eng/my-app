@@ -7,6 +7,7 @@ const closed = () => { try { return new Set(JSON.parse(localStorage.getItem(CLOS
 let query = '';
 
 const QUICK = [
+  ['content', 'গেম ও কন্টেন্ট', 170],
   ['studio', 'লাইভ অ্যানালিটিক্স', 200],
   ['missed', 'ভুল প্রশ্ন', 15],
   ['counsel', 'কাউন্সেলিং', 320],

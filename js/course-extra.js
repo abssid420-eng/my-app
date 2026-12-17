@@ -21,7 +21,7 @@ export const loadKatex = () => {
 };
 export const hasTex = (qs) => (qs || []).some((q) => !q.h && /\$[^$]+\$/.test(`${q.q}|${(q.o || []).join('|')}|${q.e || ''}`));
 const unesc = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
-const tex = (s) => (!window.katex ? s : s.replace(/\$\$([^$]+)\$\$|\$([^$\n]+)\$/g, (m, a, b) => {
+export const tex = (s) => (!window.katex ? s : s.replace(/\$\$([^$]+)\$\$|\$([^$\n]+)\$/g, (m, a, b) => {
   try { return window.katex.renderToString(unesc(a || b), { output: 'mathml', throwOnError: false, displayMode: !!a }); } catch { return m; }
 }));
 

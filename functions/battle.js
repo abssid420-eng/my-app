@@ -62,6 +62,12 @@ async function settle(db, id, uid, cfg) {
     r.streak = res === 'w' ? r.streak + 1 : res === 'd' ? r.streak : 0;
     r.best = Math.max(r.best, r.streak);
     if (rights(me) === b.qs.length) r.perfect += 1;
+    // for the player card: answering speed, and the last question under pressure
+    r.ms = (r.ms || 0) + me.ans.reduce((a, x) => a + x.ms, 0);
+    r.an = (r.an || 0) + me.ans.length;
+    r.sec = b.sec;
+    r.cn = (r.cn || 0) + 1;
+    r.cr = (r.cr || 0) + (me.ans[me.ans.length - 1].ok ? 1 : 0);
     r.mis.play += 1;
     if (res === 'w') r.mis.win += 1;
     r.mis.right += rights(me);
@@ -193,6 +199,8 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
       missions: MISSIONS.map(([k, label, need]) => ({ label, need, have: Math.min(need, mis[k] || 0), rp: MISSION_RP, got: mis.got.includes(k) })),
       top: top.slice(0, 10).map((x) => ({ name: x.name, rp: x.rp, tier: tierOf(x.rp).name, me: x.uid === uid })),
       myPlace: top.findIndex((x) => x.uid === uid) + 1,
+      speed: now.an ? Math.round(100 * Math.max(0, 1 - now.ms / now.an / ((now.sec || 20) * 1000))) : null,
+      clutch: now.cn ? Math.round((100 * now.cr) / now.cn) : null,
     };
   }
 
@@ -306,7 +314,9 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
       const ok = pick === q.ans;
       // two right ones just before make this a combo
       const combo = ok && i >= 2 && me.ans[i - 1].ok && me.ans[i - 2].ok ? 30 : 0;
-      const pts = points(ok, ms, b.sec, i === b.qs.length - 1) + combo;
+      // "I am sure": a hundred more when right, a hundred less when wrong
+      const bet = d.sure === true && pick >= 0 ? (ok ? 100 : -100) : 0;
+      const pts = points(ok, ms, b.sec, i === b.qs.length - 1) + combo + bet;
       me.ans.push({ pick, ok, ms, pts });
       me.mark = Date.now() + SHOW;
       t.update(ref, { players: b.players });
