@@ -3,7 +3,7 @@
 import { $, esc, toBn, toast, ic, icon, progressBar } from './ui.js';
 import { shareMonth } from './extras.js';
 
-const PARTS = { practice: 'প্র্যাকটিস', daily: 'রোজ পড়া', test: 'মডেল টেস্ট', accuracy: 'ভালো নম্বর', pass: 'অধ্যায় পাস', weekly: 'শুক্রবারের পরীক্ষা', quest: 'কোয়েস্ট', streak: 'স্ট্রিক বোনাস', consistency: 'নিয়মিততার গুণক', campaign: 'ক্যাম্পেইন', comeback: 'ফিরে আসা' };
+const PARTS = { practice: 'প্র্যাকটিস', daily: 'রোজ পড়া', test: 'মডেল টেস্ট', accuracy: 'ভালো নম্বর', pass: 'অধ্যায় পাস', weekly: 'শুক্রবারের পরীক্ষা', quest: 'কোয়েস্ট', streak: 'স্ট্রিক বোনাস', consistency: 'নিয়মিততার গুণক', campaign: 'ক্যাম্পেইন', comeback: 'ফিরে আসা', redeem: 'ভুল ঠিক করা', duel: 'চ্যালেঞ্জ জেতা', squad: 'দলীয় বোনাস', box: 'মিস্ট্রি বক্স' };
 const PILLARS = [['regularity', 'নিয়মিততা'], ['accuracy', 'সঠিকতা'], ['volume', 'প্র্যাকটিস'], ['campaign', 'ক্যাম্পেইন']];
 
 const pillarsHtml = (p) => `<div class="xp-pillars">${PILLARS.map(([k, n]) => `<div><span>${n}<b>${toBn(p[k])}</b></span>${progressBar(p[k])}</div>`).join('')}</div>`;

@@ -74,3 +74,33 @@ export async function shareMonth(name, r) {
   Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+
+// the Friday exam result as a picture to share
+export async function shareWeek(dateText, r) {
+  const c = document.createElement('canvas');
+  c.width = 1080;
+  c.height = 1350;
+  const g = c.getContext('2d');
+  const text = (s, x, y, size, color, bold = 700, max = 960) => { g.fillStyle = color; g.font = `${bold} ${size}px "Hind Siliguri", sans-serif`; g.textAlign = 'center'; g.fillText(s, x, y, max); };
+  g.fillStyle = '#0b2b55';
+  g.fillRect(0, 0, 1080, 1350);
+  g.strokeStyle = '#e8b44c';
+  g.lineWidth = 8;
+  g.strokeRect(36, 36, 1008, 1278);
+  try { await document.fonts.load('700 60px "Hind Siliguri"'); } catch { /* the plain font will do */ }
+  text('Orbit Academy', 540, 170, 60, '#e8b44c');
+  text(`শুক্রবারের পরীক্ষা · ${dateText}`, 540, 270, 44, '#ffffff', 500);
+  text(`${toBn(r.score)} / ${toBn(r.n)}`, 540, 600, 220, '#ffffff');
+  [[`${toBn(Math.round((r.score / r.n) * 100))}%`, 'সঠিক'], [toBn(r.point), 'পয়েন্ট'], [toBn(r.mcq || 0), 'সপ্তাহের MCQ']].forEach(([n, label], i) => {
+    text(n, 220 + i * 320, 850, 90, '#e8b44c', 700, 290);
+    text(label, 220 + i * 320, 920, 40, '#ffffff', 500, 290);
+  });
+  text('আমি নিয়মিত পড়ছি — তুমিও এসো', 540, 1100, 46, '#ffffff', 500);
+  text('orbitacademyonline.com', 540, 1250, 42, '#e8b44c', 500);
+  const blob = await new Promise((done) => c.toBlob(done, 'image/png'));
+  const file = new File([blob], 'orbit-friday.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const url = URL.createObjectURL(blob);
+  Object.assign(document.createElement('a'), { href: url, download: file.name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}

@@ -1,5 +1,6 @@
 // The free weekly exam (server: functions/weekly.js): start, answer against the clock, see the merit list.
 import { $, $$, esc, toBn, toast, confirmBox, once, ic, icon, fmtDate, fmtTime, questionHtml } from './ui.js';
+import { shareWeek } from './extras.js';
 
 const day = (week) => fmtDate(new Date(`${week}T09:00:00`).getTime());
 const mins = (s) => `${toBn(Math.floor(s / 60))} মি. ${toBn(s % 60)} সে.`;
@@ -105,7 +106,9 @@ function result(root, r) {
   root.innerHTML = `<section class="plan-hero"><p>${day(r.week)}-এর পরীক্ষা</p><h1>${toBn(r.score)} / ${toBn(r.n)}</h1>
       <div class="plan-stats"><span><b>${toBn(r.point)}</b>লিডারবোর্ড পয়েন্ট</span><span><b>${toBn(r.mcq || 0)}</b>সপ্তাহের MCQ</span><span><b>${toBn(Math.round((r.score / r.n) * 100))}%</b>সঠিক</span></div></section>
     <a class="btn block big" href="#/ranking">${ic('trophy')} লিডারবোর্ড দেখো</a>
+    <button type="button" class="btn ghost block" data-share>${ic('sparkle')} ফলাফলের কার্ড শেয়ার করো</button>
     <div class="card"><h3>সঠিক উত্তর</h3><ol class="wk-ans">${r.answers.map((a) => `<li><div>${a.stem}</div><b>${a.right}</b></li>`).join('')}</ol></div>
     <p class="muted center"><a href="#/ranking">গত পরীক্ষার লিডারবোর্ড</a> · পরের পরীক্ষা শুক্রবারে।</p>`;
+  root.querySelector('[data-share]').onclick = () => shareWeek(day(r.week), r);
   window.scrollTo(0, 0);
 }

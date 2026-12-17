@@ -37,6 +37,20 @@ async function gather(db, uid) {
   const entries = await db.getAll(...refs.map((r) => r.ref));
   const exams = entries.map((e, i) => (e.exists && e.data().score >= 0 ? { week: refs[i].w, pct: Math.round((e.data().score / e.data().n) * 100) } : null)).filter(Boolean).sort((a, b) => a.week.localeCompare(b.week));
   const joins = Object.entries((wDoc.data() || {}).joined || {}).map(([id, at]) => ({ id, at }));
+  // friend challenges won, and Friday exams the whole group sat
+  const played = await db.collection('challenges').where(`res.${uid}.s`, '>=', 0).limit(200).get();
+  const duels = played.docs.map((x) => {
+    const all = Object.entries(x.data().res || {}).sort((a, b) => b[1].s - a[1].s || a[1].ms - b[1].ms);
+    return { id: x.id, at: x.data().at, title: x.data().title || '', players: all.length, won: all.length > 1 && all[0][0] === uid, mine: (x.data().res[uid] || {}).s, of: (x.data().qs || []).length };
+  }).sort((a, b) => b.at - a.at);
+  const groups = (await db.collection('groups').where('mem', 'array-contains', uid).limit(10).get()).docs.map((x) => x.data());
+  const squads = [];
+  for (const e of exams) {
+    for (const g of groups.filter((x) => (x.mem || []).length >= 3)) {
+      const docs = await db.getAll(...g.mem.slice(0, 30).flatMap((m) => ['hsc', 'ssc'].map((l) => db.doc(`weeklyExams/${e.week}_${l}/entries/${m}`))));
+      if (g.mem.slice(0, 30).every((m, i) => docs[i * 2].exists || docs[i * 2 + 1].exists)) { squads.push(e.week); break; }
+    }
+  }
   const tot = prog.tot || {};
   return {
     user: uDoc.data() || {},
@@ -44,7 +58,8 @@ async function gather(db, uid) {
       // only answers really tried (older days have no such count)
       days: Object.fromEntries(Object.entries(prog.days || {}).map(([d, n]) => [d, prog.good && d in prog.good ? prog.good[d] : n])),
       junk: Object.entries(prog.good || {}).filter(([d]) => Date.now() - Date.parse(d) < 7 * DAY).reduce((a, [d, n]) => a + Math.max(0, ((prog.days || {})[d] || 0) - n), 0),
-      tests, passes, exams, joins, tried: tot.a || 0, right: tot.c || 0,
+      tests, passes, duels, squads, wins: duels.filter((x) => x.won).map((x) => x.at),
+      reds: prog.red || {}, exams, joins, tried: tot.a || 0, right: tot.c || 0,
       weak: topics.filter((t) => t.pct < 60).sort((a, b) => a.pct - b.pct).slice(0, 3),
       strong: topics.filter((t) => t.pct >= 80).sort((a, b) => b.pct - a.pct).slice(0, 3),
     },
@@ -140,9 +155,26 @@ exports.engage = onCall({ region: 'asia-south1', maxInstances: 3 }, async (req) 
   const born = user.createdAt ? xp.dayOf(user.createdAt - DAY) : '';
   const cut = old.at ? xp.dayOf(old.at - 3 * DAY) : '';
   data.days = Object.fromEntries(Object.entries(data.days).filter(([day]) => day <= today && day >= born && (day >= cut || (stored || {})[day])));
-  const { ledger, ...r } = xp.engage(data, cfg, stored);
+  data.boxes = Object.values(old.boxes || {});
+  let { ledger, ...r } = xp.engage(data, cfg, stored);
+  // one mystery box for each Friday exam sat and each 7 study days in a row (from the day boxes began)
+  const earned = [...data.exams.filter((e) => e.week >= '2026-12-18').map((e) => `fri_${e.week}`), ...Object.entries(xp.streaks(Object.keys(data.days).filter((d) => data.days[d] > 0).sort(), today).reached).filter(([d, n]) => d >= '2026-12-17' && n % 7 === 0).map(([d]) => `run_${d}`)];
+  const boxes = { ...(old.boxes || {}) };
+  let opened = null;
+  if (d.do === 'box') {
+    const next = earned.find((k) => !boxes[k]);
+    if (!next || !xp.config(cfg).onBox || d.of) throw new HttpsError('failed-precondition', 'খোলার মতো বাক্স নেই।');
+    const roll = Math.random();
+    opened = { at: Date.now(), xp: roll < 0.6 ? 20 : roll < 0.9 ? 40 : 100 };
+    boxes[next] = opened;
+    data.boxes = Object.values(boxes);
+    ({ ledger, ...r } = xp.engage(data, cfg, ledger));
+  }
+  r.boxes = { waiting: earned.filter((k) => !boxes[k]).length, opened: Object.keys(boxes).length, last: opened };
+  r.duels = data.duels.slice(0, 10);
+  r.wins = data.wins.length;
   const peak = Math.max(old.peak || 1, r.level.n);
-  await ref.set({ ledger, xp: r.xp, level: r.level.n, peak, at: Date.now() });
+  await ref.set({ ledger, boxes, xp: r.xp, level: r.level.n, peak, at: Date.now() });
   r.peak = peak;
   r.month = await monthly(db, who, user, xp.config(cfg), r);
   if (d.do === 'claim') {

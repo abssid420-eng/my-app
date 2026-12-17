@@ -334,3 +334,8 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 .ready-row > :last-child { grid-column: 1 / -1; }
 #chExtra > .btn { margin-top: 10px; }
 .tutor.on { outline: 2px solid var(--brand); }
+.ar-ch { display: block; padding: 8px 0; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.ar-ch span { display: flex; align-items: center; gap: 8px; } .ar-ch b { flex: 1; min-width: 0; } .ar-ch small { color: var(--muted); }
+.crown { font-style: normal; font-size: 1.3rem; color: var(--line); }
+.crown.bronze { color: #b45309; } .crown.silver { color: #64748b; } .crown.gold { color: #d97706; }
+.ar-gift svg.i { width: 64px; height: 64px; color: var(--gold); }

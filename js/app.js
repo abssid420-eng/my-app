@@ -1,4 +1,5 @@
 import { initStore, normalizePhone, looksLikePhone } from './store.js';
+import { renderArena, rivalSlot } from './arena.js';
 import { renderCounsel } from './counsel.js';
 import { mark } from './revise.js';
 import { dueCount } from './revise.js';
@@ -448,7 +449,12 @@ function recordAnswer(key, q, picked, gapSec) {
   const keys = Object.keys(prog.days).sort();
   while (keys.length > 120) delete prog.days[keys.shift()];
   prog.tot.a++;
-  if (tried) mark(c, q.id, ok);
+  if (tried && mark(c, q.id, ok)) {
+    prog.red = prog.red || {};
+    prog.red[t] = (prog.red[t] || 0) + 1;
+    for (const d of Object.keys(prog.red).sort().slice(0, -120)) delete prog.red[d];
+  }
+  if ((prog.days[t] || 0) === 150 || (new Date().getHours() < 5 && (prog.days[t] || 0) === 20)) toast('অনেক পড়েছ! একটু বিশ্রাম নাও, পানি খাও — ঘুমিয়ে পড়লে মনে থাকে বেশি।', 'ok');
   plus.countAnswer(ok, !tried);
   if (ok) {
     prog.tot.c++;
@@ -753,6 +759,7 @@ function openMenu() {
     <div class="who" style="display:flex;gap:10px;align-items:center">${avatarHtml(40)}<div style="min-width:0"><b>${esc(profile.name || '')}</b><br><span class="muted small">${esc(profile.phone || user.email || '')}</span></div></div>
     <span class="menu-h">পড়াশোনা</span>
     <button data-a="home">${ic('home')} হোম</button>
+    <button data-a="arena">${ic('trophy')} খেলা ও চ্যালেঞ্জ</button>
     <button data-a="counsel">${ic('video')} কাউন্সেলিং (BUET/মেডিকেল)</button>
     <button data-a="points">${ic('sparkle')} আমার পয়েন্ট (XP)</button>
     <button data-a="ranking">${ic('trophy')} লিডারবোর্ড</button>
@@ -784,7 +791,7 @@ function openMenu() {
     if (a.dataset.a === 'home') go('#/');
     if (a.dataset.a === 'admin') location.href = `admin.html${location.search}`;
     if (a.dataset.a === 'tickets') go('#/tickets');
-    if (['wallet', 'events', 'hall', 'review', 'growth', 'courses', 'orders', 'points', 'ranking', 'counsel'].includes(a.dataset.a)) go('#/' + a.dataset.a);
+    if (['wallet', 'events', 'hall', 'review', 'growth', 'courses', 'orders', 'points', 'ranking', 'counsel', 'arena'].includes(a.dataset.a)) go('#/' + a.dataset.a);
     if (a.dataset.a === 'contact') go('#/page/contact');
     if (a.dataset.a === 'profile') go('#/profile');
     if (a.dataset.a === 'theme') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
@@ -878,6 +885,7 @@ function route() {
     case 'tutors': return shop.renderTutors();
     case 'tutor': return shop.renderTutor(parts[1]);
     case 'classes': return shop.renderClasses();
+    case 'arena': setTop('খেলা ও চ্যালেঞ্জ', true); return renderArena(root, { S, uid: user.uid, level: profile.level || 'hsc', prog, chapters: planChapters(), go, save: saveNow, cfg: settings.xp || {} });
     case 'counsel': return renderCounsel({ get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get settings() { return settings; }, get staff() { return staffUser; }, root, setTop, go, wallet: () => plus.walletInfo(), refreshWallet: () => plus.refresh() });
     case 'notifs': setTop('নোটিফিকেশন', true); return notes.renderNotes(root);
     case 'review': return study.renderReview();
@@ -1026,6 +1034,7 @@ function renderHome() {
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${guide}
     ${newbie ? '' : revisionCardHtml(dueCount(prog, Object.keys(prog.ch || {}).filter((k) => index[k])))}
+    ${newbie ? '' : '<div id="rivalSlot"></div><a class="plan-card" href="#/arena"><span class="plan-ico">🎁</span><span class="grow"><b>খেলা ও চ্যালেঞ্জ</b><small>মিস্ট্রি বক্স, প্রতিদ্বন্দ্বী, মুকুট আর বন্ধুর সাথে লড়াই</small></span></a>'}
     ${newbie ? '' : planCardHtml(profile.examDate, planChapters())}
     ${newbie ? '' : `<a class="plan-card" href="#/counsel"><span class="plan-ico">${icon('video')}</span><span class="grow"><b>পড়াশোনার পরামর্শ নাও</b><small>BUET ও মেডিকেলের ভাইয়া-আপুর সাথে ১০ মিনিটের ভিডিও কল</small></span>${ic('next')}</a>`}
     ${newbie || !S.weekly ? '' : weeklyCardHtml(prog, profile.level || 'hsc', ((settings.exam || {}).minMcq ?? 100))}
@@ -1073,6 +1082,7 @@ function renderHome() {
     plus.bindHomeTop();
     tex.fillCard($('#texSlot'));
     if (S.engage) xpCard($('#growSlot'), { S, uid: user.uid }); else growthCard($('#growSlot'));
+  rivalSlot($('#rivalSlot'), S, user.uid, level, Number((settings.xp || {}).onRival ?? 1) === 1);
     import('./growth-more.js').then((m) => m.installBanner($('#instSlot'))).catch(() => {});
     import('./push.js').then((m) => m.pushCard($('#pushSlot'), S, user.uid, { ic, toast })).catch(() => {});
     study.bindDaily();

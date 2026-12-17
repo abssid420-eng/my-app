@@ -53,6 +53,17 @@ const DEFAULTS = {
   volumeTarget: 900, // MCQ in 30 days that make practice full
   campaignTarget: 3, // campaigns in 90 days that make that side full
   tiers: ['ব্রোঞ্জ', 'সিলভার', 'গোল্ড', 'প্লাটিনাম', 'লিজেন্ড'],
+  redeemXp: 2, // for a wrong question later answered right
+  redeemCap: 30, // most of those in a day that earn
+  duelXp: 20, // winning a friend challenge
+  duelMax: 3, // wins a day that earn
+  squadBonus: 0.2, // extra on a week when the whole group sat the Friday exam
+  squadMin: 3,
+  onRival: 1, // 1 = shown, 0 = switched off
+  onBox: 1,
+  onDuel: 1,
+  onSquad: 1,
+  onRedeem: 1,
   weight: {}, // campaign id → importance 1, 2, 3 or 5
 };
 
@@ -121,6 +132,20 @@ function dayLedger(data, cfg) {
   for (const at of data.passes || []) add(dayOf(at), 'pass', cfg.pass);
   for (const e of data.exams || []) add(e.week, 'weekly', cfg.exam + (e.pct >= cfg.examGoodPct ? cfg.examGood : 0));
   for (const j of data.joins || []) add(dayOf(j.at), 'campaign', cfg.campaign * (Number(cfg.weight[j.id]) || 1));
+  if (cfg.onRedeem) for (const [d, n] of Object.entries(data.reds || {})) add(d, 'redeem', Math.min(n, cfg.redeemCap) * cfg.redeemXp);
+  if (cfg.onDuel) {
+    const won = {};
+    for (const at of data.wins || []) { const d = dayOf(at); won[d] = (won[d] || 0) + 1; }
+    for (const [d, n] of Object.entries(won)) add(d, 'duel', Math.min(n, cfg.duelMax) * cfg.duelXp);
+  }
+  for (const b of data.boxes || []) add(dayOf(b.at), 'box', b.xp);
+  if (cfg.onSquad) {
+    for (const week of data.squads || []) {
+      let total = 0;
+      for (let i = 0; i < 7; i += 1) { const p = out[shift(week, -i)]; if (p) total += Object.entries(p).reduce((a, [k, x]) => (k === 'squad' ? a : a + x), 0); }
+      add(week, 'squad', Math.round(total * cfg.squadBonus));
+    }
+  }
   const s = streaks(active, dayOf(Date.now()), cfg.freezeEvery, cfg.freezeMax);
   for (const [d, run] of Object.entries(s.reached)) {
     for (const [n, x] of [[cfg.streak1Days, cfg.streak7], [cfg.streak2Days, cfg.streak14], [cfg.streak3Days, cfg.streak30]]) if (run === n) add(d, 'streak', x);

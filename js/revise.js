@@ -6,10 +6,11 @@ const NEXT = [3, 7];
 export function mark(chapter, id, ok, day = dayNo()) {
   chapter.rv = chapter.rv || {};
   const e = chapter.rv[id];
-  if (!ok) { chapter.rv[id] = [0, day + 1]; return; }
-  if (!e || day < e[1]) return; // right too early does not move it on
+  if (!ok) { chapter.rv[id] = [0, day + 1]; return false; }
+  if (!e || day < e[1]) return false; // right too early does not move it on
   if (NEXT[e[0]] === undefined) delete chapter.rv[id];
   else chapter.rv[id] = [e[0] + 1, day + NEXT[e[0]]];
+  return true; // an old mistake answered right on its day
 }
 
 // due today: the scheduled ones, plus older mistakes made before revision days were kept

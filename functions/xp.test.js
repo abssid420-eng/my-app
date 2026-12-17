@@ -52,3 +52,9 @@ const steps = engage({ days: {} }, {}, {}).ladder;
 if (steps.length !== 20 || steps[19].taka !== 200 || steps.some((s, i) => i && (s.taka < steps[i - 1].taka || s.xp <= steps[i - 1].xp || !s.plan))) { console.log('FAIL ladder'); process.exit(1); }
 console.log(steps.filter((s) => [2, 5, 10, 15, 20].includes(s.level)).map((s) => `L${s.level} Tk${s.taka} ${s.perDay}/day`).join(' | '));
 console.log('LADDER PASSED');
+// redemption, duel wins, squad week and mystery box add XP, and each can be switched off
+const extra = { days: {}, reds: { [dayOf(now)]: 50 }, wins: [now, now, now, now], boxes: [{ at: now, xp: 40 }], squads: [] };
+const on = engage(extra, {}, {});
+const off = engage(extra, { onRedeem: 0, onDuel: 0 }, {});
+if (on.parts.redeem !== 60 || on.parts.duel !== 60 || on.parts.box !== 40 || off.xp !== 40) { console.log('FAIL extras', on.parts, off.parts); process.exit(1); }
+console.log('EXTRAS PASSED');
