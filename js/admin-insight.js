@@ -10,7 +10,7 @@ import { CANCEL_REASONS } from './admin-shop.js';
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 const dk = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const CH = { direct: ['🔗', 'সরাসরি / লিংক'], fb: ['📘', 'Facebook'], fbad: ['📢', 'Facebook বিজ্ঞাপন (UTM)'], google: ['🔍', 'Google বিজ্ঞাপন'], search: ['🔍', 'সার্চ'], youtube: ['▶️', 'YouTube'], refer: ['🎁', 'বন্ধুর রেফার'], other: ['🌐', 'অন্য সাইট'] };
+const CH = { direct: ['🔗', 'সরাসরি / লিংক'], fb: ['📘', 'Facebook'], fbad: ['📢', 'Facebook অ্যাড (UTM)'], google: ['🔍', 'Google অ্যাড'], search: ['🔍', 'সার্চ'], youtube: ['▶️', 'YouTube'], refer: ['🎁', 'বন্ধুর রেফার'], other: ['🌐', 'অন্য সাইট'] };
 const RANGES = [[1, 'আজ'], [7, '৭ দিন'], [30, '৩০ দিন'], [90, '৯০ দিন']];
 let days = 7;
 
@@ -64,13 +64,13 @@ export async function renderInsight(v, X) {
   const mt = g('mt'), mtp = g('mtpass');
   // suggestions from the numbers
   const tips = [];
-  if (!cfg.metaPixel) tips.push(['bad', 'Meta Pixel যুক্ত নেই — Facebook বিজ্ঞাপন কে কিনল জানবে না। "বই ও অর্ডার → ল্যান্ডিং পেজ ও Pixel"-এ Pixel ID দিন।']);
+  if (!cfg.metaPixel) tips.push(['bad', 'Meta Pixel যুক্ত নেই — Facebook অ্যাড কে কিনল জানবে না। "বই ও অর্ডার → ল্যান্ডিং পেজ ও Pixel"-এ Pixel ID দিন।']);
   if (worst && worst.lost > 0.6) tips.push(['warn', `সবচেয়ে বেশি মানুষ হারাচ্ছেন "${steps[worst.i - 1][0]}" থেকে "${steps[worst.i][0]}" ধাপে (${toBn(Math.round(worst.lost * 100))}% থেমে যাচ্ছে)। ${worst.i === 2 ? 'বইয়ের ছবি, দাম ও "একটু পড়ে দেখুন" পাতা আরও আকর্ষণীয় করুন।' : worst.i === 3 ? 'কার্টে যাওয়ার বোতাম স্পষ্ট করুন, অফার/কুপন দিন।' : worst.i === 4 ? 'ফর্ম ছোট রাখুন; ডেলিভারি চার্জ আগেই দেখান; ফেলে রাখা কার্টে ফোন করুন।' : ''}`]);
   for (const b of books.filter((x) => x.v >= 20 && x.s / x.v < 0.02).slice(0, 3)) tips.push(['warn', `"${b.p.title}" ${toBn(b.v)} বার দেখা হয়েছে কিন্তু বিক্রি ${toBn(b.s)} — দাম, কভার বা বিবরণ দেখুন; একটা কুপন বা বান্ডেল দিন।`]);
   for (const b of books.filter((x) => x.w >= 3)) tips.push(['ok', `"${b.p.title}"-এর জন্য ${toBn(b.w)} জন অপেক্ষায় — স্টক আনলে নিশ্চিত বিক্রি।`]);
-  if (left.length) tips.push(['ok', `${toBn(left.length)} জন ছাত্র কার্টে ${fmtTk(left.reduce((a, c) => a + c.value, 0))}-এর বই রেখে চলে গেছে — নিচের তালিকা থেকে ফোন/WhatsApp করুন।`]);
-  if (canc + done >= 5 && canc / (canc + done) > 0.2) tips.push(['bad', `ক্যাশ অন ডেলিভারির ${toBn(Math.round((canc / (canc + done)) * 100))}% বাতিল হচ্ছে — পাঠানোর আগে ফোনে নিশ্চিত করুন।`]);
-  if (fbS >= 20 && !fbO.length) tips.push(['warn', `Facebook থেকে ${toBn(fbS)} ভিজিট এসেছে কিন্তু অর্ডার হয়নি — বিজ্ঞাপনের লিংক সরাসরি ল্যান্ডিং পেজে দিন, অফার স্পষ্ট করুন।`]);
+  if (left.length) tips.push(['ok', `${toBn(left.length)} জন ছাত্র কার্টে ${fmtTk(left.reduce((a, c) => a + c.value, 0))}-এর বই রেখে চলে গেছে — নিচের লিস্ট থেকে ফোন/WhatsApp করুন।`]);
+  if (canc + done >= 5 && canc / (canc + done) > 0.2) tips.push(['bad', `ক্যাশ অন ডেলিভারির ${toBn(Math.round((canc / (canc + done)) * 100))}% বাতিল হচ্ছে — পাঠানোর আগে ফোনে কনফার্ম করুন।`]);
+  if (fbS >= 20 && !fbO.length) tips.push(['warn', `Facebook থেকে ${toBn(fbS)} ভিজিট এসেছে কিন্তু অর্ডার হয়নি — অ্যাডের লিংক সরাসরি ল্যান্ডিং পেজে দিন, অফার স্পষ্ট করুন।`]);
   if (mt >= 10 && pct(mtp, mt) < 25) tips.push(['warn', `মডেল টেস্টে পাসের হার মাত্র ${toBn(pct(mtp, mt))}% — ছাত্রদের জন্য রিভিশন/সহজ অধ্যায় দিয়ে শুরু করার পরামর্শ দিন।`]);
   // profit: sales − cost of the books − courier − ads (ads spread over the days of each month)
   const costMap = (costs && costs.c) || {};
@@ -99,7 +99,7 @@ export async function renderInsight(v, X) {
   const bestC = cmps.filter((x) => x.sp > 0).sort((a, b) => b.roas - a.roas)[0];
   const deadC = cmps.filter((x) => x.sp > 0 && x.o === 0)[0];
   if (bestC && bestC.roas >= 2) tips.unshift(['ok', `"${bestC.n}" ক্যাম্পেইন সবচেয়ে লাভজনক — ১ টাকা খরচে ${toBn(bestC.roas.toFixed(1))} টাকা বিক্রি। এর বাজেট বাড়ান।`]);
-  if (deadC) tips.unshift(['bad', `"${deadC.n}" ক্যাম্পেইনে ${fmtTk(deadC.sp)} খরচ হয়েছে কিন্তু একটাও অর্ডার আসেনি — বিজ্ঞাপন বা অডিয়েন্স বদলান, নয়তো বন্ধ করুন।`]);
+  if (deadC) tips.unshift(['bad', `"${deadC.n}" ক্যাম্পেইনে ${fmtTk(deadC.sp)} খরচ হয়েছে কিন্তু একটাও অর্ডার আসেনি — অ্যাড বা অডিয়েন্স বদলান, নয়তো বন্ধ করুন।`]);
   if (!tips.length) tips.push(['ok', 'এখনো বড় কোনো সমস্যা চোখে পড়েনি। ডেটা যত বাড়বে, পরামর্শ তত নির্দিষ্ট হবে।']);
 
   v.innerHTML = `<div class="pills days in-range">${RANGES.map(([d, n]) => `<button data-r="${d}" class="${days === d ? 'on' : ''}">${n}</button>`).join('')}</div>
@@ -123,7 +123,7 @@ export async function renderInsight(v, X) {
       const lastRv = lastM.reduce((a, o) => a + (o.total || 0), 0);
       const proj = Math.round((rv / day) * dim); const projO = Math.round((mo.length / day) * dim);
       return `<div class="card fc-card"><h3>এই মাসের পূর্বাভাস</h3><div class="in-mini"><span>এ পর্যন্ত বিক্রি <b>${fmtTk(rv)}</b></span><span>মাস শেষে হতে পারে <b>${fmtTk(proj)}</b></span><span>অর্ডার হতে পারে <b>${toBn(projO)}</b></span><span>গত মাসে ছিল <b>${fmtTk(lastRv)}</b></span></div>
-        <p class="small ${proj >= lastRv ? 'ok-text' : 'bad-text'}" style="margin:0">${lastRv ? (proj >= lastRv ? `এই গতিতে গত মাসের চেয়ে ${toBn(Math.round(((proj - lastRv) / lastRv) * 100))}% বেশি বিক্রি হবে 📈` : `এই গতিতে গত মাসের চেয়ে ${toBn(Math.round(((lastRv - proj) / lastRv) * 100))}% কম — বিজ্ঞাপন বা অফার বাড়ান 📉`) : `মাসের ${toBn(day)} দিন গেছে — বাকি ${toBn(dim - day)} দিন।`}</p></div>`;
+        <p class="small ${proj >= lastRv ? 'ok-text' : 'bad-text'}" style="margin:0">${lastRv ? (proj >= lastRv ? `এই গতিতে গত মাসের চেয়ে ${toBn(Math.round(((proj - lastRv) / lastRv) * 100))}% বেশি বিক্রি হবে 📈` : `এই গতিতে গত মাসের চেয়ে ${toBn(Math.round(((lastRv - proj) / lastRv) * 100))}% কম — অ্যাড বা অফার বাড়ান 📉`) : `মাসের ${toBn(day)} দিন গেছে — বাকি ${toBn(dim - day)} দিন।`}</p></div>`;
     })()}
     <div class="card in-tips"><h3>পরামর্শ — কী করলে বিক্রি বাড়বে</h3>${tips.map(([t, s]) => `<p class="in-tip ${t}">${esc(s)}</p>`).join('')}</div>
     <div class="in-grid">
@@ -138,35 +138,35 @@ export async function renderInsight(v, X) {
         <p class="small muted">ফোনে ${toBn(g('dev_m'))} · কম্পিউটারে ${toBn(g('dev_d'))} · আবার এসেছে ${toBn(g('retv'))} জন</p></div>
       <div class="card in-fb"><h3>Facebook ও Pixel কতটা কাজ করছে</h3>
         <div class="in-mini"><span>Pixel <b>${cfg.metaPixel ? 'চালু' : 'যুক্ত নেই'}</b></span><span>Pixel চলেছে <b>${toBn(g('px'))}</b> ভিজিটে</span><span>Facebook থেকে ভিজিট <b>${toBn(fbS)}</b></span><span>Facebook থেকে অর্ডার <b>${toBn(fbO.length)}</b></span><span>Facebook থেকে বিক্রি <b>${fmtTk(fbR)}</b></span><span>Facebook কনভার্সন <b>${toBn(pct(fbO.length, fbS))}%</b></span></div>
-        <p class="small muted">বিজ্ঞাপনে কত টাকা খরচ হলো তা Facebook Ads Manager-এ দেখুন; এখানে দেখাচ্ছে সাইটে এসে কী হলো। খরচ ÷ এখানের অর্ডার = প্রতি অর্ডারে খরচ। ${g('ses') && g('px') < g('ses') * 0.6 && cfg.metaPixel ? 'অনেক ভিজিটে Pixel চলেনি — কিছু ব্রাউজার/অ্যাড-ব্লকার Pixel আটকায়, এটা স্বাভাবিক।' : ''}</p>
+        <p class="small muted">অ্যাডে কত টাকা খরচ হলো তা Facebook Ads Manager-এ দেখুন; এখানে দেখাচ্ছে সাইটে এসে কী হলো। খরচ ÷ এখানের অর্ডার = প্রতি অর্ডারে খরচ। ${g('ses') && g('px') < g('ses') * 0.6 && cfg.metaPixel ? 'অনেক ভিজিটে Pixel চলেনি — কিছু ব্রাউজার/অ্যাড-ব্লকার Pixel আটকায়, এটা স্বাভাবিক।' : ''}</p>
         ${lps.length ? `<table class="tbl"><thead><tr><th>ল্যান্ডিং পেজ</th><th>ভিজিট</th><th>অর্ডার</th><th>বিক্রি</th></tr></thead><tbody>${lps.map((l) => { const os = oc.filter((o) => o.src === l.id); return `<tr><td>${esc(l.name || l.headline || '')}</td><td>${toBn(g('l_' + l.id))}</td><td>${toBn(os.length)}</td><td>${fmtTk(rev(os))}</td></tr>`; }).join('')}</tbody></table>` : ''}</div>
     </div>
-    <div class="card"><h3>কোন বিজ্ঞাপনে কত বিক্রি</h3>
-      <p class="small muted">Ads Manager-এ প্রতিটা বিজ্ঞাপনের <b>URL parameters</b> ঘরে একবার বসিয়ে দিন: <code class="in-code">utm_source=facebook&amp;utm_medium=paid&amp;utm_campaign={{campaign.name}}&amp;utm_content={{ad.name}}</code> <button class="linkbtn small" id="utmCopy">কপি</button> — তাহলে নিচে প্রতিটা ক্যাম্পেইন আর বিজ্ঞাপনের হিসাব নিজে থেকে আসবে। খরচ Ads Manager থেকে দেখে বসান।</p>
+    <div class="card"><h3>কোন অ্যাডে কত বিক্রি</h3>
+      <p class="small muted">Ads Manager-এ প্রতিটা অ্যাডের <b>URL parameters</b> ঘরে একবার বসিয়ে দিন: <code class="in-code">utm_source=facebook&amp;utm_medium=paid&amp;utm_campaign={{campaign.name}}&amp;utm_content={{ad.name}}</code> <button class="linkbtn small" id="utmCopy">কপি</button> — তাহলে নিচে প্রতিটা ক্যাম্পেইন আর অ্যাডের হিসাব নিজে থেকে আসবে। খরচ Ads Manager থেকে দেখে বসান।</p>
       ${cmps.length ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>ক্যাম্পেইন</th><th>ভিজিট</th><th>অর্ডার</th><th>বিক্রি</th><th>খরচ (৳)</th><th>প্রতি অর্ডারে খরচ</th><th>ROAS</th></tr></thead><tbody>
         ${cmps.map((x) => `<tr><td><b>${esc(x.n)}</b></td><td>${toBn(x.v)}</td><td>${toBn(x.o)}</td><td>${fmtTk(x.r)}</td><td><input class="input in-sp" type="number" min="0" data-sp="${esc(x.n)}" value="${x.sp || ''}" placeholder="০"></td><td>${x.cpo ? fmtTk(x.cpo) : '—'}</td><td class="${x.roas >= 2 ? 'ok-text' : x.sp ? 'bad-text' : ''}">${x.sp ? toBn(x.roas.toFixed(1)) + '×' : '—'}</td></tr>`).join('')}</tbody></table></div>
-        <div class="row-end"><button class="btn small" id="spSave">খরচ সংরক্ষণ</button></div>
-        ${adRows.length ? `<h4>সেরা বিজ্ঞাপন (ad)</h4>${adRows.map(([n, a]) => `<div class="txrow"><span>${esc(n)}<br><span class="small muted">${esc(a.c || '')}</span></span><b>${toBn(a.o)} অর্ডার · ${fmtTk(a.r)}</b></div>`).join('')}` : ''}`
-        : '<p class="muted small" style="margin:0">এখনো কোনো ক্যাম্পেইনের তথ্য নেই — উপরের লেখাটা বিজ্ঞাপনে বসালে আসা শুরু হবে।</p>'}
-      <p class="small muted" style="margin:8px 0 0">ROAS = বিক্রি ÷ বিজ্ঞাপন খরচ। ২× বা বেশি হলে সাধারণত লাভ (বইয়ের কেনা দাম আর ডেলিভারি বাদে)।</p></div>
+        <div class="row-end"><button class="btn small" id="spSave">খরচ সেভ</button></div>
+        ${adRows.length ? `<h4>সেরা অ্যাড (ad)</h4>${adRows.map(([n, a]) => `<div class="txrow"><span>${esc(n)}<br><span class="small muted">${esc(a.c || '')}</span></span><b>${toBn(a.o)} অর্ডার · ${fmtTk(a.r)}</b></div>`).join('')}` : ''}`
+        : '<p class="muted small" style="margin:0">এখনো কোনো ক্যাম্পেইনের তথ্য নেই — উপরের লেখাটা অ্যাডে বসালে আসা শুরু হবে।</p>'}
+      <p class="small muted" style="margin:8px 0 0">ROAS = বিক্রি ÷ অ্যাড খরচ। ২× বা বেশি হলে সাধারণত লাভ (বইয়ের কেনা দাম আর ডেলিভারি বাদে)।</p></div>
     <div class="in-grid">
       <div class="card"><h3>লাভ-ক্ষতি (আনুমানিক)</h3>
-        <table class="tbl in-pl"><tbody><tr><td>বিক্রি</td><td>${fmtTk(rev(oc))}</td></tr><tr><td>বইয়ের কেনা দাম</td><td>−${fmtTk(cogs)}</td></tr><tr><td>কুরিয়ার খরচ</td><td>−${fmtTk(courier)}</td></tr><tr><td>বিজ্ঞাপন খরচ</td><td>−${fmtTk(ads)}</td></tr><tr><td>অন্যান্য খরচ (খাতা)</td><td>−${fmtTk(other)}</td></tr><tr class="in-profit"><td>লাভ</td><td class="${profit >= 0 ? 'ok-text' : 'bad-text'}">${fmtTk(profit)}</td></tr></tbody></table>
-        <p class="small muted">${fbO.length && ads ? `Facebook থেকে প্রতি অর্ডারে বিজ্ঞাপন খরচ ≈ <b>${fmtTk(ads / fbO.length)}</b>। ` : ''}${noCost ? `<span class="bad-text">${toBn(noCost)}টি বইয়ের কেনা দাম দেওয়া নেই</span> — বই এডিট করে "কেনা দাম" দিন।` : ''}</p>
-        <div class="form-row"><label class="field"><span>এই মাসের বিজ্ঞাপন খরচ (৳)</span><input id="adM" type="number" min="0" value="${(cfg.adSpend || {})[thisMonth] || ''}"></label><label class="field"><span>কুরিয়ার খরচ / অর্ডার (৳)</span><input id="crC" type="number" min="0" value="${cfg.courierCost || ''}"></label></div>
-        <div class="row-end"><button class="btn small" id="plSave">${ic('check')} সংরক্ষণ</button></div></div>
+        <table class="tbl in-pl"><tbody><tr><td>বিক্রি</td><td>${fmtTk(rev(oc))}</td></tr><tr><td>বইয়ের কেনা দাম</td><td>−${fmtTk(cogs)}</td></tr><tr><td>কুরিয়ার খরচ</td><td>−${fmtTk(courier)}</td></tr><tr><td>অ্যাড খরচ</td><td>−${fmtTk(ads)}</td></tr><tr><td>অন্যান্য খরচ (খাতা)</td><td>−${fmtTk(other)}</td></tr><tr class="in-profit"><td>লাভ</td><td class="${profit >= 0 ? 'ok-text' : 'bad-text'}">${fmtTk(profit)}</td></tr></tbody></table>
+        <p class="small muted">${fbO.length && ads ? `Facebook থেকে প্রতি অর্ডারে অ্যাড খরচ ≈ <b>${fmtTk(ads / fbO.length)}</b>। ` : ''}${noCost ? `<span class="bad-text">${toBn(noCost)}টি বইয়ের কেনা দাম দেওয়া নেই</span> — বই এডিট করে "কেনা দাম" দিন।` : ''}</p>
+        <div class="form-row"><label class="field"><span>এই মাসের অ্যাড খরচ (৳)</span><input id="adM" type="number" min="0" value="${(cfg.adSpend || {})[thisMonth] || ''}"></label><label class="field"><span>কুরিয়ার খরচ / অর্ডার (৳)</span><input id="crC" type="number" min="0" value="${cfg.courierCost || ''}"></label></div>
+        <div class="row-end"><button class="btn small" id="plSave">${ic('check')} সেভ</button></div></div>
       <div class="card"><h3>স্টক ফুরিয়ে আসছে</h3>${low.length ? low.slice(0, 12).map((x) => `<div class="txrow"><span><b>${esc(x.p.title)}</b><br><span class="small muted">স্টক ${toBn(x.p.stock)} · গত ৩০ দিনে দিনে গড়ে ${toBn(Math.round(x.perDay * 10) / 10)} কপি</span></span><b class="${x.left != null && x.left <= 7 ? 'bad-text' : ''}">${x.p.stock === 0 ? 'শেষ' : x.left != null ? `~${toBn(x.left)} দিন` : 'কম'}</b></div>`).join('') : '<p class="muted small" style="margin:0">সব বইয়ের যথেষ্ট স্টক আছে। 👍</p>'}</div>
     </div>
     <div class="card row-between"><div><h3 style="margin:0">মাসিক রিপোর্ট</h3><span class="small muted">এক পাতায় মাসের সব হিসাব — প্রিন্ট বা PDF করে রাখুন</span></div><span class="row"><select class="input" id="mrM" style="width:auto">${months.map((mm) => `<option>${mm}</option>`).join('')}</select><button class="btn" id="mrGo">রিপোর্ট</button></span></div>
     <div class="card"><div class="row-between"><h3 style="margin:0">প্রতিটা বইয়ের হিসাব</h3><button class="btn small ghost" id="mkPairs">একসাথে কেনা জুটি বানাও</button></div><p class="small muted">দেখেছে → কার্টে → বিক্রি। লাল = অনেকে দেখছে কিন্তু কিনছে না। জুটি বানালে বইয়ের পাতা ও কার্টে "অনেকে একসাথে কেনে" দেখাবে।</p>
       ${books.length ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>বই</th><th>দেখেছে</th><th>কার্টে</th><th>বিক্রি (কপি)</th><th>টাকা</th><th>দেখা→কেনা</th><th>রেটিং</th><th>অপেক্ষায়</th><th>স্টক</th></tr></thead><tbody>
-        ${books.map((b) => `<tr class="${b.v >= 20 && b.s / Math.max(1, b.v) < 0.02 ? 'in-bad' : ''}"><td><b>${esc(b.p.title)}</b>${b.p.published ? '' : ' <span class="chip">খসড়া</span>'}</td><td>${toBn(b.v)}</td><td>${toBn(b.a)}</td><td>${toBn(b.s)}</td><td>${fmtTk(b.m)}</td><td>${toBn(pct(b.s, b.v))}%</td><td>${b.r[1] ? `${toBn(b.r[0].toFixed(1))}★ (${toBn(b.r[1])})` : '—'}</td><td>${b.w ? toBn(b.w) : '—'}</td><td>${b.p.stock < 0 || b.p.stock == null ? '∞' : `<span class="${b.p.stock <= 5 ? 'bad-text' : ''}">${toBn(b.p.stock)}</span>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">কোনো বই নেই।</p>'}</div>
+        ${books.map((b) => `<tr class="${b.v >= 20 && b.s / Math.max(1, b.v) < 0.02 ? 'in-bad' : ''}"><td><b>${esc(b.p.title)}</b>${b.p.published ? '' : ' <span class="chip">ড্রাফট</span>'}</td><td>${toBn(b.v)}</td><td>${toBn(b.a)}</td><td>${toBn(b.s)}</td><td>${fmtTk(b.m)}</td><td>${toBn(pct(b.s, b.v))}%</td><td>${b.r[1] ? `${toBn(b.r[0].toFixed(1))}★ (${toBn(b.r[1])})` : '—'}</td><td>${b.w ? toBn(b.w) : '—'}</td><td>${b.p.stock < 0 || b.p.stock == null ? '∞' : `<span class="${b.p.stock <= 5 ? 'bad-text' : ''}">${toBn(b.p.stock)}</span>`}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">কোনো বই নেই।</p>'}</div>
     ${(() => {
       const cx = oc.filter((o) => o.status === 'cancelled'); const rt = oc.filter((o) => o.status === 'returned');
       if (!cx.length && !rt.length) return '';
       const by = {}; for (const o of cx) { const k = o.cancelReason || 'other'; by[k] = (by[k] || 0) + 1; }
       const rows = Object.entries(by).sort((a, b) => b[1] - a[1]); const mx = Math.max(1, ...rows.map((r) => r[1]));
-      const tip = { nocall: 'ফোনে না পেলে WhatsApp-এ লিখুন; অর্ডার ফর্মে "সঠিক নম্বর দিন" জোর দিন।', fake: 'ভুয়া নম্বর ব্লক করুন; অগ্রিম পেমেন্টে ডেলিভারি ফ্রি দিন।', price: 'কম্বো/কুপন দিন বা বিজ্ঞাপনে দাম আগেই দেখান।', late: 'দ্রুত প্যাক করুন; ডেলিভারির সময় বিজ্ঞাপনে লিখুন।', wrong: 'ল্যান্ডিং পেজে বইয়ের ছবি ও বিবরণ স্পষ্ট করুন।', mind: 'অর্ডারের পরই ধন্যবাদ মেসেজ/ফোন দিন।' }[rows[0] ? rows[0][0] : ''] || '';
+      const tip = { nocall: 'ফোনে না পেলে WhatsApp-এ লিখুন; অর্ডার ফর্মে "সঠিক নম্বর দিন" জোর দিন।', fake: 'ভুয়া নম্বর ব্লক করুন; অ্যাডভান্স পেমেন্টে ডেলিভারি ফ্রি দিন।', price: 'কম্বো/কুপন দিন বা অ্যাডে দাম আগেই দেখান।', late: 'দ্রুত প্যাক করুন; ডেলিভারির সময় অ্যাডে লিখুন।', wrong: 'ল্যান্ডিং পেজে বইয়ের ছবি ও বিবরণ স্পষ্ট করুন।', mind: 'অর্ডারের পরই ধন্যবাদ মেসেজ/ফোন দিন।' }[rows[0] ? rows[0][0] : ''] || '';
       return `<div class="card"><h3>কেন বাতিল/ফেরত হচ্ছে</h3><div class="in-mini"><span>বাতিল <b>${toBn(cx.length)}</b></span><span>কুরিয়ার থেকে ফেরত <b>${toBn(rt.length)}</b></span><span>বাতিলের হার <b>${toBn(pct(cx.length + rt.length, oc.length))}%</b></span></div>
         ${rows.map(([k, n]) => `<div class="in-fun"><div class="row-between"><span>${CANCEL_REASONS[k] || k}</span><b>${toBn(n)}</b></div><i><em style="width:${(n / mx) * 100}%;background:var(--bad)"></em></i></div>`).join('')}
         ${tip ? `<p class="in-tip warn" style="margin-top:8px">সবচেয়ে বেশি: ${CANCEL_REASONS[rows[0][0]]} — ${esc(tip)}</p>` : ''}</div>`;
@@ -199,17 +199,17 @@ export async function renderInsight(v, X) {
       const pairs = [...new Set([...fromOrders, ...alike, ...sameLevel])].slice(0, 3);
       if (JSON.stringify(pairs) !== JSON.stringify(p.pairs || [])) { await S.setOne('products', p.id, { pairs }); n++; }
     }
-    toast(`${toBn(n)}টি বইয়ের জুটি হালনাগাদ হলো — বইয়ের পাতা ও কার্টে দেখাবে`, 'ok');
+    toast(`${toBn(n)}টি বইয়ের জুটি আপডেট হলো — বইয়ের পাতা ও কার্টে দেখাবে`, 'ok');
   });
   $('#plSave', v).onclick = once($('#plSave', v), async () => {
     await S.saveAppSettings({ adSpend: { ...(cfg.adSpend || {}), [thisMonth]: Math.max(0, Math.round(+$('#adM', v).value || 0)) }, courierCost: Math.max(0, Math.round(+$('#crC', v).value || 0)) });
-    toast('সংরক্ষণ হয়েছে', 'ok'); renderInsight(v, X);
+    toast('সেভ হয়েছে', 'ok'); renderInsight(v, X);
   });
   $('#mrGo', v).onclick = () => import('./admin-tools.js').then((m) => m.monthlyReport({ month: $('#mrM', v).value, orders: all, stats, prods, costs: costMap, cfg }));
-  if ($('#utmCopy', v)) $('#utmCopy', v).onclick = async () => { try { await navigator.clipboard.writeText('utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}'); toast('কপি হয়েছে — Ads Manager-এ বিজ্ঞাপনের "URL parameters"-এ বসান', 'ok'); } catch { toast('লেখাটা নিজে সিলেক্ট করে কপি করুন', 'bad'); } };
+  if ($('#utmCopy', v)) $('#utmCopy', v).onclick = async () => { try { await navigator.clipboard.writeText('utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}'); toast('কপি হয়েছে — Ads Manager-এ অ্যাডের "URL parameters"-এ বসান', 'ok'); } catch { toast('লেখাটা নিজে সিলেক্ট করে কপি করুন', 'bad'); } };
   if ($('#spSave', v)) $('#spSave', v).onclick = once($('#spSave', v), async () => {
     const m = { ...spendMap }; $$('[data-sp]', v).forEach((i) => { const n = Math.round(+i.value || 0); if (n) m[i.dataset.sp] = n; else delete m[i.dataset.sp]; });
-    await S.saveAppSettings({ cmpSpend: m }); toast('সংরক্ষণ হয়েছে', 'ok'); renderInsight(v, X);
+    await S.saveAppSettings({ cmpSpend: m }); toast('সেভ হয়েছে', 'ok'); renderInsight(v, X);
   });
   $$('[data-r]', v).forEach((b) => b.onclick = () => { days = +b.dataset.r; renderInsight(v, X); });
   $$('[data-ct]', v).forEach((b) => b.onclick = once(b, async () => { const c = carts.find((x) => x.id === b.dataset.ct); await S.setOne('carts', c.id, { contacted: !c.contacted }); renderInsight(v, X); }));

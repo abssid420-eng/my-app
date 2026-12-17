@@ -29,7 +29,7 @@ export function codeBox(el, X, code = '') {
       $('#gcOut', el).innerHTML = `<div class="gift-ok"><b>অভিনন্দন! ${esc(giftWhat(d))}</b><span>${d.r === 'course' ? `কোর্সটি খুলে গেছে। <a href="#/course/${esc(d.cid)}">ক্লাস শুরু করো →</a>` : d.r === 'money' ? `গিফট বোনাস ৳${toBn(r.w.bonus || 0)} — প্ল্যান বা কোর্সে খরচ করো (বই কেনা যায় না)।` : `${fmtDate(r.w.planUntil)} পর্যন্ত সব বিষয়ের MCQ প্র্যাকটিস, মডেল টেস্ট আর পুরো বইয়ের পরীক্ষা খোলা।`}</span>
         <div class="row"><a class="btn small" href="#/">প্র্যাকটিস শুরু করো</a><a class="btn small ghost" href="#/wallet">ওয়ালেট দেখো</a></div></div>`;
       inp.value = ''; inp.disabled = true;
-      import('./celebrate.js').then((m) => m.celebrate({ level: 'pass', name: 'উপহার পেয়েছ!', sub: giftWhat(d) })).catch(() => {});
+      import('./celebrate.js').then((m) => m.celebrate({ level: 'pass', name: 'গিফট পেয়েছ!', sub: giftWhat(d) })).catch(() => {});
       import('./analytics.js').then((m) => m.hit('gift', { always: true })).catch(() => {});
       if (X.after) X.after();
     } catch (e) { toast(e.message, 'bad'); }
@@ -39,7 +39,7 @@ export function codeBox(el, X, code = '') {
 // #/gift or #/gift/CODE (the QR on the card opens this; a visitor signs in first)
 export function renderGift(code, X) {
   X.setTop('বইয়ের গিফট কোড', true);
-  X.root.innerHTML = `<div class="gift-page"><div class="hero gift-hero"><h1>তোমার বইয়ের উপহার</h1><p class="sub">${esc(giftText(X.settings))}</p></div><div id="gcSlot"></div>
+  X.root.innerHTML = `<div class="gift-page"><div class="hero gift-hero"><h1>তোমার বইয়ের গিফট</h1><p class="sub">${esc(giftText(X.settings))}</p></div><div id="gcSlot"></div>
     <div class="card small muted"><b>কোড কোথায়?</b> বইয়ের ভেতরের প্রথম পাতায়/কার্ডে "গিফট কোড" লেখা ঘরে। প্রতিটা কোড একবারই ব্যবহার করা যায়। কোড না পেলে বা কাজ না করলে টিকেট দাও।</div></div>`;
   codeBox($('#gcSlot'), X, code || '');
 }

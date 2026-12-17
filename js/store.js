@@ -284,7 +284,7 @@ async function firebaseStore() {
     async payKeys(data) {
       const fn = await import(FB + 'firebase-functions.js');
       try { return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'payKeys')(data)).data; }
-      catch (e) { throw new Error(e && e.message && !/^(internal|not-found)$/i.test(e.message) ? e.message : 'সংরক্ষণ করা যায়নি।'); }
+      catch (e) { throw new Error(e && e.message && !/^(internal|not-found)$/i.test(e.message) ? e.message : 'সেভ করা যায়নি।'); }
     },
     // SMS code for a forgotten password (functions/otp.js)
     async otpCall(name, data) {
@@ -624,7 +624,7 @@ async function firebaseStore() {
         if (had.exists()) throw new Error(ALREADY_PAID);
         if (mRef) {
           const m = await t.get(mRef);
-          if (!m.exists()) throw new Error('অনুরোধটি আর নেই।');
+          if (!m.exists()) throw new Error('রিকোয়েস্টটি আর নেই।');
           if (mark.open && m.data().status !== 'open') throw new Error(ALREADY_PAID);
           if (mark.flag && m.data()[mark.flag]) throw new Error(ALREADY_PAID);
         }
@@ -723,7 +723,7 @@ async function firebaseStore() {
         if (w.appGift) return null;
         const p = { bonus: (w.bonus || 0) + amount, appGift: true, updatedAt: now() };
         t.update(wRef, p);
-        t.set(doc(db, 'walletTx', 'gift_' + uid), { uid, amount, kind: 'gift', note: 'অ্যাপ ইনস্টল উপহার', ref: 'app', balance: w.balance, at: p.updatedAt });
+        t.set(doc(db, 'walletTx', 'gift_' + uid), { uid, amount, kind: 'gift', note: 'অ্যাপ ইনস্টল গিফট', ref: 'app', balance: w.balance, at: p.updatedAt });
         return { ...w, ...p };
       });
     },
@@ -1177,7 +1177,7 @@ async function localStore() {
           const col = mark.col === 'eventResults' ? 'evres' : mark.col;
           const all = (await get(col)) || (mark.col === 'topups' ? [] : {});
           const m = Array.isArray(all) ? all.find((x) => x.id === mark.id) : all[mark.id];
-          if (!m) throw new Error('অনুরোধটি আর নেই।');
+          if (!m) throw new Error('রিকোয়েস্টটি আর নেই।');
           if (mark.open && m.status !== 'open') throw new Error(ALREADY_PAID);
           if (mark.flag && m[mark.flag]) throw new Error(ALREADY_PAID);
           marked = { col, all, m };
@@ -1216,7 +1216,7 @@ async function localStore() {
       if (w.appGift) return null;
       Object.assign(w, { bonus: (w.bonus || 0) + amount, appGift: true, updatedAt: now() });
       await put('wallet:' + uid, w);
-      const tx = (await get('walletTx')) || []; tx.push({ id: 'gift_' + uid, uid, amount, kind: 'gift', note: 'অ্যাপ ইনস্টল উপহার', balance: w.balance, at: now() }); await put('walletTx', tx);
+      const tx = (await get('walletTx')) || []; tx.push({ id: 'gift_' + uid, uid, amount, kind: 'gift', note: 'অ্যাপ ইনস্টল গিফট', balance: w.balance, at: now() }); await put('walletTx', tx);
       return w;
     },
     async redeemCode(uid, code) {

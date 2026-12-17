@@ -121,7 +121,7 @@ async function claimInstallGift() {
   try {
     if (!(await S.claimAppGift(user.uid, amount))) return;
     await plus.refresh();
-    celebrate({ level: 'pass', name: 'উপহার পেয়েছ!', sub: `৳${toBn(amount)} গিফট বোনাস ওয়ালেটে যোগ হলো` });
+    celebrate({ level: 'pass', name: 'গিফট পেয়েছ!', sub: `৳${toBn(amount)} গিফট বোনাস ওয়ালেটে যোগ হলো` });
   } catch { /* offline or not allowed: tried again next time */ }
 }
 window.addEventListener('appinstalled', () => { import('./install.js').then((m) => m.installedModal()); setTimeout(() => claimInstallGift(), 1500); });
@@ -510,7 +510,7 @@ function renderOnboarding(fromProfile = false) {
         <div class="ob-chips">${goals.map((t) => chip('tr', t.id, st.track === t.id, esc(t.short))).join('')}</div></div>` : ''}
       <details class="card ob-ver" ${st.ver === 'en' ? 'open' : ''}><summary>ভার্সন: <b>${st.ver === 'en' ? 'English Version' : 'বাংলা ভার্সন'}</b> <span>বদলাও</span></summary>
         <div class="ob-chips two">${Object.values(VERSIONS).map((v) => chip('ver', v.id, st.ver === v.id, esc(v.name))).join('')}</div></details>
-      <button class="btn block big" id="obGo" ${ready ? '' : 'disabled'}>${fromProfile ? 'সংরক্ষণ করো' : ready ? 'পড়া শুরু করি' : 'উপরের দুটো বেছে নাও'}</button>
+      <button class="btn block big" id="obGo" ${ready ? '' : 'disabled'}>${fromProfile ? 'সেভ করো' : ready ? 'পড়া শুরু করি' : 'উপরের দুটো বেছে নাও'}</button>
     </div>`;
     $$('[data-ver]').forEach((b) => b.onclick = () => { st.ver = b.dataset.ver; draw(); });
     $$('[data-lv]').forEach((b) => b.onclick = () => { st.level = b.dataset.lv; st.track = 'board'; draw(); });
@@ -566,7 +566,7 @@ function renderPhoneStep(fromProfile = false) {
       <label class="field"><span>মোবাইল নম্বর</span><input id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(fromProfile ? profile.phone || '' : '')}"></label>
       ${fromProfile ? '' : WA_PICK}
       <p class="muted small">একটি নম্বর শুধু একটি অ্যাকাউন্টে ব্যবহার করা যায়।</p>
-      <button class="btn block big" id="phGo" style="margin-top:12px">${fromProfile ? 'সংরক্ষণ করো' : 'এগিয়ে যাও'}</button>
+      <button class="btn block big" id="phGo" style="margin-top:12px">${fromProfile ? 'সেভ করো' : 'এগিয়ে যাও'}</button>
       ${fromProfile ? '' : '<div class="row-end" style="margin-top:8px"><button class="linkbtn" id="phOut">অন্য অ্যাকাউন্টে লগইন করো</button></div>'}
     </div></div>`;
   const save = async () => {
@@ -629,7 +629,7 @@ function renderAuth(mode = 'login') {
         <div>${icon('book')}অধ্যায় ও টপিকভিত্তিক প্র্যাকটিস</div>
         <div>${icon('exam')}বোর্ড ও ভর্তি মানের মডেল টেস্ট</div>
         <div>${icon('video')}ভিডিও ক্লাস ও প্রতিটি প্রশ্নের সমাধান</div>
-        <div>${icon('chart')}প্রতিটি অধ্যায়ের অগ্রগতি ট্র্যাকিং</div>
+        <div>${icon('chart')}প্রতিটি অধ্যায়ের প্রোগ্রেস ট্র্যাকিং</div>
       </div>
     </div>
     <div class="auth-card">
@@ -1624,7 +1624,7 @@ function openReport(key, shown, picked) {
   const q = shown.orig || shown;
   const labels = q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS;
   const m = modal(`<h2>${ic('alert')} প্রশ্নে ভুল আছে?</h2>
-    <p class="muted small">ফলাফল পাবে "আমার টিকেট"-এ।</p>
+    <p class="muted small">রেজাল্ট পাবে "আমার টিকেট"-এ।</p>
     <div style="margin:10px 0">${Object.entries(REPORT_TYPES).map(([k, v], i) => `<label class="check"><input type="radio" name="rtype" value="${k}" ${i === 0 ? 'checked' : ''}><span>${v}</span></label>`).join('')}</div>
     <label class="field" id="rAnsBox"><span>তোমার মতে সঠিক উত্তর কোনটি?</span>
       <select id="rAns"><option value="-1">জানি না</option>${labels.map((l, k) => `<option value="${k}">(${l})</option>`).join('')}</select></label>
@@ -1663,7 +1663,7 @@ async function renderTickets() {
   try { [list, reports] = await Promise.all([S.myTickets(user.uid), S.myReports(user.uid).catch(() => [])]); } catch (e) { root.innerHTML = `<div class="card">টিকেট আনা যায়নি: ${esc(e.message)}</div>`; return; }
   const repHtml = reports.length ? `<div class="section-h"><h3>আমার ভুল-রিপোর্ট</h3></div>${reports.map((r) => {
     const loc = findChapter(cur, r.chapterKey || '');
-    const st = r.status === 'fixed' ? ['ok', 'ঠিক করা হয়েছে'] : r.status === 'nochange' ? ['gray', 'প্রশ্নটি সঠিক ছিল'] : ['warn', 'যাচাই চলছে'];
+    const st = r.status === 'fixed' ? ['ok', 'ঠিক করা হয়েছে'] : r.status === 'nochange' ? ['gray', 'প্রশ্নটি সঠিক ছিল'] : ['warn', 'চেক চলছে'];
     return `<div class="card"><div class="row-between"><span class="small muted">${loc ? `${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : ''} · ${fmtDate(r.createdAt)}</span>
       <span class="chip ${st[0]}">${st[1]}</span></div>
       <p style="margin-top:6px"><b>${esc(REPORT_TYPES[r.type] || '')}:</b> ${esc(r.detail || '')}</p>
@@ -1728,7 +1728,7 @@ async function renderExam(key, mode) {
   root.innerHTML = `
     <div class="runbar"><span class="timer" id="tm">--:--</span>
       <span class="small grow"><b id="an">${toBn(answeredN())}</b>/${toBn(qs.length)} উত্তর</span>
-      <button class="btn ghost small" id="nav">${ic('list')} তালিকা</button></div>
+      <button class="btn ghost small" id="nav">${ic('list')} লিস্ট</button></div>
     <p class="muted small" style="margin:0 4px 10px">${esc(loc ? loc.chapter.name : '')} · জমা দেওয়ার আগে উত্তর বদলানো যায়।</p>
     ${(() => { const lay = stimLayout(qs); return qs.map((q, i) => `<div id="eq${i}">${questionHtml(q, { number: i + 1, picked: state.picks[i], ...lay[i] })}</div>`).join(''); })()}
     <div style="height:70px"></div>
@@ -1756,7 +1756,7 @@ async function renderExam(key, mode) {
     if (left <= 0) { clearInterval(timer); toast('সময় শেষ! উত্তর জমা হচ্ছে…'); submit(true); }
   };
   $('#nav').onclick = () => {
-    const md = modal(`<h2>প্রশ্ন তালিকা</h2><p class="small muted">নীল = উত্তর দেওয়া</p><div class="navgrid">
+    const md = modal(`<h2>প্রশ্ন লিস্ট</h2><p class="small muted">নীল = উত্তর দেওয়া</p><div class="navgrid">
       ${qs.map((_, i) => `<button class="${state.picks[i] >= 0 ? 'done' : ''}" data-j="${i}">${toBn(i + 1)}</button>`).join('')}</div>`);
     $$('[data-j]', md.el).forEach((b) => b.onclick = () => {
       md.close();
@@ -1821,7 +1821,7 @@ function finishExam(key, mode, qs, state) {
 function renderResult(key, mode, qs, state, score, { wasPassed, passedNow, dur }) {
   const m = EXAM(mode);
   const e = exProg(key, mode);
-  setTop('ফলাফল', false);
+  setTop('রেজাল্ট', false);
   an.hit(score >= m.pass ? ['mt', 'mtpass'] : ['mt'], { always: true });
   setTimeout(() => { growth.checkBadges(); growth.pushWeek(true); }, 2500);
   // a reward moment: passed (e.g. 23/25), reached the target, or all right; close misses get a cheer
@@ -2015,7 +2015,7 @@ function renderProfile() {
       <button data-q="#/wallet">${icon('wallet')}ওয়ালেট</button>
       <button data-q="#/hall">${icon('trophy')}সম্মাননা</button>
     </div>
-    <div class="seg"><button data-ps="prog" class="${profTab === 'prog' ? 'on' : ''}">${ic('chart')} অগ্রগতি</button><button data-ps="win" class="${profTab === 'win' ? 'on' : ''}">${ic('award')} অর্জন</button><button data-ps="acc" class="${profTab === 'acc' ? 'on' : ''}">${ic('sliders')} অ্যাকাউন্ট</button></div>
+    <div class="seg"><button data-ps="prog" class="${profTab === 'prog' ? 'on' : ''}">${ic('chart')} প্রোগ্রেস</button><button data-ps="win" class="${profTab === 'win' ? 'on' : ''}">${ic('award')} অর্জন</button><button data-ps="acc" class="${profTab === 'acc' ? 'on' : ''}">${ic('sliders')} অ্যাকাউন্ট</button></div>
 
     <div class="psec ${profTab === 'prog' ? 'on' : ''}" data-sec="prog">
     <div class="card"><h3>আমার পরিসংখ্যান</h3>
@@ -2036,7 +2036,7 @@ function renderProfile() {
         <div><p class="small" style="color:var(--bad)"><b>যেগুলোতে আরও কাজ দরকার</b></p>${weak.map((x) => `<div class="sw bad"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">কোনো দুর্বল টপিক নেই</p>'}</div>
       </div>` : '<p class="muted">কোনো টপিকে ৫টি উত্তর দিলে এখানে দেখাবে।</p>'}</div>
 
-    <div class="card"><h3>বিষয়ভিত্তিক অগ্রগতি</h3>
+    <div class="card"><h3>বিষয়ভিত্তিক প্রোগ্রেস</h3>
       ${subs.length ? subs.map(({ s, chaps }) => {
         const keys = chaps.map((c) => bankKey(chapterKey(profile.level, s.id, c.id), track, curVer()));
         const pct = keys.reduce((a, k) => a + chapterPct(k), 0) / keys.length;
@@ -2044,7 +2044,7 @@ function renderProfile() {
         return `<div class="subj-row"><div class="row-between"><b>${esc(s.name)}</b><span class="small muted">${toBn(passed)}/${toBn(keys.length)} অধ্যায় শেষ · ${toBn(Math.round(pct))}%</span></div>${progressBar(pct, passed === keys.length ? 'ok' : '')}</div>`;
       }).join('') : '<p class="muted">তোমার জন্য অধ্যায় যোগ হলে এখানে দেখাবে।</p>'}</div>
 
-    <div class="card"><h3>মডেল টেস্টের অগ্রগতি</h3>
+    <div class="card"><h3>মডেল টেস্টের প্রোগ্রেস</h3>
       ${tests.length ? `${sparkline(tests.slice(0, 12).reverse())}
         <div style="margin-top:8px">${tests.slice(0, 5).map((x) => {
           const loc = findChapter(cur, x.key);
@@ -2106,10 +2106,10 @@ function editProfile() {
   const m = modal(`<h2>প্রোফাইল এডিট</h2>
     <div class="row" style="gap:14px;margin-bottom:12px"><div id="avPrev">${avatarHtml(72)}</div>
       <div><button class="btn small ghost" id="avPick">ছবি দাও</button> ${profile.photo ? '<button class="btn small ghost" id="avDel">ছবি সরাও</button>' : ''}
-      <p class="muted small" style="margin-top:4px">ছোট করে সংরক্ষণ হবে</p></div></div>
+      <p class="muted small" style="margin-top:4px">ছোট করে সেভ হবে</p></div></div>
     <label class="field"><span>নাম</span><input id="pn" value="${esc(profile.name || '')}" maxlength="60"></label>
     <label class="field"><span>প্রতিদিনের লক্ষ্য (কয়টি MCQ)</span><input id="pg" type="number" min="5" max="500" value="${esc(profile.goal || 30)}"></label>
-    <div class="row-end"><button class="btn" id="psave">সংরক্ষণ</button></div>`);
+    <div class="row-end"><button class="btn" id="psave">সেভ</button></div>`);
   let photo = profile.photo || '';
   $('#avPick', m.el).onclick = () => {
     const inp = document.createElement('input');
@@ -2133,7 +2133,7 @@ function editProfile() {
     profile.photo = photo;
     await S.saveProfile(user.uid, { name: profile.name, goal: profile.goal, photo: profile.photo });
     m.close();
-    toast('প্রোফাইল সংরক্ষণ হয়েছে', 'ok');
+    toast('প্রোফাইল সেভ হয়েছে', 'ok');
     renderProfile();
   };
 }

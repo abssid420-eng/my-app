@@ -7,7 +7,7 @@
 import { $, $$, esc, toBn, toast, once, fmtDate, confirmBox } from './ui.js';
 
 const tk = (n) => `৳${toBn(Math.round(n || 0))}`;
-const CATS = { print: 'ছাপা', rent: 'ভাড়া', salary: 'বেতন', ads: 'বিজ্ঞাপন', courier: 'কুরিয়ার', pack: 'প্যাকেজিং', net: 'ইন্টারনেট/সফটওয়্যার', other: 'অন্যান্য' };
+const CATS = { print: 'ছাপা', rent: 'ভাড়া', salary: 'বেতন', ads: 'অ্যাড', courier: 'কুরিয়ার', pack: 'প্যাকেজিং', net: 'ইন্টারনেট/সফটওয়্যার', other: 'অন্যান্য' };
 const today = () => new Date().toISOString().slice(0, 10);
 const monthOf = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
@@ -31,7 +31,7 @@ export async function renderLedger(v, X) {
   const suppliers = {};
   for (const b of buys) { const s = suppliers[b.supplier || '—'] || (suppliers[b.supplier || '—'] = { n: 0, qty: 0, money: 0, last: 0 }); s.n++; s.qty += b.qty; s.money += b.qty * b.cost; s.last = Math.max(s.last, b.at); }
   v.innerHTML = `
-    <div class="card"><h3>স্টক কেনা (বই এল)</h3><p class="small muted">সংরক্ষণ করলে বইয়ের স্টক বাড়বে আর কেনা দাম গড় হয়ে লাভের হিসাবে বসবে।</p>
+    <div class="card"><h3>স্টক কেনা (বই এল)</h3><p class="small muted">সেভ করলে বইয়ের স্টক বাড়বে আর কেনা দাম গড় হয়ে লাভের হিসাবে বসবে।</p>
       <div class="form-row"><label class="field"><span>বই</span><select class="input" id="bP">${books.map((p) => `<option value="${esc(p.id)}">${esc(p.title)} (স্টক ${p.stock >= 0 ? toBn(p.stock) : '∞'})</option>`).join('')}</select></label><label class="field"><span>কত কপি</span><input id="bQ" type="number" min="1"></label></div>
       <div class="form-row"><label class="field"><span>প্রতি কপির কেনা দাম (৳)</span><input id="bCo" type="number" min="0"></label><label class="field"><span>সরবরাহকারী / প্রেস</span><input id="bS" list="bSl"><datalist id="bSl">${Object.keys(suppliers).map((s) => `<option value="${esc(s)}">`).join('')}</datalist></label></div>
       <div class="row-end"><button class="btn" id="bGo">স্টকে যোগ করুন</button></div>
@@ -40,7 +40,7 @@ export async function renderLedger(v, X) {
     <div class="in-grid">
       <div class="card"><h3>স্টাফের কাজ</h3>${Object.keys(staff).length ? `<table class="tbl"><thead><tr><th>নাম</th><th>প্যাক</th><th>পাঠানো</th><th>পৌঁছানো</th><th>ফেরত/বাতিল</th></tr></thead><tbody>${Object.entries(staff).map(([n, s]) => `<tr><td>${esc(n)}</td><td>${toBn(s['প্যাক'] || 0)}</td><td>${toBn(s['পাঠানো'] || 0)}</td><td>${toBn(s['পৌঁছানো'] || 0)}</td><td>${toBn((s['ফেরত'] || 0) + (s['বাতিল'] || 0))}</td></tr>`).join('')}</tbody></table>` : '<p class="muted small" style="margin:0">অর্ডারের অবস্থা বদলালে কে বদলাল তা এখানে জমা হবে।</p>'}</div>
       <div class="card"><h3>↩️ কুরিয়ার থেকে ফেরত</h3><div class="in-mini"><span>ফেরত এসেছে <b>${toBn(ret.length)}</b></span><span>ফেরতের হার <b>${toBn(sent.length ? Math.round((ret.length / sent.length) * 100) : 0)}%</b></span><span>ক্ষতি (আনুমানিক) <b>${tk(retLoss)}</b></span></div>
-        <label class="field"><span>প্রতি ফেরতে ক্ষতি (দুই দিকের কুরিয়ার খরচ, ৳)</span><input id="rC" type="number" min="0" value="${cfg.returnCost ?? 120}"></label><div class="row-end"><button class="btn small" id="rGo">সংরক্ষণ</button></div>
+        <label class="field"><span>প্রতি ফেরতে ক্ষতি (দুই দিকের কুরিয়ার খরচ, ৳)</span><input id="rC" type="number" min="0" value="${cfg.returnCost ?? 120}"></label><div class="row-end"><button class="btn small" id="rGo">সেভ</button></div>
         <p class="small muted">অর্ডারের অবস্থা "ফেরত এসেছে" করলে বই নিজে থেকে স্টকে ফেরত যায়।</p></div></div>`;
   if ($('#bGo', v)) $('#bGo', v).onclick = once($('#bGo', v), async () => {
     const p = books.find((x) => x.id === $('#bP', v).value);
@@ -54,5 +54,5 @@ export async function renderLedger(v, X) {
     if (cost) await S.setOne('secrets', 'costs', { c: { ...costs, [p.id]: avg } });
     toast(`${toBn(qty)} কপি যোগ হলো${p.stock >= 0 ? ` — এখন স্টক ${toBn(old + qty)}` : ''}`, 'ok'); renderLedger(v, X);
   });
-  $('#rGo', v).onclick = once($('#rGo', v), async () => { await S.saveAppSettings({ returnCost: Math.max(0, Math.round(+$('#rC', v).value || 0)) }); toast('সংরক্ষণ হয়েছে', 'ok'); renderLedger(v, X); });
+  $('#rGo', v).onclick = once($('#rGo', v), async () => { await S.saveAppSettings({ returnCost: Math.max(0, Math.round(+$('#rC', v).value || 0)) }); toast('সেভ হয়েছে', 'ok'); renderLedger(v, X); });
 }

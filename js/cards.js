@@ -36,7 +36,7 @@ function drawCard(x, qrcode, c) {
   x.fillStyle = '#15172b'; x.fillRect(0, 0, W, 130);
   x.textBaseline = 'alphabetic'; x.textAlign = 'left';
   x.fillStyle = '#ffffff'; line(x, 'Orbit Academy', 40, 82, 600, 52, 700);
-  x.fillStyle = '#f2b63d'; x.textAlign = 'right'; line(x, 'বইয়ের উপহার', W - 40, 80, 340, 38, 700); x.textAlign = 'left';
+  x.fillStyle = '#f2b63d'; x.textAlign = 'right'; line(x, 'বইয়ের গিফট', W - 40, 80, 340, 38, 700); x.textAlign = 'left';
   x.fillStyle = '#15172b'; line(x, c.r === 'plan' || !c.r ? `${toBn(c.days)} দিন অ্যাপ সাবস্ক্রিপশন ফ্রি` : giftWhat(c), 40, 200, 640, 46, 700);
   x.fillStyle = '#eef1fd'; x.fillRect(40, 232, 640, 110);
   x.strokeStyle = '#15172b'; x.lineWidth = 3; x.strokeRect(40, 232, 640, 110);

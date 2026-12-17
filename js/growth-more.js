@@ -1,4 +1,4 @@
-// More on "আমার অগ্রগতি": the daily-challenge reward, a focus timer, the mistake notebook (print),
+// More on "আমার প্রোগ্রেস": the daily-challenge reward, a focus timer, the mistake notebook (print),
 // certificates, the student's school (for the school leaderboard), study groups, and the
 // "install the app" prompt.
 import { $, $$, esc, toBn, toast, once, modal } from './ui.js';
@@ -32,11 +32,11 @@ export function fill(el) {
     <div class="card"><h3>আমার সার্টিফিকেট</h3>${passed.length ? `<div class="gm-certs">${passed.slice(0, 30).map((x) => `<button class="gm-cert" data-cert="${esc(x.k)}">🎓 <b>${esc(x.loc.chapter.name)}</b><small>${esc(x.loc.subject.name)}</small></button>`).join('')}</div>` : '<p class="small muted" style="margin:0">মডেল টেস্টে পাস করলেই সার্টিফিকেট।</p>'}</div>
     <div class="card"><h3>পড়ার গ্রুপ</h3><p class="small muted">বন্ধুদের সাথে সাপ্তাহিক লক্ষ্য।</p><div id="gmGroups"><div class="spinner"></div></div>
       <div class="row" style="margin-top:8px"><button class="btn small" id="gmNewG">নতুন গ্রুপ</button><button class="btn small ghost" id="gmJoinG">কোড দিয়ে যোগ দাও</button></div></div>
-    <div class="card"><h3>আমার স্কুল/কলেজ</h3><p class="small muted">দিলে লিডারবোর্ডে নিজের স্কুলের তালিকাও দেখতে পাবে।</p><div class="row"><input class="input" id="gmSchool" value="${esc(prof.school || '')}" placeholder="যেমন: ঢাকা কলেজিয়েট স্কুল"><button class="btn small" id="gmSchoolGo">সংরক্ষণ</button></div></div>`;
+    <div class="card"><h3>আমার স্কুল/কলেজ</h3><p class="small muted">দিলে লিডারবোর্ডে নিজের স্কুলের লিস্টও দেখতে পাবে।</p><div class="row"><input class="input" id="gmSchool" value="${esc(prof.school || '')}" placeholder="যেমন: ঢাকা কলেজিয়েট স্কুল"><button class="btn small" id="gmSchoolGo">সেভ</button></div></div>`;
   $('#gmFocus').onclick = () => C.go('#/focus');
   $('#gmWrong').onclick = once($('#gmWrong'), () => printMistakes());
   $$('[data-cert]').forEach((b) => b.onclick = () => { const loc = findChapter(C.cur, b.dataset.cert); certificate(`"${loc.chapter.name}" অধ্যায়ের মডেল টেস্টে সফলভাবে উত্তীর্ণ`, loc.subject.name); });
-  $('#gmSchoolGo').onclick = once($('#gmSchoolGo'), async () => { const s = $('#gmSchool').value.trim().slice(0, 60); prof.school = s; await C.S.saveProfile(C.user.uid, { school: s }).catch(() => {}); toast('সংরক্ষণ হয়েছে', 'ok'); });
+  $('#gmSchoolGo').onclick = once($('#gmSchoolGo'), async () => { const s = $('#gmSchool').value.trim().slice(0, 60); prof.school = s; await C.S.saveProfile(C.user.uid, { school: s }).catch(() => {}); toast('সেভ হয়েছে', 'ok'); });
   drawGroups();
   $('#gmNewG').onclick = newGroup;
   $('#gmJoinG').onclick = joinGroup;
@@ -171,7 +171,7 @@ export async function renderGroup(id) {
   C.root.innerHTML = `<div class="card ch-head"><span class="ch-vs">👥</span><h2>${esc(gr.name)}</h2><p class="small muted">কোড <b class="cpn-code">${esc(gr.code)}</b> · ${toBn(rows.length)} জন</p>
       <p style="margin:10px 0 4px">এই সপ্তাহে সবাই মিলে <b>${toBn(tot)}</b> / ${toBn(gr.goal)} MCQ</p><div class="gr-xp"><i style="width:${Math.min(100, Math.round((tot / gr.goal) * 100))}%"></i></div>
       ${tot >= gr.goal ? '<p class="ok-text"><b>লক্ষ্য পূরণ! দারুণ টিমওয়ার্ক!</b></p>' : `<p class="small muted">আর ${toBn(gr.goal - tot)}টি — চালিয়ে যাও!</p>`}
-      <div class="row" style="justify-content:center"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`আমাদের পড়ার গ্রুপ "${gr.name}"-এ যোগ দাও! Orbit Academy-তে "আমার অগ্রগতি" → "কোড দিয়ে যোগ দাও" → ${gr.code} ${link}`)}">বন্ধুকে ডাকো</a><button class="btn small ghost" id="grLeave">গ্রুপ ছাড়ো</button></div></div>
+      <div class="row" style="justify-content:center"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`আমাদের পড়ার গ্রুপ "${gr.name}"-এ যোগ দাও! Orbit Academy-তে "আমার প্রোগ্রেস" → "কোড দিয়ে যোগ দাও" → ${gr.code} ${link}`)}">বন্ধুকে ডাকো</a><button class="btn small ghost" id="grLeave">গ্রুপ ছাড়ো</button></div></div>
     <div class="card"><h3>এই সপ্তাহে কে কত</h3><ol class="lb-list">${rows.map((r, i) => `<li class="${r.uid === C.user.uid ? 'me' : ''}"><span class="lb-r">${['🥇', '🥈', '🥉'][i] || toBn(i + 1)}</span><b>${esc(r.n)}</b><span>${toBn(r.p)} MCQ</span></li>`).join('')}</ol></div>`;
   $('#grLeave').onclick = once($('#grLeave'), async () => {
     const m = { ...(gr.members || {}) }; delete m[C.user.uid];

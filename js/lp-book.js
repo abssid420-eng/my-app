@@ -20,7 +20,7 @@ export const BLOCKS = {
   order: { g: 'main', i: 'cart', n: 'অর্ডার ফর্ম', f: [], tip: 'নাম, নম্বর, জেলা, ঠিকানা আর মোট দাম — ফর্মটা নিজে থেকে বসে। এটা সরানো যায়, মোছা যায় না।' },
   price: { g: 'main', i: 'card', n: 'দামের বাক্স', f: [['title', 'শিরোনাম', 't'], ['items', 'দামের সাথে যা পাবে — প্রতি লাইনে একটা', 'a'], ['cta', 'বোতামের লেখা', 't']], tip: 'দাম বইয়ের তথ্য থেকে আসে।' },
   products: { g: 'main', i: 'book', n: 'প্যাকেজ বেছে নাও', f: [['title', 'শিরোনাম', 't'], ['popular', '"জনপ্রিয়" লেখা থাকবে কোনটায়', 'sel', [['', 'কোনোটায় না'], ['1', '১ম'], ['2', '২য়'], ['3', '৩য়'], ['4', '৪র্থ']]]], tip: 'মূল বই আর "সাথে অফার" বইগুলো দেখায় (সেটিং থেকে বাছুন)। ক্রেতা যেটা বাছবে, সেটা ফর্মে বসবে।' },
-  stack: { g: 'main', i: 'gift', n: 'অফারে যা যা পাচ্ছ', f: [['title', 'শিরোনাম', 't'], ['items', 'প্রতি লাইনে: নাম | আলাদা কিনলে দাম (সংখ্যা; ফ্রি হলে ০)', 'a'], ['cta', 'বোতামের লেখা', 't']], tip: 'আসল দামই লিখুন। মোট নিজে যোগ হয়, পাশে আপনার অফার মূল্য দেখায়।' },
+  stack: { g: 'main', i: 'gift', n: 'অফারে যা যা পাচ্ছ', f: [['title', 'শিরোনাম', 't'], ['items', 'প্রতি লাইনে: নাম | আলাদা কিনলে দাম (সংখ্যা; ফ্রি হলে ০)', 'a'], ['cta', 'বোতামের লেখা', 't']], tip: 'আসল দামই লিখুন। মোট নিজে যোগ হয়, পাশে আপনার অফার দাম দেখায়।' },
 
   features: { g: 'book', i: 'sparkle', n: 'বইয়ে যা পাবে', f: [['title', 'শিরোনাম', 't'], ['items', 'প্রতি লাইনে: নাম | এক লাইনের বর্ণনা', 'a']] },
   stats: { g: 'book', i: 'chart', n: 'সংখ্যায় বই', f: [['items', 'প্রতি লাইনে: সংখ্যা | কী (যেমন: ১২০০+ | MCQ)', 'a']] },
@@ -32,7 +32,7 @@ export const BLOCKS = {
 
   reviews: { g: 'trust', i: 'chat', n: 'পাঠকের রিভিউ', f: [['title', 'শিরোনাম', 't'], ['items', 'নিজে যোগ করতে — প্রতি লাইনে: নাম | কথা', 'a']], tip: 'বইয়ের আসল রিভিউ নিজে থেকে আসে। হাতে লিখলে শুধু আসল পাঠকের আসল কথা দিন।' },
   vreviews: { g: 'trust', i: 'play', n: 'ভিডিও রিভিউ', f: [['title', 'শিরোনাম', 't'], ['items', 'প্রতি লাইনে একটা YouTube লিংক (সর্বোচ্চ ৬টা)', 'a']], tip: 'শুধু আসল পাঠকের ভিডিও, অনুমতি নিয়ে।' },
-  press: { g: 'trust', i: 'megaphone', n: 'গণমাধ্যম ও স্বীকৃতি', f: [['title', 'শিরোনাম', 't'], ['items', 'প্রতি লাইনে: নাম | খবরের লিংক', 'a'], ['images', 'লোগো বা পেপার কাটিং', 'imgs']], tip: 'যা সত্যিই প্রকাশিত হয়েছে, শুধু সেটা।' },
+  press: { g: 'trust', i: 'megaphone', n: 'গণমাধ্যম ও স্বীকৃতি', f: [['title', 'শিরোনাম', 't'], ['items', 'প্রতি লাইনে: নাম | খবরের লিংক', 'a'], ['images', 'লোগো বা পেপার কাটিং', 'imgs']], tip: 'যা সত্যিই পাবলিশড হয়েছে, শুধু সেটা।' },
   guarantee: { g: 'trust', i: 'check', n: 'গ্যারান্টি / রিটার্ন', f: [['title', 'শিরোনাম', 't'], ['text', 'শর্তসহ লিখুন', 'a']], tip: 'যে সুবিধা সত্যিই দেবেন, শুধু সেটা লিখুন।' },
   shots: { g: 'trust', i: 'image', n: 'রিভিউয়ের স্ক্রিনশট', f: [['title', 'শিরোনাম', 't'], ['images', 'ছবি (সর্বোচ্চ ৮টা)', 'imgs']], tip: 'শুধু আসল ছবি, অনুমতি নিয়ে।' },
   stories: { g: 'trust', i: 'medal', n: 'সাফল্যের গল্প', f: [], tip: 'অ্যাডমিনের "সাফল্যের গল্প" থেকে আসে।' },
@@ -85,16 +85,16 @@ export function blankData(type, c) {
     compare: { title: 'সাধারণ বই আর এই বই', a: 'সাধারণ বই', b: 'এই বই', items: lp.compare || '' },
     author: { title: 'লেখক', name: p.author || '', bio: lp.authorBio || '', photo: lp.authorPhoto || '' },
     reviews: { title: 'যারা বইটি নিয়েছে', items: '' },
-    shots: { title: 'পাঠকদের পাঠানো বার্তা', images: [] },
+    shots: { title: 'পাঠকদের পাঠানো মেসেজ', images: [] },
     stories: {},
     trust: { items: 'ক্যাশ অন ডেলিভারি | বই হাতে পেয়ে টাকা\nহোম ডেলিভারি | সারাদেশে\nফোনে নিশ্চিত | পাঠানোর আগে কল' },
-    steps: { title: 'অর্ডার থেকে হাতে পাওয়া', items: 'অর্ডার করো | নাম, নম্বর আর ঠিকানা দাও\nফোনে নিশ্চিত | আমাদের প্রতিনিধি কল করবেন\nকুরিয়ারে পাঠানো | ট্র্যাকিং নম্বরসহ\nহাতে পেয়ে টাকা | অগ্রিম কিছু লাগবে না' },
+    steps: { title: 'অর্ডার থেকে হাতে পাওয়া', items: 'অর্ডার করো | নাম, নম্বর আর ঠিকানা দাও\nফোনে নিশ্চিত | আমাদের প্রতিনিধি কল করবেন\nকুরিয়ারে পাঠানো | ট্র্যাকিং নম্বরসহ\nহাতে পেয়ে টাকা | অ্যাডভান্স কিছু লাগবে না' },
     faq: { title: 'সাধারণ প্রশ্ন', items: (lp.faqs && lp.faqs.length ? lp.faqs.map((f) => `${f.q} | ${f.a}`) : ['টাকা কখন দিতে হবে? | বই হাতে পাওয়ার পর ডেলিভারিম্যানকে দেবেন।', `ডেলিভারি চার্জ কত? | ${(c.settings || {}).feeIn > 0 ? `ঢাকার ভেতরে ${fmtTk(c.settings.feeIn)}, বাইরে ${fmtTk(fee)}` : `সারাদেশে ${fmtTk(fee)}`}।`]).join('\n') },
     notice: { text: lp.offer || 'বিশেষ অফার চলছে' },
     countdown: { title: 'অফার শেষ হতে বাকি', until: 0 },
     stock: {},
     gift: {},
-    cta: { title: 'আজই তোমার কপিটা নিয়ে নাও', sub: 'অগ্রিম টাকা লাগবে না।', cta: 'অর্ডার করো' },
+    cta: { title: 'আজই তোমার কপিটা নিয়ে নাও', sub: 'অ্যাডভান্স টাকা লাগবে না।', cta: 'অর্ডার করো' },
     contact: { title: 'কিছু জানার আছে?', wa: (c.settings || {}).waNumber || '', phone: '' },
     heading: { title: 'নতুন শিরোনাম', sub: '' },
     text: { title: 'বইটি সম্পর্কে', text: lp.body || p.desc || '' },
@@ -113,9 +113,9 @@ export function blankData(type, c) {
 export const newBlock = (type, c) => ({ id: uid(), type, s: {}, d: blankData(type, c) });
 
 export const TEMPLATES = {
-  academic: { n: 'সম্পূর্ণ বিক্রয় পেজ', for: 'সব তথ্যসহ বড় পেজ', color: '#1d4ed8', font: 'hind', blocks: ['notice', 'hero', 'stats', 'features', 'look', 'toc', 'forwhom', 'compare', 'author', 'reviews', 'steps', 'order', 'faq', 'cta'] },
+  academic: { n: 'পুরো বিক্রি পেজ', for: 'সব তথ্যসহ বড় পেজ', color: '#1d4ed8', font: 'hind', blocks: ['notice', 'hero', 'stats', 'features', 'look', 'toc', 'forwhom', 'compare', 'author', 'reviews', 'steps', 'order', 'faq', 'cta'] },
   cinema: { n: 'ডার্ক প্রিমিয়াম', for: 'নতুন বই বা বিশেষ সংস্করণ', color: '#e8b44c', font: 'hind', blocks: ['hero', 'countdown', 'video', 'features', 'look', 'author', 'reviews', 'price', 'order', 'faq'] },
-  funnel: { n: 'Facebook বিজ্ঞাপন', for: 'ফোনে দ্রুত অর্ডার', color: '#1e40af', font: 'hind', blocks: ['countdown', 'hero', 'trust', 'features', 'cta', 'look', 'reviews', 'gift', 'order', 'faq', 'contact'] },
+  funnel: { n: 'Facebook অ্যাড', for: 'ফোনে দ্রুত অর্ডার', color: '#1e40af', font: 'hind', blocks: ['countdown', 'hero', 'trust', 'features', 'cta', 'look', 'reviews', 'gift', 'order', 'faq', 'contact'] },
   minimal: { n: 'ছোট ও পরিষ্কার', for: 'অল্প কথায় সোজা অর্ডার', color: '#0f766e', font: 'noto', blocks: ['hero', 'features', 'look', 'order', 'faq'] },
   long: { n: 'লম্বা সেলস পেজ', for: 'ছবি, ভিডিও রিভিউ আর অফারের হিসাবসহ', css: 'funnel', color: '#146c43', font: 'hind', top: true, blocks: ['notice', 'hero', 'trust', 'slider', 'features', 'forwhom', 'stats', 'vreviews', 'reviews', 'stack', 'products', 'guarantee', 'order', 'faq', 'contact'] },
   simple: { n: 'মাঝখানে শিরোনাম', for: 'একটা বইয়ের সোজাসাপটা পেজ', css: 'minimal', color: '#c2410c', font: 'hind', top: true, blocks: ['hero', 'price', 'stats', 'features', 'order'] },
@@ -161,7 +161,7 @@ const DRAW = {
   stack: (d, x) => {
     const l = rows(d.items).map(([n, v]) => [n, Math.max(0, Math.round(+String(v || '').replace(/[০-৯]/g, (c) => '০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/[^\d.]/g, '') || 0))]);
     const total = l.reduce((a, [, v]) => a + v, 0);
-    return l.length ? `${head(d.title)}<div class="bpb-stack"><ul>${l.map(([n, v]) => `<li>${ic('check')}<span>${esc(n)}</span><b>${v ? fmtTk(v) : 'ফ্রি'}</b></li>`).join('')}</ul>${total > x.main.price ? `<p class="bpb-total">আলাদা কিনলে <s>${fmtTk(total)}</s></p>` : ''}<p class="bpb-offer">অফার মূল্য <b>${fmtTk(x.main.price)}</b></p>${total > x.main.price ? `<p class="bpb-saved">তুমি বাঁচাচ্ছ ${fmtTk(total - x.main.price)}</p>` : ''}${buy(x, d.cta, 'big block')}</div>` : '';
+    return l.length ? `${head(d.title)}<div class="bpb-stack"><ul>${l.map(([n, v]) => `<li>${ic('check')}<span>${esc(n)}</span><b>${v ? fmtTk(v) : 'ফ্রি'}</b></li>`).join('')}</ul>${total > x.main.price ? `<p class="bpb-total">আলাদা কিনলে <s>${fmtTk(total)}</s></p>` : ''}<p class="bpb-offer">অফার দাম <b>${fmtTk(x.main.price)}</b></p>${total > x.main.price ? `<p class="bpb-saved">তুমি বাঁচাচ্ছ ${fmtTk(total - x.main.price)}</p>` : ''}${buy(x, d.cta, 'big block')}</div>` : '';
   },
   vreviews: (d) => { const l = list(d.items).filter((u) => safeUrl(u)).slice(0, 6); return l.length ? `${head(d.title)}<div class="bpb-vids">${l.map((u) => videoBox(u, d.title)).join('')}</div>` : ''; },
   press: (d) => { const l = rows(d.items); const pics = d.images || []; return l.length || pics.length ? `${head(d.title)}${pics.length ? `<div class="bpb-logos">${pics.map((u) => img(u, '')).join('')}</div>` : ''}${l.length ? `<div class="bpb-center">${l.map(([n, u]) => (safeUrl(u) ? `<a class="lpx-btn line" href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>` : `<span class="bpb-chip">${esc(n)}</span>`)).join('')}</div>` : ''}` : ''; },

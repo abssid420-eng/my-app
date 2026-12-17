@@ -33,7 +33,7 @@ export async function passwordWindow(S, email, done) {
     ${has ? field('pwOld', 'এখনকার পাসওয়ার্ড', 'current-password') : ''}
     ${field('pwNew', 'নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর, অক্ষর ও সংখ্যা মিলিয়ে)', 'new-password')}
     ${field('pwAgain', 'নতুন পাসওয়ার্ড আবার', 'new-password')}
-    <div class="row-between">${has ? '<button class="linkbtn" id="pwForgot" type="button">এখনকারটা মনে নেই?</button>' : '<span></span>'}<button class="btn" id="pwGo">${ic('check')} সংরক্ষণ</button></div>`);
+    <div class="row-between">${has ? '<button class="linkbtn" id="pwForgot" type="button">এখনকারটা মনে নেই?</button>' : '<span></span>'}<button class="btn" id="pwGo">${ic('check')} সেভ</button></div>`);
   showable(md.el);
   $('#pwGo', md.el).onclick = once($('#pwGo', md.el), async () => {
     const a = $('#pwNew', md.el).value;

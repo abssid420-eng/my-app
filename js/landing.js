@@ -74,7 +74,7 @@ export async function renderLanding(ctx) {
   const offer = gAmt > 0 ? `
   <a class="hp-gift reveal" href="#/app">
     <b class="hp-gift-amt">${tk(gAmt)}</b>
-    <span>অ্যাপ ইনস্টল করে জিতে নাও ${toBn(gAmt)} টাকা<small>নিশ্চিত উপহার</small></span>
+    <span>অ্যাপ ইনস্টল করে জিতে নাও ${toBn(gAmt)} টাকা<small>নিশ্চিত গিফট</small></span>
     <em>ইনস্টল করো</em>
   </a>` : '';
   const cat = (href, ico, name, sub) => `<a href="${href}" ${href.includes('courses') ? `data-cf="${sub.cf || ''}"` : ''}><i>${icon(ico)}</i><b>${name}</b><span>${sub.t}</span></a>`;
@@ -86,7 +86,7 @@ export async function renderLanding(ctx) {
         <span class="hp-over">SSC ও HSC শিক্ষার্থীদের অনলাইন প্রস্তুতি</span>
         <h1>বোর্ড পরীক্ষায় A+ এর প্রস্তুতি হোক <em>গোছানো</em></h1>
         <p>অধ্যায় ধরে ক্লাস, সময় ধরে MCQ পরীক্ষা, পুরো বইয়ের মডেল টেস্ট আর প্রশ্নের উত্তর — সব এক জায়গায়।</p>
-        <div class="hp-cta"><a class="lp-btn gold" href="#/signup">বিনামূল্যে শুরু করো</a><a class="lp-btn hp-light" href="#/courses">কোর্স দেখো</a></div>
+        <div class="hp-cta"><a class="lp-btn gold" href="#/signup">ফ্রি শুরু করো</a><a class="lp-btn hp-light" href="#/courses">কোর্স দেখো</a></div>
         <ul class="hp-trust"><li>${ic('check')} ${toBn(free)}টি অধ্যায় ফ্রি</li><li>${ic('check')} অভিজ্ঞ শিক্ষকের সহায়তা</li><li>${ic('check')} ফোন ও কম্পিউটারে</li></ul>
         ${offer}
         ${mcq ? `<div class="hp-nums"><div><b data-count="${mcq}">০</b><span>MCQ প্রশ্ন</span></div><div><b data-count="${chapters}">০</b><span>অধ্যায়</span></div><div><b data-count="${subjects}">০</b><span>বিষয়</span></div></div>` : ''}
@@ -121,9 +121,9 @@ export async function renderLanding(ctx) {
       ${feature('video', 'ভিডিও ক্লাস', 'অধ্যায় ধরে সাজানো ক্লাস, যতবার খুশি দেখো।')}
       ${feature('exam', 'অধ্যায়ভিত্তিক MCQ', 'বোর্ড প্রশ্ন আর প্রতিটা উত্তরের ব্যাখ্যা।')}
       ${feature('clock', 'মডেল টেস্ট', 'টাইমার ধরে পরীক্ষা, সাথে সাথে ফল।')}
-      ${feature('list', 'ভুল খাতা', 'যা ভুল হলো জমা থাকে, আবার অনুশীলন করো।')}
+      ${feature('list', 'ভুল খাতা', 'যা ভুল হলো জমা থাকে, আবার প্র্যাকটিস করো।')}
       ${feature('chat', 'প্রশ্ন করো', 'আটকে গেলে লেসনের নিচেই জিজ্ঞেস করো।')}
-      ${feature('medal', 'সার্টিফিকেট', 'কোর্স শেষ করলে যাচাইযোগ্য সার্টিফিকেট।')}
+      ${feature('medal', 'সার্টিফিকেট', 'কোর্স শেষ করলে ভেরিফাই করা যায় এমন সার্টিফিকেট।')}
     </div>
   </section>
 
@@ -139,28 +139,28 @@ export async function renderLanding(ctx) {
     <div class="lp-steps">
       <div class="reveal"><em>১</em><b>অ্যাকাউন্ট খোলো</b><span>মোবাইল নম্বর বা Google দিয়ে, এক মিনিটে। লেভেল, বিভাগ আর লক্ষ্য বেছে নাও।</span></div>
       <div class="reveal"><em>২</em><b>${toBn(free)}টি অধ্যায় ফ্রিতে করো</b><span>প্র্যাকটিস, মডেল টেস্ট — সব ফিচার নিজে দেখে নাও।</span></div>
-      <div class="reveal"><em>৩</em><b>পছন্দ হলে প্ল্যান নাও</b><span>${st.sslOn ? 'বিকাশ, নগদ বা কার্ডে পেমেন্ট করে' : 'বিকাশ/নগদে রিচার্জ করে'} মাসিক বা বাৎসরিক — সব অধ্যায়ের অনুশীলন ও মডেল টেস্ট খুলে যাবে।</span></div>
+      <div class="reveal"><em>৩</em><b>পছন্দ হলে প্ল্যান নাও</b><span>${st.sslOn ? 'বিকাশ, নগদ বা কার্ডে পেমেন্ট করে' : 'বিকাশ/নগদে রিচার্জ করে'} মাসিক বা বাৎসরিক — সব অধ্যায়ের প্র্যাকটিস ও মডেল টেস্ট খুলে যাবে।</span></div>
     </div>
   </section>
 
   <section class="lp-sec" id="price">
     <div class="lp-head reveal"><span class="lp-kicker">দাম</span><h2>সহজ দাম, লুকানো কিছু নেই</h2></div>
     <div class="lp-prices">
-      <div class="lp-price reveal"><span class="lp-pname">ফ্রি</span><b>৳০</b><small>সবসময়</small><ul><li>${ic('check')} ${toBn(free)}টি অধ্যায় সম্পূর্ণ</li><li>${ic('check')} প্র্যাকটিস ও মডেল টেস্ট</li><li>${ic('check')} আজকের চ্যালেঞ্জ</li></ul><a class="lp-btn ghost dark" href="#/signup">শুরু করো</a></div>
+      <div class="lp-price reveal"><span class="lp-pname">ফ্রি</span><b>৳০</b><small>সবসময়</small><ul><li>${ic('check')} ${toBn(free)}টি অধ্যায় পুরো</li><li>${ic('check')} প্র্যাকটিস ও মডেল টেস্ট</li><li>${ic('check')} আজকের চ্যালেঞ্জ</li></ul><a class="lp-btn ghost dark" href="#/signup">শুরু করো</a></div>
       <div class="lp-price reveal"><span class="lp-pname">মাসিক</span><b>${tk(monthly)}</b><small>৩০ দিন</small><ul><li>${ic('check')} সব অধ্যায়, সব স্ট্যান্ডার্ড</li><li>${ic('check')} আনলিমিটেড মডেল টেস্ট</li><li>${ic('check')} পুরো বইয়ের পরীক্ষা</li></ul><a class="lp-btn blue" href="#/signup">মাসিক নাও</a></div>
-      <div class="lp-price best reveal"><span class="lp-badge">সেরা মূল্য</span><span class="lp-pname">বাৎসরিক</span><b>${tk(yearly)}</b><small>৩৬৫ দিন · মাসে ${tk(Math.round(yearly / 12))}${monthly * 12 > yearly ? ` · ${tk(monthly * 12 - yearly)} সাশ্রয়` : ''}</small><ul><li>${ic('check')} মাসিকের সব সুবিধা</li><li>${ic('check')} পুরো বছর নিশ্চিন্ত প্রস্তুতি</li><li>${ic('check')} মেয়াদ থাকতে নিলে শেষে যোগ হয়</li></ul><a class="lp-btn gold" href="#/signup">বাৎসরিক নাও</a></div>
+      <div class="lp-price best reveal"><span class="lp-badge">সেরা দাম</span><span class="lp-pname">বাৎসরিক</span><b>${tk(yearly)}</b><small>৩৬৫ দিন · মাসে ${tk(Math.round(yearly / 12))}${monthly * 12 > yearly ? ` · ${tk(monthly * 12 - yearly)} সাশ্রয়` : ''}</small><ul><li>${ic('check')} মাসিকের সব সুবিধা</li><li>${ic('check')} পুরো বছর নিশ্চিন্ত প্রস্তুতি</li><li>${ic('check')} মেয়াদ থাকতে নিলে শেষে যোগ হয়</li></ul><a class="lp-btn gold" href="#/signup">বাৎসরিক নাও</a></div>
     </div>
     <p class="lp-note reveal plan-only"><b>কোর্স, বই ও লাইভ ক্লাস আলাদা।</b></p>
   </section>
 
   <div class="lp-sec" id="hpStories"></div>
   <section class="lp-sec">
-    <div class="lp-head reveal"><span class="lp-kicker">প্রশ্নোত্তর</span><h2>যা সবাই জানতে চায়</h2></div>
+    <div class="lp-head reveal"><span class="lp-kicker">প্রশ্ন-উত্তর</span><h2>যা সবাই জানতে চায়</h2></div>
     <div class="lp-faq reveal">${[
-      ['টাকা কীভাবে দেব?', st.sslOn ? 'বিকাশ, নগদ, রকেট বা কার্ডে সরাসরি পেমেন্ট করো — সাথে সাথে চালু হয়। চাইলে ওয়ালেটে টাকা রেখে পরে খরচ করতে পারো। বই ক্যাশ অন ডেলিভারিতেও নেওয়া যায়।' : 'বিকাশ বা নগদে টাকা পাঠিয়ে অ্যাপে ট্রানজেকশন আইডি দাও — যাচাইয়ের পর টাকা তোমার ওয়ালেটে যোগ হয়। সেখান থেকে প্ল্যান, কোর্স বা বই কেনো। বই ক্যাশ অন ডেলিভারিতেও নেওয়া যায়।'],
+      ['টাকা কীভাবে দেব?', st.sslOn ? 'বিকাশ, নগদ, রকেট বা কার্ডে সরাসরি পেমেন্ট করো — সাথে সাথে চালু হয়। চাইলে ওয়ালেটে টাকা রেখে পরে খরচ করতে পারো। বই ক্যাশ অন ডেলিভারিতেও নেওয়া যায়।' : 'বিকাশ বা নগদে টাকা পাঠিয়ে অ্যাপে ট্রানজেকশন আইডি দাও — চেকের পর টাকা তোমার ওয়ালেটে যোগ হয়। সেখান থেকে প্ল্যান, কোর্স বা বই কেনো। বই ক্যাশ অন ডেলিভারিতেও নেওয়া যায়।'],
       ['ফ্রিতে কী কী পাব?', `যেকোনো ${toBn(free)}টি অধ্যায় পুরোপুরি — প্র্যাকটিস, মডেল টেস্ট, ব্যাখ্যা সব। আজকের চ্যালেঞ্জ ও রিভিশনও চালু থাকে।`],
-      ['ফোনে চলবে?', 'হ্যাঁ। ব্রাউজারে খুলে "Add to Home screen" দিলে অ্যাপের মতো ইনস্টল হয়ে যায়। কম্পিউটারেও চলে, অগ্রগতি সব জায়গায় একই থাকে।'],
-      ['সাবস্ক্রিপশন নিলে কি সব কোর্স পাব?', 'না। সাবস্ক্রিপশনে শুধু অনুশীলনের অধ্যায় ও মডেল টেস্ট খোলে। কোর্স, বই আর লাইভ ক্লাস আলাদা করে কিনতে হয়।'],
+      ['ফোনে চলবে?', 'হ্যাঁ। ব্রাউজারে খুলে "Add to Home screen" দিলে অ্যাপের মতো ইনস্টল হয়ে যায়। কম্পিউটারেও চলে, প্রোগ্রেস সব জায়গায় একই থাকে।'],
+      ['সাবস্ক্রিপশন নিলে কি সব কোর্স পাব?', 'না। সাবস্ক্রিপশনে শুধু প্র্যাকটিসের অধ্যায় ও মডেল টেস্ট খোলে। কোর্স, বই আর লাইভ ক্লাস আলাদা করে কিনতে হয়।'],
       ['বাংলা না English ভার্সন?', 'দুটোই আছে। শুরুতে নিজের ভার্সন বেছে নাও — প্রশ্ন সেই ভার্সনে আসবে।'],
       ['লাইভ শিক্ষকের ক্লাস কীভাবে হয়?', 'বিষয় দিয়ে শিক্ষক খুঁজে পছন্দের ফাঁকা সময়ে বুক করো। ক্লাস হয় Google Meet বা Zoom-এ। শিক্ষক না নিলে বা বাতিল করলে টাকা ফেরত আসে।'],
       ['বই কতদিনে পাব?', 'অর্ডারের পর কুরিয়ারে পাঠানো হয়; ট্র্যাকিং লিংক অ্যাপে দেখা যায়, আর প্রতিটি ধাপে নোটিফিকেশন আসে।'],
@@ -168,19 +168,19 @@ export async function renderLanding(ctx) {
   </section>
 
   <section class="lp-final reveal"><h2>আজই শুরু করো — প্রথম ${toBn(free)}টি অধ্যায় ফ্রি</h2><p>প্রতিদিন একটু করে, নিয়ম করে। ফল আসবেই।</p>
-    <div class="lp-cta center"><a class="lp-btn gold" href="#/signup">${ic('sparkle')} বিনামূল্যে অ্যাকাউন্ট খোলো</a><a class="lp-btn ghost" href="#/login">আগের অ্যাকাউন্টে লগইন</a></div></section>
+    <div class="lp-cta center"><a class="lp-btn gold" href="#/signup">${ic('sparkle')} ফ্রি অ্যাকাউন্ট খোলো</a><a class="lp-btn ghost" href="#/login">আগের অ্যাকাউন্টে লগইন</a></div></section>
 
   <footer class="lp-foot2">
     <div class="lf-grid">
       <div class="lf-brand"><div class="lf-id"><img src="icons/logo-192.png" alt=""><b>Orbit Academy</b></div><p>SSC ও HSC-এর গোছানো বই আর MCQ প্রস্তুতি — এক জায়গায়। ${ORG.since} সাল থেকে সাভারে অফলাইন ক্লাস।</p>
         <address class="lf-addr">
-          <div><i>${ic('pin')}</i><span><span data-org="address">${esc(ORG.address)}</span> · <a data-org="map" href="${ORG.map}" target="_blank" rel="noopener">মানচিত্রে দেখো</a></span></div>
+          <div><i>${ic('pin')}</i><span><span data-org="address">${esc(ORG.address)}</span> · <a data-org="map" href="${ORG.map}" target="_blank" rel="noopener">ম্যাপে দেখো</a></span></div>
           <div><i>${ic('phone')}</i><a data-org="phone" href="tel:+88${ORG.phone}">${toBn(ORG.phone)}</a></div>
           <div><i>${ic('mail')}</i><a data-org="email" href="mailto:${esc(ORG.email)}" ${ORG.email ? '' : 'hidden'}>${esc(ORG.email)}</a></div></address>
         <div class="lf-social"><a data-org="wa" href="${waLink()}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a><a data-org="facebook" href="${ORG.facebook}" target="_blank" rel="noopener">${ic('users')}Facebook</a><a data-org="youtube" href="${ORG.youtube}" target="_blank" rel="noopener">${ic('video')}YouTube</a>${st.fbPage ? `<a href="https://m.me/${encodeURIComponent(st.fbPage)}" target="_blank" rel="noopener">${ic('send')}Messenger</a>` : ''}</div></div>
       <div><h4>বই ও কোর্স</h4><a href="#/shop">সব বই</a><a href="#/courses">ভিডিও কোর্স</a><a href="#/gift">বইয়ের গিফট কোড</a></div>
       <div><h4>MCQ প্রস্তুতি</h4><a href="/free-test">ফ্রি মডেল টেস্ট</a><a href="/classes/">বিষয় ও অধ্যায়</a><a href="#/signup">ফ্রি অ্যাকাউন্ট খোলো</a><a href="#/login">লগইন</a><button class="lf-lnk" data-scroll="price">প্ল্যান ও দাম</button></div>
-      <div><h4>সাহায্য</h4><a href="#/app">অ্যাপ ডাউনলোড</a><a href="#/track">অর্ডার ট্র্যাক</a><a href="#/privacy">গোপনীয়তা নীতি</a><a href="teacher.html">শিক্ষক লগইন</a></div>
+      <div><h4>সাহায্য</h4><a href="#/app">অ্যাপ ডাউনলোড</a><a href="#/track">অর্ডার ট্র্যাক</a><a href="#/privacy">প্রাইভেসি পলিসি</a><a href="teacher.html">শিক্ষক লগইন</a></div>
     </div>
     <div class="lf-bot"><small>© ${toBn(new Date().getFullYear())} Orbit Academy</small><span class="lf-pay">${['বিকাশ', 'নগদ', ...(st.sslOn ? ['রকেট', 'কার্ড'] : []), 'ক্যাশ অন ডেলিভারি'].map((x) => `<em>${x}</em>`).join('')}</span></div></footer>`;
 
@@ -230,7 +230,7 @@ function sampleQuiz() {
     if (!box) return;
     if (i >= SAMPLES.length) {
       box.innerHTML = `<div class="lp-qdone"><div class="lp-qring" style="--p:${score / SAMPLES.length * 100}"><b>${toBn(score)}/${toBn(SAMPLES.length)}</b></div>
-        <h3>${score === SAMPLES.length ? 'অসাধারণ! সবগুলো সঠিক' : score >= 2 ? 'দারুণ! আরেকটু অনুশীলনেই হবে' : 'চিন্তা নেই — অনুশীলনেই উন্নতি'}</h3>
+        <h3>${score === SAMPLES.length ? 'অসাধারণ! সবগুলো সঠিক' : score >= 2 ? 'দারুণ! আরেকটু প্র্যাকটিসেই হবে' : 'চিন্তা নেই — প্র্যাকটিসেই উন্নতি'}</h3>
         <p>অ্যাপে এমন হাজারো প্রশ্ন, প্রতিটির ব্যাখ্যাসহ। ভুলগুলো নিজে থেকে রিভিশনে জমা হয়।</p>
         <div class="lp-cta center"><a class="lp-btn gold" href="#/signup">${ic('sparkle')} ফ্রিতে প্র্যাকটিস শুরু করো</a><button class="lp-btn ghost dark" id="qAgain">${ic('refresh')} আবার</button></div></div>`;
       $('#qAgain').onclick = () => { i = 0; score = 0; picks.length = 0; draw(); };

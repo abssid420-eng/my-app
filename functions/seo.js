@@ -87,7 +87,7 @@ ${body}</main><footer class="w"><a href="/classes/">সব বিষয়</a>${
 <div>Orbit Academy (অরবিট একাডেমি) · ${esc(org.address)}<br>${bn(org.phone)}</div></footer></body></html>`;
 }
 
-const START = '<a class="btn" href="/#/signup">বিনামূল্যে অ্যাকাউন্ট খুলে প্র্যাকটিস শুরু করো</a>';
+const START = '<a class="btn" href="/#/signup">ফ্রি অ্যাকাউন্ট খুলে প্র্যাকটিস শুরু করো</a>';
 const card = (href, title, note) => `<a class="card" href="${href}"><b>${esc(title)}</b><small>${esc(note)}</small></a>`;
 const subjectNote = (s) => `${bn(s.chapters.length)}টি অধ্যায় · ${bn(s.count)}টি MCQ`;
 

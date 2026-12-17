@@ -1,5 +1,5 @@
 // The landing page builder (courses and books): drag parts from the left onto the page, drag the
-// parts on the page to reorder them, tap a part to change its words. Nothing is visible to students until "সংরক্ষণ ও প্রকাশ".
+// parts on the page to reorder them, tap a part to change its words. Nothing is visible to students until "সেভ ও পাবলিশ".
 import { $, $$, esc, toBn, toast, confirmBox, ic, once, compressImage } from './ui.js';
 import { BLOCKS, TEMPLATES, FONTS, STYLE_FIELDS, pageFrom, newBlock, pageHtml, bindPage, loadFont } from './lp-course.js';
 
@@ -18,7 +18,7 @@ export async function editLanding(S, c) {
       after: (frame) => { bindPage(frame); const lead = frame.querySelector('[data-lead]'); if (lead) lead.innerHTML = '<div class="card lead"><input class="input" placeholder="তোমার নাম"><input class="input" placeholder="মোবাইল নম্বর"><button type="button" class="lpx-btn block">আমাকে ফোন করুন</button></div>'; },
     },
     save: (page) => S.setOne('courseLanding', c.id, { page }, false),
-    savedMsg: c.published ? 'প্রকাশ হয়েছে — "পেজ দেখুন" চাপুন' : 'সংরক্ষণ হয়েছে। কোর্সটা প্রকাশ করলে পেজ সবাই দেখবে।',
+    savedMsg: c.published ? 'পাবলিশ হয়েছে — "পেজ দেখুন" চাপুন' : 'সেভ হয়েছে। কোর্সটা পাবলিশ করলে পেজ সবাই দেখবে।',
   });
 }
 
@@ -31,7 +31,7 @@ export async function openBuilder(o) {
   let page = clone(saved ? saved.page : o.firstPage);
   let draft = null;
   try { draft = JSON.parse(localStorage.getItem(draftKey) || 'null'); } catch { /* no draft */ }
-  if (draft && (!saved || draft.at > (saved.updatedAt || 0)) && (await confirmBox('আগের বার সংরক্ষণ না করা একটা খসড়া আছে। সেটা খুলবেন?', 'খসড়া খুলুন', 'না'))) page = draft.page;
+  if (draft && (!saved || draft.at > (saved.updatedAt || 0)) && (await confirmBox('আগের বার সেভ না করা একটা ড্রাফট আছে। সেটা খুলবেন?', 'ড্রাফট খুলুন', 'না'))) page = draft.page;
 
   let tab = saved ? 'add' : 'design'; let sel = null; let phone = window.innerWidth > 860; let dirty = false;
   const undo = [];
@@ -40,7 +40,7 @@ export async function openBuilder(o) {
   wrap.innerHTML = `<div class="ed-top"><button class="btn small ghost" id="eBack">${ic('back')} ফিরুন</button><span class="grow">ল্যান্ডিং পেজ: ${esc(o.title)}</span>
     <div class="seg"><button data-dev="phone">মোবাইল</button><button data-dev="desk">কম্পিউটার</button></div>
     <button class="btn small ghost" id="eUndo">${ic('undo')} আগের অবস্থা</button>${o.settings ? `<button class="btn small ghost" id="eSet">${ic('sliders')} সেটিং</button>` : ''}<a class="btn small ghost" id="eView" href="${esc(o.viewHref)}" target="_blank" rel="noopener">${ic('eye')} পেজ দেখুন</a>
-    <button class="btn small" id="eSave">${ic('check')} সংরক্ষণ ও প্রকাশ</button></div>
+    <button class="btn small" id="eSave">${ic('check')} সেভ ও পাবলিশ</button></div>
     <div class="ed-body"><div class="ed-side"></div><div class="ed-stage"><div class="ed-frame"></div></div></div>`;
   document.body.appendChild(wrap);
   document.body.classList.add('no-scroll');
@@ -193,7 +193,7 @@ export async function openBuilder(o) {
 
   const close = () => { wrap.remove(); document.body.classList.remove('no-scroll'); if (o.onClose) o.onClose(); };
   if (o.settings) $('#eSet', wrap).onclick = () => o.settings(() => preview(true));
-  $('#eBack', wrap).onclick = async () => { if (dirty && !(await confirmBox('সংরক্ষণ না করে বের হবেন? (খসড়া এই কম্পিউটারে থাকবে)', 'বের হন', 'থাকুন'))) return; close(); };
+  $('#eBack', wrap).onclick = async () => { if (dirty && !(await confirmBox('সেভ না করে বের হবেন? (ড্রাফট এই কম্পিউটারে থাকবে)', 'বের হন', 'থাকুন'))) return; close(); };
   $('#eUndo', wrap).onclick = () => { const x = undo.pop(); if (!x) return toast('আর আগের অবস্থা নেই', 'bad'); page = x; lastMark = 0; changed(); panel(); return preview(true); };
   $$('[data-dev]', wrap).forEach((b) => b.onclick = () => { phone = b.dataset.dev === 'phone'; preview(true); });
   $('#eSave', wrap).onclick = once($('#eSave', wrap), async () => {
@@ -202,7 +202,7 @@ export async function openBuilder(o) {
     try {
       await o.save(page);
       dirty = false; localStorage.removeItem(draftKey);
-      toast(o.savedMsg || 'সংরক্ষণ হয়েছে', 'ok');
+      toast(o.savedMsg || 'সেভ হয়েছে', 'ok');
     } catch (e) { toast(e.message, 'bad'); }
     return null;
   });

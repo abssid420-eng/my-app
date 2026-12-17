@@ -53,7 +53,7 @@ export async function drawReviews(p) {
   $('#rvBox').innerHTML = `<div class="card rv-card"><h3>ক্রেতাদের মতামত</h3>
     ${n ? `<div class="rv-sum"><div class="rv-avg"><b>${toBn(avg.toFixed(1))}</b><span class="rv-st">${stars(avg)}</span><small>${toBn(n)}টি রিভিউ</small></div>
       <div class="rv-bars">${[5, 4, 3, 2, 1].map((s) => { const k = list.filter((r) => r.stars === s).length; return `<div><span>${toBn(s)}★</span><i><em style="width:${(k / n) * 100}%"></em></i><span>${toBn(k)}</span></div>`; }).join('')}</div></div>
-      ${list.slice(0, 8).map((r) => `<div class="rv-item"><div class="row-between"><b>${esc(r.name || 'ক্রেতা')}</b><span class="rv-st">${stars(r.stars)}</span></div>${r.text ? `<p>${esc(r.text)}</p>` : ''}<span class="small muted">যাচাইকৃত ক্রেতা${r.district ? ' · ' + esc(r.district) : ''}</span></div>`).join('')}`
+      ${list.slice(0, 8).map((r) => `<div class="rv-item"><div class="row-between"><b>${esc(r.name || 'ক্রেতা')}</b><span class="rv-st">${stars(r.stars)}</span></div>${r.text ? `<p>${esc(r.text)}</p>` : ''}<span class="small muted">ভেরিফাইড ক্রেতা${r.district ? ' · ' + esc(r.district) : ''}</span></div>`).join('')}`
       : '<p class="muted small" style="margin:0">এখনো রিভিউ নেই।</p>'}</div>`;
 }
 // the review form, opened from "আমার অর্ডার" for a delivered order
@@ -111,7 +111,7 @@ export function askBulk(books) {
     <label class="field"><span>জেলা</span><input id="qD"></label>
     <div class="field"><span>কোন বই কত কপি</span><div class="bulk-list">${books.map((p) => `<label><span>${esc(p.title)}</span><input type="number" min="0" placeholder="০" data-q="${esc(p.id)}" data-t="${esc(p.title)}"></label>`).join('')}</div></div>
     <label class="field"><span>আর কিছু বলার থাকলে</span><textarea id="qNote" rows="2"></textarea></label>
-    <div class="row-end"><button class="btn" id="qGo">অনুরোধ পাঠান</button></div>`, { wide: true });
+    <div class="row-end"><button class="btn" id="qGo">রিকোয়েস্ট পাঠান</button></div>`, { wide: true });
   $('#qGo', md.el).onclick = once($('#qGo', md.el), async () => {
     const phone = normalizePhone($('#qP', md.el).value);
     const items = $$('[data-q]', md.el).map((i) => ({ id: i.dataset.q, title: i.dataset.t, qty: Math.round(+i.value || 0) })).filter((x) => x.qty > 0).slice(0, 20);
@@ -122,7 +122,7 @@ export function askBulk(books) {
       await C().S.setOne('quotes', C().S.newId('quotes'), { inst: inst.slice(0, 80), name: name.slice(0, 60), phone, district: $('#qD', md.el).value.trim().slice(0, 30), items, note: $('#qNote', md.el).value.trim().slice(0, 300), status: 'new', at: Date.now() }, false);
       an.hit('bulk', { always: true });
       pixel.lead('bulk', items.reduce((a, x) => a + x.qty, 0));
-      md.close(); toast('অনুরোধ পেয়েছি — শিগগিরই ফোন করব 🙏', 'ok');
+      md.close(); toast('রিকোয়েস্ট পেয়েছি — শিগগিরই ফোন করব 🙏', 'ok');
     } catch (e) { toast(e.message, 'bad'); }
   });
 }
@@ -158,15 +158,15 @@ export const showChat = () => setTimeout(chatFab, 400);
 
 // ---------------- privacy policy (needed for Facebook ads; linked from the footer and cart) ----------------
 export function renderPrivacy() {
-  C().setTop('গোপনীয়তা নীতি', true);
+  C().setTop('প্রাইভেসি পলিসি', true);
   const cfg = C().settings || {};
-  C().root.innerHTML = `<div class="card pv-page"><h2>গোপনীয়তা নীতি</h2>
-    <p><b>আমরা যা রাখি:</b> অ্যাকাউন্টের নাম, মোবাইল নম্বর ও পড়াশোনার অগ্রগতি; অর্ডারের নাম, মোবাইল, ঠিকানা ও কেনা বই — শুধু বই পাঠাতে, অর্ডার নিশ্চিত করতে আর আপনাকে সাহায্য করতে।</p>
+  C().root.innerHTML = `<div class="card pv-page"><h2>প্রাইভেসি পলিসি</h2>
+    <p><b>আমরা যা রাখি:</b> অ্যাকাউন্টের নাম, মোবাইল নম্বর ও পড়াশোনার প্রোগ্রেস; অর্ডারের নাম, মোবাইল, ঠিকানা ও কেনা বই — শুধু বই পাঠাতে, অর্ডার নিশ্চিত করতে আর আপনাকে সাহায্য করতে।</p>
     <p><b>সাইট ব্যবহারের হিসাব:</b> কতজন এল, কোন পাতা দেখল — শুধু সংখ্যা হিসেবে; কে এল তা আলাদা করে রাখা হয় না।</p>
-    <p><b>Facebook (Meta) Pixel:</b> আমাদের বিজ্ঞাপন কতটা কাজ করছে বুঝতে সাইটে Meta Pixel আছে — কোন বই দেখা হলো, কার্টে দেওয়া হলো, অর্ডার হলো (দামসহ) — এসব ঘটনা Meta পায়।${cfg.pxAM ? ' অর্ডার বা লগইনের সময় আপনার মোবাইল নম্বর, নাম ও জেলা আপনার ব্রাউজারেই হ্যাশ (অপাঠযোগ্য কোড) করে Meta-কে পাঠানো হয়, যাতে বিজ্ঞাপন সঠিক মানুষের কাছে যায়; আসল নম্বর Meta দেখতে পায় না।' : ''} ব্রাউজারের "Do not track"/বিজ্ঞাপন-ব্লকার দিয়ে এটা বন্ধ রাখতে পারেন।</p>
+    <p><b>Facebook (Meta) Pixel:</b> আমাদের অ্যাড কতটা কাজ করছে বুঝতে সাইটে Meta Pixel আছে — কোন বই দেখা হলো, কার্টে দেওয়া হলো, অর্ডার হলো (দামসহ) — এসব ঘটনা Meta পায়।${cfg.pxAM ? ' অর্ডার বা লগইনের সময় আপনার মোবাইল নম্বর, নাম ও জেলা আপনার ব্রাউজারেই হ্যাশ (অপাঠযোগ্য কোড) করে Meta-কে পাঠানো হয়, যাতে অ্যাড সঠিক মানুষের কাছে যায়; আসল নম্বর Meta দেখতে পায় না।' : ''} ব্রাউজারের "Do not track"/অ্যাড-ব্লকার দিয়ে এটা বন্ধ রাখতে পারেন।</p>
     <p><b>আমরা যা করি না:</b> আপনার তথ্য বিক্রি করি না, অন্য কাউকে দিই না (শুধু বই পৌঁছাতে কুরিয়ারকে নাম-ঠিকানা-ফোন দেওয়া হয়)।</p>
     <p><b>মুছে ফেলতে চাইলে:</b> ${cfg.waNumber ? `WhatsApp ${esc(cfg.waNumber)}-এ` : 'আমাদের পেজে'} জানান — আপনার অ্যাকাউন্ট ও তথ্য মুছে দেওয়া হবে।</p>
-    <p class="small muted">ভুয়া অনুরোধ ঠেকাতে সাইটে Google reCAPTCHA ব্যবহার হয়; এর ক্ষেত্রে Google-এর গোপনীয়তা নীতি ও শর্ত প্রযোজ্য।</p></div>`;
+    <p class="small muted">ভুয়া রিকোয়েস্ট ঠেকাতে সাইটে Google reCAPTCHA ব্যবহার হয়; এর ক্ষেত্রে Google-এর প্রাইভেসি পলিসি ও শর্ত প্রযোজ্য।</p></div>`;
 }
 
 // ---------------- video lectures for a chapter (YouTube links the team adds) ----------------

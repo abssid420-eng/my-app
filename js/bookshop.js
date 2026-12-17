@@ -293,7 +293,7 @@ export async function renderCart() {
       ${C().user ? '' : `<button class="linkbtn small" id="oLogin" type="button">${ic('wallet')} ওয়ালেট থেকে দিতে চাইলে লগইন করুন</button>`}</div>
     <div class="card cpn-card" id="cpnBox"></div>
     <div class="card order-sum" id="osum"></div>
-    <button class="btn block big" id="oGo">${ic('check')} অর্ডার নিশ্চিত করো</button>`;
+    <button class="btn block big" id="oGo">${ic('check')} অর্ডার কনফার্ম করো</button>`;
   let disc = 0;
   const payNow = () => ($('input[name=pay]:checked') || {}).value || 'cod';
   const feeNow = () => feeFor(sub, cfg, payNow(), ($('#od') || {}).value);
@@ -306,7 +306,7 @@ export async function renderCart() {
     const fee = feeNow();
     const cmb = cmbNow();
     const pay = sub + fee - disc - cmb;
-    $('#osum').innerHTML = `<div><span>${toBn(cart.reduce((a, x) => a + x.qty, 0))}টি বই</span><span>${fmtTk(sub)}</span></div>${save ? `<div class="ok-text"><span>মোট সাশ্রয়</span><span>${fmtTk(save)}</span></div>` : ''}${disc ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(disc)}</span></div>` : ''}${cmb ? `<div class="ok-text"><span>কম্বো ছাড়</span><span>−${fmtTk(cmb)}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${fee ? fmtTk(fee) : '<b class="ok-text">ফ্রি</b>'}</span></div><div><span>সর্বমোট</span><span>${fmtTk(pay)}</span></div>${cb ? `<div class="ok-text small"><span>বই পৌঁছালে ওয়ালেটে ক্যাশব্যাক</span><span>+${fmtTk(cb)}</span></div>` : ''}${!C().user && cashbackOf(sub, cfg) ? `<div class="small muted"><span>অ্যাকাউন্ট খুলে কিনলে ${fmtTk(cashbackOf(sub, cfg))} ক্যাশব্যাক পেতে</span></div>` : ''}`;
+    $('#osum').innerHTML = `<div><span>${toBn(cart.reduce((a, x) => a + x.qty, 0))}টি বই</span><span>${fmtTk(sub)}</span></div>${save ? `<div class="ok-text"><span>মোট সাশ্রয়</span><span>${fmtTk(save)}</span></div>` : ''}${disc ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(disc)}</span></div>` : ''}${cmb ? `<div class="ok-text"><span>কম্বো ছাড়</span><span>−${fmtTk(cmb)}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${fee ? fmtTk(fee) : '<b class="ok-text">ফ্রি</b>'}</span></div><div><span>মোট</span><span>${fmtTk(pay)}</span></div>${cb ? `<div class="ok-text small"><span>বই পৌঁছালে ওয়ালেটে ক্যাশব্যাক</span><span>+${fmtTk(cb)}</span></div>` : ''}${!C().user && cashbackOf(sub, cfg) ? `<div class="small muted"><span>অ্যাকাউন্ট খুলে কিনলে ${fmtTk(cashbackOf(sub, cfg))} ক্যাশব্যাক পেতে</span></div>` : ''}`;
     if ($('#advBox')) { $('#advBox').classList.toggle('hidden', payNow() !== 'advance'); $('#advAmt').textContent = fmtTk(pay); }
   };
   drawSum(0);
@@ -416,7 +416,7 @@ export function orderDone(o, root = C().root) {
     <p>অর্ডার নম্বর <b class="od-code">${esc(o.code)}</b> <button class="linkbtn small" id="odCopy">${ic('copy')} কপি</button></p>
     <p class="small muted">"অর্ডার ট্র্যাক"-এ অবস্থা দেখা যাবে।</p>
     <p class="muted"><b>${esc(o.phone)}</b> নম্বরে ফোন করে নিশ্চিত করা হবে${o.payment === 'advance' ? (o.trx === 'ONLINE' ? '। অনলাইন পেমেন্ট এখনো বাকি।' : '।') : ' — বই হাতে পেয়ে টাকা দেবেন।'}</p>
-    <div class="order-sum">${o.items.map((x) => `<div><span>${esc(x.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.price * x.qty)}</span></div>`).join('')}${o.discount ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(o.discount)}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${o.delivery ? fmtTk(o.delivery) : 'ফ্রি'}</span></div><div><span>সর্বমোট (${o.payment === 'advance' ? 'অগ্রিম — TrxID মিলিয়ে দেখা হচ্ছে' : 'ক্যাশ অন ডেলিভারি'})</span><span>${fmtTk(o.total)}</span></div></div>
+    <div class="order-sum">${o.items.map((x) => `<div><span>${esc(x.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.price * x.qty)}</span></div>`).join('')}${o.discount ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(o.discount)}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${o.delivery ? fmtTk(o.delivery) : 'ফ্রি'}</span></div><div><span>মোট (${o.payment === 'advance' ? 'অ্যাডভান্স — TrxID মিলিয়ে দেখা হচ্ছে' : 'ক্যাশ অন ডেলিভারি'})</span><span>${fmtTk(o.total)}</span></div></div>
     <div class="bk-gift" style="text-align:left">🎁 <span>বইয়ের সাথে অ্যাপ সাবস্ক্রিপশন ফ্রি — অ্যাকাউন্ট থাকলে বই পৌঁছালে নিজে থেকে যোগ হয়, নতুন হলে বইয়ের কোড বসাও (অ্যাপ → ওয়ালেট)।</span></div>
     <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="odTrack">${ic('truck')} অর্ডার ট্র্যাক করুন</button><button class="btn ghost" id="odShop">${ic('book')} আরও বই দেখুন</button></div></div>`;
   $('#odShop', root).onclick = () => C().go('#/shop');

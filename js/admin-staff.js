@@ -7,15 +7,15 @@ export const PERMS = [
   ['pack', 'শুধু অর্ডার প্যাক ও কুরিয়ার (দাম/হিসাব দেখবে না)', 'truck'],
   ['tickets', 'টিকেট — ছাত্রদের প্রশ্নের উত্তর', 'ticket'],
   ['reports', 'ভুলের রিপোর্ট দেখা', 'alert'],
-  ['students', 'ছাত্রদের তালিকা ও অগ্রগতি', 'users'],
+  ['students', 'ছাত্রদের লিস্ট ও প্রোগ্রেস', 'users'],
   ['tutor', 'নিজে লাইভ ক্লাস নেবেন (শিক্ষক-প্রোফাইল, ক্লাস, আয়)', 'calendar'],
   ['chapters', 'অধ্যায়, Word আপলোড ও প্রশ্ন এডিট', 'layers'],
   ['dupes', 'মিল রিভিউ (প্রায় একই প্রশ্ন)', 'compare'],
   ['success', 'পরীক্ষার মিল ও "আমাদের সাফল্য"', 'award'],
-  ['courses', 'কোর্স তৈরি ও প্রকাশ', 'video'],
+  ['courses', 'কোর্স তৈরি ও পাবলিশ', 'video'],
   ['shop', 'বই/এক্সেসরিজ ও অর্ডার, কুরিয়ার', 'book'],
   ['tutoring', 'লাইভ ক্লাস পরিচালনা (সব শিক্ষক, ফেরত, শিক্ষকের টাকা)', 'users'],
-  ['money', 'ওয়ালেট, রিচার্জ অনুমোদন ও লেনদেন', 'wallet'],
+  ['money', 'ওয়ালেট, রিচার্জ অনুমোদন ও ট্রানজেকশন', 'wallet'],
   ['campaigns', 'ক্যাম্পেইন, পুরস্কার ও ঘোষণা', 'megaphone'],
   ['trash', 'রিসাইকেল বিন', 'trash'],
 ];
@@ -75,7 +75,7 @@ export async function renderStaff(v, ctx) {
           ${(st.ticketSubjects || []).length ? `<div class="st-subj">${ic('ticket')} ${st.ticketSubjects.map(esc).join(', ')}</div>` : ''}</div>
         <div class="st-act"><button class="btn small" data-se="${esc(st.uid)}">${ic('edit')} এডিট</button>${st.email ? `<button class="btn small ghost" data-sr="${esc(st.uid)}">${ic('mail')} পাসওয়ার্ড রিসেট</button>` : ''}<button class="btn small ghost" data-sx="${esc(st.uid)}">${ic('trash')} সরান</button></div></div>`).join('')}
     </div>
-    <div class="card"><h3>${ic('ticket')} কোন বিষয়ের টিকেট কার কাছে যাবে</h3><p class="muted small">ছাত্র যে অধ্যায়ের প্রশ্নে টিকেট দেয়, তার বিষয় দেখে টিকেট সেই শিক্ষক(দের) "আমার" তালিকায় যায় ও তাঁরা নোটিফিকেশন পান। একাধিক জন থাকলে যিনি আগে "আমি নিচ্ছি" চাপবেন। কেউ না থাকলে টিকেট সবার "খোলা"-তে থাকে। বদলাতে শিক্ষকের "এডিট" চাপুন।</p>
+    <div class="card"><h3>${ic('ticket')} কোন বিষয়ের টিকেট কার কাছে যাবে</h3><p class="muted small">ছাত্র যে অধ্যায়ের প্রশ্নে টিকেট দেয়, তার বিষয় দেখে টিকেট সেই শিক্ষক(দের) "আমার" লিস্টে যায় ও তাঁরা নোটিফিকেশন পান। একাধিক জন থাকলে যিনি আগে "আমি নিচ্ছি" চাপবেন। কেউ না থাকলে টিকেট সবার "খোলা"-তে থাকে। বদলাতে শিক্ষকের "এডিট" চাপুন।</p>
       <div class="route-grid">${subjects.map((s) => { const who = staff.filter((x) => (x.ticketSubjects || []).includes(s)); return `<div class="${who.length ? '' : 'none'}"><b>${esc(s)}</b><span>${who.length ? who.map((x) => esc(x.name)).join(', ') : 'কেউ নেই'}</span></div>`; }).join('')}</div></div>`;
   $('#sNew', v).onclick = () => editStaff(null, staff, () => renderStaff(v, ctx));
   const find = (uid) => staff.find((x) => x.uid === uid);
@@ -113,7 +113,7 @@ function editStaff(st, staff, done) {
     <div class="perm-grid">${PERMS.map(([k, n, icn]) => `<label class="perm"><input type="checkbox" data-pm="${k}" ${perms.has(k) ? 'checked' : ''}><span>${ic(icn)} ${n}</span></label>`).join('')}</div>
     <h3 style="margin:14px 0 4px">${ic('ticket')} কোন বিষয়ের টিকেট তাঁর কাছে যাবে</h3>
     <div class="pills" id="subjP">${subjects.map((s) => { const others = staff.filter((x) => x.uid !== (st && st.uid) && (x.ticketSubjects || []).includes(s)).length; return `<button type="button" data-sb="${esc(s)}" class="${subj.has(s) ? 'on' : ''}">${esc(s)}${others ? `<em>আরও ${toBn(others)} জন</em>` : ''}</button>`; }).join('')}</div>
-    <div class="row-end" style="margin-top:14px"><button class="btn big" id="sGo">${ic('check')} ${isNew ? 'অ্যাকাউন্ট খুলুন' : 'সংরক্ষণ'}</button></div>`, { wide: true });
+    <div class="row-end" style="margin-top:14px"><button class="btn big" id="sGo">${ic('check')} ${isNew ? 'অ্যাকাউন্ট খুলুন' : 'সেভ'}</button></div>`, { wide: true });
   let how = 'new';
   $$('[data-how]', md.el).forEach((b) => b.onclick = () => { how = b.dataset.how; $$('[data-how]', md.el).forEach((x) => x.classList.toggle('on', x === b)); $('#howNew', md.el).classList.toggle('hidden', how !== 'new'); $('#howUid', md.el).classList.toggle('hidden', how !== 'uid'); });
   $$('[data-pre]', md.el).forEach((b) => b.onclick = () => { const set = new Set(PRESETS[+b.dataset.pre][1]); $$('[data-pm]', md.el).forEach((c) => { c.checked = set.has(c.dataset.pm); }); });
@@ -148,7 +148,7 @@ function editStaff(st, staff, done) {
           <button class="btn" id="cpLogin">${ic('copy')} লিংক ও আইডি কপি করুন</button>`);
         const b = document.getElementById('cpLogin');
         if (b) b.onclick = () => { navigator.clipboard.writeText(`Orbit Academy শিক্ষক পোর্টাল\n${portalUrl()}\nশিক্ষক আইডি: ${code}\nইমেইল: ${data.email}`); toast('কপি হয়েছে', 'ok'); };
-      } else toast('সংরক্ষণ হয়েছে', 'ok');
+      } else toast('সেভ হয়েছে', 'ok');
       done();
     } catch (e) { toast(e.message, 'bad'); }
   });

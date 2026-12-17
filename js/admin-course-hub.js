@@ -57,10 +57,10 @@ export async function renderCourseHub(v, C) {
     const max = Math.max(1, ...vals);
     const show = (n) => (metric === 'money' ? fmtTk(n) : `${toBn(n)} জন`);
     const waiting = tops.filter((t) => t.status === 'open').length;
-    el.innerHTML = `${waiting ? `<div class="card row-between"><span>${ic('clock')} ${toBn(waiting)}টি রিচার্জ অনুরোধ যাচাইয়ের অপেক্ষায়</span><button class="btn small" id="chMoney">যাচাই করুন</button></div>` : ''}
+    el.innerHTML = `${waiting ? `<div class="card row-between"><span>${ic('clock')} ${toBn(waiting)}টি রিচার্জ রিকোয়েস্ট চেকের অপেক্ষায়</span><button class="btn small" id="chMoney">চেক করুন</button></div>` : ''}
       <div class="kpis"><div class="kpi"><b>${fmtTk(total)}</b><span>কোর্স থেকে মোট আয়</span><span>৩০ দিনে ${fmtTk(m1)} ${growth(m1, m0)}</span></div>
         <div class="kpi"><b>${toBn(new Set(enrols.map((e) => e.uid)).size)}</b><span>কোর্সের শিক্ষার্থী</span><span>মোট ভর্তি ${toBn(enrols.length)}টি</span></div>
-        <div class="kpi"><b>${toBn(courses.filter((c) => c.published).length)}</b><span>চালু কোর্স</span><span>খসড়া ${toBn(courses.filter((c) => !c.published).length)}টি</span></div>
+        <div class="kpi"><b>${toBn(courses.filter((c) => c.published).length)}</b><span>চালু কোর্স</span><span>ড্রাফট ${toBn(courses.filter((c) => !c.published).length)}টি</span></div>
         <div class="kpi"><b>${toBn(t1)}</b><span>আজকের ভর্তি</span><span>গতকাল ${toBn(t0)} ${growth(t1, t0)}</span></div></div>
       <div class="card"><div class="row-between ch-head"><h3 style="margin:0">${metric === 'money' ? 'আয়' : 'ভর্তি'} — ${span === 'week' ? 'গত ৭ দিন' : 'গত ৬ মাস'} <span class="muted small">মোট ${show(vals.reduce((a, b) => a + b, 0))}</span></h3>
         <span class="row"><span class="metric-tabs"><button data-m="money" class="${metric === 'money' ? 'on' : ''}">আয়</button><button data-m="joins" class="${metric === 'joins' ? 'on' : ''}">ভর্তি</button></span><span class="metric-tabs"><button data-s="week" class="${span === 'week' ? 'on' : ''}">সপ্তাহ</button><button data-s="month" class="${span === 'month' ? 'on' : ''}">মাস</button></span></span></div>

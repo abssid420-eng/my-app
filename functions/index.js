@@ -114,7 +114,7 @@ exports.topupAlert = onDocumentCreated({ document: 'topups/{id}', region: 'asia-
   const t = e.data && e.data.data();
   if (!t || t.status !== 'open') return;
   const db = getFirestore();
-  await sendNotes(db, (await owners(db)).map((to) => ({ to, title: 'নতুন রিচার্জ অনুরোধ', body: `${String(t.name || 'ছাত্র').slice(0, 40)} · ${Number(t.amount) || 0} টাকা। যাচাই করুন।`, link: 'money' })));
+  await sendNotes(db, (await owners(db)).map((to) => ({ to, title: 'নতুন রিচার্জ রিকোয়েস্ট', body: `${String(t.name || 'ছাত্র').slice(0, 40)} · ${Number(t.amount) || 0} টাকা। চেক করুন।`, link: 'money' })));
 });
 
 // once a day: SMS balance below about 40 messages (a sign-up stops working at zero)

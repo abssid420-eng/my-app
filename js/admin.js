@@ -163,34 +163,34 @@ function renderNotAdmin() {
 // ---------------- main ----------------
 // Left menu in groups (a drawer on phones); a red number shows waiting work.
 const NAV = [
-  ['সারসংক্ষেপ', [['dash', 'grid', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে'], ['insight', 'chart', 'অ্যানালিটিক্স ও ট্র্যাকিং', 'ভিজিট, বিক্রির ধাপ, Pixel, প্র্যাকটিস ও পরামর্শ'], ['notifs', 'bell', 'নোটিফিকেশন', 'নতুন বুকিং, অনুরোধ ও টাকার খবর']]],
+  ['সারসংক্ষেপ', [['dash', 'grid', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে'], ['insight', 'chart', 'অ্যানালিটিক্স ও ট্র্যাকিং', 'ভিজিট, বিক্রির ধাপ, Pixel, প্র্যাকটিস ও পরামর্শ'], ['notifs', 'bell', 'নোটিফিকেশন', 'নতুন বুকিং, রিকোয়েস্ট ও টাকার খবর']]],
   ['প্রশ্ন ও কনটেন্ট', [
-    ['chapters', 'layers', 'অধ্যায় ও আপলোড', 'Word আপলোড, প্রশ্ন দেখা ও এডিট, ভিডিও, প্রকাশ', true],
+    ['chapters', 'layers', 'অধ্যায় ও আপলোড', 'Word আপলোড, প্রশ্ন দেখা ও এডিট, ভিডিও, পাবলিশ', true],
     ['videos', 'video', 'ভিডিও লেকচার', 'অধ্যায়ের পাশে YouTube ভিডিও — কোনো আপলোড খরচ নেই'],
     ['dupes', 'compare', 'মিল রিভিউ', 'প্রায় একই প্রশ্ন — কোনটা থাকবে ঠিক করুন'],
     ['success', 'award', 'পরীক্ষার মিল', 'বোর্ড/মেডিকেল পরীক্ষার সাথে আমাদের প্রশ্নের মিল ও "আমাদের সাফল্য"', true],
   ]],
   ['ছাত্র ও সাপোর্ট', [
-    ['students', 'users', 'ছাত্র', 'সব ছাত্র, তাদের অগ্রগতি, ওয়ালেট ও WhatsApp'],
-    ['tickets', 'ticket', 'টিকেট', 'ছাত্রদের প্রশ্ন ও সাহায্যের অনুরোধ'],
+    ['students', 'users', 'ছাত্র', 'সব ছাত্র, তাদের প্রোগ্রেস, ওয়ালেট ও WhatsApp'],
+    ['tickets', 'ticket', 'টিকেট', 'ছাত্রদের প্রশ্ন ও সাহায্যের রিকোয়েস্ট'],
     ['reports', 'alert', 'ভুলের রিপোর্ট', 'ছাত্ররা যেসব প্রশ্নে ভুল পেয়েছে'],
   ]],
   ['আয় ও প্রচার', [
-    ['money', 'wallet', 'ওয়ালেট ও রিচার্জ', 'রিচার্জের অনুরোধ, লেনদেন, দাম ও ফ্রি অধ্যায়', true], ['pages', 'file', 'ওয়েবসাইটের পাতা', 'আমাদের সম্পর্কে, শর্ত, রিফান্ড ও ছবি', true], ['smslog', 'send', 'SMS রিপোর্ট', 'কোন কাজে কাকে কত SMS গেছে', true],
+    ['money', 'wallet', 'ওয়ালেট ও রিচার্জ', 'রিচার্জের রিকোয়েস্ট, ট্রানজেকশন, দাম ও ফ্রি অধ্যায়', true], ['pages', 'file', 'ওয়েবসাইটের পাতা', 'আমাদের সম্পর্কে, শর্ত, রিফান্ড ও ছবি', true], ['smslog', 'send', 'SMS রিপোর্ট', 'কোন কাজে কাকে কত SMS গেছে', true],
     ['ledger', 'list', 'হিসাব-নিকাশ', 'আয়-ব্যয়, বাকি-পাওনা, বাজেট, রিপোর্ট, স্টক'],
-    ['ads', 'image', 'বিজ্ঞাপন বানান', 'সরিয়ে দেখার (carousel) বিজ্ঞাপনের ছবি ও লেখা'],
+    ['ads', 'image', 'অ্যাড বানান', 'সরিয়ে দেখার (carousel) অ্যাডের ছবি ও লেখা'],
     ['stories', 'star', 'সাফল্যের গল্প', 'ছাত্রদের ফল ও কথা, "এইমাত্র কিনেছেন" পপআপ'],
     ['giftcodes', 'gift', 'বইয়ের গিফট কোড', 'বইয়ের সাথে দেওয়ার কোড — বানান, কার্ড প্রিন্ট করুন'],
     ['push', 'bell', 'নোটিফিকেশন পাঠান', 'সবাইকে বা বেছে বেছে — লেভেল, ভার্সন, বিভাগ, কোর্স, কেনাকাটা'],
-    ['coupons', 'ticket', 'অফার, কুপন ও রেফার', 'ফ্ল্যাশ সেল, কুপন, রেফার, ফ্রি ডেলিভারি, অগ্রিম পেমেন্ট'],
+    ['coupons', 'ticket', 'অফার, কুপন ও রেফার', 'ফ্ল্যাশ সেল, কুপন, রেফার, ফ্রি ডেলিভারি, অ্যাডভান্স পেমেন্ট'],
     ['campaigns', 'megaphone', 'ক্যাম্পেইন ও ঘোষণা', 'বিশেষ পরীক্ষা, চ্যালেঞ্জ, পুরস্কার ও ঘোষণা', true],
   ]],
   ['কোর্স, বই ও লাইভ ক্লাস', [
-    ['courses', 'video', 'কোর্স', 'কোর্স তৈরি, লেসন (ভিডিও/PDF), দাম ও প্রকাশ', true],
+    ['courses', 'video', 'কোর্স', 'কোর্স তৈরি, লেসন (ভিডিও/PDF), দাম ও পাবলিশ', true],
     ['shop', 'book', 'বই ও অর্ডার', 'বই/শীট বিক্রি, অর্ডার ও ডেলিভারি', true],
     ['tutoring', 'users', 'লাইভ ক্লাস', 'সব শিক্ষক, বুকিং, টাকা ফেরত ও আয়', true],
     ['mytutor', 'user', 'আমার শিক্ষক-প্রোফাইল', 'নিজের পরিচয়, দাম ও ফাঁকা সময়'],
-    ['myclasses', 'calendar', 'আমার ক্লাস', 'আমার বুকিং, টিউশনের অনুরোধ ও বিরতি'],
+    ['myclasses', 'calendar', 'আমার ক্লাস', 'আমার বুকিং, টিউশনের রিকোয়েস্ট ও বিরতি'],
     ['myearn', 'wallet', 'আমার আয়', 'ব্যালেন্স, কোন ক্লাস থেকে কত, টাকা তোলা'],
   ]],
   ['সিস্টেম', [    ['guide', 'bulb', 'কোনটার কাজ কী', 'প্রতিটা মেনু কী কাজে লাগে'],
@@ -329,10 +329,10 @@ function renderChapters(v) {
       <div class="stats">
         <div class="stat"><b>${toBn(totalCh)}</b><span>মোট অধ্যায়</span></div>
         <div class="stat"><b>${toBn(uploaded)}</b><span>Word আপলোড হয়েছে</span></div>
-        <div class="stat"><b>${toBn(pub)}</b><span>ছাত্রদের জন্য প্রকাশিত</span></div>
+        <div class="stat"><b>${toBn(pub)}</b><span>ছাত্রদের জন্য পাবলিশড</span></div>
         <div class="stat"><b>${toBn(totalQ)}</b><span>মোট MCQ</span></div>
       </div>
-      <p class="muted small" style="margin-top:10px">যে অধ্যায়ে Word আপলোড ও প্রকাশ করবেন, শুধু সেটাই ছাত্রদের অ্যাপে দেখাবে। বাকিগুলো শুধু এখানে দেখা যায়।</p>
+      <p class="muted small" style="margin-top:10px">যে অধ্যায়ে Word আপলোড ও পাবলিশ করবেন, শুধু সেটাই ছাত্রদের অ্যাপে দেখাবে। বাকিগুলো শুধু এখানে দেখা যায়।</p>
     </div>
     <div id="subjList"></div>
     <button class="btn ghost" id="addSubj">${ic('plus')} নতুন বিষয় যোগ করুন</button>`;
@@ -375,14 +375,14 @@ function drawSubjects() {
       const key = bk(s, c);
       const m = metas[key];
       let status = '<span class="chip gray">খালি — ছাত্ররা দেখবে না</span>';
-      if (m && m.count) status = m.published ? `<span class="chip ok">প্রকাশিত · ${toBn(m.count)} প্রশ্ন</span>` : `<span class="chip warn">লুকানো · ${toBn(m.count)} প্রশ্ন</span>`;
+      if (m && m.count) status = m.published ? `<span class="chip ok">পাবলিশড · ${toBn(m.count)} প্রশ্ন</span>` : `<span class="chip warn">লুকানো · ${toBn(m.count)} প্রশ্ন</span>`;
       const row = h(`<div class="adm-chap">
         <div class="nm"><b>${toBn(c.no || '')}.</b> ${esc(c.name)}<div class="small muted">${status}${m && m.updatedAt ? ` · আপডেট ${fmtDate(m.updatedAt)}` : ''}${m && m.fileName ? ` · ${esc(m.fileName)}` : ''}</div></div>
         <div class="acts">
           <button class="btn small" data-a="up">${ic('upload')} Word আপলোড</button>
           ${m && m.count ? `<button class="btn small ghost" data-a="view">${ic('eye')} প্রশ্ন দেখুন</button>
           <button class="btn small ghost" data-a="vid">${ic('video')} ভিডিও${(m.videos || []).length || m.solveVids ? ` (${toBn((m.videos || []).length + (m.solveVids || 0))})` : ''}</button>
-          <button class="btn small ghost" data-a="pub">${m.published ? 'লুকান' : 'প্রকাশ'}</button>
+          <button class="btn small ghost" data-a="pub">${m.published ? 'লুকান' : 'পাবলিশ'}</button>
           <button class="btn small ghost" data-a="word" title="সব সংশোধনসহ ফাইনাল Word ফাইল">${ic('file')} Word</button>
           <button class="btn small ghost" data-a="dl" title="ব্যাকআপ ডাউনলোড (JSON)">${ic('download')}</button>
           <button class="btn small ghost" data-a="delq" title="প্রশ্ন মুছুন">${ic('trash')}</button>` : ''}
@@ -406,7 +406,7 @@ function drawSubjects() {
 
 async function saveCur() {
   await S.saveCurriculum(cur);
-  toast('সংরক্ষণ হয়েছে', 'ok');
+  toast('সেভ হয়েছে', 'ok');
 }
 
 function ask(title, value = '', label = 'নাম') {
@@ -441,7 +441,7 @@ async function renameSubject(s) {
 async function deleteSubject(s) {
   const has = s.chapters.some((c) => levelTracks().some((t) => ['bn', 'en'].some((vv) => (metas[bankKey(chapterKey(level, s.id, c.id), t.id, vv)] || {}).count)));
   if (has) return toast('এই বিষয়ে প্রশ্ন আছে। আগে অধ্যায়গুলোর প্রশ্ন মুছুন।', 'bad');
-  if (!(await plus.typeDelete(`বিষয়: ${esc(s.name)} (${toBn(s.chapters.length)}টি অধ্যায়ের তালিকাসহ)`))) return;
+  if (!(await plus.typeDelete(`বিষয়: ${esc(s.name)} (${toBn(s.chapters.length)}টি অধ্যায়ের লিস্টসহ)`))) return;
   const lv = cur.levels[level];
   if (!(await plus.toBin('subject', `${s.name} (${level.toUpperCase()})`, { level, index: lv.subjects.indexOf(s), subject: s }))) return;
   lv.subjects = lv.subjects.filter((x) => x !== s);
@@ -465,7 +465,7 @@ async function chapterAction(a, s, c, key) {
   if (a === 'pub') {
     await S.setPublished(key, !m.published);
     metas[key] = { ...m, published: !m.published };
-    toast(m.published ? 'লুকানো হয়েছে, ছাত্ররা আর দেখবে না' : 'প্রকাশিত হয়েছে, ছাত্ররা এখন দেখবে', 'ok');
+    toast(m.published ? 'লুকানো হয়েছে, ছাত্ররা আর দেখবে না' : 'পাবলিশড হয়েছে, ছাত্ররা এখন দেখবে', 'ok');
     return render();
   }
   if (a === 'word') return downloadWord(s, c, key);
@@ -479,7 +479,7 @@ async function chapterAction(a, s, c, key) {
     return;
   }
   if (a === 'delq') {
-    if (!(await plus.typeDelete(`${esc(s.name)} · ${esc(c.name)} — সব ${toBn(m.count)}টি প্রশ্ন`, 'ছাত্রদের অ্যাপ থেকেও সরে যাবে। ছাত্রদের অগ্রগতি থেকে যায়, ফেরালে আবার মিলবে।'))) return;
+    if (!(await plus.typeDelete(`${esc(s.name)} · ${esc(c.name)} — সব ${toBn(m.count)}টি প্রশ্ন`, 'ছাত্রদের অ্যাপ থেকেও সরে যাবে। ছাত্রদের প্রোগ্রেস থেকে যায়, ফেরালে আবার মিলবে।'))) return;
     let qsOld;
     try { qsOld = await S.getQuestions(key); } catch (e) { return toast('প্রশ্ন আনা যায়নি, তাই মোছা হয়নি: ' + e.message, 'bad'); }
     if (!(await plus.toBin('bank', `${s.name} · ${c.name} (${TRACKS[track] ? TRACKS[track].short : track}, ${ver === 'en' ? 'English' : 'বাংলা'})`, { key, meta: m, questions: qsOld }))) return;
@@ -496,7 +496,7 @@ async function chapterAction(a, s, c, key) {
     return drawSubjects();
   }
   if (a === 'delch') {
-    if (!(await plus.typeDelete(`তালিকা থেকে অধ্যায়: ${esc(s.name)} · ${esc(c.name)}`))) return;
+    if (!(await plus.typeDelete(`লিস্ট থেকে অধ্যায়: ${esc(s.name)} · ${esc(c.name)}`))) return;
     if (!(await plus.toBin('chapter', `${s.name} · ${c.name}`, { level, sid: s.id, index: s.chapters.indexOf(c), chapter: c }))) return;
     s.chapters = s.chapters.filter((x) => x !== c);
     s.chapters.forEach((x, i) => { x.no = i + 1; });
@@ -518,7 +518,7 @@ async function downloadWord(s, c, key) {
         const { blob, stats } = await patchDocx(orig.buf, qs, { ver });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
-        link.download = (orig.name || `${s.name} - ${c.name}.docx`).replace(/\.docx$/i, '') + ' (হালনাগাদ).docx';
+        link.download = (orig.name || `${s.name} - ${c.name}.docx`).replace(/\.docx$/i, '') + ' (আপডেট).docx';
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 60000);
         m.close();
@@ -528,7 +528,7 @@ async function downloadWord(s, c, key) {
         if (stats.answers) parts.push(`উত্তর বদল ${toBn(stats.answers)}টি`);
         if (stats.tags) parts.push(`ট্যাগ যোগ ${toBn(stats.tags)}টি`);
         if (stats.deleted) parts.push(`মোছা ${toBn(stats.deleted)}টি`);
-        toast(`আপনার মূল ফাইলেই হালনাগাদ হয়েছে${parts.length ? ' — ' + parts.join(', ') : ''}`, 'ok');
+        toast(`আপনার মূল ফাইলেই আপডেট হয়েছে${parts.length ? ' — ' + parts.join(', ') : ''}`, 'ok');
         return;
       } catch (e) { console.warn('patch failed, making a fresh file', e); }
     }
@@ -623,7 +623,7 @@ function checkCard(res, expected) {
     return `<div class="check-card bad">${ic('alert')} আপনি বলেছেন <b>${toBn(expected)}টি</b>, পড়া গেছে <b>${toBn(found)}টি</b>। <b>${toBn(miss)}টি</b> প্রশ্ন প্রসেস করা যায়নি।
       ${failList}
       ${unknown ? `<p class="small">${fails.length ? 'আরও ' : ''}${toBn(unknown)}টির নির্দিষ্ট কারণ পাওয়া যায়নি। ${range(res)} Word ফাইলে বাকি প্রশ্নগুলোর নম্বর, ক-খ-গ-ঘ অপশন ও "উত্তর:" লাইন ঠিক আছে কি না দেখুন।</p>` : ''}
-      <p class="small">চাইলে এগুলো বাদ দিয়ে বাকিগুলো সংরক্ষণ করুন, অথবা Word ফাইল ঠিক করে আবার আপলোড করুন।</p></div>`;
+      <p class="small">চাইলে এগুলো বাদ দিয়ে বাকিগুলো সেভ করুন, অথবা Word ফাইল ঠিক করে আবার আপলোড করুন।</p></div>`;
   }
   return `<div class="check-card warn">ℹ️ আপনি বলেছেন ${toBn(expected)}টি, কিন্তু পাওয়া গেছে <b>${toBn(found)}টি</b> (${toBn(found - expected)}টি বেশি)। সংখ্যাটা আবার দেখুন, অথবা ফাইলে একই প্রশ্ন দুবার আছে কি না দেখুন।${failList}</div>`;
 }
@@ -647,13 +647,13 @@ function previewUpload(s, c, key, fileName, res, expected = 0, buf = null) {
     <div class="card" style="box-shadow:none;border:1.5px solid var(--line);margin-top:10px">
       ${existing && existing.count ? `<label class="check"><input type="radio" name="mode" value="append" checked> <span><b>আগের ${toBn(existing.count)}টির সাথে যোগ করুন</b> (যেমন নতুন বছরের বোর্ড প্রশ্ন)। একই প্রশ্ন দুবার হবে না, আগের সংশোধন ও ভিডিও থাকবে।</span></label>
       <label class="check"><input type="radio" name="mode" value="replace"> <span>আগেরগুলো মুছে শুধু এই ফাইলের প্রশ্ন রাখুন (পুরো সংশোধিত ফাইল দিলে)</span></label>` : ''}
-      <label class="check"><input type="checkbox" id="pubNow" checked> <span>সংরক্ষণের সাথে সাথে ছাত্রদের জন্য প্রকাশ করুন</span></label>
+      <label class="check"><input type="checkbox" id="pubNow" checked> <span>সেভের সাথে সাথে ছাত্রদের জন্য পাবলিশ করুন</span></label>
       <label class="check"><input type="checkbox" id="onlyFlag"> <span>শুধু যেগুলোতে সমস্যা আছে সেগুলো দেখাও</span></label>
     </div>
     <div id="pvList"></div>
     <div class="row-end" style="position:sticky;bottom:-20px;background:var(--card);padding:10px 0">
       <span class="muted small" id="saveNote"></span>
-      <button class="btn ok" id="saveBtn">${ic('checkCircle')} সংরক্ষণ করুন</button>
+      <button class="btn ok" id="saveBtn">${ic('checkCircle')} সেভ করুন</button>
     </div>`, { wide: true });
 
   const list = $('#pvList', m.el);
@@ -728,7 +728,7 @@ function previewUpload(s, c, key, fileName, res, expected = 0, buf = null) {
   $('#saveBtn', m.el).onclick = async () => {
     const btn = $('#saveBtn', m.el);
     btn.disabled = true;
-    btn.textContent = 'সংরক্ষণ হচ্ছে…';
+    btn.textContent = 'সেভ হচ্ছে…';
     try {
       let final = qs.filter((_, i) => !removed.has(i)).map((q) => { const x = { ...q }; delete x.warn; delete x.src; return x; });
       const modeEl = m.el.querySelector('input[name=mode]:checked');
@@ -778,14 +778,14 @@ function previewUpload(s, c, key, fileName, res, expected = 0, buf = null) {
         if (appendInfo.old) parts.push(`নতুন যোগ ${toBn(appendInfo.added)}টি`);
         if (appendInfo.joined) parts.push(`একই প্রশ্ন ${toBn(appendInfo.joined)}টি (ট্যাগ জোড়া হয়েছে)`);
         if (appendInfo.review) parts.push(`প্রায়-একই ${toBn(appendInfo.review)}টি "মিল রিভিউ"-তে পাঠানো হয়েছে`);
-        modal(`<h2>${ic('checkCircle')} মার্জ সম্পন্ন</h2><p>${parts.join('<br>')}</p><p class="muted small" style="margin-top:8px">অধ্যায়ের Word ফাইল ও ছাত্রদের শীট এখনই হালনাগাদ — "📄 Word" চাপলে ফাইনাল ফাইল পাবেন।</p>`);
-      } else toast(`${toBn(final.length)}টি প্রশ্ন সংরক্ষণ হয়েছে`, 'ok');
+        modal(`<h2>${ic('checkCircle')} মার্জ সম্পন্ন</h2><p>${parts.join('<br>')}</p><p class="muted small" style="margin-top:8px">অধ্যায়ের Word ফাইল ও ছাত্রদের শীট এখনই আপডেট — "📄 Word" চাপলে ফাইনাল ফাইল পাবেন।</p>`);
+      } else toast(`${toBn(final.length)}টি প্রশ্ন সেভ হয়েছে`, 'ok');
       render();
     } catch (e) {
       console.error(e);
       btn.disabled = false;
-      btn.textContent = 'সংরক্ষণ করুন';
-      toast('সংরক্ষণ হয়নি: ' + e.message, 'bad');
+      btn.textContent = 'সেভ করুন';
+      toast('সেভ হয়নি: ' + e.message, 'bad');
     }
   };
   draw();
@@ -818,11 +818,11 @@ async function viewQuestions(s, c, key) {
   };
   m.el.innerHTML = `<button class="modal-x" aria-label="বন্ধ করুন">${ic('close')}</button>
     <h2>${esc(s.name)} — ${esc(c.name)}</h2>
-    <p class="muted small">${toBn(qs.length)}টি প্রশ্ন · ${meta.published ? 'প্রকাশিত' : 'লুকানো'}</p>
+    <p class="muted small">${toBn(qs.length)}টি প্রশ্ন · ${meta.published ? 'পাবলিশড' : 'লুকানো'}</p>
     <input class="input" id="vqSearch" placeholder="🔍 প্রশ্ন খুঁজুন" style="margin:10px 0">
     <div id="vqList"></div>
     <div class="row-end" style="position:sticky;bottom:-20px;background:var(--card);padding:10px 0">
-      <button class="btn ok" id="vqSave" disabled>পরিবর্তন সংরক্ষণ করুন</button></div>`;
+      <button class="btn ok" id="vqSave" disabled>পরিবর্তন সেভ করুন</button></div>`;
   $('.modal-x', m.el).onclick = m.close;
   $('#vqSearch', m.el).oninput = (e) => draw(e.target.value.trim());
   const list = $('#vqList', m.el);
@@ -851,7 +851,7 @@ async function viewQuestions(s, c, key) {
     }
     const b = e.target.closest('[data-rm]');
     if (!b) return;
-    if (!(await confirmBox('প্রশ্নটি মুছবেন? সংরক্ষণ করলে এটা রিসাইকেল বিনে ৩০ দিন থাকবে।'))) return;
+    if (!(await confirmBox('প্রশ্নটি মুছবেন? সেভ করলে এটা রিসাইকেল বিনে ৩০ দিন থাকবে।'))) return;
     gone.push(...qs.splice(+b.dataset.rm, 1));
     dirty = true;
     $('#vqSave', m.el).disabled = false;
@@ -862,7 +862,7 @@ async function viewQuestions(s, c, key) {
     if (gone.length && !(await plus.toBin('questions', `${s.name} · ${c.name} — ${toBn(gone.length)}টি প্রশ্ন`, { key, meta, questions: gone }))) return;
     const meta2 = await S.saveChapter(key, { published: meta.published, topics: meta.topics || [], fileName: meta.fileName || '', title: c.name, subject: s.name, level, track, ver, expected: meta.expected || null }, qs);
     metas[key] = meta2;
-    toast('সংরক্ষণ হয়েছে', 'ok');
+    toast('সেভ হয়েছে', 'ok');
     m.close();
     render();
   };
@@ -890,7 +890,7 @@ async function videoManager(s, c, key) {
         <span class="code">12 https://youtu.be/abcd?t=95</span> (৯৫ সেকেন্ড থেকে চলবে)। প্রশ্ন দেখুন → প্রতিটি প্রশ্নের নিচেও লিংক বসানো যায়।</p>
       <textarea id="svText" class="input" rows="8" style="font-family:Consolas,monospace;margin-top:8px" placeholder="1 https://youtu.be/...&#10;2 https://youtu.be/...?t=120">${esc(lines)}</textarea>
       <div id="svNote" class="small muted"></div></div>
-    <div class="row-end"><button class="btn ok" id="vSave">${ic('checkCircle')} সংরক্ষণ করুন</button></div>`;
+    <div class="row-end"><button class="btn ok" id="vSave">${ic('checkCircle')} সেভ করুন</button></div>`;
   $('.modal-x', m.el).onclick = m.close;
   const drawOv = () => {
     const box = $('#ovList', m.el);
@@ -931,12 +931,12 @@ async function videoManager(s, c, key) {
         level, track, ver, expected: meta.expected || null, videos: clean.map((v) => ({ title: v.title.trim(), url: v.url })),
       }, qs);
       metas[key] = meta2;
-      toast(`সংরক্ষণ হয়েছে: ${toBn(clean.length)}টি ওভারভিউ, ${toBn(map.size)}টি MCQ সমাধান ভিডিও`, 'ok');
+      toast(`সেভ হয়েছে: ${toBn(clean.length)}টি ওভারভিউ, ${toBn(map.size)}টি MCQ সমাধান ভিডিও`, 'ok');
       m.close();
       render();
     } catch (e) {
       btn.disabled = false;
-      toast('সংরক্ষণ হয়নি: ' + e.message, 'bad');
+      toast('সেভ হয়নি: ' + e.message, 'bad');
     }
   };
 }
@@ -974,7 +974,7 @@ async function renderTickets(v) {
         <div class="small muted">${loc ? `${esc(loc.levelName)} · ${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : ''} · ${fmtDate(t.createdAt)}
           ${t.wantsVideo ? ` · <span class="chip">${ic('video')} ভিডিও ক্লাস চায়</span>` : ''}</div>
         ${t.question ? `<details style="margin:8px 0"><summary class="small">প্রশ্নটি দেখুন</summary>${questionHtml(t.question, { reveal: true, picked: t.picked ?? -1 })}</details>` : ''}
-        <p style="margin:8px 0"><b>ছাত্রের বার্তা:</b> ${esc(t.message || '')}</p>
+        <p style="margin:8px 0"><b>ছাত্রের মেসেজ:</b> ${esc(t.message || '')}</p>
         <div class="row" style="margin-bottom:10px"><span class="small">${ic('users')} দায়িত্বে:</span>
           ${role === 'owner'
             ? `<select data-as class="input" style="width:auto;padding:6px 10px"><option value="">— কেউ না —</option>
@@ -990,7 +990,7 @@ async function renderTickets(v) {
             <option value="answered" ${t.status === 'answered' ? 'selected' : ''}>উত্তর দেওয়া</option>
             <option value="closed" ${t.status === 'closed' ? 'selected' : ''}>বন্ধ</option>
           </select>
-          <button class="btn" data-save>পাঠান / সংরক্ষণ</button></div></div>`);
+          <button class="btn" data-save>পাঠান / সেভ</button></div></div>`);
       $('[data-save]', el).onclick = async () => {
         const reply = $('[data-r]', el).value.trim();
         let status = $('[data-s]', el).value;
@@ -999,7 +999,7 @@ async function renderTickets(v) {
         if (reply && reply !== (t.reply || '')) Object.assign(patch, { repliedAt: Date.now(), repliedBy: user.uid, repliedByName: myName });
         await S.updateTicket(t.id, patch);
         Object.assign(t, patch);
-        toast('সংরক্ষণ হয়েছে', 'ok');
+        toast('সেভ হয়েছে', 'ok');
         draw();
       };
       const assign = async (uid) => {
@@ -1068,7 +1068,7 @@ function editQuestion(q, { onSave, title = 'প্রশ্ন এডিট' } =
   const m = modal(`
     <header class="qe-top"><div class="grow"><h2>${ic('edit')} ${esc(title)}</h2>
       <p>${q.no ? `Word-এ প্রশ্ন নং ${toBn(q.no)} · ` : ''}বাইরে ক্লিক করলে বন্ধ হবে না</p></div>
-      <button class="btn ok" id="edSave">${ic('checkCircle')} সংরক্ষণ</button></header>
+      <button class="btn ok" id="edSave">${ic('checkCircle')} সেভ</button></header>
     <div class="qe-tabs"><button type="button" data-v="form" class="on">সম্পাদনা</button><button type="button" data-v="see">ছাত্র যা দেখবে</button></div>
     <div class="qe-body">
       <div class="qe-form">
@@ -1158,7 +1158,7 @@ function editQuestion(q, { onSave, title = 'প্রশ্ন এডিট' } =
       m.close();
     } catch (e) {
       btn.disabled = false;
-      toast('সংরক্ষণ হয়নি: ' + e.message, 'bad');
+      toast('সেভ হয়নি: ' + e.message, 'bad');
     }
   };
 }
@@ -1193,7 +1193,7 @@ async function renderReports(v) {
       groups.get(k).push(r);
     }
     v.innerHTML = `<div class="tabs">
-      <button data-f="open">যাচাই বাকি (${toBn(reports.filter((r) => r.status === 'open').length)})</button>
+      <button data-f="open">চেক বাকি (${toBn(reports.filter((r) => r.status === 'open').length)})</button>
       <button data-f="done">সমাধান হয়েছে</button>
       <button data-f="all">সব (${toBn(reports.length)})</button></div>
       <div id="rList">${groups.size ? '' : '<div class="empty-state">কোনো রিপোর্ট নেই</div>'}</div>`;
@@ -1238,7 +1238,7 @@ async function renderReports(v) {
         const qs = qCache[ckey];
         const target = qs.find((x) => x.id === qid);
         if (!target) return toast('প্রশ্নটি ব্যাংকে পাওয়া যায়নি', 'bad');
-        if (!(await confirmBox(`সঠিক উত্তর (${labels[ans]}) করে সংরক্ষণ করবেন? সব ছাত্রের অ্যাপে এটাই দেখাবে।`, 'সংরক্ষণ'))) return;
+        if (!(await confirmBox(`সঠিক উত্তর (${labels[ans]}) করে সেভ করবেন? সব ছাত্রের অ্যাপে এটাই দেখাবে।`, 'সেভ'))) return;
         fix.disabled = true;
         try {
           const meta = metas[ckey] || (await S.getAllChapterMeta())[ckey] || {};
@@ -1254,7 +1254,7 @@ async function renderReports(v) {
           draw();
         } catch (e) {
           fix.disabled = false;
-          toast('সংরক্ষণ হয়নি: ' + e.message, 'bad');
+          toast('সেভ হয়নি: ' + e.message, 'bad');
         }
       };
       const edq = $('[data-edq]', el);
@@ -1319,7 +1319,7 @@ async function renderDupes(v) {
           done++;
         } catch (e) { failed.push(e.message); }
       }
-      toast(failed.length ? `${toBn(done)}টি হয়েছে, ${toBn(failed.length)}টি হয়নি: ${failed[0]}` : `${toBn(done)}টি জোড়ার সিদ্ধান্ত সংরক্ষণ হয়েছে ✅`, failed.length ? 'bad' : 'ok');
+      toast(failed.length ? `${toBn(done)}টি হয়েছে, ${toBn(failed.length)}টি হয়নি: ${failed[0]}` : `${toBn(done)}টি জোড়ার সিদ্ধান্ত সেভ হয়েছে ✅`, failed.length ? 'bad' : 'ok');
       draw();
     });
     const box = $('#dList', v);
@@ -1350,11 +1350,11 @@ async function renderDupes(v) {
           const patch = { status: 'done', decision: k, by: user.uid, byName: user.name || user.email || '' };
           await S.updateDupe(d.id, patch);
           Object.assign(d, patch);
-          toast('সিদ্ধান্ত সংরক্ষণ হয়েছে ✅', 'ok');
+          toast('সিদ্ধান্ত সেভ হয়েছে ✅', 'ok');
           draw();
         } catch (e) {
           b.disabled = false;
-          toast('সংরক্ষণ হয়নি: ' + e.message, 'bad');
+          toast('সেভ হয়নি: ' + e.message, 'bad');
         }
       });
       box.appendChild(el);
@@ -1367,7 +1367,7 @@ async function renderStudents(v) {
   v.innerHTML = '<div class="spinner"></div>';
   let list = [];
   let wallets = {};
-  try { list = await S.listStudents(); wallets = await S.allWallets().catch(() => ({})); } catch (e) { v.innerHTML = `<div class="card">ছাত্রদের তালিকা আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  try { list = await S.listStudents(); wallets = await S.allWallets().catch(() => ({})); } catch (e) { v.innerHTML = `<div class="card">ছাত্রদের লিস্ট আনা যায়নি: ${esc(e.message)}</div>`; return; }
   list.sort((a, b) => (b.lastActive || 0) - (a.lastActive || 0));
   const draw = (q = '') => {
     const rows = list.filter((u) => !q || (u.name || '').includes(q) || (u.email || '').includes(q) || (u.phone || '').includes(q));
@@ -1378,7 +1378,7 @@ async function renderStudents(v) {
       <tbody>${rows.map((u) => {
         const sm = u.summary || {};
         const acc = sm.answered ? Math.round((sm.correct / sm.answered) * 100) : 0;
-        return `<tr class="click" data-su="${esc(u.uid)}" title="বিস্তারিত দেখুন"><td><b>${esc(u.name || '—')}</b><br><span class="small muted">${esc(u.email || '')}</span></td>
+        return `<tr class="click" data-su="${esc(u.uid)}" title="ডিটেইলস দেখুন"><td><b>${esc(u.name || '—')}</b><br><span class="small muted">${esc(u.email || '')}</span></td>
           <td>${esc(u.phone || '—')}</td><td>${u.whatsapp ? `<a href="https://wa.me/88${esc(u.whatsapp)}" target="_blank" rel="noopener">${esc(u.whatsapp)}</a>` : '—'}</td><td>${plus.walletCell(wallets[u.uid])}</td><td>${esc((u.level || '').toUpperCase())}</td><td>${toBn(sm.answered || 0)}</td><td>${toBn(acc)}%</td>
           <td>${toBn(sm.tests || 0)}</td><td>${toBn(sm.passed || 0)}</td><td>${fmtDate(u.lastActive)}</td></tr>`;
       }).join('')}</tbody></table></div>
@@ -1400,14 +1400,14 @@ async function renderSettings(v) {
       <label class="field"><span>পেমেন্টের নির্দেশনা (যেমন বিকাশ/নগদ নম্বর)</span><textarea id="payNote">${esc(cfg.payNote || '')}</textarea></label>
       <label class="field"><span>যোগাযোগ (ফোন/ফেসবুক পেজ)</span><input id="contact" value="${esc(cfg.contact || '')}"></label>
       <label class="field"><span>ছাত্রদের হোমে ঘোষণা (ঐচ্ছিক)</span><textarea id="notice">${esc(cfg.notice || '')}</textarea></label>
-      <div class="row-end"><button class="btn" id="saveCfg">সংরক্ষণ</button></div></div>
+      <div class="row-end"><button class="btn" id="saveCfg">সেভ</button></div></div>
     <div class="card"><h2>${ic('clock')} মডেল টেস্টের নিয়ম (স্ট্যান্ডার্ড অনুযায়ী)</h2>
       <p class="muted small">অধ্যায়ে প্রশ্ন কম থাকলে যেগুলো আছে সেগুলোই এলোমেলো করে পুরো সংখ্যা বানানো হয়। "পাস" পেলে অধ্যায় শেষ ধরা হয়, তার আগে ওই বিষয়ের অন্য অধ্যায়ের টেস্ট লক থাকে।</p>
       <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>স্ট্যান্ডার্ড</th><th>প্রশ্ন</th><th>মিনিট</th><th>পাস</th><th>পরের টার্গেট</th></tr></thead><tbody>
       ${Object.values(TRACKS).map((t) => { const e = trackExam(t.id, cfg); return `<tr><td>${t.icon} ${esc(t.short)}</td>
         ${['questions', 'minutes', 'pass', 'target'].map((k) => `<td><input class="input" type="number" min="1" data-rule="${t.id}.${k}" value="${e[k]}" style="width:80px;padding:6px 8px"></td>`).join('')}</tr>`; }).join('')}
       </tbody></table></div>
-      <div class="row-end"><button class="btn" data-savecfg>সংরক্ষণ</button></div></div>
+      <div class="row-end"><button class="btn" data-savecfg>সেভ</button></div></div>
     <div class="card"><div class="row-between"><div><h2>${ic('users')} স্টাফ ও শিক্ষক</h2><p class="muted small">অ্যাকাউন্ট খোলা, কে কোন অংশ সামলাবেন, কোন বিষয়ের টিকেট কার কাছে যাবে — এখন আলাদা পাতায়।</p></div><button class="btn" id="toStaff">খুলুন ${ic('next')}</button></div></div>
     <div class="card"><h2>${ic('alert')} এরর লগ</h2><p class="muted small">অ্যাপে কোনো অপ্রত্যাশিত সমস্যা হলে এখানে জমা হয়, যাতে আমরা দ্রুত ঠিক করতে পারি। খালি থাকাই ভালো।</p><div id="errList" class="small" style="margin-top:8px"></div></div>
     <div class="card"><h2>ℹ️ সিস্টেম</h2>
@@ -1439,6 +1439,6 @@ async function renderSettings(v) {
         return r;
       })(),
     });
-    toast('সংরক্ষণ হয়েছে', 'ok');
+    toast('সেভ হয়েছে', 'ok');
   };
 }

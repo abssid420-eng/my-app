@@ -28,8 +28,8 @@ export async function renderProducts(sv, X, reload) {
   const sold = soldMap(orders);
   list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const low = list.filter((p) => p.published && p.stock >= 0 && p.stock <= 5);
-  sv.innerHTML = `<div class="kpi-mini"><span>মোট <b>${toBn(list.length)}</b></span><span>প্রকাশিত <b>${toBn(list.filter((p) => p.published).length)}</b></span><span>বিক্রি হয়েছে <b>${toBn(Object.values(sold).reduce((a, b) => a + b, 0))}</b> কপি</span><span>স্টক কম <b>${toBn(low.length)}</b></span></div>
-    <div class="card"><div class="row-between"><div class="row"><label class="field" style="margin:0"><span>ডেলিভারি চার্জ (৳)</span><input id="dFee" type="number" min="0" value="${cfg.deliveryFee ?? 60}" style="max-width:120px"></label><button class="btn small ghost" id="dSave">সংরক্ষণ</button></div>
+  sv.innerHTML = `<div class="kpi-mini"><span>মোট <b>${toBn(list.length)}</b></span><span>পাবলিশড <b>${toBn(list.filter((p) => p.published).length)}</b></span><span>বিক্রি হয়েছে <b>${toBn(Object.values(sold).reduce((a, b) => a + b, 0))}</b> কপি</span><span>স্টক কম <b>${toBn(low.length)}</b></span></div>
+    <div class="card"><div class="row-between"><div class="row"><label class="field" style="margin:0"><span>ডেলিভারি চার্জ (৳)</span><input id="dFee" type="number" min="0" value="${cfg.deliveryFee ?? 60}" style="max-width:120px"></label><button class="btn small ghost" id="dSave">সেভ</button></div>
       <span class="row"><input class="input" id="pQ" placeholder="খুঁজুন: নাম/লেখক" style="width:200px"><button class="btn ghost" id="pQr">অধ্যায়ের QR শিট</button><button class="btn ghost" id="pDemo">${ic('sparkle')} নমুনা ডেটা</button><button class="btn" id="pNew">${ic('plus')} নতুন বই/ম্যাটেরিয়াল</button></span></div></div>
     <div id="pList"></div>`;
   const draw = () => {
@@ -37,10 +37,10 @@ export async function renderProducts(sv, X, reload) {
     const shown = list.filter((p) => !q || `${p.title} ${p.author || ''} ${p.publisher || ''}`.toLowerCase().includes(q));
     $('#pList', sv).innerHTML = shown.length ? `<div class="bk-admin">${shown.map((p) => `<div class="bk-row">
       <span class="bk-thumb" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}</span>
-      <div class="grow"><b>${esc(p.title)}</b> ${p.demo ? '<span class="demo-tag">নমুনা</span> ' : ''}${p.published ? '<span class="chip ok">প্রকাশিত</span>' : '<span class="chip">খসড়া</span>'}${p.featured ? ' <span class="chip warn">বিশেষ</span>' : ''}
+      <div class="grow"><b>${esc(p.title)}</b> ${p.demo ? '<span class="demo-tag">নমুনা</span> ' : ''}${p.published ? '<span class="chip ok">পাবলিশড</span>' : '<span class="chip">ড্রাফট</span>'}${p.featured ? ' <span class="chip warn">বিশেষ</span>' : ''}
         <br><span class="small muted">${esc(TYPES[p.type] || '')}${p.author ? ' · ' + esc(p.author) : ''}${p.publisher ? ' · ' + esc(p.publisher) : ''}</span>
         <br><span class="small"><b>${fmtTk(p.price)}</b>${offPct(p) ? ` <s class="muted">${fmtTk(p.mrp)}</s> <span class="off-chip">${toBn(offPct(p))}% ছাড়</span>` : ''} · স্টক ${p.stock === -1 || p.stock == null ? 'অসীম' : `<b class="${p.stock <= 5 ? 'bad-text' : ''}">${toBn(p.stock)}</b>`} · বিক্রি ${toBn(sold[p.id] || 0)} · প্রিভিউ ${toBn(p.previewCount || 0)} পৃষ্ঠা</span>${waitN(p.id) ? ` <button class="chip warn" data-wl="${esc(p.id)}">🔔 ${toBn(waitN(p.id))} জন অপেক্ষায়</button>` : ''}</div>
-      <span class="row"><button class="btn small" data-pe="${esc(p.id)}">${ic('edit')} এডিট</button><button class="btn small ghost" data-pp="${esc(p.id)}">${p.published ? 'প্রকাশ বন্ধ' : 'প্রকাশ'}</button>${p.published && !p.demo ? `<button class="btn small ghost" data-adl="${esc(p.id)}" title="বিজ্ঞাপনের লিংক কপি">${ic('share')} লিংক</button>` : ''}<button class="btn small ghost" data-pc="${esc(p.id)}" title="কপি">${ic('copy')}</button><button class="btn small ghost" data-pd="${esc(p.id)}" title="মুছুন">${ic('trash')}</button></span></div>`).join('')}</div>`
+      <span class="row"><button class="btn small" data-pe="${esc(p.id)}">${ic('edit')} এডিট</button><button class="btn small ghost" data-pp="${esc(p.id)}">${p.published ? 'পাবলিশ বন্ধ' : 'পাবলিশ'}</button>${p.published && !p.demo ? `<button class="btn small ghost" data-adl="${esc(p.id)}" title="অ্যাডের লিংক কপি">${ic('share')} লিংক</button>` : ''}<button class="btn small ghost" data-pc="${esc(p.id)}" title="কপি">${ic('copy')}</button><button class="btn small ghost" data-pd="${esc(p.id)}" title="মুছুন">${ic('trash')}</button></span></div>`).join('')}</div>`
       : `<div class="card empty-state"><div class="big">${icon('book')}</div>${list.length ? 'কিছু মেলেনি।' : 'এখনো কোনো বই নেই। "নতুন বই/ম্যাটেরিয়াল" চাপুন।'}</div>`;
     const find = (id) => list.find((x) => x.id === id);
     $$('[data-adl]', sv).forEach((b) => b.onclick = () => import('./admin-lp.js').then((m) => m.copyText(m.bookLink(b.dataset.adl))));
@@ -61,7 +61,7 @@ export async function renderProducts(sv, X, reload) {
   };
   $('#pQ', sv).oninput = draw;
   draw();
-  $('#dSave', sv).onclick = once($('#dSave', sv), async () => { await S.saveAppSettings({ deliveryFee: Math.max(0, Math.round(+$('#dFee', sv).value || 0)) }); toast('সংরক্ষণ হয়েছে', 'ok'); });
+  $('#dSave', sv).onclick = once($('#dSave', sv), async () => { await S.saveAppSettings({ deliveryFee: Math.max(0, Math.round(+$('#dFee', sv).value || 0)) }); toast('সেভ হয়েছে', 'ok'); });
   $('#pNew', sv).onclick = () => editBook(sv, X, null, reload);
   $('#pQr', sv).onclick = () => { const subs = Object.entries(X.cur.levels || {}).flatMap(([lv, L]) => (L.subjects || []).map((s) => [lv, s])); const md = modal(`<h2>কোন বইয়ের অধ্যায়ের QR?</h2><select class="input" id="qrS">${subs.map(([lv, s]) => `<option value="${lv}|${esc(s.id)}">${lv.toUpperCase()} — ${esc(s.name)}</option>`).join('')}</select><div class="row-end" style="margin-top:10px"><button class="btn" id="qrGo">প্রিন্ট শিট</button></div>`); $('#qrGo', md.el).onclick = () => { const [lv, sid] = $('#qrS', md.el).value.split('|'); import('./admin-tools.js').then((m) => m.qrSheet(X.cur, lv, sid, location.origin + location.pathname.replace(/[^/]*$/, ''))); }; };
   $('#pDemo', sv).onclick = () => import('./admin-demo.js').then((m) => m.demoPanel(X, reload));
@@ -104,8 +104,8 @@ async function editBook(sv, X, p0, reload) {
         <div class="form-row3"><label class="field"><span>সংস্করণ</span><input id="bE" value="${esc(p.edition || '')}" placeholder="যেমন: ২০২৭ সংস্করণ"></label><label class="field"><span>পৃষ্ঠা</span><input id="bN" type="number" min="0" value="${p.pages || ''}"></label><label class="field"><span>ISBN</span><input id="bI" value="${esc(p.isbn || '')}"></label></div>
         <div class="form-row"><label class="field"><span>ভাষা</span><select id="bG">${opt(['বাংলা', 'English', 'বাংলা ও English'], p.language)}</select></label><label class="field"><span>বাঁধাই</span><select id="bB">${opt(BINDING, p.binding)}</select></label></div></div>
       <div class="card"><h3>${ic('wallet')} দাম ও স্টক</h3>
-        <div class="form-row3"><label class="field"><span>মুদ্রিত মূল্য (৳)</span><input id="bM" type="number" min="0" value="${p.mrp || ''}" placeholder="বইয়ের গায়ে লেখা"></label>
-          <label class="field"><span>বিক্রয় মূল্য (৳) *</span><input id="bR" type="number" min="1" value="${p.price || ''}"></label>
+        <div class="form-row3"><label class="field"><span>মুদ্রিত দাম (৳)</span><input id="bM" type="number" min="0" value="${p.mrp || ''}" placeholder="বইয়ের গায়ে লেখা"></label>
+          <label class="field"><span>বিক্রি দাম (৳) *</span><input id="bR" type="number" min="1" value="${p.price || ''}"></label>
           <label class="field"><span>কেনা দাম (৳, শুধু আপনি দেখবেন — লাভের হিসাবে)</span><input id="bC" type="number" min="0" value="${(costs.c || {})[p.id] ?? ''}"></label><label class="field"><span>স্টক (খালি = অসীম)</span><input id="bK" type="number" min="0" value="${p.stock >= 0 ? p.stock : ''}"></label></div>
         <p class="small" id="offLine"></p></div>
       <div class="card" id="bunCard" style="display:none"><h3>এই সেটে যে বইগুলো থাকবে</h3><p class="small muted">সেট কিনলে সবগুলো একসাথে যাবে; স্টক থেকে প্রতিটা বই কমবে। কভারে সব বইয়ের ছবি একসাথে দিন।</p>
@@ -116,8 +116,8 @@ async function editBook(sv, X, p0, reload) {
         <div class="form-row"><label class="check"><input type="checkbox" id="bPre" ${p.preorder ? 'checked' : ''}> 📅 প্রি-অর্ডার (বই এখনো আসেনি — স্টক ছাড়াই অর্ডার নেওয়া যাবে)</label><label class="field"><span>কবে আসবে (যেমন: ১৫ জানুয়ারি)</span><input id="bRel" value="${esc(p.release || '')}"></label></div>
         <div class="field"><span>এই বই কিনলে (পৌঁছানোর পর) যে বিষয়ের MCQ প্র্যাকটিস ফ্রি খুলে যাবে</span><div class="lp-extras" id="bUnl">${Object.entries(X.cur.levels || {}).flatMap(([lv, L]) => (L.subjects || []).map((s) => `<label class="check"><input type="checkbox" value="${lv}_${esc(s.id)}" ${(p.unlocks || []).includes(lv + '_' + s.id) ? 'checked' : ''}> ${lv.toUpperCase()} ${esc(s.name)}</label>`)).join('')}</div></div>
         <label class="check"><input type="checkbox" id="bF" ${p.featured ? 'checked' : ''}> "বিশেষ / বেস্টসেলার" সারিতে দেখাও</label>
-        <label class="check"><input type="checkbox" id="bPub" ${p.published ? 'checked' : ''}> ছাত্রদের জন্য প্রকাশ করুন</label>
-        <div class="row-end"><button class="btn big" id="bGo">${ic('check')} সংরক্ষণ</button></div></div>
+        <label class="check"><input type="checkbox" id="bPub" ${p.published ? 'checked' : ''}> ছাত্রদের জন্য পাবলিশ করুন</label>
+        <div class="row-end"><button class="btn big" id="bGo">${ic('check')} সেভ</button></div></div>
     </div>
     <div class="bk-side"><div class="bk-sticky"><p class="small muted" style="margin:0 0 6px">${ic('eye')} ছাত্ররা যেভাবে দেখবে</p><div id="pv"></div></div></div>
   </div>`;
@@ -140,7 +140,7 @@ async function editBook(sv, X, p0, reload) {
     const d = val();
     const c = $('#cvUrl', sv).value.trim() || cover;
     const off = d.mrp > d.price && d.price ? Math.round((d.mrp - d.price) / d.mrp * 100) : 0;
-    $('#offLine', sv).innerHTML = d.price ? (off ? `ছাত্র দেখবে: <b>${fmtTk(d.price)}</b> <s class="muted">${fmtTk(d.mrp)}</s> <span class="off-chip">${toBn(off)}% ছাড়</span> — ${fmtTk(d.mrp - d.price)} সাশ্রয়` : 'মুদ্রিত মূল্য বিক্রয় মূল্যের চেয়ে বেশি দিলে ছাড় (%) দেখাবে।') + (d.mrp && d.mrp < d.price ? ' <span class="bad-text">মুদ্রিত মূল্য বিক্রয় মূল্যের চেয়ে কম!</span>' : '') : '';
+    $('#offLine', sv).innerHTML = d.price ? (off ? `ছাত্র দেখবে: <b>${fmtTk(d.price)}</b> <s class="muted">${fmtTk(d.mrp)}</s> <span class="off-chip">${toBn(off)}% ছাড়</span> — ${fmtTk(d.mrp - d.price)} সাশ্রয়` : 'মুদ্রিত দাম বিক্রি দামের চেয়ে বেশি দিলে ছাড় (%) দেখাবে।') + (d.mrp && d.mrp < d.price ? ' <span class="bad-text">মুদ্রিত দাম বিক্রি দামের চেয়ে কম!</span>' : '') : '';
     $('#pv', sv).innerHTML = `<div class="bk-card demo">${off ? `<span class="bk-off">${toBn(off)}%<br>ছাড়</span>` : ''}
         <span class="bk-cover" style="${c ? `background-image:url('${esc(c)}')` : ''}">${c ? '' : icon('book')}${pages.length || d.previewPdf ? '<span class="bk-peek">একটু পড়ে দেখুন</span>' : ''}</span>
         <span class="bk-info"><b class="bk-title">${esc(d.title || 'বইয়ের নাম')}</b><span class="bk-author">${esc(d.author || TYPES[d.type])}</span>
@@ -180,7 +180,7 @@ async function editBook(sv, X, p0, reload) {
     if (!on) return;
     const ids = $$('#bunList input:checked', sv).map((x) => x.value);
     const sum = ids.reduce((a, x) => a + ((allP.find((q) => q.id === x) || {}).price || 0), 0);
-    $('#bunSum', sv).innerHTML = ids.length ? `${toBn(ids.length)}টি বই · আলাদা কিনলে <b>${fmtTk(sum)}</b>। সেটের বিক্রয় মূল্য এর চেয়ে কম রাখুন — মুদ্রিত মূল্যের ঘরে ${fmtTk(sum)} বসানো হলো।` : 'অন্তত ২টি বই বাছুন।';
+    $('#bunSum', sv).innerHTML = ids.length ? `${toBn(ids.length)}টি বই · আলাদা কিনলে <b>${fmtTk(sum)}</b>। সেটের বিক্রি দাম এর চেয়ে কম রাখুন — মুদ্রিত দামের ঘরে ${fmtTk(sum)} বসানো হলো।` : 'অন্তত ২টি বই বাছুন।';
     if (ids.length) $('#bM', sv).value = sum;
   };
   $('#bY', sv).addEventListener('change', () => { drawBun(); preview(); });
@@ -189,11 +189,11 @@ async function editBook(sv, X, p0, reload) {
   $('#bGo', sv).onclick = once($('#bGo', sv), async () => {
     const d = val();
     if (!d.title) return toast('বইয়ের নাম দিন', 'bad');
-    if (d.price < 1) return toast('বিক্রয় মূল্য দিন', 'bad');
+    if (d.price < 1) return toast('বিক্রি দাম দিন', 'bad');
     if (d.type === 'bundle' && d.includes.length < 2) return toast('সেটে অন্তত ২টি বই বাছুন', 'bad');
     if (d.type === 'bundle' && d.price >= d.includes.reduce((a, x) => a + ((allP.find((q) => q.id === x) || {}).price || 0), 0)) return toast('সেটের দাম আলাদা আলাদা কেনার মোট দামের চেয়ে কম রাখুন — তবেই ছাত্রের লাভ', 'bad');
-    if (d.mrp && d.mrp < d.price) return toast('মুদ্রিত মূল্য বিক্রয় মূল্যের চেয়ে কম হতে পারে না', 'bad');
-    if (d.published && !(cover || $('#cvUrl', sv).value.trim())) return toast('প্রকাশ করতে কভারের ছবি দিন', 'bad');
+    if (d.mrp && d.mrp < d.price) return toast('মুদ্রিত দাম বিক্রি দামের চেয়ে কম হতে পারে না', 'bad');
+    if (d.published && !(cover || $('#cvUrl', sv).value.trim())) return toast('পাবলিশ করতে কভারের ছবি দিন', 'bad');
     const id = isNew ? S.newId('products') : p.id;
     const old = isNew ? [] : srcPages;
     try {
@@ -207,9 +207,9 @@ async function editBook(sv, X, p0, reload) {
         const wl = await S.list('waitlist', 'pid', id).catch(() => []);
         for (const w of wl.filter((x) => x.uid)) S.notify(w.uid, 'বই আবার স্টকে!', `${d.title} এখন পাওয়া যাচ্ছে — দেরি না করে অর্ডার করো।`, '#/book/' + id);
         const phones = wl.filter((x) => !x.uid && x.phone).map((x) => x.phone);
-        if (wl.length) toast(`${toBn(wl.filter((x) => x.uid).length)} জনকে অ্যাপে জানানো হলো${phones.length ? `; ${toBn(phones.length)}টি নম্বরে ফোন/SMS দিন (বইয়ের তালিকায় "অপেক্ষায়" চাপুন)` : ''}`, 'ok');
+        if (wl.length) toast(`${toBn(wl.filter((x) => x.uid).length)} জনকে অ্যাপে জানানো হলো${phones.length ? `; ${toBn(phones.length)}টি নম্বরে ফোন/SMS দিন (বইয়ের লিস্টে "অপেক্ষায়" চাপুন)` : ''}`, 'ok');
       }
-      toast('সংরক্ষণ হয়েছে', 'ok'); reload();
+      toast('সেভ হয়েছে', 'ok'); reload();
     } catch (e) { toast(e.message, 'bad'); }
   });
 }

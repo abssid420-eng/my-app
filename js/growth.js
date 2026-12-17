@@ -1,4 +1,4 @@
-// "আমার অগ্রগতি" — what keeps a student coming back:
+// "আমার প্রোগ্রেস" — what keeps a student coming back:
 // - level and XP, and badges for real milestones (a new one gets a celebration)
 // - the weekly leaderboard (MCQs answered this week; whole country or own class)
 // - weak chapters, with a practice button and the book that covers that subject
@@ -34,7 +34,7 @@ export function statsOf(prog) {
   const focus = Object.values(p.focus || {}).reduce((a, n) => a + n, 0);
   return { focus, a: tot.a || 0, c: tot.c || 0, t: tot.t || 0, streak: (p.streak || {}).n || 0, best: (p.streak || {}).best || 0, ch, perfect, fb, days, week, acc: tot.a ? (tot.c || 0) / tot.a : 0 };
 }
-const LEVELS = [[0, 'নবীন'], [200, 'শিক্ষানবিশ'], [500, 'অনুসন্ধানী'], [1000, 'অধ্যবসায়ী'], [2000, 'দক্ষ'], [3500, 'চৌকস'], [5500, 'বিশেষজ্ঞ'], [8000, 'মাস্টার'], [12000, 'গ্র্যান্ডমাস্টার'], [18000, 'কিংবদন্তি']];
+const LEVELS = [[0, 'নবীন'], [200, 'শিক্ষানবিশ'], [500, 'সার্চী'], [1000, 'অধ্যবসায়ী'], [2000, 'দক্ষ'], [3500, 'চৌকস'], [5500, 'বিশেষজ্ঞ'], [8000, 'মাস্টার'], [12000, 'গ্র্যান্ডমাস্টার'], [18000, 'কিংবদন্তি']];
 export function levelOf(st) {
   const xp = st.c + 20 * st.t + 100 * st.ch + 50 * st.fb + (st.focus || 0);
   let i = 0; while (i < LEVELS.length - 1 && xp >= LEVELS[i + 1][0]) i++;
@@ -91,7 +91,7 @@ export async function pushWeek(force) {
 
 // ---------------- the page ----------------
 export async function renderGrowth() {
-  C.setTop('আমার অগ্রগতি', true);
+  C.setTop('আমার প্রোগ্রেস', true);
   const prof = C.profile || {};
   const st = statsOf(C.prog);
   const lv = levelOf(st);
@@ -108,9 +108,9 @@ export async function renderGrowth() {
     <div class="card"><h3>ব্যাজ (${toBn(BADGES.filter((b) => have.has(b[0]) || b[4](st)).length)}/${toBn(BADGES.length)})</h3><div class="gr-badges">${BADGES.map((b) => { const on = have.has(b[0]) || b[4](st); return `<div class="gr-badge ${on ? 'on' : ''}" title="${esc(b[3])}"><span>${b[1]}</span><b>${esc(b[2])}</b><small>${esc(b[3])}</small></div>`; }).join('')}</div></div>
     <div class="card" id="planBox"></div>
     <div id="grMore"></div>
-    <div class="card"><h3>যেসব অধ্যায়ে আরেকটু জোর দাও</h3>${weak.length ? weak.map((w) => `<div class="gr-weak"><div class="grow"><b>${esc(w.loc.chapter.name)}</b><span class="small muted">${esc(w.loc.subject.name)} · ${toBn(w.n)}টি উত্তরে ${toBn(w.pct)}% সঠিক</span><i><em style="width:${w.pct}%"></em></i></div><span class="row"><button class="btn small" data-go="${esc(w.k)}">অনুশীলন</button><button class="btn small ghost" data-chal="${esc(w.k)}">চ্যালেঞ্জ</button></span></div><div class="gr-book" data-bk-sub="${esc(w.loc.subject.name)}"></div>`).join('') : '<p class="muted small" style="margin:0">এখনো এমন কোনো অধ্যায় নেই — দারুণ! (কোনো অধ্যায়ে ১০টির বেশি উত্তর দিলে এখানে হিসাব আসবে)</p>'}</div>
-    <div class="card"><h3>অভিভাবককে জানাও</h3><p class="small muted">এই সপ্তাহের অগ্রগতি এক ট্যাপে অভিভাবকের WhatsApp-এ পাঠাও।</p>
-      <div class="par-link"><button class="btn small" id="parLink">অভিভাবকের জন্য লাইভ লিংক</button><span class="small muted">লিংক খুললেই সবসময়ের হালনাগাদ অগ্রগতি দেখবেন — অ্যাকাউন্ট লাগবে না</span></div>
+    <div class="card"><h3>যেসব অধ্যায়ে আরেকটু জোর দাও</h3>${weak.length ? weak.map((w) => `<div class="gr-weak"><div class="grow"><b>${esc(w.loc.chapter.name)}</b><span class="small muted">${esc(w.loc.subject.name)} · ${toBn(w.n)}টি উত্তরে ${toBn(w.pct)}% সঠিক</span><i><em style="width:${w.pct}%"></em></i></div><span class="row"><button class="btn small" data-go="${esc(w.k)}">প্র্যাকটিস</button><button class="btn small ghost" data-chal="${esc(w.k)}">চ্যালেঞ্জ</button></span></div><div class="gr-book" data-bk-sub="${esc(w.loc.subject.name)}"></div>`).join('') : '<p class="muted small" style="margin:0">এখনো এমন কোনো অধ্যায় নেই — দারুণ! (কোনো অধ্যায়ে ১০টির বেশি উত্তর দিলে এখানে হিসাব আসবে)</p>'}</div>
+    <div class="card"><h3>অভিভাবককে জানাও</h3><p class="small muted">এই সপ্তাহের প্রোগ্রেস এক ট্যাপে অভিভাবকের WhatsApp-এ পাঠাও।</p>
+      <div class="par-link"><button class="btn small" id="parLink">অভিভাবকের জন্য লাইভ লিংক</button><span class="small muted">লিংক খুললেই সবসময়ের আপডেট প্রোগ্রেস দেখবেন — অ্যাকাউন্ট লাগবে না</span></div>
       <div class="form-row"><label class="field"><span>অভিভাবকের মোবাইল</span><input id="parPh" type="tel" value="${esc(prof.parentPhone || '')}" placeholder="01XXXXXXXXX"></label><div class="field" style="align-self:end"><button class="btn block" id="parGo">WhatsApp-এ পাঠাও</button></div></div></div>`;
   // the leaderboard
   let lbData = null;
@@ -194,7 +194,7 @@ export async function renderChallenge(id) {
   C.root.innerHTML = `<div class="card ch-head"><span class="ch-vs">⚔️</span><h2>${esc(ch.title)}</h2><p class="muted small">${esc(ch.sub || '')} · ${toBn(ch.qs.length)}টি MCQ · ${esc(ch.name || '')}-এর চ্যালেঞ্জ</p>
       ${mine ? '' : `<button class="btn big block" id="chGo">শুরু করো</button>`}
       <div class="row" style="justify-content:center;margin-top:10px"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(share)}">বন্ধুকে পাঠাও</a><button class="btn small ghost" id="chCopy">${ic('copy')} লিংক কপি</button></div></div>
-    <div class="card"><h3>ফলাফল</h3>${board.length ? `<ol class="lb-list">${board.map((r, i) => `<li class="${r.uid === C.user.uid ? 'me' : ''}"><span class="lb-r">${['🥇', '🥈', '🥉'][i] || toBn(i + 1)}</span><b>${esc(r.n)}</b><span>${toBn(r.s)}/${toBn(ch.qs.length)} · ${toBn(Math.round(r.ms / 1000))} সে.</span></li>`).join('')}</ol>` : '<p class="muted small">এখনো কেউ দেয়নি।</p>'}</div>`;
+    <div class="card"><h3>রেজাল্ট</h3>${board.length ? `<ol class="lb-list">${board.map((r, i) => `<li class="${r.uid === C.user.uid ? 'me' : ''}"><span class="lb-r">${['🥇', '🥈', '🥉'][i] || toBn(i + 1)}</span><b>${esc(r.n)}</b><span>${toBn(r.s)}/${toBn(ch.qs.length)} · ${toBn(Math.round(r.ms / 1000))} সে.</span></li>`).join('')}</ol>` : '<p class="muted small">এখনো কেউ দেয়নি।</p>'}</div>`;
   $('#chCopy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('লিংক কপি হয়েছে', 'ok'); } catch { toast(link); } };
   if ($('#chGo')) $('#chGo').onclick = () => runChallenge(id, ch);
 }

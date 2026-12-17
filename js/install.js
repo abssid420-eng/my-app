@@ -20,7 +20,7 @@ export function installedModal(already = false) {
   window.__instShown = true;
   const md = modal(`<div class="inst-done"><img src="icons/icon-192.png" alt=""><h2>${ic('checkCircle')} ${already ? 'অ্যাপ আগেই ইনস্টল করা আছে' : 'অ্যাপ ইনস্টল হয়েছে!'}</h2>
     <p>এখন এই ব্রাউজারটা <b>বন্ধ করো</b>, তারপর অ্যাপটা এভাবে খোলো:</p>
-    <ol class="inst-where"><li>ফোনের <b>হোম স্ক্রিনে</b> বা <b>অ্যাপের তালিকায়</b> (নিচ থেকে ওপরে সোয়াইপ) যাও</li><li><b>Orbit Academy</b> আইকনে চাপ দাও</li></ol>
+    <ol class="inst-where"><li>ফোনের <b>হোম স্ক্রিনে</b> বা <b>অ্যাপের লিস্টে</b> (নিচ থেকে ওপরে সোয়াইপ) যাও</li><li><b>Orbit Academy</b> আইকনে চাপ দাও</li></ol>
     <p class="small muted">কম্পিউটারে হলে ডেস্কটপ বা স্টার্ট মেনু থেকে খোলো।</p>
     <button class="btn big block" id="instOk">বুঝেছি</button></div>`, { onClose: () => { window.__instShown = false; } });
   const ok = $('#instOk', md.el); if (ok) ok.onclick = () => md.close();
@@ -63,7 +63,7 @@ export function renderInstall(X) {
   X.setTop('অ্যাপ ডাউনলোড', true);
   const st = X.settings || {}; const g = st.appGift ?? 200; const m = st.appMatch ?? 200; const min = st.appMatchMin ?? 200;
   const installed = isInstalled();
-  const gift = g > 0 ? `<div class="card inst-steps"><h3>${toBn(g)} টাকা নিশ্চিত উপহার</h3><ol><li>ইনস্টল করা অ্যাপ খুলে লগইন করো — ওয়ালেটে ৳${toBn(g)} যোগ হবে।</li>${m > 0 ? `<li>এরপর ৳${toBn(min)} রিচার্জ করলে আরও ৳${toBn(m)} পাবে।</li>` : ''}</ol><p class="small muted">শুধু কোর্স ও প্ল্যানে, একবার।</p></div>` : '';
+  const gift = g > 0 ? `<div class="card inst-steps"><h3>${toBn(g)} টাকা নিশ্চিত গিফট</h3><ol><li>ইনস্টল করা অ্যাপ খুলে লগইন করো — ওয়ালেটে ৳${toBn(g)} যোগ হবে।</li>${m > 0 ? `<li>এরপর ৳${toBn(min)} রিচার্জ করলে আরও ৳${toBn(m)} পাবে।</li>` : ''}</ol><p class="small muted">শুধু কোর্স ও প্ল্যানে, একবার।</p></div>` : '';
   X.root.innerHTML = `<div class="card inst-card"><img src="icons/icon-192.png" alt=""><h2>Orbit Academy অ্যাপ</h2><p class="muted">Play Store ছাড়াই, সরাসরি এই সাইট থেকে। নিজে থেকে আপডেট হয়।</p>
     ${installed ? '<p class="ok-text"><b>অ্যাপ ইনস্টল করা আছে — তুমি এখন অ্যাপেই আছ।</b></p>' : `<button class="btn big block cta" id="instGo">${ic('download')} অ্যাপ ইনস্টল করো</button><p class="small muted">কয়েক সেকেন্ডের কাজ · জায়গা নেয় খুব অল্প</p>`}</div>${gift}`;
   if ($('#instGo')) $('#instGo').onclick = once($('#instGo'), installNow);

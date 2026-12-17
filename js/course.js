@@ -32,7 +32,7 @@ export const courseCard = (c) => {
   <span class="course-cover" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.cover ? '' : icon('video')}${c.level ? `<span class="lvl">${esc(LEVELS[c.level] || c.level)}</span>` : ''}${c.badge ? `<span class="cbadge">${esc(c.badge)}</span>` : ''}${c.demo ? '<span class="demo-tag">নমুনা</span>' : ''}</span>
   <span class="course-body"><span class="cc-tag">${esc([c.subject, c.type && c.type !== 'recorded' ? CTYPES[c.type] : ''].filter(Boolean).join(' · ') || 'কোর্স')}</span><b>${esc(c.title)}</b><span class="cc-teacher">${esc(who || 'Orbit Academy')}</span>
   <span class="cc-meta">${meta.map((x) => `<span>${x}</span>`).join('')}</span>
-  <span class="cc-foot">${has(c) ? '<span class="chip ok">কেনা হয়েছে</span>' : `<span><b>${p ? fmtTk(p) : 'ফ্রি'}</b>${old ? `<s>${fmtTk(old)}</s><em class="cc-off">${toBn(off)}%</em>` : ''}</span>`}<span class="cc-go">বিস্তারিত দেখুন</span></span></span></button>`;
+  <span class="cc-foot">${has(c) ? '<span class="chip ok">কেনা হয়েছে</span>' : `<span><b>${p ? fmtTk(p) : 'ফ্রি'}</b>${old ? `<s>${fmtTk(old)}</s><em class="cc-off">${toBn(off)}%</em>` : ''}</span>`}<span class="cc-go">ডিটেইলস দেখুন</span></span></span></button>`;
 };
 const bindCards = () => $$('[data-c]', C.root).forEach((b) => b.onclick = () => C.go(`#/course/${b.dataset.c}`));
 
@@ -140,7 +140,7 @@ async function classroom(c, secs, content, tab) {
   const locks = C.staff ? {} : lockedMap(c, secs, pg);
   const next = all.find((l) => l.id === pg.last && !locks[l.id]) || all.find((l) => !pg.done[l.id] && !locks[l.id]) || all[0];
   const lives = (content.live || []).slice().sort((a, b) => b.at - a.at);
-  const items = [['cur', 'কারিকুলাম'], ['ov', 'সারাংশ'], ['files', 'নোট ও ফাইল'], ...(lives.length ? [['live', 'লাইভ']] : []), ['res', 'রেজাল্ট'], ...(content.formula ? [['formula', 'সূত্র']] : []), ['qa', 'প্রশ্নোত্তর'], ['info', 'তথ্য ও রিভিউ']];
+  const items = [['cur', 'কারিকুলাম'], ['ov', 'সারাংশ'], ['files', 'নোট ও ফাইল'], ...(lives.length ? [['live', 'লাইভ']] : []), ['res', 'রেজাল্ট'], ...(content.formula ? [['formula', 'সূত্র']] : []), ['qa', 'প্রশ্ন-উত্তর'], ['info', 'তথ্য ও রিভিউ']];
   const st = statsOf(all, pg);
   const left = all.length - n;
   // a student who has not finished anything yet gets three plain steps instead of numbers
@@ -150,7 +150,7 @@ async function classroom(c, secs, content, tab) {
   const guide = !newbie ? '' : `<section class="card guide"><h3>কোর্স শুরু করো ৩টি ধাপে</h3><ol>
       ${li(1, 'প্রথম লেসনটা খোলো', 'নিচের বোতামে চাপ দাও, ভিডিও চালু করো')}
       ${li(2, 'দেখা শেষে শিট পড়ো ও পরীক্ষা দাও', 'ভিডিওর নিচেই "শিট ও নোট" আর "পরীক্ষা"')}
-      ${li(3, '"লেসন শেষ করলাম" চাপো', 'অগ্রগতি জমা হবে, পরের লেসনে যাবে')}</ol>
+      ${li(3, '"লেসন শেষ করলাম" চাপো', 'প্রোগ্রেস জমা হবে, পরের লেসনে যাবে')}</ol>
     <button class="btn block big" data-gl="${next.id}">${step === 1 ? 'প্রথম লেসন শুরু করো' : 'যে লেসনে ছিলে সেখানে যাও'}</button>
     <button type="button" class="linkbtn small" id="crGuideOff">বুঝেছি, আর দেখিও না</button></section>`;
   set(`${heroHtml(c, st, pct)}${guide}${newbie ? '' : resumeHtml(next, pg, st, c) + statsHtml(st)}
@@ -263,7 +263,7 @@ async function lessonPage(c, secs, l) {
   const metaChips = [l.dur ? [ic('clock'), hhmm(l.dur)] : null, (l.quiz || []).length ? [ic('exam'), `${toBn(l.quiz.length)}টি প্রশ্নের পরীক্ষা`] : null, l.pdf ? [ic('file'), 'লেকচার শিট'] : null, l.task ? [ic('edit'), 'লিখিত কাজ'] : null, l.free ? [ic('unlock'), 'ফ্রি প্রিভিউ'] : null].filter(Boolean);
   set(`<div class="ls-wrap"><div class="ls-main">
     <div class="ls-top"><button class="btn small ghost" id="back">${ic('back')} কারিকুলাম</button><div class="grow"><small class="muted">${esc((secOf && secOf.t) || '')}</small></div><span class="chip">${toBn(i + 1)}/${toBn(all.length)}</span></div>
-    <div class="ls-bar" title="কোর্সের অগ্রগতি"><i style="width:${all.length ? (doneN / all.length) * 100 : 0}%"></i></div>
+    <div class="ls-bar" title="কোর্সের প্রোগ্রেস"><i style="width:${all.length ? (doneN / all.length) * 100 : 0}%"></i></div>
     <h3 class="ls-title">${esc(l.title)}</h3>
     ${metaChips.length ? `<div class="ls-meta">${metaChips.map(([ico, t]) => `<span>${ico} ${t}</span>`).join('')}</div>` : ''}
     ${l.video ? `<div class="ls-stick"><div class="player ls-player" id="pl">${src ? `<div class="video-box"><iframe id="yt" ${yt ? 'sandbox="allow-scripts allow-same-origin allow-presentation"' : ''} src="${esc(yt ? `${src}&enablejsapi=1&fs=0&playsinline=1&origin=${encodeURIComponent(location.origin)}` : src)}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : `<a class="btn block" href="${esc(l.video)}" target="_blank" rel="noopener">${ic('play')} ভিডিও খোলো</a>`}</div></div>
@@ -411,7 +411,7 @@ async function taskTab(el, c, l) {
   const s = await C.S.getOne('courseSubs', id).catch(() => null);
   let imgs = (s && s.imgs) || [];
   el.innerHTML = `<div class="card"><h3>প্রশ্ন</h3><p class="pre">${esc(l.task)}</p></div>
-    ${s && s.checked ? `<div class="card"><h3>ফলাফল: ${toBn(s.marks)} / ${toBn(s.outOf)}</h3><p class="pre">${esc(s.fb || '')}</p>${(s.marked || s.imgs || []).map((x) => `<img class="qa-img" src="${esc(x)}" alt="">`).join('')}</div>`
+    ${s && s.checked ? `<div class="card"><h3>রেজাল্ট: ${toBn(s.marks)} / ${toBn(s.outOf)}</h3><p class="pre">${esc(s.fb || '')}</p>${(s.marked || s.imgs || []).map((x) => `<img class="qa-img" src="${esc(x)}" alt="">`).join('')}</div>`
       : `<div class="card"><p class="small muted">খাতায় লিখে ছবি তুলে দাও (সর্বোচ্চ ৩ পাতা)।</p><div id="pv" class="pv"></div><label class="btn small ghost">${ic('image')} পাতার ছবি যোগ<input type="file" accept="image/*" multiple id="ti" hidden></label>
         <textarea class="input" id="tt" rows="3" maxlength="3000" placeholder="চাইলে লিখেও দিতে পারো">${esc((s && s.text) || '')}</textarea><button class="btn" id="tgo">${s ? 'আবার জমা দাও' : 'জমা দাও'}</button>${s ? '<p class="small ok-text">জমা আছে — শিক্ষক এখনো দেখেননি।</p>' : ''}</div>`}`;
   if (s && s.checked) return;
@@ -441,7 +441,7 @@ export async function renderCert(ctx, id) {
   if (!d) return set('<div class="card empty-state">এই সার্টিফিকেট পাওয়া যায়নি।</div>');
   const url = `${location.origin}${location.pathname}#/cert/${id}`;
   set(`<div class="cert"><div class="cert-in"><p class="cert-org">ORBIT ACADEMY</p><h2>সমাপনী সার্টিফিকেট</h2><p>এই মর্মে প্রত্যয়ন করা যাচ্ছে যে</p><h1>${esc(d.name)}</h1><p><b>${esc(d.course)}</b><br>কোর্সটি সফলভাবে সম্পন্ন করেছেন।</p>
-      <div class="cert-foot"><span>${fmtDate(d.at)}</span><span>${esc(d.teacher || 'Orbit Academy')}<br><small>ইন্সট্রাক্টর</small></span></div><small class="cert-v">যাচাই: ${esc(url)}</small></div></div>
-    <p class="ok-text center">যাচাইকৃত সার্টিফিকেট</p><div class="row" style="justify-content:center"><button class="btn" id="pr">প্রিন্ট / PDF</button></div>`);
+      <div class="cert-foot"><span>${fmtDate(d.at)}</span><span>${esc(d.teacher || 'Orbit Academy')}<br><small>ইন্সট্রাক্টর</small></span></div><small class="cert-v">চেক: ${esc(url)}</small></div></div>
+    <p class="ok-text center">ভেরিফাইড সার্টিফিকেট</p><div class="row" style="justify-content:center"><button class="btn" id="pr">প্রিন্ট / PDF</button></div>`);
   $('#pr', C.root).onclick = () => window.print();
 }

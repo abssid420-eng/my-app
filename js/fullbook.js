@@ -143,7 +143,7 @@ export async function renderFullExam() {
   C.root.innerHTML = `
     <div class="runbar"><span class="timer" id="tm">--:--</span>
       <span class="small grow"><b id="an">${toBn(answeredN())}</b>/${toBn(qs.length)} উত্তর</span>
-      <button class="btn ghost small" id="nav">${ic('list')} তালিকা</button></div>
+      <button class="btn ghost small" id="nav">${ic('list')} লিস্ট</button></div>
     <p class="muted small" style="margin:0 4px 10px">${esc(s ? s.name : '')} · পুরো বই · জমা দেওয়ার আগে পর্যন্ত উত্তর বদলানো যাবে।</p>
     ${qs.map((q, i) => { const k = state.items[i].k; const head = k !== lastK ? (() => { lastK = k; const loc = findChapter(C.cur, k); return `<div class="full-sec">${esc(loc ? loc.chapter.name : '')}</div>`; })() : ''; return `${head}<div id="fq${i}">${questionHtml(q, { number: i + 1, picked: state.picks[i], ...lay[i] })}</div>`; }).join('')}
     <div style="height:70px"></div>
@@ -181,7 +181,7 @@ export async function renderFullExam() {
     if (left <= 0) { clearInterval(timer); toast('সময় শেষ! উত্তর জমা হচ্ছে…'); submit(true); }
   };
   $('#nav').onclick = () => {
-    const md = modal(`<h2>প্রশ্ন তালিকা</h2><p class="small muted">নীল = উত্তর দেওয়া</p><div class="navgrid">${qs.map((_, i) => `<button class="${state.picks[i] >= 0 ? 'done' : ''}" data-j="${i}">${toBn(i + 1)}</button>`).join('')}</div>`);
+    const md = modal(`<h2>প্রশ্ন লিস্ট</h2><p class="small muted">নীল = উত্তর দেওয়া</p><div class="navgrid">${qs.map((_, i) => `<button class="${state.picks[i] >= 0 ? 'done' : ''}" data-j="${i}">${toBn(i + 1)}</button>`).join('')}</div>`);
     $$('[data-j]', md.el).forEach((b) => b.onclick = () => { md.close(); $(`#fq${b.dataset.j}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   };
   $('#submit').onclick = () => submit(false);

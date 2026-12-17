@@ -14,7 +14,7 @@ export async function makeFromApp(C, done) {
   const subs = Object.entries(C.cur.levels || {}).flatMap(([lv, L]) => (L.subjects || []).map((s) => ({ lv, s, n: s.chapters.reduce((a, c) => a + keysOf(chapterKey(lv, s.id, c.id)).reduce((x, k) => x + metas[k].count, 0), 0) })))
     .sort((a, b) => b.n - a.n);
   const md = modal(`<h2>অ্যাপের বিষয় থেকে কোর্স সাজাও</h2>
-    <p class="small muted">অধ্যায়গুলো থেকে কোর্সের কাঠামো তৈরি হবে; যেসব অধ্যায়ে ভিডিও লেকচার আর MCQ আছে সেগুলো নিজে থেকে বসবে। খসড়া হিসেবে থাকবে — দেখে নিয়ে প্রকাশ করবেন।</p>
+    <p class="small muted">অধ্যায়গুলো থেকে কোর্সের কাঠামো তৈরি হবে; যেসব অধ্যায়ে ভিডিও লেকচার আর MCQ আছে সেগুলো নিজে থেকে বসবে। ড্রাফট হিসেবে থাকবে — দেখে নিয়ে পাবলিশ করবেন।</p>
     <label class="field"><span>বিষয়</span><select id="mS">${subs.map((x, i) => `<option value="${i}">${x.lv.toUpperCase()} — ${esc(x.s.name)} (${toBn(x.n)}টি MCQ)</option>`).join('')}</select></label>
     <div class="form-row3"><label class="field"><span>দাম (৳)</span><input id="mP" type="number" min="0" value="1200"></label><label class="field"><span>প্রতি অধ্যায়ের পরীক্ষায় প্রশ্ন</span><input id="mQ" type="number" min="5" max="50" value="25"></label><label class="field"><span>শিক্ষকের নাম</span><input id="mT" value="Orbit Academy"></label></div>
     <div class="row-end"><span class="small muted" id="mMsg"></span><button class="btn" id="mGo">${ic('sparkle')} সাজাও</button></div>`, { wide: true });
@@ -45,13 +45,13 @@ export async function makeFromApp(C, done) {
     try {
       await S.setOne('courseContent', id, { sections, live: [], keys: [`course_${id}`] }, false);
       await S.setOne('courses', id, {
-        title: `${lv.toUpperCase()} ${s.name} — সম্পূর্ণ কোর্স`, subject: s.name, level: lv, group: '', type: 'recorded', badge: 'নতুন', teacher: $('#mT', md.el).value.trim(), price, mrp: 0, certificate: true, published: false, includes: [], inBundles: [],
+        title: `${lv.toUpperCase()} ${s.name} — পুরো কোর্স`, subject: s.name, level: lv, group: '', type: 'recorded', badge: 'নতুন', teacher: $('#mT', md.el).value.trim(), price, mrp: 0, certificate: true, published: false, includes: [], inBundles: [],
         highlights: s.chapters.slice(0, 8).map((c) => c.name), forWhom: [`${lv.toUpperCase()} পরীক্ষার্থী`], requirements: ['স্মার্টফোন বা কম্পিউটার আর ইন্টারনেট'],
-        desc: `${s.name} বিষয়ের ${toBn(s.chapters.length)}টি অধ্যায় ধাপে ধাপে: ভিডিও ক্লাস, প্রতি অধ্যায়ে সময় ধরে MCQ পরীক্ষা, ভুল খাতা, প্রশ্নোত্তর আর শেষে সার্টিফিকেট।`,
+        desc: `${s.name} বিষয়ের ${toBn(s.chapters.length)}টি অধ্যায় ধাপে ধাপে: ভিডিও ক্লাস, প্রতি অধ্যায়ে সময় ধরে MCQ পরীক্ষা, ভুল খাতা, প্রশ্ন-উত্তর আর শেষে সার্টিফিকেট।`,
         faq: [{ q: 'কোর্স কতদিন দেখা যাবে?', a: 'ভর্তি হওয়ার পর যতবার খুশি দেখা যাবে।' }, { q: 'প্রশ্ন থাকলে কী করব?', a: 'প্রতিটা লেসনের নিচে প্রশ্ন করার জায়গা আছে।' }],
         outline: publicOutline(sections), lessonsCount: all.length, hours: 0, createdAt: Date.now(),
       });
-      toast(`খসড়া কোর্স তৈরি: ${toBn(all.length)}টি লেসন, ${toBn(qTotal)}টি MCQ, ${toBn(vTotal)}টি ভিডিও`, 'ok'); md.close(); done();
+      toast(`ড্রাফট কোর্স তৈরি: ${toBn(all.length)}টি লেসন, ${toBn(qTotal)}টি MCQ, ${toBn(vTotal)}টি ভিডিও`, 'ok'); md.close(); done();
     } catch (e) { toast(e.message, 'bad'); }
   });
 }

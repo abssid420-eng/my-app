@@ -95,7 +95,7 @@ async function settle(db, id, valId) {
     const trx = String(v.bank_tran_id || v.val_id || '');
     // SSLCommerz marks some payments risky: the owner looks at those before any money is added
     if (String(v.risk_level) === '1') {
-      t.set(db.doc(`topups/${id}`), { uid: p.uid, name: u.name || '', phone: u.phone || '', amount: p.amount, way: 'SSLCommerz (যাচাই দরকার)', trx, status: 'open', at });
+      t.set(db.doc(`topups/${id}`), { uid: p.uid, name: u.name || '', phone: u.phone || '', amount: p.amount, way: 'SSLCommerz (চেক দরকার)', trx, status: 'open', at });
       t.update(ref, { status: 'review', trx });
       return 'review';
     }
@@ -184,7 +184,7 @@ async function settleOrder(db, ref, id, v) {
     const at = Date.now();
     const trx = String(v.bank_tran_id || v.val_id || '').slice(0, 30);
     const risky = String(v.risk_level) === '1';
-    if (o) t.update(oRef, risky ? { trx, payFrom: 'SSLCommerz (যাচাই দরকার)' } : { trx, payFrom: 'SSLCommerz', advOk: true, paidOnline: p.amount, paidAt: at });
+    if (o) t.update(oRef, risky ? { trx, payFrom: 'SSLCommerz (চেক দরকার)' } : { trx, payFrom: 'SSLCommerz', advOk: true, paidOnline: p.amount, paidAt: at });
     t.update(ref, { status: risky ? 'review' : 'paid', trx, paidAt: at });
     if (p.uid && !risky) {
       const balance = w.balance || 0;

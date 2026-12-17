@@ -106,14 +106,14 @@ export async function studentReport(u, w, env) {
       '',
       `• পড়েছে: ${toBn(n)} দিনের মধ্যে ${toBn(cur.active)} দিন`,
       cur.min ? `• অ্যাপে পড়ার সময়: ${dur(cur.min)}` : '',
-      `• MCQ অনুশীলন: ${toBn(cur.q)}টি`,
+      `• MCQ প্র্যাকটিস: ${toBn(cur.q)}টি`,
       `• মডেল টেস্ট: ${toBn(cur.tests)}টি${cur.avg !== null ? `, গড় নম্বর ${toBn(cur.avg)}%` : ''}`,
       tot.a ? `• এ পর্যন্ত সব মিলিয়ে সঠিক উত্তর: ${toBn(acc)}%` : '',
       strong.length ? `• ভালো করছে: ${strong.slice(0, 3).map((c) => c.name).join('; ')}` : '',
       weak.length ? `• বেশি জোর দরকার: ${weak.slice(0, 3).map((c) => `${c.name} (${toBn(c.acc)}%)`).join('; ')}` : '',
       '',
       `মন্তব্য: ${verdict(cur, n)[1]}`,
-      u.parentToken ? `সবসময়ের হালনাগাদ দেখতে: https://orbitacademyonline.com/#/parent/${u.parentToken}` : '',
+      u.parentToken ? `সবসময়ের আপডেট দেখতে: https://orbitacademyonline.com/#/parent/${u.parentToken}` : '',
       `— Orbit Academy, ${ORG.phone}`,
     ];
     return lines.filter((l, i) => l !== '' || lines[i - 1] !== '').join('\n');
@@ -153,7 +153,7 @@ export async function studentReport(u, w, env) {
     <div class="sr-verdict ${vt}"><b>${toBn(cur.active)}/${toBn(period)} দিন পড়েছে</b><span>${vtext}</span></div>
     <div class="sr-kpis">
       <div><b>${dur(cur.min)}</b><span>অ্যাপে সময়</span>${delta(cur.min, old.min)}</div>
-      <div><b>${toBn(cur.q)}</b><span>MCQ অনুশীলন</span>${delta(cur.q, old.q)}</div>
+      <div><b>${toBn(cur.q)}</b><span>MCQ প্র্যাকটিস</span>${delta(cur.q, old.q)}</div>
       <div><b>${toBn(cur.tests)}</b><span>মডেল টেস্ট</span>${delta(cur.tests, old.tests)}</div>
       <div><b>${cur.avg === null ? '—' : `${toBn(cur.avg)}%`}</b><span>টেস্টে গড় নম্বর</span>${cur.avg !== null && old.avg !== null ? delta(cur.avg, old.avg) : ''}</div>
       <div><b>${tot.a ? `${toBn(pct(tot.c, tot.a))}%` : '—'}</b><span>সার্বিক সঠিক</span><small>${toBn(tot.a)}টি উত্তরে</small></div>
@@ -177,23 +177,23 @@ export async function studentReport(u, w, env) {
     <details class="card flat sr-noprint"><summary><b>${ic('layers')} সব অধ্যায়ের হিসাব (${toBn(chapters.length)})</b></summary>${chapters.length ? `<div class="sr-scroll"><table class="tbl"><thead><tr><th>অধ্যায়</th><th>ট্র্যাক</th><th>সমাধান</th><th>সঠিক</th><th>ভুল জমা</th><th>টেস্ট</th><th>সেরা</th><th>শেষবার</th></tr></thead><tbody>
       ${chapters.map((c) => `<tr><td>${esc(c.name)}${c.passed ? ' <span class="chip ok">পাস</span>' : ''}</td><td>${esc(c.track)}</td><td>${toBn(c.solved)}${c.total ? `/${toBn(c.total)}` : ''}</td><td>${c.tried ? `${toBn(pct(c.right, c.tried))}%` : '—'}</td><td>${toBn(c.wrong)}</td><td>${toBn(c.tests)}</td><td>${toBn(c.best)}</td><td>${c.last ? fmtDate(c.last) : '—'}</td></tr>`).join('')}</tbody></table></div>` : empty('তথ্য নেই।')}</details>
 
-    <div class="card flat sr-noprint" id="srGuard"><h3>${ic('send')} অভিভাবকের জন্য বার্তা</h3>
+    <div class="card flat sr-noprint" id="srGuard"><h3>${ic('send')} অভিভাবকের জন্য মেসেজ</h3>
       <p class="muted small">পাঠানোর আগে পড়ে নিন, দরকার হলে বদলান। নিজে থেকে কিছু পাঠানো হয় না।</p>
       <textarea id="srMsg" class="input" rows="14">${esc(message)}</textarea>
       <label class="field"><span>অভিভাবকের WhatsApp নম্বর</span><input id="srPhone" class="input" inputmode="tel" value="${esc(g)}" placeholder="01XXXXXXXXX"></label>
       <div class="share-row"><button type="button" class="btn small" id="srSend">${ic('chat')} WhatsApp-এ খুলুন</button><button type="button" class="btn small ghost" id="srCopy">${ic('copy')} কপি</button></div>
-      ${u.parentToken ? '' : '<p class="muted small">ছাত্র নিজের অ্যাপ থেকে "অভিভাবকের লিংক" চালু করলে বার্তায় সরাসরি দেখার লিংকও যুক্ত হবে।</p>'}</div>
+      ${u.parentToken ? '' : '<p class="muted small">ছাত্র নিজের অ্যাপ থেকে "অভিভাবকের লিংক" চালু করলে মেসেজে সরাসরি দেখার লিংকও যুক্ত হবে।</p>'}</div>
 
-    <details class="card flat sr-noprint"><summary><b>${ic('wallet')} ওয়ালেট ও লেনদেন · ${w ? fmtTk(w.balance) : '—'}${w && w.planUntil > Date.now() ? ` · প্ল্যান ${fmtDate(w.planUntil)} পর্যন্ত` : ''}</b></summary>
-      ${tx.length ? tx.slice(0, 20).map((t) => `<div class="txrow"><span>${esc(kindName[t.kind] || t.kind)}${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}${t.by ? ` · ${esc(t.by)}` : ''}</span></span><span class="amt ${t.amount < 0 ? 'neg' : 'pos'}">${t.amount < 0 ? '−' : '+'}${fmtTk(Math.abs(t.amount))}</span></div>`).join('') : empty('কোনো লেনদেন নেই।')}</details>`);
+    <details class="card flat sr-noprint"><summary><b>${ic('wallet')} ওয়ালেট ও ট্রানজেকশন · ${w ? fmtTk(w.balance) : '—'}${w && w.planUntil > Date.now() ? ` · প্ল্যান ${fmtDate(w.planUntil)} পর্যন্ত` : ''}</b></summary>
+      ${tx.length ? tx.slice(0, 20).map((t) => `<div class="txrow"><span>${esc(kindName[t.kind] || t.kind)}${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}${t.by ? ` · ${esc(t.by)}` : ''}</span></span><span class="amt ${t.amount < 0 ? 'neg' : 'pos'}">${t.amount < 0 ? '−' : '+'}${fmtTk(Math.abs(t.amount))}</span></div>`).join('') : empty('কোনো ট্রানজেকশন নেই।')}</details>`);
 
     $$('[data-n]', md.el).forEach((b) => b.onclick = () => { period = +b.dataset.n; draw(); });
     // model test marks as the server worked them out (they cannot be changed from a browser)
-    if (checked && checked.length) md.el.querySelector('.sr-range')?.insertAdjacentHTML('beforebegin', `<p class="small">${ic('check')} সার্ভারে যাচাই করা শেষ পরীক্ষা: ${checked.slice(0, 5).map((t) => `<b>${toBn(t.score)}/${toBn(t.n)}</b> (${fmtDate(t.at)})`).join(', ')}</p>`);
+    if (checked && checked.length) md.el.querySelector('.sr-range')?.insertAdjacentHTML('beforebegin', `<p class="small">${ic('check')} সার্ভারে চেক করা শেষ পরীক্ষা: ${checked.slice(0, 5).map((t) => `<b>${toBn(t.score)}/${toBn(t.n)}</b> (${fmtDate(t.at)})`).join(', ')}</p>`);
     $('[data-go]', md.el).onclick = () => $('#srGuard', md.el).scrollIntoView({ behavior: 'smooth' });
     $('#srPw', md.el).onclick = () => newPassword(S, u);
     $('#srUid', md.el).onclick = () => { navigator.clipboard.writeText(u.uid); toast('UID কপি হয়েছে', 'ok'); };
-    $('#srCopy', md.el).onclick = () => { navigator.clipboard.writeText($('#srMsg', md.el).value); toast('বার্তা কপি হয়েছে', 'ok'); };
+    $('#srCopy', md.el).onclick = () => { navigator.clipboard.writeText($('#srMsg', md.el).value); toast('মেসেজ কপি হয়েছে', 'ok'); };
     $('#srSend', md.el).onclick = () => {
       const n = $('#srPhone', md.el).value.replace(/\D/g, '').replace(/^88/, '');
       if (!/^01\d{9}$/.test(n)) return toast('অভিভাবকের সঠিক নম্বর দিন', 'bad');
@@ -214,7 +214,7 @@ function newPassword(S, u) {
   const n = new Uint32Array(1);
   crypto.getRandomValues(n);
   const md = modal(`<h2>নতুন পাসওয়ার্ড</h2>
-    <p class="muted small">${esc(u.name || '')} · ${esc(u.phone || u.email || '')}<br>আগে নিশ্চিত হোন যে অনুরোধটা এই ছাত্রই করেছে (ওর নিজের নম্বর থেকে)।</p>
+    <p class="muted small">${esc(u.name || '')} · ${esc(u.phone || u.email || '')}<br>আগে নিশ্চিত হোন যে রিকোয়েস্টটা এই ছাত্রই করেছে (ওর নিজের নম্বর থেকে)।</p>
     <label class="field"><span>পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</span><input id="npw" class="input" value="${100000 + (n[0] % 900000)}"></label>
     <button type="button" class="btn block" id="npGo">পাসওয়ার্ড বদলান</button><div id="npDone"></div>`, { locked: true });
   const go = md.el.querySelector('#npGo');

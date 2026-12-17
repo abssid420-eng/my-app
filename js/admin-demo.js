@@ -51,7 +51,7 @@ function drawPage({ book, chapter, para, n, mcq }) {
   for (const p of para) { for (const l of wrap(g, p, 680)) { g.fillText(l, 60, y); y += 40; } y += 18; }
   if (mcq) {
     g.fillStyle = '#eef4fb'; g.fillRect(60, y, 680, 230); g.fillStyle = '#0b65bb'; g.fillRect(60, y, 8, 230);
-    g.fillStyle = '#062b58'; g.font = `700 24px ${FONT}`; g.fillText('অনুশীলনী', 90, y + 40);
+    g.fillStyle = '#062b58'; g.font = `700 24px ${FONT}`; g.fillText('প্র্যাকটিস', 90, y + 40);
     g.fillStyle = '#222'; g.font = `400 24px ${FONT}`; let yy = y + 82;
     for (const l of wrap(g, mcq[0], 620)) { g.fillText(l, 90, yy); yy += 36; }
     mcq.slice(1).forEach((o, i) => g.fillText(`${'কখগঘ'[i]}) ${o}`, 90 + (i % 2) * 320, yy + Math.floor(i / 2) * 40));
@@ -92,7 +92,7 @@ const P = [['#062b58', '#0b65bb'], ['#7c2d12', '#ea580c'], ['#14532d', '#16a34a'
 const BOOKS = [
   { title: 'পদার্থবিজ্ঞান ১ম পত্র', sub: 'সৃজনশীল ও MCQ — অধ্যায়ভিত্তিক', level: 'HSC', subject: 'পদার্থবিজ্ঞান', type: 'book', mrp: 650, price: 520, pages: 480, featured: true, topics: ['ভৌতজগৎ ও পরিমাপ', 'ভেক্টর', 'গতিবিদ্যা'] },
   { title: 'রসায়ন ২য় পত্র', sub: 'বোর্ড প্রশ্ন ও ব্যাখ্যাসহ সমাধান', level: 'HSC', subject: 'রসায়ন', type: 'book', mrp: 600, price: 480, pages: 420, topics: ['পরিবেশ রসায়ন', 'জৈব রসায়ন', 'পরিমাণগত রসায়ন'] },
-  { title: 'উচ্চতর গণিত ১ম পত্র', sub: 'উদাহরণ, অনুশীলন ও শর্টকাট', level: 'HSC', subject: 'উচ্চতর গণিত', type: 'book', mrp: 700, price: 560, pages: 520, featured: true, topics: ['ম্যাট্রিক্স ও নির্ণায়ক', 'সরলরেখা', 'বৃত্ত'] },
+  { title: 'উচ্চতর গণিত ১ম পত্র', sub: 'উদাহরণ, প্র্যাকটিস ও শর্টকাট', level: 'HSC', subject: 'উচ্চতর গণিত', type: 'book', mrp: 700, price: 560, pages: 520, featured: true, topics: ['ম্যাট্রিক্স ও নির্ণায়ক', 'সরলরেখা', 'বৃত্ত'] },
   { title: 'মেডিকেল ভর্তি প্রস্তুতি', sub: 'বিষয়ভিত্তিক MCQ ব্যাংক', level: 'HSC', subject: 'জীববিজ্ঞান', type: 'book', mrp: 900, price: 720, pages: 640, featured: true, topics: ['কোষ ও কোষবিভাজন', 'মানব শারীরতত্ত্ব', 'জিনতত্ত্ব'] },
   { title: 'জীববিজ্ঞান ১ম পত্র', sub: 'চিত্রসহ সংক্ষিপ্ত নোট', level: 'HSC', subject: 'জীববিজ্ঞান', type: 'notes', mrp: 400, price: 320, pages: 180, topics: ['কোষ ও এর গঠন', 'অণুজীব', 'শৈবাল ও ছত্রাক'] },
   { title: 'গণিত টেস্ট পেপার', sub: 'শীর্ষ স্কুলের নির্বাচনী প্রশ্ন', level: 'SSC', subject: 'গণিত', type: 'paper', mrp: 350, price: 280, pages: 260, topics: ['বীজগাণিতিক রাশি', 'জ্যামিতি', 'পরিমিতি'] },
@@ -109,12 +109,12 @@ const THINGS = [
   { title: 'জ্যামিতি বক্স', mark: '📐', mrp: 220, price: 180, brand: 'নমুনা ব্র্যান্ড', desc: 'কম্পাস, চাঁদা, সেট স্কয়ার, স্কেল — জ্যামিতির সব একসাথে।', hl: ['ধাতব কম্পাস', 'স্বচ্ছ চাঁদা ও সেট স্কয়ার'] },
   { title: 'OMR প্র্যাকটিস শীট (৫০টি)', mark: '📝', mrp: 150, price: 120, brand: 'Orbit Academy', desc: 'বোর্ড পরীক্ষার মতো OMR শীট — বৃত্ত ভরাটের অভ্যাস করো।', hl: ['বোর্ডের হুবহু মাপ', '৫০টি শীট'] },
   { title: 'জেল পেন সেট (১০টি)', mark: '🖊️', mrp: 200, price: 160, brand: 'নমুনা ব্র্যান্ড', desc: 'মসৃণ লেখার জেল পেন — নীল ৬, কালো ৪।', hl: ['০.৫ মিমি টিপ', 'দ্রুত শুকায়'] },
-  { title: 'Orbit নোটখাতা (২০০ পাতা)', mark: '📓', mrp: 180, price: 140, brand: 'Orbit Academy', desc: 'মোটা কাগজের রুলটানা খাতা, পেছনে সূত্রের তালিকা।', hl: ['২০০ পাতা, ৮০ জিএসএম', 'পেছনে গুরুত্বপূর্ণ সূত্র'] },
+  { title: 'Orbit নোটখাতা (২০০ পাতা)', mark: '📓', mrp: 180, price: 140, brand: 'Orbit Academy', desc: 'মোটা কাগজের রুলটানা খাতা, পেছনে সূত্রের লিস্ট।', hl: ['২০০ পাতা, ৮০ জিএসএম', 'পেছনে গুরুত্বপূর্ণ সূত্র'] },
 ];
 const COURSES = [
   { title: 'পদার্থবিজ্ঞান ক্র্যাশ কোর্স', sub: '১ম ও ২য় পত্র — ৯০ দিনে শেষ', level: 'hsc', subject: 'পদার্থবিজ্ঞান', price: 1200, mrp: 2000, hours: 18, teacher: 'মাহফুজ রহমান', n: 24, hl: ['প্রতিটি অধ্যায়ের ধারণা শুরু থেকে', 'গাণিতিক সমস্যার শর্টকাট', 'বোর্ড প্রশ্নের লাইভ সমাধান', 'প্রতি অধ্যায় শেষে মডেল টেস্ট'] },
   { title: 'গণিত মাস্টার কোর্স', sub: 'সাধারণ ও উচ্চতর গণিত', level: 'ssc', subject: 'গণিত', price: 1500, mrp: 2500, hours: 26, teacher: 'তানভীর হাসান', n: 30, hl: ['বীজগণিত থেকে জ্যামিতি — সব', 'সৃজনশীলের লেখার কৌশল', 'প্রতিদিনের হোমওয়ার্ক'] },
-  { title: 'মেডিকেল ভর্তি — জীববিজ্ঞান', sub: 'ভর্তি পরীক্ষার পূর্ণ প্রস্তুতি', level: 'hsc', subject: 'জীববিজ্ঞান', price: 2500, mrp: 4000, hours: 32, teacher: 'নুসরাত জাহান', n: 20, hl: ['বিগত বছরের প্রশ্ন বিশ্লেষণ', 'চিত্রভিত্তিক কৌশল', 'সাপ্তাহিক মডেল টেস্ট'] },
+  { title: 'মেডিকেল ভর্তি — জীববিজ্ঞান', sub: 'ভর্তি পরীক্ষার পূর্ণ প্রস্তুতি', level: 'hsc', subject: 'জীববিজ্ঞান', price: 2500, mrp: 4000, hours: 32, teacher: 'নুসরাত জাহান', n: 20, hl: ['বিগত বছরের প্রশ্ন অ্যানালাইসিস', 'চিত্রভিত্তিক কৌশল', 'সাপ্তাহিক মডেল টেস্ট'] },
   { title: 'ICT হাতে-কলমে (ফ্রি)', sub: 'প্রোগ্রামিং ও HTML শুরু থেকে', level: '', subject: 'তথ্য ও যোগাযোগ প্রযুক্তি', price: 0, mrp: 0, hours: 6, teacher: 'Orbit Academy', n: 8, hl: ['C প্রোগ্রামিংয়ের ভিত্তি', 'HTML দিয়ে ওয়েবপেজ', 'সংখ্যাপদ্ধতি'] },
 ];
 COURSES.push(
@@ -128,7 +128,7 @@ const TUTORS = [
 ];
 const para = (topic, subj) => [
   `এই অধ্যায়ে আমরা ${topic}-এর মূল ধারণা, গুরুত্বপূর্ণ সংজ্ঞা ও সূত্রগুলো সহজ ভাষায় আলোচনা করব। প্রতিটি অংশ শেষে ছোট উদাহরণ দেওয়া আছে, যাতে পড়ার সাথে সাথে বুঝে নেওয়া যায়।`,
-  `${subj}-এর বোর্ড পরীক্ষায় এই অধ্যায় থেকে প্রায় প্রতি বছর সৃজনশীল ও বহুনির্বাচনি প্রশ্ন আসে। তাই আগে ধারণাগুলো পরিষ্কার করে নিয়ে তারপর অনুশীলনীর প্রশ্নগুলো সমাধান করো।`,
+  `${subj}-এর বোর্ড পরীক্ষায় এই অধ্যায় থেকে প্রায় প্রতি বছর সৃজনশীল ও বহুনির্বাচনি প্রশ্ন আসে। তাই আগে ধারণাগুলো পরিষ্কার করে নিয়ে তারপর প্র্যাকটিসর প্রশ্নগুলো সমাধান করো।`,
   'মনে রাখার কৌশল: প্রতিটি সূত্র লিখে তার পাশে একটি করে বাস্তব উদাহরণ লিখে রাখো। পরীক্ষার আগের রাতে শুধু এই পাতাগুলো দেখলেই পুরো অধ্যায় মনে পড়বে।',
 ];
 
@@ -144,8 +144,8 @@ export async function seedDemo(S, onStep) {
     pages.unshift(drawPage({ book: `${b.title} · ${b.level}`, chapter: 'সূচিপত্র', para: b.topics.map((t, j) => `অধ্যায় ${toBn(j + 1)} — ${t} ........ ${toBn(1 + j * 40)}`).concat(['… এবং আরও অনেক অধ্যায়']), n: 1 }));
     for (const [j, img] of pages.entries()) await S.setOne('productPages', `${id}_${j}`, { pid: id, i: j, img }, false);
     await S.setOne('products', id, { demo: true, title: `${({ admission: 'ভর্তি', skill: 'স্কিল' })[b.level] || b.level} ${b.title}`, author: 'নমুনা লেখক', publisher: 'Orbit Academy', type: b.type, level: b.level.toLowerCase(), subject: b.subject, edition: '২০২৭ সংস্করণ', pages: b.pages, isbn: '', language: b.language || 'বাংলা', binding: 'পেপারব্যাক',
-      mrp: b.mrp, price: b.price, stock: 30 + i * 7, desc: `${b.sub}। পাঠ্যবইয়ের সব অধ্যায় সহজ ভাষায়, বোর্ড প্রশ্ন ও অনুশীলনীসহ। (এটা নমুনা বই — শুধু দেখার জন্য।)`,
-      highlights: ['সব অধ্যায়ের সহজ ব্যাখ্যা', 'বিগত বছরের বোর্ড প্রশ্ন ও সমাধান', 'অধ্যায় শেষে অনুশীলনী', 'পরীক্ষার আগের রিভিশন নোট'], featured: !!b.featured, published: true,
+      mrp: b.mrp, price: b.price, stock: 30 + i * 7, desc: `${b.sub}। পাঠ্যবইয়ের সব অধ্যায় সহজ ভাষায়, বোর্ড প্রশ্ন ও প্র্যাকটিসসহ। (এটা নমুনা বই — শুধু দেখার জন্য।)`,
+      highlights: ['সব অধ্যায়ের সহজ ব্যাখ্যা', 'বিগত বছরের বোর্ড প্রশ্ন ও সমাধান', 'অধ্যায় শেষে প্র্যাকটিস', 'পরীক্ষার আগের রিভিশন নোট'], featured: !!b.featured, published: true,
       cover: drawCover({ title: b.title, sub: b.sub, level: b.level, author: 'নমুনা লেখক', c1, c2 }), image: '', previewPdf: '', previewCount: pages.length, createdAt: now - (k++) * 3600e3 }, false);
   }
   for (const [i, t] of THINGS.entries()) {

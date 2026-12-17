@@ -143,7 +143,7 @@ export async function renderDashboard(v) {
     <div class="rangebar">${Object.keys(ranges).map((r) => `<button data-r="${r}" class="${r === dashRange ? 'on' : ''}">${rangeName[r]}</button>`).join('')}
       <span class="muted small" style="align-self:center">আগের সমান সময়ের সাথে তুলনা ▲▼ · এখন অনলাইন: <b>${toBn(liveNow)}</b></span></div>
     ${todo.tickets + todo.reports + todo.topups + todo.claims ? `<div class="card" style="background:var(--warn-soft)"><b>${ic('sparkle')} আপনার কাজ বাকি:</b>
-      ${todo.topups ? ` <button class="linkbtn" data-tab="money">${ic('card')} রিচার্জ অনুরোধ ${toBn(todo.topups)}</button> ·` : ''}
+      ${todo.topups ? ` <button class="linkbtn" data-tab="money">${ic('card')} রিচার্জ রিকোয়েস্ট ${toBn(todo.topups)}</button> ·` : ''}
       ${todo.claims ? ` <button class="linkbtn" data-tab="campaigns">${ic('gift')} পুরস্কারের দাবি ${toBn(todo.claims)}</button> ·` : ''}
       ${todo.tickets ? ` <button class="linkbtn" data-tab="tickets">${ic('ticket')} টিকেট ${toBn(todo.tickets)}</button> ·` : ''}
       ${todo.reports ? ` <button class="linkbtn" data-tab="reports">${ic('alert')} ভুলের রিপোর্ট ${toBn(todo.reports)}</button>` : ''}</div>` : ''}
@@ -230,9 +230,9 @@ export async function renderMoney(v) {
       <div class="kpi"><b>${toBn(Object.values(wallets).filter((w) => w.planUntil > now).length)}</b><span>চালু সাবস্ক্রিপশন</span></div>
       <div class="kpi"><b>${fmtTk(Object.values(wallets).reduce((a, w) => a + w.balance, 0))}</b><span>ওয়ালেটে জমা</span></div>
     </div>
-    <div class="card"><h2>${ic('card')} রিচার্জের অনুরোধ (${toBn(open.length)})</h2><p class="muted small">ছাত্র বিকাশ/নগদে টাকা পাঠিয়ে ট্রানজেকশন আইডি দেয়। আপনার বিকাশ/নগদ অ্যাপে আইডি মিলিয়ে তারপর অনুমোদন দিন।</p>
+    <div class="card"><h2>${ic('card')} রিচার্জের রিকোয়েস্ট (${toBn(open.length)})</h2><p class="muted small">ছাত্র বিকাশ/নগদে টাকা পাঠিয়ে ট্রানজেকশন আইডি দেয়। আপনার বিকাশ/নগদ অ্যাপে আইডি মিলিয়ে তারপর অনুমোদন দিন।</p>
       ${open.length ? open.map((t) => `<div class="txrow"><span><b>${esc(t.name || '—')}</b> · ${esc(t.phone || '')}<br><span class="small">${fmtTk(t.amount)} · ${esc(t.way || '')} · প্রেরক ${esc(t.from || '')} · TrxID <span class="code">${esc(t.trx || '')}</span> · ${fmtDT(t.at)}</span></span>
-        <span class="row"><button class="btn small ok" data-tok="${esc(t.id)}">${ic('check')} যোগ করুন</button><button class="btn small ghost" data-tno="${esc(t.id)}">বাতিল</button></span></div>`).join('') : '<p class="muted">কোনো অনুরোধ নেই।</p>'}</div>
+        <span class="row"><button class="btn small ok" data-tok="${esc(t.id)}">${ic('check')} যোগ করুন</button><button class="btn small ghost" data-tno="${esc(t.id)}">বাতিল</button></span></div>`).join('') : '<p class="muted">কোনো রিকোয়েস্ট নেই।</p>'}</div>
     <div class="card"><h2>${ic('plus')} কাউকে রিচার্জ / পুরস্কার দিন</h2>
       <div class="form-row"><label class="field"><span>ছাত্র খুঁজুন (নাম/মোবাইল/ইমেইল)</span><input id="rq" placeholder="🔍"></label>
         <label class="field"><span>বাছাই করা ছাত্র</span><select id="ru"><option value="">— আগে খুঁজুন —</option></select></label></div>
@@ -241,7 +241,7 @@ export async function renderMoney(v) {
       <label class="field"><span>নোট (ইতিহাসে থাকবে)</span><input id="rn" placeholder="যেমন: বিকাশ TrxID 9A7B…, বা 'বিশেষ পরীক্ষায় ১ম'"></label>
       <div id="rinfo" class="muted small"></div>
       <div class="row-end"><button class="btn" id="rgo">সম্পন্ন করুন</button></div></div>
-    <div class="card"><div class="row-between"><h2>${ic('file')} লেনদেন ও রিচার্জ হিস্টরি</h2><button class="btn ghost small" id="csv">${ic('download')} CSV</button></div>
+    <div class="card"><div class="row-between"><h2>${ic('file')} ট্রানজেকশন ও রিচার্জ হিস্টরি</h2><button class="btn ghost small" id="csv">${ic('download')} CSV</button></div>
       <div class="metric-tabs">${[['recharge', 'রিচার্জ'], ['reward', 'পুরস্কার'], ['plan', 'সাবস্ক্রিপশন'], ['join', 'ক্যাম্পেইন'], ['all', 'সব']].map(([kk, nm]) => `<button data-tf="${kk}" class="${kk === txFilter ? 'on' : ''}">${nm}</button>`).join('')}</div>
       <div id="txl"></div></div>
     <div class="card"><h2>${ic('tag')} দাম ও ফ্রি অধ্যায়</h2>
@@ -251,7 +251,7 @@ export async function renderMoney(v) {
       <div class="form-row"><label class="field"><span>বাৎসরিক দাম (৳) — খালি রাখলে মাসিক × ৬</span><input id="py" type="number" min="0" value="${(cfg.prices || {}).yearly || ''}" placeholder="${ps[0].price * 6}"></label>
         <span></span></div>
       <label class="field"><span>হাতে টাকা পাঠানোর নির্দেশনা (শুধু অনলাইন পেমেন্ট বন্ধ থাকলে ওয়ালেট পেজে দেখাবে)</span><textarea id="pinfo" placeholder="বিকাশ (পার্সোনাল): 01XXXXXXXXX — Send Money করে নিচে TrxID দাও">${esc(cfg.payInfo || cfg.payNote || '')}</textarea></label>
-      <div class="row-end"><button class="btn" id="psave">সংরক্ষণ</button></div></div>
+      <div class="row-end"><button class="btn" id="psave">সেভ</button></div></div>
     <div id="sslSlot"></div><div id="smsSlot"></div>`;
   import('./admin-sms.js').then((m) => m.smsCard($('#smsSlot'), S())).catch(() => {});
   import('./admin-pay.js').then((m) => m.payCard($('#sslSlot'), S())).catch(() => {});
@@ -264,7 +264,7 @@ export async function renderMoney(v) {
     // also older entries, written before the TrxID became the key (their note ends with the TrxID)
     const k = trxKey(t.trx);
     const sameTrx = k && tx.find((x) => x.id === 'topup_' + k || (x.kind === 'recharge' && x.amount > 0 && trxKey(x.note).endsWith(k)));
-    if (sameTrx) { toast(`এই TrxID (${t.trx}) দিয়ে ${fmtDT(sameTrx.at)}-এ আগেই টাকা যোগ হয়েছে। দরকার হলে অনুরোধটি বাতিল করুন।`, 'bad'); renderMoney(v); return; }
+    if (sameTrx) { toast(`এই TrxID (${t.trx}) দিয়ে ${fmtDT(sameTrx.at)}-এ আগেই টাকা যোগ হয়েছে। দরকার হলে রিকোয়েস্টটি বাতিল করুন।`, 'bad'); renderMoney(v); return; }
     if (!(await confirmBox(`${esc(t.name)}-এর ওয়ালেটে ${fmtTk(t.amount)} যোগ হবে। TrxID <b>${esc(t.trx)}</b> মিলিয়েছেন?`, 'হ্যাঁ, যোগ করুন'))) { renderMoney(v); return; }
     try {
       await S().credit(t.uid, t.amount, 'recharge', `${t.way} ${t.trx}`, C.adminName(), {
@@ -320,7 +320,7 @@ export async function renderMoney(v) {
     const monthly = Math.round(+$('#pm').value) || 500;
     const yearly = Math.round(+$('#py').value) || 0;
     await S().saveAppSettings({ paywall: $('#pw').checked, freeChapters: Math.max(0, Math.round(+$('#pfree').value)), prices: { monthly, yearly }, payInfo: $('#pinfo').value.trim() });
-    toast('সংরক্ষণ হয়েছে', 'ok');
+    toast('সেভ হয়েছে', 'ok');
   };
 }
 const csvCell = (s) => `"${String(s ?? '').replace(/"/g, '""')}"`;
@@ -337,7 +337,7 @@ function download(name, text, type = 'text/csv;charset=utf-8') {
 // =====================================================================
 export async function shareModal(title, text, { level = '', ver = '' } = {}) {
   let list = [];
-  try { list = await students(); } catch (e) { return toast('ছাত্রদের তালিকা আনা যায়নি', 'bad'); }
+  try { list = await students(); } catch (e) { return toast('ছাত্রদের লিস্ট আনা যায়নি', 'bad'); }
   const md = modal(`<h2>${ic('megaphone')} সবাইকে পাঠান</h2>
     <label class="field"><span>মেসেজ</span><textarea id="shT" rows="5">${esc(text)}</textarea></label>
     <div class="form-row"><label class="field"><span>কাদের</span><select id="shL"><option value="">সব ছাত্র</option><option value="ssc" ${level === 'ssc' ? 'selected' : ''}>শুধু SSC</option><option value="hsc" ${level === 'hsc' ? 'selected' : ''}>শুধু HSC</option></select></label>
@@ -348,7 +348,7 @@ export async function shareModal(title, text, { level = '', ver = '' } = {}) {
       <button class="btn ghost" id="shCopy">${ic('copy')} মেসেজ কপি (WhatsApp গ্রুপ/ব্রডকাস্টে দিতে)</button>
       <button class="btn ghost" id="shWa">${ic('chat')} WhatsApp — একজন একজন করে</button>
       <button class="btn ghost" id="shMail">${ic('mail')} ইমেইল (BCC)</button>
-      <button class="btn ghost" id="shSms">${ic('phone')} SMS তালিকা (CSV)</button></div>
+      <button class="btn ghost" id="shSms">${ic('phone')} SMS লিস্ট (CSV)</button></div>
     <div id="shOut" style="margin-top:12px"></div>
     <p class="muted small" style="margin-top:10px">একসাথে হাজারো জনকে স্বয়ংক্রিয়ভাবে SMS/WhatsApp পাঠাতে পেইড SMS গেটওয়ে বা WhatsApp Business API লাগে। CSV ফাইলটা যেকোনো বাংলাদেশি SMS গেটওয়েতে আপলোড করা যায়।</p>`, { wide: true });
   const pick = () => list.filter((u) => (!$('#shL', md.el).value || u.level === $('#shL', md.el).value) && (!$('#shV', md.el).value || (u.ver || 'bn') === $('#shV', md.el).value));
@@ -406,13 +406,13 @@ export async function renderCampaigns(v) {
   try { list = await S().listEvents(true); } catch (e) { cv.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
   const t = Date.now();
   const phName = { soon: 'শিগগির', upcoming: 'আসছে', live: 'চলছে', over: 'শেষ' };
-  cv.innerHTML = `<div class="row-between" style="margin:0 2px 12px"><p class="muted small" style="flex:1;min-width:220px">বিশেষ পরীক্ষা, চ্যালেঞ্জ বা ঘোষণা/অফার। প্রকাশ করলে ছাত্রদের হোমে ব্যানার দেখাবে।</p><button class="btn" id="newEv">${ic('plus')} নতুন ক্যাম্পেইন</button></div>
+  cv.innerHTML = `<div class="row-between" style="margin:0 2px 12px"><p class="muted small" style="flex:1;min-width:220px">বিশেষ পরীক্ষা, চ্যালেঞ্জ বা ঘোষণা/অফার। পাবলিশ করলে ছাত্রদের হোমে ব্যানার দেখাবে।</p><button class="btn" id="newEv">${ic('plus')} নতুন ক্যাম্পেইন</button></div>
     ${list.length ? list.slice().reverse().map((e) => { const ph = phase(e, t); const k = KINDS[e.kind] || KINDS.exam; return `<div class="card">
-      <div class="row-between"><div><b>${k.icon} ${esc(e.title)}</b> <span class="chip ${ph === 'live' ? 'ok' : ph === 'over' ? '' : 'warn'}">${phName[ph]}</span> ${e.published ? '<span class="chip ok">প্রকাশিত</span>' : '<span class="chip">খসড়া</span>'}
+      <div class="row-between"><div><b>${k.icon} ${esc(e.title)}</b> <span class="chip ${ph === 'live' ? 'ok' : ph === 'over' ? '' : 'warn'}">${phName[ph]}</span> ${e.published ? '<span class="chip ok">পাবলিশড</span>' : '<span class="chip">ড্রাফট</span>'}
         <br><span class="small muted">${esc(k.name)} · ${e.level ? levelName(e.level) : 'সব লেভেল'} · ${fmtDT(e.startAt)} → ${fmtDT(e.endAt)} · ফি ${fmtTk(e.fee || 0)}${e.kind === 'exam' ? ` · প্রশ্ন ${toBn(e.qCount || 0)}` : ''}${e.awarded ? ' · 🎁 পুরস্কার দেওয়া হয়েছে' : ''}</span></div></div>
       <div class="share-row" style="margin-top:8px">
         <button class="btn small ghost" data-ed="${esc(e.id)}">${ic('edit')} এডিট</button>
-        <button class="btn small ghost" data-pub="${esc(e.id)}">${e.published ? 'প্রকাশ বন্ধ' : 'প্রকাশ করুন'}</button>
+        <button class="btn small ghost" data-pub="${esc(e.id)}">${e.published ? 'পাবলিশ বন্ধ' : 'পাবলিশ করুন'}</button>
         ${e.kind === 'exam' ? `<button class="btn small ghost" data-up="${esc(e.id)}">${ic('upload')} প্রশ্নের Word</button><button class="btn small ghost" data-res="${esc(e.id)}">${ic('trophy')} ফল ও পুরস্কার</button>` : ''}
         <button class="btn small ghost" data-sh="${esc(e.id)}">${ic('megaphone')} শেয়ার</button>
         <button class="btn small bad" data-del="${esc(e.id)}">মুছুন</button></div></div>`; }).join('') : '<div class="card empty-state">এখনো কোনো ক্যাম্পেইন নেই।</div>'}`;
@@ -430,12 +430,12 @@ export async function renderCampaigns(v) {
   $$('[data-sh]', cv).forEach((b) => b.onclick = () => {
     const e = byId(b.dataset.sh);
     const k = KINDS[e.kind] || KINDS.exam;
-    const lines = [`${k.icon} ${e.title}`, e.kind !== 'notice' ? `📅 ${fmtDT(e.startAt)} থেকে ${fmtDT(e.endAt)}` : '', e.desc || '', e.gift ? `উপহার: ${e.gift}` : '', e.prizes && e.prizes.length ? `পুরস্কার: ${e.prizes.map((p, i) => `${toBn(i + 1)}ম ৳${toBn(p)}`).join(', ')}` : '', e.fee ? `ফি: ৳${toBn(e.fee)}` : 'অংশগ্রহণ ফ্রি', (e.winners || []).length ? `বিজয়ী: ${e.winners.map((w) => `${w.name}${w.prize ? ` (৳${toBn(w.prize)})` : ''}`).join(', ')}` : '', `Orbit Academy অ্যাপে অংশ নাও: ${location.origin}${location.pathname.replace(/admin\.html$/, '')}#/ev/${e.id}`];
+    const lines = [`${k.icon} ${e.title}`, e.kind !== 'notice' ? `📅 ${fmtDT(e.startAt)} থেকে ${fmtDT(e.endAt)}` : '', e.desc || '', e.gift ? `গিফট: ${e.gift}` : '', e.prizes && e.prizes.length ? `পুরস্কার: ${e.prizes.map((p, i) => `${toBn(i + 1)}ম ৳${toBn(p)}`).join(', ')}` : '', e.fee ? `ফি: ৳${toBn(e.fee)}` : 'অংশগ্রহণ ফ্রি', (e.winners || []).length ? `বিজয়ী: ${e.winners.map((w) => `${w.name}${w.prize ? ` (৳${toBn(w.prize)})` : ''}`).join(', ')}` : '', `Orbit Academy অ্যাপে অংশ নাও: ${location.origin}${location.pathname.replace(/admin\.html$/, '')}#/ev/${e.id}`];
     shareModal(e.title, lines.filter(Boolean).join('\n'), { level: e.level, ver: e.ver });
   });
   $$('[data-del]', cv).forEach((b) => b.onclick = async () => {
     const e = byId(b.dataset.del);
-    if (!(await typeDelete(`ক্যাম্পেইন: ${esc(e.title)}`, 'এর প্রশ্নও মুছবে। ছাত্রদের ফলাফল থেকে যাবে।'))) return;
+    if (!(await typeDelete(`ক্যাম্পেইন: ${esc(e.title)}`, 'এর প্রশ্নও মুছবে। ছাত্রদের রেজাল্ট থেকে যাবে।'))) return;
     let questions = [];
     try { questions = e.qCount ? await S().getEventQuestions(e.id) : []; } catch { /* keep the campaign itself at least */ }
     if (!(await toBin('event', e.title, { event: e, questions }))) return;
@@ -478,11 +478,11 @@ function editEvent(e, done) {
       <div class="form-row"><label class="field"><span>${ev.kind === 'notice' ? 'দেখানো শুরু' : 'শুরু'}</span><input id="fS" type="datetime-local" value="${toLocalInput(ev.startAt)}"></label>
         <label class="field"><span>${ev.kind === 'notice' ? 'দেখানো শেষ' : 'শেষ'}</span><input id="fE" type="datetime-local" value="${toLocalInput(ev.endAt)}"></label></div>
       ${ev.kind !== 'notice' ? `<div class="form-row"><label class="field"><span>অংশগ্রহণ ফি (৳, ওয়ালেট থেকে) — ০ = ফ্রি</span><input id="fF" type="number" min="0" value="${ev.fee || 0}"></label>
-        <label class="field"><span>উপহারের বর্ণনা</span><input id="fGi" value="${esc(ev.gift || '')}" placeholder="যেমন: সেরা ১০ জন পাবে বই ও সার্টিফিকেট"></label></div>` : `<label class="field"><span>লিংক (ঐচ্ছিক)</span><input id="fLk" value="${esc(ev.link || '')}"></label>`}
+        <label class="field"><span>গিফটের বর্ণনা</span><input id="fGi" value="${esc(ev.gift || '')}" placeholder="যেমন: সেরা ১০ জন পাবে বই ও সার্টিফিকেট"></label></div>` : `<label class="field"><span>লিংক (ঐচ্ছিক)</span><input id="fLk" value="${esc(ev.link || '')}"></label>`}
       ${isExam ? `<div class="form-row"><label class="field"><span>প্রশ্ন সংখ্যা (Word-এর চেয়ে কম হলে এলোমেলোভাবে বাছাই)</span><input id="fC" type="number" min="1" value="${ev.count || 25}"></label>
         <label class="field"><span>সময় (মিনিট)</span><input id="fM" type="number" min="1" value="${ev.minutes || 25}"></label></div>
         <label class="field"><span>নগদ পুরস্কার (৳) — ১ম, ২য়, ৩য়… কমা দিয়ে</span><input id="fP" value="${(ev.prizes || []).join(', ')}" placeholder="৫০০, ৩০০, ২০০"></label>
-        <label class="check"><input type="checkbox" id="fLB" ${ev.liveBoard ? 'checked' : ''}> পরীক্ষা চলার সময়েও মেধাতালিকা দেখাবে</label>
+        <label class="check"><input type="checkbox" id="fLB" ${ev.liveBoard ? 'checked' : ''}> পরীক্ষা চলার সময়েও মেধালিস্ট দেখাবে</label>
         <h3 style="margin-top:10px">${ic('checkCircle')} যোগ্যতা</h3>
         <div class="form-row"><label class="field"><span>প্রতি অধ্যায়ের মডেল টেস্টে কমপক্ষে (০ = শর্ত নেই)</span><input id="fMin" type="number" min="0" value="${ev.elig.minScore || 0}"></label>
           <label class="field"><span>গত কত দিনের মধ্যে (০ = যেকোনো সময়)</span><input id="fW" type="number" min="0" value="${ev.elig.withinDays || 0}"></label></div>` : ''}
@@ -490,7 +490,7 @@ function editEvent(e, done) {
         <label class="field"><span>পূরণ করলে ওয়ালেটে পুরস্কার (৳)</span><input id="fR" type="number" min="0" value="${ev.reward || 0}"></label></div>
         ${ev.kind === 'mastery' ? `<label class="field"><span>পাস ধরা হবে কত নম্বরে (০ = স্ট্যান্ডার্ডের পাস)</span><input id="fPs" type="number" min="0" value="${ev.passScore || 0}"></label>` : ''}` : ''}
       ${isExam || ev.kind === 'mastery' ? `<h4>${isExam ? 'সিলেবাস/যোগ্যতার অধ্যায়' : 'কোন অধ্যায়গুলো (খালি = যেকোনো)'}</h4><div id="chk" style="max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px">${chapterPicker(ev.elig.chapters, ev.level || 'ssc', ev.ver || 'bn', ev.track)}</div>` : ''}
-      <div class="row-end" style="margin-top:12px"><button class="btn ghost" id="fX">বাতিল</button><button class="btn" id="fOk">সংরক্ষণ</button></div>`;
+      <div class="row-end" style="margin-top:12px"><button class="btn ghost" id="fX">বাতিল</button><button class="btn" id="fOk">সেভ</button></div>`;
     const read = () => {
       ev.title = $('#fT', box).value.trim();
       ev.desc = $('#fD', box).value.trim();
@@ -523,7 +523,7 @@ function editEvent(e, done) {
       if (!ev.startAt || !ev.endAt || ev.endAt <= ev.startAt) return toast('শুরু ও শেষের সময় ঠিক করুন', 'bad');
       if (ev.kind === 'exam' && ev.elig.minScore && !ev.elig.chapters.length) return toast('যোগ্যতার নম্বর দিলে অধ্যায়ও বাছাই করুন', 'bad');
       const { id, ...data } = ev;
-      try { await S().saveEvent(e ? e.id : null, data); toast('সংরক্ষণ হয়েছে', 'ok'); md.close(); done(); }
+      try { await S().saveEvent(e ? e.id : null, data); toast('সেভ হয়েছে', 'ok'); md.close(); done(); }
       catch (er) { toast(er.message, 'bad'); }
     };
   };
@@ -550,10 +550,10 @@ function uploadEventWord(e, done) {
       ${noImg ? `<p class="bad-text">${ic('alert')} ${toBn(noImg)}টি প্রশ্নের ছবি দেখানো যাচ্ছে না (EMF/WMF)। ছবিগুলো PNG/JPG করে Word-এ বসিয়ে আবার দিন।</p>` : ''}
       ${(res.warnings || []).slice(0, 8).map((w) => `<p class="small muted">• ${esc(w.no ? toBn(w.no) + ' নং: ' : '')}${esc(w.msg)}</p>`).join('')}
       <div style="max-height:45vh;overflow:auto;margin:10px 0">${qs.slice(0, 5).map((q, i) => questionHtml(q, { number: i + 1, reveal: true })).join('')}${qs.length > 5 ? `<p class="muted">… আরও ${toBn(qs.length - 5)}টি</p>` : ''}</div>
-      <div class="row-end"><button class="btn ghost" id="uX">বাতিল</button><button class="btn" id="uOk" ${!qs.length || noAns || noImg ? 'disabled' : ''}>সংরক্ষণ</button></div>`, { wide: true });
+      <div class="row-end"><button class="btn ghost" id="uX">বাতিল</button><button class="btn" id="uOk" ${!qs.length || noAns || noImg ? 'disabled' : ''}>সেভ</button></div>`, { wide: true });
     $('#uX', m2.el).onclick = () => m2.close();
     $('#uOk', m2.el).onclick = async () => {
-      try { await S().saveEventQuestions(e.id, qs.map((q) => ({ ...q, lang: e.ver === 'en' ? 'en' : q.lang }))); toast('প্রশ্ন সংরক্ষণ হয়েছে', 'ok'); m2.close(); done(); }
+      try { await S().saveEventQuestions(e.id, qs.map((q) => ({ ...q, lang: e.ver === 'en' ? 'en' : q.lang }))); toast('প্রশ্ন সেভ হয়েছে', 'ok'); m2.close(); done(); }
       catch (er) { toast(er.message, 'bad'); }
     };
   };
@@ -570,8 +570,8 @@ async function eventResults(e, done) {
   const avg = res.length ? res.reduce((a, r) => a + r.score, 0) / res.length : 0;
   const md = modal(`<h2>${ic('trophy')} ${esc(e.title)}</h2>
     <p class="muted">${toBn(res.length)} জন অংশ নিয়েছে · গড় ${toBn(avg.toFixed(1))} · সর্বোচ্চ ${toBn(res[0] ? res[0].score : 0)}</p>
-    ${res.length ? `<p class="small">নগদ পুরস্কার ওয়ালেটে যোগ হবে, আর উপহারের লেখা মেধাতালিকা ও "সম্মাননা" পেজে সবাই দেখবে। পুরস্কার না দিতে চাইলে ঘর খালি রাখুন।</p>
-    <div style="overflow-x:auto;max-height:55vh"><table class="tbl"><thead><tr><th>স্থান</th><th>নাম</th><th>নম্বর</th><th>সময়</th><th>নগদ (৳)</th><th>উপহার</th></tr></thead><tbody>
+    ${res.length ? `<p class="small">নগদ পুরস্কার ওয়ালেটে যোগ হবে, আর গিফটের লেখা মেধালিস্ট ও "সম্মাননা" পেজে সবাই দেখবে। পুরস্কার না দিতে চাইলে ঘর খালি রাখুন।</p>
+    <div style="overflow-x:auto;max-height:55vh"><table class="tbl"><thead><tr><th>স্থান</th><th>নাম</th><th>নম্বর</th><th>সময়</th><th>নগদ (৳)</th><th>গিফট</th></tr></thead><tbody>
       ${res.map((r, i) => `<tr><td>${toBn(r.rank)}</td><td>${esc(r.name || '—')}<br><span class="small muted">${esc(r.phone || '')}</span></td><td>${toBn(r.score)}/${toBn(r.total)}</td><td>${fmtTime((r.ms || 0) / 1000)}</td>
         <td><input class="input" type="number" min="0" data-pz="${i}" value="${r.prize != null ? r.prize : prizes[i] || ''}" style="width:90px" ${r.prizeGiven ? 'disabled' : ''}></td>
         <td><input class="input" data-gf="${i}" value="${esc(r.gift || (i < 10 && e.gift ? '' : ''))}" placeholder="যেমন: বই + সার্টিফিকেট" style="min-width:160px"></td></tr>`).join('')}</tbody></table></div>
@@ -580,7 +580,7 @@ async function eventResults(e, done) {
   $('#rCsv', md.el).onclick = () => download(`orbit-${e.id}-results.csv`, [['rank', 'name', 'phone', 'score', 'total', 'seconds']].concat(res.map((r) => [r.rank, r.name, r.phone, r.score, r.total, Math.round((r.ms || 0) / 1000)])).map((l) => l.map(csvCell).join(',')).join('\n'));
   $('#rGo', md.el).onclick = once($('#rGo', md.el), async () => {
     const win = res.map((r, i) => ({ r, prize: Math.max(0, Math.round(+$(`[data-pz="${i}"]`, md.el).value || 0)), gift: $(`[data-gf="${i}"]`, md.el).value.trim() })).filter((x) => x.prize || x.gift);
-    if (!win.length) return toast('কাউকে নগদ বা উপহার দিন', 'bad');
+    if (!win.length) return toast('কাউকে নগদ বা গিফট দিন', 'bad');
     const cash = win.filter((x) => x.prize && !x.r.prizeGiven).reduce((a, x) => a + x.prize, 0);
     if (!(await confirmBox(`${toBn(win.length)} জন বিজয়ী ঘোষণা হবে${cash ? `, মোট ${fmtTk(cash)} ওয়ালেটে যোগ হবে` : ''}। নিশ্চিত?`, 'হ্যাঁ'))) return;
     try {
@@ -610,7 +610,7 @@ async function renderClaims(cv) {
   let list = [];
   try { list = await S().allClaims(); } catch (e) { cv.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
   const open = list.filter((c) => c.status === 'open');
-  cv.innerHTML = `<div class="card"><h2>${ic('gift')} পুরস্কারের দাবি (${toBn(open.length)})</h2><p class="muted small">ছাত্র চ্যালেঞ্জ পূরণ করে দাবি করেছে। দরকার হলে "ছাত্র" ট্যাবে তার অগ্রগতি দেখে অনুমোদন দিন।</p>
+  cv.innerHTML = `<div class="card"><h2>${ic('gift')} পুরস্কারের দাবি (${toBn(open.length)})</h2><p class="muted small">ছাত্র চ্যালেঞ্জ পূরণ করে দাবি করেছে। দরকার হলে "ছাত্র" ট্যাবে তার প্রোগ্রেস দেখে অনুমোদন দিন।</p>
     ${list.length ? list.map((c) => `<div class="txrow"><span><b>${esc(c.name || '—')}</b> · ${esc(c.phone || '')}<br><span class="small">${esc(c.title || '')} · ${toBn(c.done)}/${toBn(c.goal)} · পুরস্কার ${fmtTk(c.reward)} · ${fmtDT(c.at)}</span></span>
       ${c.status === 'open' ? `<span class="row"><button class="btn small ok" data-cok="${esc(c.id)}">${ic('check')} দিন</button><button class="btn small ghost" data-cno="${esc(c.id)}">বাতিল</button></span>` : `<span class="chip ${c.status === 'done' ? 'ok' : 'bad'}">${c.status === 'done' ? 'দেওয়া হয়েছে' : 'বাতিল'}</span>`}</div>`).join('') : '<p class="muted">কোনো দাবি নেই।</p>'}</div>`;
   const lockClaim = (id) => $$(`[data-cok="${id}"], [data-cno="${id}"]`, cv).forEach((x) => { x.disabled = true; });
@@ -643,14 +643,14 @@ async function renderNews(cv) {
       <label class="field"><span>বিস্তারিত</span><textarea id="nB" rows="3"></textarea></label>
       <div class="form-row"><label class="field"><span>লিংক (ঐচ্ছিক)</span><input id="nL"></label>
         <label class="field"><span>কাদের জন্য</span><select id="nLv"><option value="">সবার</option><option value="ssc">SSC</option><option value="hsc">HSC</option></select></label></div>
-      <div class="row-end"><button class="btn ghost" id="nSh">${ic('megaphone')} WhatsApp/SMS-এও পাঠান</button><button class="btn" id="nGo">প্রকাশ করুন</button></div></div>
+      <div class="row-end"><button class="btn ghost" id="nSh">${ic('megaphone')} WhatsApp/SMS-এও পাঠান</button><button class="btn" id="nGo">পাবলিশ করুন</button></div></div>
     ${list.map((n) => `<div class="card"><div class="row-between"><b>${esc(n.title)}</b><span class="small muted">${fmtDT(n.at)} · ${n.level ? levelName(n.level) : 'সবার'}</span></div>${n.body ? `<p>${esc(n.body).replace(/\n/g, '<br>')}</p>` : ''}
       <div class="row-end"><button class="btn small bad" data-nd="${esc(n.id)}">মুছুন</button></div></div>`).join('')}`;
   $('#nGo', cv).onclick = async () => {
     const title = $('#nT', cv).value.trim();
     if (!title) return toast('শিরোনাম দিন', 'bad');
     await S().postNews({ title, body: $('#nB', cv).value.trim(), link: $('#nL', cv).value.trim(), level: $('#nLv', cv).value });
-    toast('প্রকাশ হয়েছে', 'ok');
+    toast('পাবলিশ হয়েছে', 'ok');
     renderNews(cv);
   };
   $('#nSh', cv).onclick = () => shareModal($('#nT', cv).value.trim() || 'Orbit Academy', [$('#nT', cv).value.trim(), $('#nB', cv).value.trim(), $('#nL', cv).value.trim()].filter(Boolean).join('\n'), { level: $('#nLv', cv).value });
@@ -674,17 +674,17 @@ export async function renderSuccess(v) {
   try { [exams, pub] = await Promise.all([S().listExams(), S().getSuccess()]); } catch (e) { v.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
   const lvl = Object.keys(C.cur.levels);
   v.innerHTML = `<div class="card"><h2>${ic('trophy')} পরীক্ষার পর মিল খোঁজা</h2>
-      <p class="muted small">বোর্ড/মেডিকেল/ভর্তি পরীক্ষা হয়ে গেলে সেই পরীক্ষার প্রশ্নের Word দিন। প্রতিটা প্রশ্নের জন্য আমাদের প্রশ্নব্যাংকে সবচেয়ে কাছের প্রশ্নগুলো % মিলসহ দেখাবে (বেশি মিল আগে)। আপনি মিলিয়ে নিশ্চিত করলে কত % কমন পড়েছে তা ঠিক হবে, প্রকাশ করলে ছাত্রদের প্রোফাইলে "আমাদের সাফল্য"-তে যাবে।</p>
+      <p class="muted small">বোর্ড/মেডিকেল/ভর্তি পরীক্ষা হয়ে গেলে সেই পরীক্ষার প্রশ্নের Word দিন। প্রতিটা প্রশ্নের জন্য আমাদের প্রশ্নব্যাংকে সবচেয়ে কাছের প্রশ্নগুলো % মিলসহ দেখাবে (বেশি মিল আগে)। আপনি মিলিয়ে নিশ্চিত করলে কত % কমন পড়েছে তা ঠিক হবে, পাবলিশ করলে ছাত্রদের প্রোফাইলে "আমাদের সাফল্য"-তে যাবে।</p>
       <label class="field"><span>পরীক্ষার নাম</span><input id="xT" placeholder="যেমন: HSC ২০২৬ ঢাকা বোর্ড পদার্থবিজ্ঞান ১ম পত্র"></label>
       <div class="form-row"><label class="field"><span>লেভেল</span><select id="xL">${lvl.map((l) => `<option value="${l}">${esc(levelName(l))}</option>`).join('')}</select></label>
         <label class="field"><span>ভার্সন</span><select id="xV">${Object.values(VERSIONS).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></label></div>
       <div class="form-row"><label class="field"><span>কোন স্ট্যান্ডার্ডের প্রশ্নব্যাংকে খুঁজবে</span><select id="xTr"></select></label>
         <label class="field"><span>বিষয়</span><select id="xS"></select></label></div>
       <div class="row-end"><button class="btn" id="xGo">${ic('upload')} পরীক্ষার Word দিন</button></div></div>
-    ${exams.map((x) => `<div class="card"><div class="row-between"><div><b>${esc(x.title)}</b> ${pub[x.id] ? '<span class="chip ok">প্রকাশিত</span>' : ''}<br>
+    ${exams.map((x) => `<div class="card"><div class="row-between"><div><b>${esc(x.title)}</b> ${pub[x.id] ? '<span class="chip ok">পাবলিশড</span>' : ''}<br>
       <span class="small muted">${esc(x.subjectName || '')} · ${fmtDate(x.createdAt)} · ${x.confirmed ? `নিশ্চিত: <b>${toBn(x.matched)}/${toBn(x.total)} (${toBn(x.pct)}%)</b>` : 'মিলানো বাকি'}</span></div></div>
       <div class="share-row" style="margin-top:8px"><button class="btn small ghost" data-xo="${esc(x.id)}">${ic('search')} মিলান/দেখুন</button>
-        ${x.confirmed ? `<button class="btn small ghost" data-xp="${esc(x.id)}">${pub[x.id] ? 'প্রকাশ বন্ধ' : 'ছাত্রদের দেখান'}</button><button class="btn small ghost" data-xs="${esc(x.id)}">${ic('megaphone')} রিপোর্ট শেয়ার</button>` : ''}
+        ${x.confirmed ? `<button class="btn small ghost" data-xp="${esc(x.id)}">${pub[x.id] ? 'পাবলিশ বন্ধ' : 'ছাত্রদের দেখান'}</button><button class="btn small ghost" data-xs="${esc(x.id)}">${ic('megaphone')} রিপোর্ট শেয়ার</button>` : ''}
         <button class="btn small bad" data-xd="${esc(x.id)}">মুছুন</button></div></div>`).join('')}`;
   const fillTr = () => { const l = $('#xL', v).value; $('#xTr', v).innerHTML = tracksFor(l).map((t) => `<option value="${t.id}">${esc(t.short)}</option>`).join(''); };
   const fillS = () => { const l = $('#xL', v).value; $('#xS', v).innerHTML = C.cur.levels[l].subjects.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join(''); };
@@ -759,7 +759,7 @@ async function openExam(id, done) {
   // highest match first
   const order = x.items.map((it, k) => k).sort((a, b) => ((x.items[b].cands[0] || {}).score || 0) - ((x.items[a].cands[0] || {}).score || 0));
   const md = modal(`<h2>${ic('search')} ${esc(x.title)}</h2><p class="muted small">প্রতিটা পরীক্ষার প্রশ্নের নিচে আমাদের সবচেয়ে কাছের প্রশ্ন। যেটা আসলেই একই প্রশ্ন সেটা বাছুন, না মিললে "কোনোটাই না"। ৮৫%+ মিল আগে থেকে বাছাই করা আছে।</p>
-    <div class="row-between"><b id="xsum"></b><span class="row"><button class="btn ghost small" id="xAll0">সব "কোনোটাই না"</button><button class="btn" id="xSave">${ic('check')} নিশ্চিত করে সংরক্ষণ</button></span></div>
+    <div class="row-between"><b id="xsum"></b><span class="row"><button class="btn ghost small" id="xAll0">সব "কোনোটাই না"</button><button class="btn" id="xSave">${ic('check')} নিশ্চিত করে সেভ</button></span></div>
     <div id="xlist" style="margin-top:10px"></div>`, { wide: true });
   const sumUp = () => { const m = x.items.filter((it) => it.pick >= 0).length; $('#xsum', md.el).textContent = `কমন: ${toBn(m)}/${toBn(x.items.length)} (${toBn(Math.round((m / Math.max(1, x.items.length)) * 100))}%)`; };
   const list = $('#xlist', md.el);
@@ -796,7 +796,7 @@ async function openExam(id, done) {
     const pct = Math.round((matched / Math.max(1, x.items.length)) * 100);
     const { id: _id, ...rest } = x;
     await S().saveExam(id, { ...rest, matched, pct, confirmed: true });
-    toast(`সংরক্ষণ হয়েছে: ${toBn(pct)}% কমন`, 'ok');
+    toast(`সেভ হয়েছে: ${toBn(pct)}% কমন`, 'ok');
     md.close();
     done();
   };
@@ -827,7 +827,7 @@ export async function toBin(kind, title, payload) {
   try { await S().toTrash(kind, title, payload, C.adminName()); return true; }
   catch (e) { toast('রিসাইকেল বিনে রাখা গেল না, তাই মোছা হয়নি: ' + e.message, 'bad'); return false; }
 }
-const BIN_KINDS = { bank: 'অধ্যায়ের প্রশ্ন', questions: 'মুছে ফেলা প্রশ্ন', chapter: 'তালিকার অধ্যায়', subject: 'বিষয়', event: 'ক্যাম্পেইন', exam: 'এক্সাম ম্যাচ', news: 'ঘোষণা', product: 'বই/পণ্য' };
+const BIN_KINDS = { bank: 'অধ্যায়ের প্রশ্ন', questions: 'মুছে ফেলা প্রশ্ন', chapter: 'লিস্টের অধ্যায়', subject: 'বিষয়', event: 'ক্যাম্পেইন', exam: 'এক্সাম ম্যাচ', news: 'ঘোষণা', product: 'বই/পণ্য' };
 
 export async function renderTrash(v) {
   v.innerHTML = '<div class="spinner"></div>';
@@ -878,11 +878,11 @@ async function restore(kind, p) {
     const lv = C.cur.levels[p.level];
     const sub = lv && lv.subjects.find((x) => x.id === p.sid);
     if (!sub) throw new Error('বিষয়টি আর নেই — আগে বিষয়টি ফিরিয়ে আনুন');
-    if (sub.chapters.some((x) => x.id === p.chapter.id)) throw new Error('এই অধ্যায় আগে থেকেই তালিকায় আছে');
+    if (sub.chapters.some((x) => x.id === p.chapter.id)) throw new Error('এই অধ্যায় আগে থেকেই লিস্টে আছে');
     sub.chapters.splice(Math.min(p.index, sub.chapters.length), 0, p.chapter);
     sub.chapters.forEach((x, i) => { x.no = i + 1; });
     await C.saveCur();
-    return 'অধ্যায় তালিকায় ফিরে এসেছে';
+    return 'অধ্যায় লিস্টে ফিরে এসেছে';
   }
   if (kind === 'subject') {
     const lv = C.cur.levels[p.level];
@@ -895,7 +895,7 @@ async function restore(kind, p) {
     const { id, ...data } = p.event;
     await s.saveEvent(id, { ...data, published: false });
     if (p.questions && p.questions.length) await s.saveEventQuestions(id, p.questions);
-    return 'ক্যাম্পেইন ফিরে এসেছে (খসড়া হিসেবে — দেখে প্রকাশ করুন)';
+    return 'ক্যাম্পেইন ফিরে এসেছে (ড্রাফট হিসেবে — দেখে পাবলিশ করুন)';
   }
   if (kind === 'exam') {
     const { id, ...data } = p.exam;
@@ -912,7 +912,7 @@ async function restore(kind, p) {
     const { id, ...data } = p.product;
     await s.setOne('products', id, { ...data, published: false }, false);
     for (const pg of p.pages || []) await s.setOne('productPages', pg.id, { pid: id, i: pg.i, img: pg.img }, false);
-    return 'বই/পণ্য ফিরে এসেছে (খসড়া হিসেবে — দেখে প্রকাশ করুন)';
+    return 'বই/পণ্য ফিরে এসেছে (ড্রাফট হিসেবে — দেখে পাবলিশ করুন)';
   }
   throw new Error('অজানা ধরন');
 }

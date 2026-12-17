@@ -4,7 +4,7 @@ import { esc, toBn, toast } from './ui.js';
 
 const tk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const dt = (t) => (t ? new Date(t).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
-const PAY = { cod: 'ক্যাশ অন ডেলিভারি', wallet: 'ওয়ালেটে পরিশোধিত', advance: 'অগ্রিম (বিকাশ/নগদ)' };
+const PAY = { cod: 'ক্যাশ অন ডেলিভারি', wallet: 'ওয়ালেটে পেইড', advance: 'অ্যাডভান্স (বিকাশ/নগদ)' };
 
 export function printWin(title, body) {
   const w = window.open('', '_blank');
@@ -33,9 +33,9 @@ export function printInvoices(orders, brand = 'Orbit Academy') {
     return `<div class="inv"><div class="top"><div><div class="brand">${esc(brand)}</div><div class="muted">বই ও পড়াশোনার সাথী · ${dt(o.createdAt)}</div></div><div class="code">${esc(o.code || String(o.id).slice(-8).toUpperCase())}</div></div>
       <div><b>প্রাপক:</b> ${esc(o.name || '')} · <b>${esc(o.phone || '')}</b><br>${esc(o.address || '')}, ${esc(o.district || '')}</div>
       <table><thead><tr><th>বই</th><th>সংখ্যা</th><th>দাম</th><th>মোট</th></tr></thead><tbody>${items.map((i) => `<tr><td>${esc(i.title || '')}</td><td>${toBn(i.qty || 1)}</td><td>${tk(i.price)}</td><td>${tk((i.price || 0) * (i.qty || 1))}</td></tr>`).join('')}</tbody></table>
-      <table class="sum"><tr><td>বইয়ের দাম</td><td>${tk(o.subtotal)}</td></tr>${o.discount ? `<tr><td>কুপন ছাড় (${esc(o.coupon || '')})</td><td>−${tk(o.discount)}</td></tr>` : ''}<tr><td>ডেলিভারি</td><td>${o.delivery ? tk(o.delivery) : 'ফ্রি'}</td></tr><tr class="big"><td>সর্বমোট</td><td>${tk(o.total)}</td></tr></table>
+      <table class="sum"><tr><td>বইয়ের দাম</td><td>${tk(o.subtotal)}</td></tr>${o.discount ? `<tr><td>কুপন ছাড় (${esc(o.coupon || '')})</td><td>−${tk(o.discount)}</td></tr>` : ''}<tr><td>ডেলিভারি</td><td>${o.delivery ? tk(o.delivery) : 'ফ্রি'}</td></tr><tr class="big"><td>মোট</td><td>${tk(o.total)}</td></tr></table>
       <div class="muted">পেমেন্ট: ${PAY[o.payment] || esc(o.payment || '')}${o.trx ? ` · TrxID ${esc(o.trx)}` : ''}</div>
-      <div class="cod">${collect ? `ডেলিভারিতে নিতে হবে: ${tk(collect)}` : 'টাকা পরিশোধিত — কিছু নিতে হবে না'}</div></div>`;
+      <div class="cod">${collect ? `ডেলিভারিতে নিতে হবে: ${tk(collect)}` : 'টাকা পেইড — কিছু নিতে হবে না'}</div></div>`;
   }).join('');
   printWin(`ইনভয়েস (${toBn(orders.length)})`, body);
 }
@@ -52,7 +52,7 @@ export function downloadCSV(name, header, rows) {
 }
 export function ordersCSV(orders) {
   downloadCSV(`orders-${new Date().toISOString().slice(0, 10)}.csv`,
-    ['তারিখ', 'অর্ডার নম্বর', 'নাম', 'মোবাইল', 'জেলা', 'ঠিকানা', 'বই', 'সংখ্যা', 'বইয়ের দাম', 'ছাড়', 'কুপন', 'ডেলিভারি', 'সর্বমোট', 'পেমেন্ট', 'অবস্থা', 'উৎস', 'কুরিয়ার ট্র্যাকিং', 'ধরন'],
+    ['তারিখ', 'অর্ডার নম্বর', 'নাম', 'মোবাইল', 'জেলা', 'ঠিকানা', 'বই', 'সংখ্যা', 'বইয়ের দাম', 'ছাড়', 'কুপন', 'ডেলিভারি', 'মোট', 'পেমেন্ট', 'অবস্থা', 'উৎস', 'কুরিয়ার ট্র্যাকিং', 'ধরন'],
     orders.map((o) => [new Date(o.createdAt || 0).toLocaleString('en-GB'), o.code || o.id, o.name, o.phone, o.district, o.address, (o.items || []).map((i) => `${i.title} x${i.qty}`).join('; '), o.qty, o.subtotal, o.discount || 0, o.coupon || '', o.delivery, o.total, o.payment, o.status, o.ch || '', o.tracking || '', o._col === 'guestOrders' ? 'অ্যাকাউন্ট ছাড়া' : 'অ্যাকাউন্ট']));
 }
 export function customersCSV(orders) {
@@ -86,7 +86,7 @@ export function monthlyReport({ month, orders, stats, prods, costs, cfg }) {
   const box = (n, v) => `<div class="box">${n}<b>${v}</b></div>`;
   printWin(`মাসিক রিপোর্ট — ${mName}`, `<h1>মাসিক রিপোর্ট — ${mName}</h1><div class="muted">${esc(cfg.brand || 'Orbit Academy')} · তৈরি ${dt(Date.now())}</div>
     <h2>বিক্রি</h2><div class="grid">${box('অর্ডার', toBn(os.length))}${box('বাতিল', toBn(os.length - live.length))}${box('বিক্রি', tk(rev))}${box('গড় অর্ডার', tk(live.length ? rev / live.length : 0))}${box('পৌঁছেছে', toBn(os.filter((o) => o.status === 'delivered').length))}${box('কুপন ছাড়', tk(live.reduce((s, o) => s + (o.discount || 0), 0)))}</div>
-    <h2>লাভ-ক্ষতি (আনুমানিক)</h2><table class="sum"><tr><td>বিক্রি</td><td>${tk(rev)}</td></tr><tr><td>বইয়ের কেনা দাম</td><td>−${tk(cogs)}</td></tr><tr><td>কুরিয়ার খরচ (${toBn(live.length)} × ${tk(cfg.courierCost || 0)})</td><td>−${tk(courier)}</td></tr><tr><td>বিজ্ঞাপন খরচ</td><td>−${tk(ads)}</td></tr><tr class="big"><td>লাভ</td><td>${tk(rev - cogs - courier - ads)}</td></tr></table>
+    <h2>লাভ-ক্ষতি (আনুমানিক)</h2><table class="sum"><tr><td>বিক্রি</td><td>${tk(rev)}</td></tr><tr><td>বইয়ের কেনা দাম</td><td>−${tk(cogs)}</td></tr><tr><td>কুরিয়ার খরচ (${toBn(live.length)} × ${tk(cfg.courierCost || 0)})</td><td>−${tk(courier)}</td></tr><tr><td>অ্যাড খরচ</td><td>−${tk(ads)}</td></tr><tr class="big"><td>লাভ</td><td>${tk(rev - cogs - courier - ads)}</td></tr></table>
     <h2>ভিজিট ও ফানেল</h2><div class="grid">${box('ভিজিট', toBn(c.ses || 0))}${box('বই দেখা', toBn((c.pv_book || 0) + (c.pv_lp || 0)))}${box('কার্টে যোগ', toBn(c.add || 0))}${box('ফর্ম শুরু', toBn(c.chk || 0))}${box('কনভার্সন', toBn(c.ses ? Math.round((os.length / c.ses) * 1000) / 10 : 0) + '%')}${box('Facebook থেকে ভিজিট', toBn((c.ch_fb || 0) + (c.ch_fbad || 0)))}</div>
     <h2>সেরা বই</h2><table><thead><tr><th>বই</th><th>কপি</th></tr></thead><tbody>${top.map(([t, n]) => `<tr><td>${esc(t)}</td><td>${toBn(n)}</td></tr>`).join('') || '<tr><td colspan="2">—</td></tr>'}</tbody></table>
     <h2>জেলা</h2><table><tbody>${Object.entries(dist).sort((p, q) => q[1] - p[1]).slice(0, 10).map(([d, n]) => `<tr><td>${esc(d)}</td><td>${toBn(n)}</td></tr>`).join('') || '<tr><td>—</td></tr>'}</tbody></table>
@@ -107,10 +107,10 @@ export async function notifyPriceDrop(S, pid, price, title) {
 const QST = { new: 'নতুন', talk: 'কথা হয়েছে', won: 'অর্ডার পেয়েছি', lost: 'হয়নি' };
 export async function quotesPanel(S, modal) {
   const list = (await S.list('quotes').catch(() => [])).sort((a, b) => b.at - a.at);
-  const md = modal(`<h2>বেশি কপির অনুরোধ</h2>${list.length ? list.map((q) => `<div class="card" style="margin:8px 0"><div class="row-between"><b>${esc(q.inst)}</b><select class="input" data-qs="${esc(q.id)}" style="width:auto">${Object.entries(QST).map(([k, n]) => `<option value="${k}" ${q.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  const md = modal(`<h2>বেশি কপির রিকোয়েস্ট</h2>${list.length ? list.map((q) => `<div class="card" style="margin:8px 0"><div class="row-between"><b>${esc(q.inst)}</b><select class="input" data-qs="${esc(q.id)}" style="width:auto">${Object.entries(QST).map(([k, n]) => `<option value="${k}" ${q.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     <span class="small">${esc(q.name)} · <a href="tel:${esc(q.phone)}">${esc(q.phone)}</a> · ${esc(q.district || '')} · ${dt(q.at)}</span>
     <div class="small">${(q.items || []).map((i) => `${esc(i.title)} × <b>${toBn(i.qty)}</b>`).join(' · ')} — মোট <b>${toBn((q.items || []).reduce((a, i) => a + i.qty, 0))}</b> কপি</div>${q.note ? `<p class="small muted" style="margin:4px 0 0">${esc(q.note)}</p>` : ''}
-    <a class="btn small ghost" style="margin-top:6px" target="_blank" rel="noopener" href="https://wa.me/88${esc(String(q.phone).replace(/^\+?88/, ''))}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। ${q.inst}-এর জন্য বইয়ের অনুরোধ পেয়েছি — বিশেষ দাম জানাতে যোগাযোগ করছি।`)}">WhatsApp</a></div>`).join('') : '<p class="muted">এখনো কোনো অনুরোধ নেই। দোকানের "🏫 বেশি কপি" বোতাম থেকে স্কুল/কোচিং অনুরোধ পাঠাতে পারে।</p>'}`, { wide: true });
+    <a class="btn small ghost" style="margin-top:6px" target="_blank" rel="noopener" href="https://wa.me/88${esc(String(q.phone).replace(/^\+?88/, ''))}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। ${q.inst}-এর জন্য বইয়ের রিকোয়েস্ট পেয়েছি — বিশেষ দাম জানাতে যোগাযোগ করছি।`)}">WhatsApp</a></div>`).join('') : '<p class="muted">এখনো কোনো রিকোয়েস্ট নেই। দোকানের "🏫 বেশি কপি" বোতাম থেকে স্কুল/কোচিং রিকোয়েস্ট পাঠাতে পারে।</p>'}`, { wide: true });
   md.el.querySelectorAll('[data-qs]').forEach((s) => s.onchange = async () => { await S.setOne('quotes', s.dataset.qs, { status: s.value }); toast('বদলানো হয়েছে', 'ok'); });
 }
 
@@ -140,7 +140,7 @@ export function audienceCSV(list, kind) {
   }
   if (!rows.length) return toast('মোবাইল নম্বরসহ কেউ নেই', 'bad');
   downloadCSV(`facebook-audience-${kind}-${new Date().toISOString().slice(0, 10)}.csv`, ['phone', 'fn', 'ln', 'ct', 'country', 'email'], rows);
-  toast(`${toBn(rows.length)} জনের তালিকা তৈরি হয়েছে`, 'ok');
+  toast(`${toBn(rows.length)} জনের লিস্ট তৈরি হয়েছে`, 'ok');
 }
 
 // ---------------- other couriers: bulk-upload files for Pathao and RedX merchant panels ----------------

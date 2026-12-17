@@ -76,7 +76,7 @@ export function orderSection(main, extras, last = {}, prof = {}, alsoText = '') 
           <div class="cpn-card" id="lpCpn"></div>
           <div class="order-sum" id="lpSum"></div>
           <button class="btn big block lpg-cta" id="lpGo"></button>
-          <p class="lpg-safe">${ic('lock')} অগ্রিম টাকা লাগবে না — বই হাতে পেয়ে টাকা দাও</p>
+          <p class="lpg-safe">${ic('lock')} অ্যাডভান্স টাকা লাগবে না — বই হাতে পেয়ে টাকা দাও</p>
           <p class="small muted">${LEAD_NOTE}</p>
         </aside>
       </div></section>`;
@@ -113,7 +113,7 @@ export async function renderLp(id, { preview, swap } = {}) {
   const bullets = (lp.bullets || []).filter(Boolean);
   // the owner's questions first, then the plain facts about how ordering works
   const faqs = [...(lp.faqs || []).filter((f) => f.q && f.a),
-    { q: 'টাকা কখন দিতে হবে?', a: 'কোনো অগ্রিম টাকা লাগবে না। বই হাতে পাওয়ার পর ডেলিভারিম্যানকে টাকা দেবেন (ক্যাশ অন ডেলিভারি)।' },
+    { q: 'টাকা কখন দিতে হবে?', a: 'কোনো অ্যাডভান্স টাকা লাগবে না। বই হাতে পাওয়ার পর ডেলিভারিম্যানকে টাকা দেবেন (ক্যাশ অন ডেলিভারি)।' },
     { q: 'ডেলিভারি চার্জ কত?', a: `${(C().settings || {}).feeIn > 0 ? `ঢাকার ভেতরে ${fmtTk(C().settings.feeIn)}, ঢাকার বাইরে ${fmtTk(fee)}` : `সারাদেশে ${fmtTk(fee)}`}। অর্ডার ফর্মে মোট টাকা আগেই দেখতে পাবেন।` },
     { q: 'অর্ডার কীভাবে নিশ্চিত হবে?', a: 'অর্ডার দেওয়ার পর আমাদের প্রতিনিধি আপনার নম্বরে ফোন করে নিশ্চিত করবেন, তারপর কুরিয়ারে পাঠানো হবে।' }];
   const color = LP_COLORS[lp.color] || LP_COLORS.blue;
@@ -134,7 +134,7 @@ export async function renderLp(id, { preview, swap } = {}) {
   const isBook = ['book', 'bundle', 'notes', 'paper'].includes(main.type || 'book');
   const kind = TYPES[main.type] || 'বই';
   const head = (tag, title, sub) => `<header class="bp-head"><span class="bp-tag">${esc(tag)}</span><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}</header>`;
-  const buy = (label) => (out ? '' : `<div class="bp-mid"><button class="btn big cta lpg-cta" data-go>${ic('cart')} ${label}</button><small>অগ্রিম টাকা লাগবে না · বই হাতে পেয়ে টাকা দাও</small></div>`);
+  const buy = (label) => (out ? '' : `<div class="bp-mid"><button class="btn big cta lpg-cta" data-go>${ic('cart')} ${label}</button><small>অ্যাডভান্স টাকা লাগবে না · বই হাতে পেয়ে টাকা দাও</small></div>`);
   if (lp.page) {
     const kit = await import('./lp-book.js');
     const lc = await import('./lp-course.js');
@@ -144,7 +144,7 @@ export async function renderLp(id, { preview, swap } = {}) {
     root.innerHTML = `<div class="lpg bp lpb" style="--lp:${x.color || lp.page.color}">
       ${preview ? '<div class="lpg-prev">প্রিভিউ — এভাবেই দেখাবে। অর্ডার বোতাম এখানে কাজ করবে না।</div>' : ''}
       ${kit.bookPageHtml(lp.page, x)}
-      <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/privacy">গোপনীয়তা নীতি</a></footer>
+      <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/privacy">প্রাইভেসি পলিসি</a></footer>
       ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div>${waButton(main)}<button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
     </div>`;
     lc.bindPage(root);
@@ -171,7 +171,7 @@ export async function renderLp(id, { preview, swap } = {}) {
         ${main.author ? `<p class="bp-by">${main.type === 'accessory' ? 'ব্র্যান্ড' : 'লেখক'}: <b>${esc(main.author)}</b></p>` : ''}
         ${facts.length ? `<div class="bp-facts">${facts.map(([, x]) => `<span>${esc(String(x))}</span>`).join('')}</div>` : ''}
         <div class="bp-price">
-          <div><small>অফার মূল্য</small><b>${fmtTk(main.price)}</b>${off ? `<s>${fmtTk(main.mrp)}</s>` : ''}</div>
+          <div><small>অফার দাম</small><b>${fmtTk(main.price)}</b>${off ? `<s>${fmtTk(main.mrp)}</s>` : ''}</div>
           ${off ? `<div class="bp-save"><small>সাশ্রয়</small><b id="lpSave">৳০</b></div>` : ''}
         </div>
         ${deadline ? '<div class="lpg-count"><span>অফার শেষ হতে বাকি</span><div id="lpCd"></div></div>' : ''}
@@ -205,14 +205,14 @@ export async function renderLp(id, { preview, swap } = {}) {
 
     ${lp.body || main.desc ? `<section class="bp-sec rv">${head('বিস্তারিত', 'বইটি সম্পর্কে')}<p class="bp-body">${esc(lp.body || main.desc)}</p></section>` : ''}
 
-    <section class="bp-sec rv">${head('যেভাবে পাবে', 'অর্ডার থেকে হাতে পাওয়া পর্যন্ত')}<ol class="bp-way"><li><b>১</b><span><strong>অর্ডার করো</strong>নিচের ফর্মে নাম, নম্বর আর ঠিকানা</span></li><li><b>২</b><span><strong>ফোনে নিশ্চিত</strong>আমাদের প্রতিনিধি কল করবেন</span></li><li><b>৩</b><span><strong>কুরিয়ারে পাঠানো</strong>ট্র্যাকিং নম্বরসহ</span></li><li><b>৪</b><span><strong>হাতে পেয়ে টাকা</strong>অগ্রিম কিছু লাগবে না</span></li></ol></section>
+    <section class="bp-sec rv">${head('যেভাবে পাবে', 'অর্ডার থেকে হাতে পাওয়া পর্যন্ত')}<ol class="bp-way"><li><b>১</b><span><strong>অর্ডার করো</strong>নিচের ফর্মে নাম, নম্বর আর ঠিকানা</span></li><li><b>২</b><span><strong>ফোনে নিশ্চিত</strong>আমাদের প্রতিনিধি কল করবেন</span></li><li><b>৩</b><span><strong>কুরিয়ারে পাঠানো</strong>ট্র্যাকিং নম্বরসহ</span></li><li><b>৪</b><span><strong>হাতে পেয়ে টাকা</strong>অ্যাডভান্স কিছু লাগবে না</span></li></ol></section>
 
     ${out ? '' : orderSection(main, extras, last, prof, lp.extrasTitle)}
 
     <section class="bp-sec rv">${head('প্রশ্ন আছে?', 'সাধারণ প্রশ্ন')}<div class="bp-faq">${faqs.map((f) => `<details class="lpg-faq"><summary>${esc(f.q)}<i>${ic('plus')}</i></summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>
 
     ${out ? '' : `<section class="bp-final rv"><h2>${esc(lp.headline || main.title)}</h2><p>${fmtTk(main.price)}${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}</p><button class="btn big cta lpg-cta" data-go>${ic('cart')} এখনই অর্ডার করো</button></section>`}
-    <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/privacy">গোপনীয়তা নীতি</a></footer>
+    <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/privacy">প্রাইভেসি পলিসি</a></footer>
     ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div>${waButton(main)}<button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
   </div>`;
   }
@@ -260,7 +260,7 @@ export async function renderLp(id, { preview, swap } = {}) {
     const save = ls.reduce((a, x) => a + Math.max(0, (x.p.mrp || 0) - x.p.price) * x.qty, 0);
     $('#q0').textContent = toBn(qty[0]);
     $('#lpSum').innerHTML = freeShipBar(sub, C().settings) + ls.map((x) => `<div><span>${esc(x.p.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.p.price * x.qty)}</span></div>`).join('')
-      + `${disc ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(disc)}</span></div>` : ''}<div><span>ডেলিভারি চার্জ</span><span>${feeNow() ? fmtTk(feeNow()) : 'ফ্রি'}</span></div>${save + disc ? `<div class="ok-text"><span>মোট সাশ্রয়</span><span>${fmtTk(save + disc)}</span></div>` : ''}<div><span>সর্বমোট</span><span>${fmtTk(sub + feeNow() - disc)}</span></div>`;
+      + `${disc ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(disc)}</span></div>` : ''}<div><span>ডেলিভারি চার্জ</span><span>${feeNow() ? fmtTk(feeNow()) : 'ফ্রি'}</span></div>${save + disc ? `<div class="ok-text"><span>মোট সাশ্রয়</span><span>${fmtTk(save + disc)}</span></div>` : ''}<div><span>মোট</span><span>${fmtTk(sub + feeNow() - disc)}</span></div>`;
     $('#lpGo').innerHTML = `${ic('check')} অর্ডার কনফার্ম করো — ${fmtTk(sub + feeNow() - disc)}`;
     return sub;
   };

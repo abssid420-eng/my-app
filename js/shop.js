@@ -61,7 +61,7 @@ export async function renderLearn() {
       ${tile('#/tutors', 'users', 'লাইভ শিক্ষক', `${toBn(tutors.length)} জন${tutors.some(isOnline) ? `  · <b class="on-count">${toBn(tutors.filter(isOnline).length)} অনলাইনে</b>` : ''}`, 'c1')}
       ${tile('#/courses', 'video', 'কোর্স', `${toBn(courses.length)}টি কোর্স`, 'c2')}
       ${tile('#/shop', 'book', 'বই ও এক্সেসরিজ', `${toBn(prods.length)}টি পণ্য`, 'c3')}
-      ${tile('#/events', 'flag', 'ক্যাম্পেইন', 'পরীক্ষা ও উপহার', 'c4')}
+      ${tile('#/events', 'flag', 'ক্যাম্পেইন', 'পরীক্ষা ও গিফট', 'c4')}
     </div>
     ${upcoming || openOrders || mineCourses.length ? `<div class="mine-chips">${upcoming ? `<button data-go="#/classes">${ic('calendar')} ${toBn(upcoming)}টি ক্লাস সামনে</button>` : ''}${mineCourses.length ? `<button data-go="#/courses/mine">${ic('video')} আমার ${toBn(mineCourses.length)}টি কোর্স</button>` : ''}${openOrders ? `<button data-go="#/orders">${ic('truck')} ${toBn(openOrders)}টি অর্ডার পথে</button>` : ''}</div>` : ''}
     ${upcoming || openOrders || mineCourses.length ? '<div class="mine-first"></div>' : ''}
@@ -112,7 +112,7 @@ export async function renderOrders() {
     const step = ORDER_STEPS.findIndex(([k]) => k === o.status);
     const items = Array.isArray(o.items) && o.items.length ? o.items : [{ title: o.title, qty: o.qty }];
     return `<div class="card order"><div class="row-between"><div>${items.map((it) => `<b>${esc(it.title)}</b> × ${toBn(it.qty)}`).join('<br>')}</div><b>${fmtTk(o.total)}</b></div>
-      <p class="muted small">${fmtDate(o.createdAt)} · ${o.payment === 'wallet' ? 'ওয়ালেটে পরিশোধিত' : o.payment === 'advance' ? (o.advOk ? (o.paidOnline ? 'অনলাইনে পরিশোধিত ✅' : 'অগ্রিম পাওয়া গেছে ✅') : o.trx === 'ONLINE' ? 'পেমেন্ট বাকি' : 'অগ্রিম — TrxID মিলিয়ে দেখা হচ্ছে ⏳') : 'ক্যাশ অন ডেলিভারি'} · ${esc(o.district || '')}</p>
+      <p class="muted small">${fmtDate(o.createdAt)} · ${o.payment === 'wallet' ? 'ওয়ালেটে পেইড' : o.payment === 'advance' ? (o.advOk ? (o.paidOnline ? 'অনলাইনে পেইড ✅' : 'অ্যাডভান্স পাওয়া গেছে ✅') : o.trx === 'ONLINE' ? 'পেমেন্ট বাকি' : 'অ্যাডভান্স — TrxID মিলিয়ে দেখা হচ্ছে ⏳') : 'ক্যাশ অন ডেলিভারি'} · ${esc(o.district || '')}</p>
       ${o.status === 'cancelled' ? `<p class="bad-text">${ic('xCircle')} বাতিল${o.refunded ? ' — টাকা ওয়ালেটে ফেরত এসেছে' : ''}${o.note ? ` · ${esc(o.note)}` : ''}</p>`
         : `<div class="steps">${ORDER_STEPS.map(([, n], i) => `<span class="${i <= step ? 'on' : ''}"><i></i>${n}</span>`).join('')}</div>`}
       ${o.payment === 'advance' && !o.advOk && o.trx === 'ONLINE' && o.status === 'new' && C.S.startOrderPay ? `<button class="btn block" data-payo="${esc(o.id)}">${ic('card')} ${fmtTk(o.total)} পেমেন্ট করো</button>` : ''}
@@ -235,7 +235,7 @@ export async function renderTutor(id) {
         <div class="pills">${['3', '4'].filter((n) => Number(monthly[n]) > 0).map((n) => `<button data-days="${n}" class="${String(tState.days || '') === n ? 'on' : ''}">সপ্তাহে ${toBn(n)} দিন<em>${fmtTk(monthly[n])}/মাস</em></button>`).join('')}</div>
         ${tState.days ? `<p class="small" style="margin-top:10px">কোন ${toBn(tState.days)} দিন?</p><div class="pills">${WEEK.map((w, i) => `<button data-wd="${i}" class="${(tState.wd || []).includes(i) ? 'on' : ''}">${w}</button>`).join('')}</div>
           <label class="field" style="margin-top:10px"><span>কোন সময়?</span><select id="tuT">${Array.from({ length: 64 }, (_, i) => 360 + i * 15).map((m) => `<option value="${m}" ${tState.tt === m ? 'selected' : ''}>${hhmm(m)}</option>`).join('')}</select></label>
-          <button class="btn block big" id="tuGo">${ic('send')} অনুরোধ পাঠাও — ${fmtTk(monthly[tState.days])}</button>` : ''}</div>`}`;
+          <button class="btn block big" id="tuGo">${ic('send')} রিকোয়েস্ট পাঠাও — ${fmtTk(monthly[tState.days])}</button>` : ''}</div>`}`;
     bindTutorProfile(C.root, t);
     $$('[data-tab]').forEach((b) => b.onclick = () => { tState.tab = b.dataset.tab; draw(); });
     $$('[data-dur]').forEach((b) => b.onclick = () => { tState.dur = +b.dataset.dur; draw(); });
@@ -268,7 +268,7 @@ export async function renderTutor(id) {
     } catch (e) { buyError(e); renderTutor(tu.id); }
   };
   const requestTuition = async (tu) => {
-    if (tu.demo) return toast('নমুনা শিক্ষক — শুধু দেখার জন্য, অনুরোধ পাঠানো যাবে না', 'bad');
+    if (tu.demo) return toast('নমুনা শিক্ষক — শুধু দেখার জন্য, রিকোয়েস্ট পাঠানো যাবে না', 'bad');
     const n = +tState.days;
     if ((tState.wd || []).length !== n) return toast(`সপ্তাহের ${toBn(n)}টি দিন বেছে নাও`, 'bad');
     const tt = tState.tt || +$('#tuT').value;
@@ -276,15 +276,15 @@ export async function renderTutor(id) {
     const w = C.wallet();
     const direct = !w || w.balance < price;
     if (direct && !canPayDirect(C)) { toast(`ওয়ালেটে ${fmtTk(price - ((w && w.balance) || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
-    if (!direct && !(await confirmBox(`<b>${esc(tu.name)}</b>-এর কাছে মাসিক টিউশন: ${tState.wd.map((i) => WEEK[i]).join(', ')} — ${hhmm(tt)}।<br>প্রথম মাসের ${fmtTk(price)} এখন কাটা হবে; শিক্ষক গ্রহণ না করলে ফেরত পাবে।`, 'অনুরোধ পাঠাও', 'না'))) return;
+    if (!direct && !(await confirmBox(`<b>${esc(tu.name)}</b>-এর কাছে মাসিক টিউশন: ${tState.wd.map((i) => WEEK[i]).join(', ')} — ${hhmm(tt)}।<br>প্রথম মাসের ${fmtTk(price)} এখন কাটা হবে; শিক্ষক গ্রহণ না করলে ফেরত পাবে।`, 'রিকোয়েস্ট পাঠাও', 'না'))) return;
     const id2 = C.S.newId('bookings');
     const data = { uid: C.user.uid, sname: C.profile.name || '', sphone: C.profile.phone || '', tid: tu.id, tname: tu.name || '', type: 'tuition', days: tState.wd, nDays: n, time: tt, dur: tu.tuitionMinutes || 60, start: tt, date: dk(Date.now()), price, status: 'pending', meet: tu.meet || '' };
-    if (direct) return void payDirect(C, { price, title: `মাসিক টিউশন: ${esc(tu.name)}`, back: '#/classes', done: 'অনুরোধ পাঠানো হয়েছে', note: { to: tu.id, title: 'নতুন মাসিক টিউশনের অনুরোধ', body: C.profile.name || 'একজন ছাত্র' }, run: { type: 'purchase', args: { uid: C.user.uid, ref: 'booking_' + id2, price, note: `মাসিক টিউশন: ${tu.name} (সরাসরি পেমেন্ট)`, create: [{ col: 'bookings', id: id2, data }] } } });
+    if (direct) return void payDirect(C, { price, title: `মাসিক টিউশন: ${esc(tu.name)}`, back: '#/classes', done: 'রিকোয়েস্ট পাঠানো হয়েছে', note: { to: tu.id, title: 'নতুন মাসিক টিউশনের রিকোয়েস্ট', body: C.profile.name || 'একজন ছাত্র' }, run: { type: 'purchase', args: { uid: C.user.uid, ref: 'booking_' + id2, price, note: `মাসিক টিউশন: ${tu.name} (সরাসরি পেমেন্ট)`, create: [{ col: 'bookings', id: id2, data }] } } });
     try {
       await C.S.purchase({ uid: C.user.uid, ref: 'booking_' + id2, price, note: `মাসিক টিউশন: ${tu.name}`, create: [{ col: 'bookings', id: id2, data }] });
       await C.refreshWallet();
-      C.S.notify(tu.id, 'নতুন মাসিক টিউশনের অনুরোধ', `${C.profile.name || 'একজন ছাত্র'} · ${tState.wd.map((i) => WEEK[i]).join(', ')} · ${hhmm(tt)} — গ্রহণ বা ফিরিয়ে দিন`, 'myclasses');
-      toast('অনুরোধ পাঠানো হয়েছে। শিক্ষক গ্রহণ করলে জানানো হবে।', 'ok');
+      C.S.notify(tu.id, 'নতুন মাসিক টিউশনের রিকোয়েস্ট', `${C.profile.name || 'একজন ছাত্র'} · ${tState.wd.map((i) => WEEK[i]).join(', ')} · ${hhmm(tt)} — গ্রহণ বা ফিরিয়ে দিন`, 'myclasses');
+      toast('রিকোয়েস্ট পাঠানো হয়েছে। শিক্ষক গ্রহণ করলে জানানো হবে।', 'ok');
       C.go('#/classes');
     } catch (e) { buyError(e); }
   };

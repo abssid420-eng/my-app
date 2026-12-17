@@ -36,9 +36,9 @@ export async function renderToday(el, S, can) {
   for (const o of orders) { const k = String(o.phone || '').replace(/\D/g, '').replace(/^88/, ''); lastOrder[k] = Math.max(lastOrder[k] || 0, o.createdAt || 0); }
   const open = leads.filter((l) => !l.done && Date.now() - l.at < 14 * DAY && (lastOrder[l.phone] || 0) < l.at - 3600e3).sort((a, b) => b.at - a.at);
   const rows = [
-    [call, 'phone', 'ফোন করে অর্ডার নিশ্চিত করুন', 'shop'],
+    [call, 'phone', 'ফোন করে অর্ডার কনফার্ম করুন', 'shop'],
     [pack, 'book', 'প্যাক করে কুরিয়ারে দিন', 'shop'],
-    [recharge, 'card', 'রিচার্জ যাচাই করুন', 'money'],
+    [recharge, 'card', 'রিচার্জ চেক করুন', 'money'],
     [help, 'ticket', 'ছাত্রের প্রশ্নের উত্তর দিন', 'tickets'],
     [wrong, 'alert', 'ভুলের রিপোর্ট দেখুন', 'reports'],
     [low, 'alert', 'বইয়ের স্টক কমে গেছে', 'shop'],
@@ -49,6 +49,6 @@ export async function renderToday(el, S, can) {
     ${open.length ? `<h4 style="margin:12px 0 4px">অর্ডার শেষ করেনি (${toBn(open.length)})</h4>${open.slice(0, 8).map((l) => `<div class="row-between qrow"><span><b>${esc(l.name)}</b> · ${esc(l.phone)}<br><span class="small muted">${esc(l.title || '')}${l.value ? ` · ${fmtTk(l.value)}` : ''} · ${fmtDate(l.at)}</span></span><span class="row"><a class="btn small ghost" href="tel:${esc(l.phone)}">${ic('phone')}</a><a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/88${esc(l.phone)}?text=${encodeURIComponent(`আসসালামু আলাইকুম ${l.name}, Orbit Academy থেকে বলছি। আপনি "${l.title}" অর্ডার করতে গিয়েছিলেন — কোনো সাহায্য লাগবে?`)}">WhatsApp</a><button type="button" class="btn small ghost" data-ld="${esc(l.phone)}">${ic('check')}</button></span></div>`).join('')}` : ''}</div>`;
   $$('[data-go]', el).forEach((b) => b.onclick = () => { const s = $(`.side button[data-t="${b.dataset.go}"]`); if (s) s.click(); });
   $$('[data-ld]', el).forEach((b) => b.onclick = once(b, async () => {
-    try { await S.setOne('leads', b.dataset.ld, { done: true }); toast('তালিকা থেকে সরানো হলো', 'ok'); renderToday(el, S, can); } catch (e) { toast(e.message, 'bad'); }
+    try { await S.setOne('leads', b.dataset.ld, { done: true }); toast('লিস্ট থেকে সরানো হলো', 'ok'); renderToday(el, S, can); } catch (e) { toast(e.message, 'bad'); }
   }));
 }

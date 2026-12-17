@@ -190,7 +190,7 @@ export async function renderAds(v, { S }) {
   const logo = await picture('icons/logo.png');
   if (document.fonts) await Promise.all([500, 700].map((w) => document.fonts.load(`${w} 40px "Hind Siliguri"`, 'অআ৳০১').catch(() => {})));
   let warned = false;
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch { if (!warned) { warned = true; toast('ছবি বেশি বড় — এই খসড়া ব্রাউজারে রাখা যাচ্ছে না; পেজ ছাড়ার আগে ডাউনলোড করে নিন', 'bad'); } } };
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch { if (!warned) { warned = true; toast('ছবি বেশি বড় — এই ড্রাফট ব্রাউজারে রাখা যাচ্ছে না; পেজ ছাড়ার আগে ডাউনলোড করে নিন', 'bad'); } } };
   const cur = () => set.slides.find((s) => s.id === sel);
   const tag = (url) => { if (!url) return ''; const [a, h] = url.split('#'); return `${a}${a.includes('?') ? '&' : '?'}utm_source=facebook&utm_medium=paid&utm_campaign=carousel${h !== undefined ? '#' + h : ''}`; };
 
@@ -217,15 +217,15 @@ export async function renderAds(v, { S }) {
         ${prods.length ? `<optgroup label="বই ও পণ্য">${prods.map((p) => `<option value="p:${esc(p.id)}">${esc(p.title)}</option>`).join('')}</optgroup>` : ''}
         ${courses.length ? `<optgroup label="কোর্স">${courses.map((c) => `<option value="c:${esc(c.id)}">${esc(c.title)}</option>`).join('')}</optgroup>` : ''}
         <option value="all">সব বই একসাথে</option><option value="blank">খালি স্লাইড</option></select></div>
-      <p class="small muted">পাশে টেনে দেখুন — বিজ্ঞাপনে ঠিক এভাবে সরবে। কোনো স্লাইডে চাপ দিলে নিচে তার লেখা ও ছবি বদলাতে পারবেন।</p>
+      <p class="small muted">পাশে টেনে দেখুন — অ্যাডে ঠিক এভাবে সরবে। কোনো স্লাইডে চাপ দিলে নিচে তার লেখা ও ছবি বদলাতে পারবেন।</p>
       <div class="ad-strip" id="adStrip"></div></div>
     <div id="adEdit"></div>
     <div class="card"><h3>পোস্টের লেখা (Primary text)</h3><textarea class="input" id="adPrimary" rows="3" placeholder="যেমন: HSC পরীক্ষার্থীদের জন্য আমাদের বই — ডানে সরিয়ে সবগুলো দেখুন।">${esc(set.primary)}</textarea>
       <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn" id="adAll">${ic('download')} সব ছবি ডাউনলোড</button><button class="btn ghost" id="adCopy">${ic('copy')} সব লেখা ও লিংক কপি</button><button class="btn ghost" id="adClear">${ic('trash')} সব মুছে নতুন</button></div>
-      <details class="px-help"><summary>${ic('bulb')} Facebook-এ carousel বিজ্ঞাপন কীভাবে দেবেন</summary><ol class="steps small">
+      <details class="px-help"><summary>${ic('bulb')} Facebook-এ carousel অ্যাড কীভাবে দেবেন</summary><ol class="steps small">
         <li>এখান থেকে সব ছবি ডাউনলোড করুন (ব্রাউজার একাধিক ফাইল নামাতে অনুমতি চাইলে দিন)।</li>
         <li><b>Ads Manager</b> → Create → উদ্দেশ্য বাছুন (বিক্রি চাইলে <b>Sales</b>, লিংকে লোক আনতে <b>Traffic</b>)।</li>
-        <li>বিজ্ঞাপন ধাপে <b>Ad format → Carousel</b> বেছে প্রতিটা কার্ডে একটা করে ছবি দিন (২ থেকে ১০টা)।</li>
+        <li>অ্যাড ধাপে <b>Ad format → Carousel</b> বেছে প্রতিটা কার্ডে একটা করে ছবি দিন (২ থেকে ১০টা)।</li>
         <li>প্রতিটা কার্ডে এখানকার Headline, Description আর লিংক বসান; পোস্টের লেখাটা Primary text-এ দিন।</li>
         <li>স্লাইডের ক্রম ঠিক রাখতে চাইলে "Automatically show the best performing cards first" বন্ধ রাখুন।</li>
       </ol></details></div>`;
@@ -241,7 +241,7 @@ export async function renderAds(v, { S }) {
   }
   function drawStrip() {
     $('#adN', v).textContent = set.slides.length ? `(${toBn(set.slides.length)}/১০)` : '';
-    strip.innerHTML = set.slides.length ? set.slides.map((s, i) => `<figure class="ad-card ${s.id === sel ? 'on' : ''}" data-s="${s.id}"><canvas></canvas><figcaption class="ad-meta"><div><b></b><span></span></div><em>${esc(s.cta || 'দেখুন')}</em></figcaption><p class="small bad-text ad-warn" hidden>ছবিটা আনা যায়নি — ফাইল আপলোড করে দিন</p><small>স্লাইড ${toBn(i + 1)}</small></figure>`).join('') : `<div class="empty-state"><div class="big">${icon('image')}</div>উপরের তালিকা থেকে বই বা কোর্স বেছে স্লাইড যোগ করুন।</div>`;
+    strip.innerHTML = set.slides.length ? set.slides.map((s, i) => `<figure class="ad-card ${s.id === sel ? 'on' : ''}" data-s="${s.id}"><canvas></canvas><figcaption class="ad-meta"><div><b></b><span></span></div><em>${esc(s.cta || 'দেখুন')}</em></figcaption><p class="small bad-text ad-warn" hidden>ছবিটা আনা যায়নি — ফাইল আপলোড করে দিন</p><small>স্লাইড ${toBn(i + 1)}</small></figure>`).join('') : `<div class="empty-state"><div class="big">${icon('image')}</div>উপরের লিস্ট থেকে বই বা কোর্স বেছে স্লাইড যোগ করুন।</div>`;
     $$('[data-s]', strip).forEach((f) => f.onclick = () => { sel = f.dataset.s; $$('[data-s]', strip).forEach((x) => x.classList.toggle('on', x === f)); drawEdit(); });
     set.slides.forEach((s) => paint(s.id));
   }

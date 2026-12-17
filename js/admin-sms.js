@@ -8,7 +8,7 @@ export async function smsCard(el, S) {
   try { st = await S.smsKeys({}); } catch { return; } // not the owner, or the server part is not there
   const draw = () => {
     el.innerHTML = `<div class="card"><h2>${ic('send')} SMS OTP (BulkSMSBD)</h2>
-      <p class="muted small">পাসওয়ার্ড ভুললে ছাত্রের ফোনে কোড যাবে। ${st.hasKey ? `API key সংরক্ষিত আছে${st.on ? ' · <b>চালু</b>' : ' · <b>বন্ধ</b>'}${st.balance != null ? ' · ব্যালেন্স <b id="smsBal"></b>' : ''}` : 'এখনো সংরক্ষণ করা হয়নি।'}</p>
+      <p class="muted small">পাসওয়ার্ড ভুললে ছাত্রের ফোনে কোড যাবে। ${st.hasKey ? `API key সেভ করা আছে${st.on ? ' · <b>চালু</b>' : ' · <b>বন্ধ</b>'}${st.balance != null ? ' · ব্যালেন্স <b id="smsBal"></b>' : ''}` : 'এখনো সেভ করা হয়নি।'}</p>
       <label class="field"><span>API Key ${st.hasKey ? '(বদলাতে না চাইলে খালি রাখুন)' : ''}</span><input id="smsKey" autocomplete="off" spellcheck="false" placeholder="key অথবা পুরো API লিংক পেস্ট করুন"></label>
       <p class="muted small" id="smsLen"></p>
       <label class="field"><span>Sender ID</span><input id="smsFrom" autocomplete="off" inputmode="numeric"></label>
@@ -38,7 +38,7 @@ export async function smsCard(el, S) {
     $('#smsGo', el).onclick = once($('#smsGo', el), async () => {
       try {
         st = await S.smsKeys({ save: { apiKey: $('#smsKey', el).value.trim(), senderId: $('#smsFrom', el).value.trim(), on: $('#smsOn', el).checked, signup: $('#smsSignup', el).checked, msgSignup: $('#smsMsg1', el).value, msgReset: $('#smsMsg2', el).value, tx: $('#smsTx', el).checked } });
-        toast('BulkSMSBD-র সাথে সংযোগ ঠিক আছে, সংরক্ষণ হয়েছে', 'ok');
+        toast('BulkSMSBD-র সাথে সংযোগ ঠিক আছে, সেভ হয়েছে', 'ok');
         draw();
       } catch (e) { toast(e.message, 'bad'); }
     });

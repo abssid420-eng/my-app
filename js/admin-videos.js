@@ -17,7 +17,7 @@ export async function renderVideos(v, X) {
       <select class="input" id="vSub">${subs.map((x) => `<option value="${x.lv}|${esc(x.s.id)}" ${pick === `${x.lv}|${x.s.id}` ? 'selected' : ''}>${x.lv.toUpperCase()} — ${esc(x.s.name)}</option>`).join('')}</select></div>
     ${sub ? sub.chapters.map((c, i) => { const list = ((docs[i] && docs[i].list) || []); return `<div class="card vd-ch"><div class="row-between"><b>${toBn(i + 1)}. ${esc(c.name)}</b><span class="small muted">${list.length ? `🎬 ${toBn(list.length)}টি ভিডিও` : 'ভিডিও নেই'}</span></div>
       <textarea class="input" rows="${Math.max(2, list.length + 1)}" data-vk="${esc(keys[i])}" placeholder="অধ্যায়ের মূল ধারণা | https://youtu.be/...">${esc(list.map((x) => `${x.t} | ${x.url}`).join('\n'))}</textarea></div>`; }).join('') : '<div class="card">কোনো বিষয় নেই।</div>'}
-    ${sub ? '<div class="row-end"><button class="btn big" id="vSave">সব সংরক্ষণ</button></div>' : ''}`;
+    ${sub ? '<div class="row-end"><button class="btn big" id="vSave">সব সেভ</button></div>' : ''}`;
   $('#vSub', v).onchange = (e) => { pick = e.target.value; renderVideos(v, X); };
   if ($('#vSave', v)) $('#vSave', v).onclick = once($('#vSave', v), async () => {
     let n = 0, bad = 0;
@@ -29,7 +29,7 @@ export async function renderVideos(v, X) {
       if (!good.length && !had) continue;
       await S.setOne('chvideos', ta.dataset.vk, { list: good }, false); n++;
     }
-    toast(`${toBn(n)}টি অধ্যায় হালনাগাদ হলো${bad ? ` · ${toBn(bad)}টি লাইনে লিংক ঠিক নেই (https:// দিয়ে শুরু হতে হবে)` : ''}`, bad ? 'bad' : 'ok');
+    toast(`${toBn(n)}টি অধ্যায় আপডেট হলো${bad ? ` · ${toBn(bad)}টি লাইনে লিংক ঠিক নেই (https:// দিয়ে শুরু হতে হবে)` : ''}`, bad ? 'bad' : 'ok');
     renderVideos(v, X);
   });
 }

@@ -120,7 +120,7 @@ export async function salesPage(C, c, reopen) {
     sessionStorage.removeItem('orbit_buy');
     await C.refreshWallet().catch(() => {});
     const tops = await C.S.myTopups(C.user.uid).catch(() => []);
-    const md = modal(`<h2>${lockedTitle ? `${ic('lock')} সম্পূর্ণ কোর্সটি আনলক করুন` : 'কোর্সে ভর্তি'}</h2>${lockedTitle ? `<p class="muted small">"${esc(lockedTitle)}" ক্লাসটি ভর্তি হলে খুলবে।</p>` : ''}<p><b>${esc(c.title)}</b></p><div id="coBody"></div>`);
+    const md = modal(`<h2>${lockedTitle ? `${ic('lock')} পুরো কোর্সটি আনলক করুন` : 'কোর্সে ভর্তি'}</h2>${lockedTitle ? `<p class="muted small">"${esc(lockedTitle)}" ক্লাসটি ভর্তি হলে খুলবে।</p>` : ''}<p><b>${esc(c.title)}</b></p><div id="coBody"></div>`);
     const body = $('#coBody', md.el);
     const draw = () => {
       const w = C.wallet() || { balance: 0 };
@@ -134,12 +134,12 @@ export async function salesPage(C, c, reopen) {
         ${amt ? `<p class="small">ওয়ালেটে আছে <b>${fmtTk(have)}</b></p>` : ''}
         ${!short ? `<button class="btn big block" id="coBuy">${ic('unlock')} ${amt ? `${fmtTk(amt)} দিয়ে কিনে আনলক করুন` : 'ফ্রিতে এনরোল করুন'}</button>`
           : (C.settings || {}).sslOn && C.S.startRecharge ? `<div class="cp-pay"><button class="btn big block" id="coSsl">${ic('card')} ${fmtTk(amt)} পেমেন্ট করো</button><p class="muted small">বিকাশ · নগদ · রকেট · কার্ড। তোমার ওয়ালেটের টাকা যেমন আছে তেমনই থাকবে।</p></div>`
-          : `${waiting.length ? `<div class="cp-wait">${ic('clock')} ${fmtTk(waiting.reduce((a, t) => a + t.amount, 0))} রিচার্জের অনুরোধ যাচাই চলছে। টাকা যোগ হলে নোটিফিকেশন পাবে, তারপর এখানে এসে কিনো।</div>` : ''}
+          : `${waiting.length ? `<div class="cp-wait">${ic('clock')} ${fmtTk(waiting.reduce((a, t) => a + t.amount, 0))} রিচার্জের রিকোয়েস্ট চেক চলছে। টাকা যোগ হলে নোটিফিকেশন পাবে, তারপর এখানে এসে কিনো।</div>` : ''}
           <div class="cp-pay"><p><b>ধাপ ১:</b> নিচের নম্বরে <b>${fmtTk(short)}</b> পাঠাও</p><div class="payinfo">${info ? esc(info).replace(/\n/g, '<br>') : 'পেমেন্ট নম্বর এখনো দেওয়া হয়নি — আমাদের সাথে যোগাযোগ করো।'}</div>
           <p><b>ধাপ ২:</b> কোথা থেকে পাঠালে জানাও</p>
           <div class="form-row"><label class="field"><span>মাধ্যম</span><select class="input" id="coW"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option></select></label><label class="field"><span>কত টাকা</span><input class="input" id="coA" type="number" min="10" value="${Math.max(10, short)}"></label></div>
           <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input class="input" id="coF" type="tel" inputmode="tel" placeholder="01XXXXXXXXX"></label><label class="field"><span>TrxID</span><input class="input" id="coT" maxlength="30"></label></div>
-          <button class="btn big block" id="coPay">${ic('send')} যাচাইয়ের জন্য পাঠাও</button></div>`}`;
+          <button class="btn big block" id="coPay">${ic('send')} চেকের জন্য পাঠাও</button></div>`}`;
       if ($('#coCgo', body)) $('#coCgo', body).onclick = once($('#coCgo', body), async () => { if (await applyCoupon($('#coC', body).value)) draw(); });
       if ($('#coSsl', body)) $('#coSsl', body).onclick = once($('#coSsl', body), async () => {
         await payDirect(C, { price: amt, title: esc(c.title), back: `#/course/${c.id}`, done: 'কোর্স খুলে গেছে!', note: { title: 'ভর্তি সম্পন্ন', body: `“${c.title}” খুলে গেছে।` },
@@ -151,12 +151,12 @@ export async function salesPage(C, c, reopen) {
         if (!amount || amount < 10) return toast('টাকার পরিমাণ লেখো', 'bad');
         if (!from) return toast('যে নম্বর থেকে পাঠিয়েছ সেটা লেখো', 'bad');
         if (trx.length < 6) return toast('ট্রানজেকশন আইডি লেখো', 'bad');
-        if (tops.some((t) => t.status !== 'rejected' && key(t.trx) === key(trx))) return toast('এই ট্রানজেকশন আইডি দিয়ে আগেই অনুরোধ পাঠানো হয়েছে।', 'bad');
+        if (tops.some((t) => t.status !== 'rejected' && key(t.trx) === key(trx))) return toast('এই ট্রানজেকশন আইডি দিয়ে আগেই রিকোয়েস্ট পাঠানো হয়েছে।', 'bad');
         try {
           const t = { uid: C.user.uid, name: C.profile.name || '', phone: C.profile.phone || '', amount, way: $('#coW', body).value, from, trx };
           await C.S.requestTopup(t);
           tops.push({ ...t, status: 'open', at: Date.now() });
-          toast('অনুরোধ পাঠানো হয়েছে', 'ok'); draw();
+          toast('রিকোয়েস্ট পাঠানো হয়েছে', 'ok'); draw();
         } catch (e) { toast(e.message, 'bad'); }
         return null;
       });

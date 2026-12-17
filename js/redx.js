@@ -4,7 +4,7 @@
 import { $, $$, esc, toBn, toast, modal, ic, once } from './ui.js';
 
 const BASE = { live: 'https://openapi.redx.com.bd/v1.0.0-beta', test: 'https://sandbox.redx.com.bd/v1.0.0-beta' };
-export const RX_NAME = { 'pickup-pending': 'পিকআপের অপেক্ষায়', 'ready-for-delivery': 'RedX পার্সেল পেয়েছে', 'delivery-in-progress': 'ডেলিভারিতে বেরিয়েছে', delivered: 'পৌঁছেছে', 'agent-hold': 'এজেন্টের কাছে আটকে', 'agent-returning': 'ফেরত আসছে', returned: 'ফেরত এসেছে', 'agent-area-change': 'এলাকা বদলাচ্ছে', paid: 'টাকা পরিশোধ হয়েছে' };
+export const RX_NAME = { 'pickup-pending': 'পিকআপের অপেক্ষায়', 'ready-for-delivery': 'RedX পার্সেল পেয়েছে', 'delivery-in-progress': 'ডেলিভারিতে বেরিয়েছে', delivered: 'পৌঁছেছে', 'agent-hold': 'এজেন্টের কাছে আটকে', 'agent-returning': 'ফেরত আসছে', returned: 'ফেরত এসেছে', 'agent-area-change': 'এলাকা বদলাচ্ছে', paid: 'টাকা পেমেন্ট হয়েছে' };
 // district names as the order form writes them, and as a courier spells them
 const EN = { ঢাকা: 'Dhaka', গাজীপুর: 'Gazipur', নারায়ণগঞ্জ: 'Narayanganj', নরসিংদী: 'Narsingdi', মানিকগঞ্জ: 'Manikganj', মুন্সিগঞ্জ: 'Munshiganj', টাঙ্গাইল: 'Tangail', কিশোরগঞ্জ: 'Kishoreganj', ফরিদপুর: 'Faridpur', গোপালগঞ্জ: 'Gopalganj', মাদারীপুর: 'Madaripur', রাজবাড়ী: 'Rajbari', শরীয়তপুর: 'Shariatpur', চট্টগ্রাম: 'Chittagong', কক্সবাজার: "Cox's Bazar", কুমিল্লা: 'Comilla', ব্রাহ্মণবাড়িয়া: 'Brahmanbaria', চাঁদপুর: 'Chandpur', ফেনী: 'Feni', লক্ষ্মীপুর: 'Lakshmipur', নোয়াখালী: 'Noakhali', খাগড়াছড়ি: 'Khagrachari', রাঙ্গামাটি: 'Rangamati', বান্দরবান: 'Bandarban', রাজশাহী: 'Rajshahi', নাটোর: 'Natore', নওগাঁ: 'Naogaon', চাঁপাইনবাবগঞ্জ: 'Chapainawabganj', পাবনা: 'Pabna', সিরাজগঞ্জ: 'Sirajganj', বগুড়া: 'Bogra', জয়পুরহাট: 'Joypurhat', খুলনা: 'Khulna', বাগেরহাট: 'Bagerhat', সাতক্ষীরা: 'Satkhira', যশোর: 'Jessore', ঝিনাইদহ: 'Jhenaidah', মাগুরা: 'Magura', নড়াইল: 'Narail', কুষ্টিয়া: 'Kushtia', চুয়াডাঙ্গা: 'Chuadanga', মেহেরপুর: 'Meherpur', বরিশাল: 'Barisal', পটুয়াখালী: 'Patuakhali', ভোলা: 'Bhola', পিরোজপুর: 'Pirojpur', বরগুনা: 'Barguna', ঝালকাঠি: 'Jhalokati', সিলেট: 'Sylhet', মৌলভীবাজার: 'Moulvibazar', হবিগঞ্জ: 'Habiganj', সুনামগঞ্জ: 'Sunamganj', রংপুর: 'Rangpur', দিনাজপুর: 'Dinajpur', কুড়িগ্রাম: 'Kurigram', গাইবান্ধা: 'Gaibandha', নীলফামারী: 'Nilphamari', লালমনিরহাট: 'Lalmonirhat', ঠাকুরগাঁও: 'Thakurgaon', পঞ্চগড়: 'Panchagarh', ময়মনসিংহ: 'Mymensingh', জামালপুর: 'Jamalpur', নেত্রকোণা: 'Netrokona', শেরপুর: 'Sherpur' };
 // the same letters can be typed two ways in Bangla
@@ -26,16 +26,16 @@ async function call(cfg, path, body, method) {
 export function redxSettings(S, cur, done) {
   const c = cur || {};
   const md = modal(`<h2>${ic('send')} RedX কুরিয়ার যুক্ত করুন</h2>
-    <ol class="steps small"><li>redx.com.bd-এ মার্চেন্ট অ্যাকাউন্টে লগইন করুন।</li><li>বাম মেনুর নিচে <b>Developer APIs</b> → Production-এর নিচে <b>Request token</b> চাপুন।</li><li>পাওয়া টোকেনটা নিচে বসিয়ে "যাচাই করুন" চাপুন, তারপর কোন দোকান থেকে পার্সেল যাবে সেটা বাছুন।</li></ol>
+    <ol class="steps small"><li>redx.com.bd-এ মার্চেন্ট অ্যাকাউন্টে লগইন করুন।</li><li>বাম মেনুর নিচে <b>Developer APIs</b> → Production-এর নিচে <b>Request token</b> চাপুন।</li><li>পাওয়া টোকেনটা নিচে বসিয়ে "চেক করুন" চাপুন, তারপর কোন দোকান থেকে পার্সেল যাবে সেটা বাছুন।</li></ol>
     <label class="field"><span>API টোকেন</span><input class="input" id="rxT" type="password" value="${esc(c.rxToken || '')}" autocomplete="off"></label>
     <label class="check"><input type="checkbox" id="rxS" ${c.rxTest ? 'checked' : ''}> টেস্ট মোড (Sandbox টোকেন — আসল পার্সেল যাবে না)</label>
-    <div class="row-end"><button class="btn ghost" id="rxCheck">${ic('refresh')} যাচাই করুন</button></div>
+    <div class="row-end"><button class="btn ghost" id="rxCheck">${ic('refresh')} চেক করুন</button></div>
     <div id="rxMore" hidden>
       <label class="field"><span>পিকআপ দোকান (পার্সেল কোথা থেকে নেবে)</span><select class="input" id="rxStore"></select></label>
       <label class="field"><span>একটা পার্সেলের সাধারণ ওজন (গ্রাম)</span><input class="input" id="rxW" type="number" min="50" value="${esc(String(c.rxWeight || 500))}"></label>
     </div>
     <p class="small muted">টোকেনটা শুধু মালিক ও অর্ডার সামলানো স্টাফ পড়তে পারে, ছাত্র নয়।</p>
-    <div class="row-between">${c.rxToken ? '<button class="btn ghost small" id="rxDel">সংযোগ মুছুন</button>' : '<span></span>'}<button class="btn" id="rxGo" disabled>${ic('check')} সংরক্ষণ</button></div>`);
+    <div class="row-between">${c.rxToken ? '<button class="btn ghost small" id="rxDel">সংযোগ মুছুন</button>' : '<span></span>'}<button class="btn" id="rxGo" disabled>${ic('check')} সেভ</button></div>`);
   const cfg = () => ({ token: $('#rxT', md.el).value.trim().replace(/^Bearer\s+/i, ''), test: $('#rxS', md.el).checked });
   const reset = () => { $('#rxGo', md.el).disabled = true; $('#rxMore', md.el).hidden = true; };
   $('#rxT', md.el).oninput = reset; $('#rxS', md.el).onchange = reset;
@@ -46,7 +46,7 @@ export function redxSettings(S, cur, done) {
       const stores = (await call(k, '/pickup/stores')).pickup_stores || [];
       $('#rxStore', md.el).innerHTML = stores.map((s) => `<option value="${esc(String(s.id))}" ${String(c.rxStore) === String(s.id) ? 'selected' : ''}>${esc(s.name)} — ${esc(s.area_name || s.address || '')}</option>`).join('') || '<option value="">(RedX-এর ডিফল্ট)</option>';
       $('#rxMore', md.el).hidden = false; $('#rxGo', md.el).disabled = false;
-      toast(stores.length ? 'টোকেন ঠিক আছে — দোকান বেছে সংরক্ষণ করুন' : 'টোকেন ঠিক আছে, তবে কোনো পিকআপ দোকান নেই — RedX-এর My Shops-এ একটা যোগ করুন', stores.length ? 'ok' : 'bad');
+      toast(stores.length ? 'টোকেন ঠিক আছে — দোকান বেছে সেভ করুন' : 'টোকেন ঠিক আছে, তবে কোনো পিকআপ দোকান নেই — RedX-এর My Shops-এ একটা যোগ করুন', stores.length ? 'ok' : 'bad');
     } catch (e) { toast(e.message, 'bad'); }
     return null;
   });

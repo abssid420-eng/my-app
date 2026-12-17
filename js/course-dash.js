@@ -8,7 +8,7 @@ import { printInvoice } from './invoice.js';
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const TABS = [['over', 'chart', 'ওভারভিউ'], ['courses', 'video', 'আমার কোর্স'], ['live', 'calendar', 'লাইভ ও রুটিন'], ['exam', 'exam', 'পরীক্ষা ও ফল'], ['pay', 'card', 'পেমেন্ট'], ['me', 'user', 'প্রোফাইল']];
 const WAY = { bkash: 'বিকাশ', nagad: 'নগদ', rocket: 'রকেট' };
-const KIND = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইন', refer: 'রেফার পুরস্কার', cashback: 'ক্যাশব্যাক', code: 'গিফট কোড', gift: 'উপহার', pay: 'কেনাকাটা' };
+const KIND = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইন', refer: 'রেফার পুরস্কার', cashback: 'ক্যাশব্যাক', code: 'গিফট কোড', gift: 'গিফট', pay: 'কেনাকাটা' };
 
 export async function renderDash(C, all) {
   C.setTop('কোর্স ড্যাশবোর্ড', true);
@@ -53,8 +53,8 @@ export async function renderDash(C, all) {
     exam: () => '<div class="spinner"></div>',
     pay: () => {
       const rows = [...tx].sort((a, b) => b.at - a.at);
-      return `<div class="card"><h3>কেনাকাটা ও লেনদেন</h3>${rows.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th>তারিখ</th><th>বিবরণ</th><th>টাকা</th><th></th></tr>${rows.map((t, i) => `<tr><td>${fmtDate(t.at)}</td><td>${esc(t.note || KIND[t.kind] || '')}</td><td class="${t.amount < 0 ? '' : 'ok-text'}">${t.amount < 0 ? '−' : '+'}${fmtTk(Math.abs(t.amount))}</td><td>${t.amount < 0 ? `<button class="btn small ghost" data-inv="${i}">রসিদ</button>` : ''}</td></tr>`).join('')}</table></div>` : '<p class="muted small">এখনো কোনো লেনদেন নেই।</p>'}</div>
-        <div class="card"><h3>রিচার্জের অনুরোধ</h3>${tops.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th>তারিখ</th><th>মাধ্যম</th><th>TrxID</th><th>টাকা</th><th>অবস্থা</th></tr>${[...tops].sort((a, b) => b.at - a.at).map((t) => `<tr><td>${fmtDate(t.at)}</td><td>${esc(WAY[t.way] || t.way || '')}</td><td>${esc(t.trx || '')}</td><td>${fmtTk(t.amount)}</td><td><span class="chip ${t.status === 'open' ? 'warn' : t.status === 'rejected' ? '' : 'ok'}">${t.status === 'open' ? 'যাচাই চলছে' : t.status === 'rejected' ? 'বাতিল' : 'যোগ হয়েছে'}</span></td></tr>`).join('')}</table></div>` : '<p class="muted small">কোনো অনুরোধ নেই।</p>'}<div class="row" style="margin-top:10px"><button class="btn" data-go="#/wallet">${ic('wallet')} ওয়ালেট ও রিচার্জ</button></div></div>`;
+      return `<div class="card"><h3>কেনাকাটা ও ট্রানজেকশন</h3>${rows.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th>তারিখ</th><th>বিবরণ</th><th>টাকা</th><th></th></tr>${rows.map((t, i) => `<tr><td>${fmtDate(t.at)}</td><td>${esc(t.note || KIND[t.kind] || '')}</td><td class="${t.amount < 0 ? '' : 'ok-text'}">${t.amount < 0 ? '−' : '+'}${fmtTk(Math.abs(t.amount))}</td><td>${t.amount < 0 ? `<button class="btn small ghost" data-inv="${i}">রসিদ</button>` : ''}</td></tr>`).join('')}</table></div>` : '<p class="muted small">এখনো কোনো ট্রানজেকশন নেই।</p>'}</div>
+        <div class="card"><h3>রিচার্জের রিকোয়েস্ট</h3>${tops.length ? `<div class="tbl-wrap"><table class="tbl"><tr><th>তারিখ</th><th>মাধ্যম</th><th>TrxID</th><th>টাকা</th><th>অবস্থা</th></tr>${[...tops].sort((a, b) => b.at - a.at).map((t) => `<tr><td>${fmtDate(t.at)}</td><td>${esc(WAY[t.way] || t.way || '')}</td><td>${esc(t.trx || '')}</td><td>${fmtTk(t.amount)}</td><td><span class="chip ${t.status === 'open' ? 'warn' : t.status === 'rejected' ? '' : 'ok'}">${t.status === 'open' ? 'চেক চলছে' : t.status === 'rejected' ? 'বাতিল' : 'যোগ হয়েছে'}</span></td></tr>`).join('')}</table></div>` : '<p class="muted small">কোনো রিকোয়েস্ট নেই।</p>'}<div class="row" style="margin-top:10px"><button class="btn" data-go="#/wallet">${ic('wallet')} ওয়ালেট ও রিচার্জ</button></div></div>`;
     },
     me: () => `<div class="card"><h3>${esc(C.profile.name || '')}</h3><p class="muted">${esc(C.profile.phone || C.user.email || '')}${C.profile.level ? ` · ${esc(C.profile.level.toUpperCase())}` : ''}</p><div class="row" style="flex-wrap:wrap"><button class="btn" data-go="#/profile">${ic('edit')} প্রোফাইল ও পাসওয়ার্ড</button><button class="btn ghost" data-go="#/wallet">${ic('wallet')} ওয়ালেট</button><button class="btn ghost" data-go="#/orders">${ic('book')} বইয়ের অর্ডার</button></div></div>`,
   };
@@ -83,7 +83,7 @@ export async function renderDash(C, all) {
       });
     });
     const places = data.map((x, i) => (extra[i].place ? `<div class="row-between qrow"><span>${esc(x.c.title)}</span><b>${toBn(extra[i].place)} / ${toBn(extra[i].of)}</b></div>` : '')).join('');
-    return `${places ? `<div class="card"><h3>মেরিট তালিকায় তোমার স্থান</h3>${places}</div>` : ''}<div class="card"><h3>বাকি পরীক্ষা (${toBn(todo.length)})</h3>${todo.join('') || '<p class="muted small">কোনো পরীক্ষা বাকি নেই।</p>'}</div><div class="card"><h3>ফলাফল</h3>${done.join('') || '<p class="muted small">এখনো কোনো পরীক্ষা দাওনি।</p>'}</div>`;
+    return `${places ? `<div class="card"><h3>মেরিট লিস্টে তোমার স্থান</h3>${places}</div>` : ''}<div class="card"><h3>বাকি পরীক্ষা (${toBn(todo.length)})</h3>${todo.join('') || '<p class="muted small">কোনো পরীক্ষা বাকি নেই।</p>'}</div><div class="card"><h3>রেজাল্ট</h3>${done.join('') || '<p class="muted small">এখনো কোনো পরীক্ষা দাওনি।</p>'}</div>`;
   }
 
   let tab = sessionStorage.getItem('orbit_sd') || 'over';

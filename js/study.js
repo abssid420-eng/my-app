@@ -111,7 +111,7 @@ export function renderReview() {
     <div class="seg"><button data-rt="wrong" class="${revTab === 'wrong' ? 'on' : ''}">${ic('xCircle')} ভুলগুলো</button><button data-rt="bm" class="${revTab === 'bm' ? 'on' : ''}">${ic('bookmark')} বুকমার্ক</button></div>
     ${total ? `<button class="continue" id="revAll"><span class="continue-ico">${icon('shuffle')}</span>
       <span class="grow"><span class="continue-k">সব অধ্যায় মিলিয়ে</span><b>${revTab === 'wrong' ? 'সব ভুল আবার করো' : 'সব বুকমার্ক দেখো'}</b>
-      <span class="continue-s">${toBn(Math.min(total, 30))}টি প্রশ্ন${total > 30 ? ` (মোট ${toBn(total)}টি থেকে এলোমেলো)` : ''} · ঠিক করলে তালিকা থেকে সরে যায়</span></span>
+      <span class="continue-s">${toBn(Math.min(total, 30))}টি প্রশ্ন${total > 30 ? ` (মোট ${toBn(total)}টি থেকে এলোমেলো)` : ''} · ঠিক করলে লিস্ট থেকে সরে যায়</span></span>
       <span class="continue-go">শুরু →</span></button>` : ''}
     ${list.length ? `<div class="section-h"><h3>অধ্যায় অনুযায়ী</h3></div>${list.map((x) => `<button class="chap" data-rk="${esc(x.key)}">
       <span class="no ${revTab === 'wrong' ? 'bad' : ''}">${toBn(revTab === 'wrong' ? x.w : x.b)}</span>
@@ -183,7 +183,7 @@ function runQuiz(items, { title, onDone, back = '#/' }) {
     C.saveNow();
     const pct = Math.round((score / items.length) * 100);
     if (items.length >= 5 && pct >= 80) setTimeout(() => celebrate({ level: pct === 100 ? 'perfect' : pct >= 90 ? 'target' : 'good', score, total: items.length, name: (C.profile || {}).name, sub: title, badges: pct === 100 ? ['সব সঠিক'] : [] }), 300);
-    const msg = pct === 100 ? 'অসাধারণ! সবগুলো সঠিক!' : pct >= 80 ? 'দারুণ হয়েছে!' : pct >= 50 ? 'ভালো — আরেকটু অনুশীলন করো' : 'চিন্তা নেই, ভুলগুলো রিভিশনে জমা আছে';
+    const msg = pct === 100 ? 'অসাধারণ! সবগুলো সঠিক!' : pct >= 80 ? 'দারুণ হয়েছে!' : pct >= 50 ? 'ভালো — আরেকটু প্র্যাকটিস করো' : 'চিন্তা নেই, ভুলগুলো রিভিশনে জমা আছে';
     const wrong = items.filter((_, k) => picks[k] !== items[k].q.ans);
     C.root.innerHTML = `<div class="card result-card">
       <div class="pct-ring big-ring" style="--p:${pct}"><b>${toBn(score)}/${toBn(items.length)}</b></div>
@@ -212,13 +212,13 @@ export function bindCountdown(after) {
     const md = modal(`<h2>${ic('calendar')} পরীক্ষার তারিখ</h2>
       <label class="field"><span>কোন পরীক্ষা</span><input id="cdN" value="${esc(p.examName || def)}" maxlength="40"></label>
       <label class="field"><span>তারিখ</span><input id="cdD" type="date" value="${esc(p.examDate || '')}" min="${dk(Date.now())}"></label>
-      <div class="row-end">${p.examDate ? '<button class="btn ghost" id="cdX">সরিয়ে দাও</button>' : ''}<button class="btn" id="cdOk">সংরক্ষণ</button></div>`);
+      <div class="row-end">${p.examDate ? '<button class="btn ghost" id="cdX">সরিয়ে দাও</button>' : ''}<button class="btn" id="cdOk">সেভ</button></div>`);
     $('#cdOk', md.el).onclick = async () => {
       const d = $('#cdD', md.el).value;
       if (!d) return toast('তারিখ বেছে নাও', 'bad');
       p.examDate = d; p.examName = $('#cdN', md.el).value.trim() || def;
       await C.S.saveProfile(C.user.uid, { examDate: p.examDate, examName: p.examName });
-      md.close(); toast(`সংরক্ষণ হয়েছে — ${fmtDate(new Date(d).getTime())}`, 'ok'); after();
+      md.close(); toast(`সেভ হয়েছে — ${fmtDate(new Date(d).getTime())}`, 'ok'); after();
     };
     if ($('#cdX', md.el)) $('#cdX', md.el).onclick = async () => { p.examDate = ''; await C.S.saveProfile(C.user.uid, { examDate: '' }); md.close(); after(); };
   };

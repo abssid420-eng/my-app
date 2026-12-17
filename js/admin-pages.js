@@ -31,13 +31,13 @@ export async function renderPagesAdmin(v, { S }) {
     const p = saved[open] || draftOf(open);
     images = [...(p.images || [])];
     v.innerHTML = `<div class="metric-tabs">${PAGE_IDS.map((id) => `<button type="button" data-p="${id}" class="${id === open ? 'on' : ''}">${titleOf(id)}${(saved[id] || {}).published ? ' ✓' : ''}</button>`).join('')}</div>
-      <div class="card"><div class="row-between"><h2>${ic('file')} ${titleOf(open)}</h2><span class="chip ${p.published ? 'ok' : 'warn'}">${p.published ? 'প্রকাশিত' : 'খসড়া'}</span></div>
+      <div class="card"><div class="row-between"><h2>${ic('file')} ${titleOf(open)}</h2><span class="chip ${p.published ? 'ok' : 'warn'}">${p.published ? 'পাবলিশড' : 'ড্রাফট'}</span></div>
         <label class="field"><span>শিরোনাম</span><input id="pgT"></label>
-        <label class="field"><span>লেখা ("## " দিলে শিরোনাম, "- " দিলে তালিকা)</span><textarea id="pgB" rows="16"></textarea></label>
-        <p class="muted small">[ ] চিহ্নের জায়গাগুলো আপনার তথ্য দিয়ে বদলান। একটাও বাকি থাকলে প্রকাশ হবে না।</p>
+        <label class="field"><span>লেখা ("## " দিলে শিরোনাম, "- " দিলে লিস্ট)</span><textarea id="pgB" rows="16"></textarea></label>
+        <p class="muted small">[ ] চিহ্নের জায়গাগুলো আপনার তথ্য দিয়ে বদলান। একটাও বাকি থাকলে পাবলিশ হবে না।</p>
         <div id="pgImgs" class="doc-thumbs"></div>
         <label class="btn small ghost">${ic('image')} ছবি যোগ করুন<input type="file" id="pgFile" accept="image/*" hidden></label>
-        <label class="check"><input type="checkbox" id="pgOn" ${p.published ? 'checked' : ''}> প্রকাশ করুন (ছাত্র ও ভিজিটর দেখবে)</label>
+        <label class="check"><input type="checkbox" id="pgOn" ${p.published ? 'checked' : ''}> পাবলিশ করুন (ছাত্র ও ভিজিটর দেখবে)</label>
         <div class="row-end"><a class="btn ghost" href="index.html#/page/${open}" target="_blank" rel="noopener">দেখুন</a><button type="button" class="btn" id="pgSave">সেভ</button></div></div>
       <div class="card"><h2>${ic('phone')} যোগাযোগের তথ্য</h2>
         <p class="muted small">এখানে বদলালে হেডারের WhatsApp, যোগাযোগ পাতা, পাতার নিচের অংশ — সব জায়গায় বদলে যাবে। পাতার লেখায় {ফোন}, {হোয়াটসঅ্যাপ}, {ইমেইল}, {ঠিকানা}, {সময়} লিখলে সেখানেও নিজে বসবে।</p>
@@ -68,7 +68,7 @@ export async function renderPagesAdmin(v, { S }) {
       }
     });
     $('#ftSave', v).onclick = once($('#ftSave', v), async () => {
-      try { site.freeTest = $('#ftKey', v).value; await S.setOne('config', 'siteinfo', { freeTest: site.freeTest }); toast('সংরক্ষণ হয়েছে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
+      try { site.freeTest = $('#ftKey', v).value; await S.setOne('config', 'siteinfo', { freeTest: site.freeTest }); toast('সেভ হয়েছে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
     });
     $('#ftCopy', v).onclick = async () => { const u = 'https://orbitacademyonline.com/free-test'; try { await navigator.clipboard.writeText(u); toast('লিংক কপি হয়েছে', 'ok'); } catch { toast(u); } };
     $$('[data-ct]', v).forEach((i) => { i.value = ORG[i.dataset.ct] || ''; });
@@ -86,7 +86,7 @@ export async function renderPagesAdmin(v, { S }) {
         await S.setOne('config', 'siteinfo', { email, contact });
         await siteInfo(S, true);
         Object.assign(site, { email, contact });
-        toast('সংরক্ষণ হয়েছে', 'ok');
+        toast('সেভ হয়েছে', 'ok');
       } catch (e) { toast(e.message, 'bad'); }
     });
     const thumbs = () => {
@@ -110,13 +110,13 @@ export async function renderPagesAdmin(v, { S }) {
     };
     $('#pgSave', v).onclick = once($('#pgSave', v), async () => {
       const data = { title: $('#pgT', v).value.trim() || titleOf(open), body: $('#pgB', v).value.trim(), images, published: $('#pgOn', v).checked };
-      if (data.published && hasBlanks(fill(data.body))) return toast('[ ] জায়গাগুলো পূরণ করে তারপর প্রকাশ করুন', 'bad');
+      if (data.published && hasBlanks(fill(data.body))) return toast('[ ] জায়গাগুলো পূরণ করে তারপর পাবলিশ করুন', 'bad');
       try {
         await S.setOne('config', `page_${open}`, data, false);
         saved[open] = data;
         site.published = PAGE_IDS.filter((id) => (saved[id] || {}).published);
         await S.setOne('config', 'siteinfo', { published: site.published });
-        toast('সংরক্ষণ হয়েছে', 'ok');
+        toast('সেভ হয়েছে', 'ok');
         draw();
       } catch (e) { toast(e.message, 'bad'); }
     });
@@ -124,7 +124,7 @@ export async function renderPagesAdmin(v, { S }) {
       try {
         Object.assign(site, { licence: $('#stL', v).value.trim(), banner });
         await S.setOne('config', 'siteinfo', { licence: site.licence, banner });
-        toast('সংরক্ষণ হয়েছে', 'ok');
+        toast('সেভ হয়েছে', 'ok');
       } catch (e) { toast(e.message, 'bad'); }
     });
   };

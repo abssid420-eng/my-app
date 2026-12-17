@@ -29,7 +29,7 @@ const phoneOf = (v) => {
   if (!/^01[3-9]\d{8}$/.test(p)) throw new HttpsError('invalid-argument', 'সঠিক মোবাইল নম্বর দাও।');
   return p;
 };
-const WHY = { 1002: 'Sender ID ভুল', 1003: 'তথ্য অসম্পূর্ণ', 1007: 'SMS ব্যালেন্স নেই', 1011: 'API key ভুল', 1032: 'BulkSMSBD-তে সার্ভারের IP অনুমোদিত নয় (প্যানেলে IP whitelist বন্ধ করুন)' };
+const WHY = { 1002: 'Sender ID ভুল', 1003: 'তথ্য অপুরো', 1007: 'SMS ব্যালেন্স নেই', 1011: 'API key ভুল', 1032: 'BulkSMSBD-তে সার্ভারের IP অনুমোদিত নয় (প্যানেলে IP whitelist বন্ধ করুন)' };
 
 // the account behind a number: a student only, never staff
 async function studentOf(db, phone) {

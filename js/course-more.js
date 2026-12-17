@@ -16,7 +16,7 @@ async function load(X, id) {
   if (!c || !c.published || (c.demo && !X.staff)) { X.root.innerHTML = '<div class="card">কোর্সটি পাওয়া যায়নি।</div>'; return null; }
   return c;
 }
-// a visitor asks to be called (the team sees it with the other enquiries: বই ও অর্ডার → বাল্ক অনুরোধ)
+// a visitor asks to be called (the team sees it with the other enquiries: বই ও অর্ডার → বাল্ক রিকোয়েস্ট)
 function leadForm(el, X, c, { note, button, done }) {
   el.innerHTML = `<div class="card lead"><input class="input" id="ldN" placeholder="তোমার নাম" maxlength="40"><input class="input" id="ldP" inputmode="tel" placeholder="মোবাইল নম্বর (01XXXXXXXXX)"><button class="btn block" id="ldGo">${button}</button><p class="small muted">নম্বরটা শুধু এই কোর্স নিয়ে যোগাযোগের জন্য।</p></div>`;
   $('#ldGo', el).onclick = once($('#ldGo', el), async () => {
@@ -56,7 +56,7 @@ export async function renderFreeTest(X, id) {
   X.root.innerHTML = `<div class="card center"><h2>📝 ${esc(c.title)}</h2><p>${toBn(qs.length)}টি প্রশ্ন · ${toBn(qs.length)} মিনিট · একদম ফ্রি</p><button class="btn big" id="fs">পরীক্ষা শুরু করো</button></div>`;
   const result = (pick) => {
     const s = qs.filter((q, i) => pick[i] === q.a).length; const p = priceNow(c);
-    X.root.innerHTML = `<div class="card qres"><h2>${toBn(s)} / ${toBn(qs.length)}</h2><p>${s / qs.length >= 0.8 ? 'দারুণ! 🎉' : s / qs.length >= 0.4 ? 'ভালো চেষ্টা 👍' : 'আরেকটু অনুশীলন দরকার 💪'}</p></div>
+    X.root.innerHTML = `<div class="card qres"><h2>${toBn(s)} / ${toBn(qs.length)}</h2><p>${s / qs.length >= 0.8 ? 'দারুণ! 🎉' : s / qs.length >= 0.4 ? 'ভালো চেষ্টা 👍' : 'আরেকটু প্র্যাকটিস দরকার 💪'}</p></div>
       <div class="card center"><h3>পুরো প্রস্তুতি নিতে</h3><p>${esc(c.title)}</p><a class="btn big block" href="#/course/${esc(c.id)}">${ic('unlock')} কোর্সটি দেখো — ${p ? fmtTk(p) : 'ফ্রি'}</a></div>
       ${qs.map((q, i) => `<div class="card"><div class="pre"><b>${toBn(i + 1)}.</b> ${qText(q)}</div>${q.o.map((_, j) => `<div class="qopt ${j === q.a ? 'right' : pick[i] === j ? 'wrong' : ''}">${L[j]}) ${qOpt(q, j)}</div>`).join('')}${q.e ? `<div class="small ex">💡 ${qExpl(q)}</div>` : ''}</div>`).join('')}`;
     window.scrollTo(0, 0);
@@ -65,8 +65,8 @@ export async function renderFreeTest(X, id) {
     const pick = qs.map((q, i) => { const r = $(`input[name="f${i}"]:checked`, X.root); return r ? +r.value : -1; });
     const s = qs.filter((q, i) => pick[i] === q.a).length;
     end = 0;
-    X.root.innerHTML = '<h3 class="center">ফলাফল দেখতে নাম আর নম্বর দাও</h3><div id="fl"></div>';
-    leadForm($('#fl', X.root), X, c, { note: () => `ফ্রি টেস্টে ${s}/${qs.length}`, button: 'ফলাফল দেখো', done: () => result(pick) });
+    X.root.innerHTML = '<h3 class="center">রেজাল্ট দেখতে নাম আর নম্বর দাও</h3><div id="fl"></div>';
+    leadForm($('#fl', X.root), X, c, { note: () => `ফ্রি টেস্টে ${s}/${qs.length}`, button: 'রেজাল্ট দেখো', done: () => result(pick) });
   };
   $('#fs', X.root).onclick = () => {
     end = Date.now() + qs.length * 60000;

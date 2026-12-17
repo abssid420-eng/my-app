@@ -112,7 +112,7 @@ function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   refreshCheckCount().then(() => drawNav('#/' + (parts[0] && ['classes', 'exams', 'check', 'income', 'profile'].includes(parts[0]) ? parts[0] : '')));
   switch (parts[0]) {
-    case 'classes': return shopA.renderMyClasses(page('আমার ক্লাস', 'বুকিং, টিউশনের অনুরোধ ও বিরতি', '#/classes'));
+    case 'classes': return shopA.renderMyClasses(page('আমার ক্লাস', 'বুকিং, টিউশনের রিকোয়েস্ট ও বিরতি', '#/classes'));
     case 'income': { const el = page('আমার আয়', 'ব্যালেন্স, কোন ক্লাস থেকে কত, টাকা তোলা', '#/income'); return Promise.resolve(shopA.renderMyEarnings(el)).then(() => import('./admin-coupons.js')).then((m) => m.myCommissions(el, S, user.uid)).catch(() => {}); }
     case 'profile': return shopA.renderMyTutor(page('আমার প্রোফাইল', 'বিষয়, দাম ও সপ্তাহের ফাঁকা সময়', '#/profile'));
     case 'notifs': return notes.renderNotes(page('নোটিফিকেশন', '', ''));
@@ -230,7 +230,7 @@ async function renderBuilder() {
         <select class="input" id="pS">${lv.subjects.map((s) => `<option value="${esc(s.id)}" ${s.id === d.pick.sid ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
         <select class="input" id="pT">${Object.values(TRACKS).map((t) => `<option value="${t.id}" ${t.id === d.pick.track ? 'selected' : ''}>${esc(t.short)}</option>`).join('')}</select>
         <select class="input" id="pV">${Object.values(VERSIONS).map((x) => `<option value="${x.id}" ${x.id === d.pick.ver ? 'selected' : ''}>${esc(x.short)}</option>`).join('')}</select></div>
-      ${chaps.length ? `<div class="pills days subj-pills" style="margin:10px 0">${chaps.map((x) => `<button data-ch="${esc(x.key)}" class="${x.key === d.pick.key ? 'on' : ''}">${esc(x.c.name)}<em>${toBn(index[x.key].count || 0)}</em></button>`).join('')}</div>` : '<p class="muted">এই বিষয়/স্ট্যান্ডার্ডে এখনো প্রকাশিত অধ্যায় নেই।</p>'}
+      ${chaps.length ? `<div class="pills days subj-pills" style="margin:10px 0">${chaps.map((x) => `<button data-ch="${esc(x.key)}" class="${x.key === d.pick.key ? 'on' : ''}">${esc(x.c.name)}<em>${toBn(index[x.key].count || 0)}</em></button>`).join('')}</div>` : '<p class="muted">এই বিষয়/স্ট্যান্ডার্ডে এখনো পাবলিশড অধ্যায় নেই।</p>'}
       <div id="qPick"></div></div>
     <div class="card"><div class="row-between"><h3 style="margin:0">${ic('edit')} ৩. লিখিত অংশ (CQ) — ঐচ্ছিক</h3><span class="small muted">মোট ${toBn(cqMarks)} নম্বর</span></div>
       <p class="small muted">ছাত্র খাতায় লিখে প্রতিটি প্রশ্নের উত্তরের ছবি তুলে পাঠাবে; আপনি দেখে নম্বর দেবেন।</p>
@@ -276,7 +276,7 @@ async function renderBuilder() {
   };
   $('#stFind').onclick = find;
   $('#stQ').onkeydown = (e) => { if (e.key === 'Enter') find(); };
-  $('#bReset').onclick = async () => { if (await confirmBox('এই খসড়া মুছে নতুন করে শুরু করবেন?', 'হ্যাঁ')) { draft = newDraft(); renderBuilder(); } };
+  $('#bReset').onclick = async () => { if (await confirmBox('এই ড্রাফট মুছে নতুন করে শুরু করবেন?', 'হ্যাঁ')) { draft = newDraft(); renderBuilder(); } };
   $('#bSend').onclick = once($('#bSend'), async () => { keep(); await sendExam(); });
 }
 async function drawQPick() {
@@ -355,7 +355,7 @@ async function renderExamResults(id) {
     <div class="card"><div class="row-between"><h3 style="margin:0">${ic('users')} ছাত্ররা</h3><button class="btn small ghost" id="addMore">${ic('plus')} আরও ছাত্রকে পাঠান</button></div>
       <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>ছাত্র</th><th>অবস্থা</th><th>MCQ</th>${e.nCq ? '<th>লিখিত</th>' : ''}<th>সময়</th><th></th></tr></thead><tbody>
       ${(e.to || []).map((u) => { const s = byUid[u]; return `<tr><td>${esc((e.names || {})[u] || 'ছাত্র')}</td>
-        <td>${s ? (s.status === 'submitted' ? '<span class="chip warn">খাতা দেখা বাকি</span>' : '<span class="chip ok">সম্পূর্ণ</span>') : '<span class="chip">দেয়নি</span>'}</td>
+        <td>${s ? (s.status === 'submitted' ? '<span class="chip warn">খাতা দেখা বাকি</span>' : '<span class="chip ok">পুরো</span>') : '<span class="chip">দেয়নি</span>'}</td>
         <td>${s ? `${toBn(s.score)}/${toBn(s.total)}` : '—'}</td>${e.nCq ? `<td>${s && s.status === 'checked' ? `${toBn(s.cqTotal || 0)}/${toBn(e.cqMax)}` : '—'}</td>` : ''}
         <td>${s ? fmtTime(s.durS || 0) : '—'}</td><td>${s ? `<a class="btn small" href="#/sub/${esc(s.id)}">${s.status === 'submitted' ? 'খাতা দেখুন' : 'দেখুন'}</a>` : ''}</td></tr>`; }).join('')}</tbody></table></div></div>
     ${hard.length ? `<div class="card"><h3>${ic('alert')} সবচেয়ে কঠিন প্রশ্নগুলো</h3><p class="small muted">সবচেয়ে কম ছাত্র সঠিক করেছে — ক্লাসে আবার বুঝিয়ে দিতে পারেন।</p>
@@ -407,7 +407,7 @@ async function renderSubmission(sid) {
         <div class="khata">${ps.length ? ps.map((p) => `<img src="${esc(p.img)}" data-zoom alt="খাতার ছবি">`).join('') : '<p class="muted small">এই প্রশ্নের কোনো ছবি দেয়নি।</p>'}</div>
         <label class="row small">নম্বর <input class="input" type="number" min="0" max="${c.marks}" step="0.5" data-mk="${i}" value="${marks[i] ?? ''}" style="width:80px"> / ${toBn(c.marks)}</label></div>`; }).join('')}
       <label class="field"><span>মন্তব্য (ছাত্র দেখবে)</span><textarea id="cqC" rows="2" placeholder="যেমন: গ অংশে সূত্রটা ঠিক, হিসাবে ভুল">${esc(s.cqComment || '')}</textarea></label>
-      <div class="row-end"><button class="btn big" id="cqSave">${ic('check')} নম্বর সংরক্ষণ ও ছাত্রকে জানান</button></div></div>` : ''}
+      <div class="row-end"><button class="btn big" id="cqSave">${ic('check')} নম্বর সেভ ও ছাত্রকে জানান</button></div></div>` : ''}
     <div class="row-between" style="margin:4px 4px 10px"><h3>MCQ উত্তর</h3><label class="check small"><input type="checkbox" id="onlyWrong"> শুধু ভুল/বাদ</label></div>
     <div id="mcqRev"></div>`;
   const drawRev = (only) => {
@@ -419,12 +419,12 @@ async function renderSubmission(sid) {
   $$('[data-zoom]').forEach((img) => img.onclick = () => modal(`<img src="${img.src}" style="width:100%;border-radius:8px" alt="">`, { wide: true }));
   $$('[data-mk]').forEach((inp) => inp.oninput = () => { const c = cq[+inp.dataset.mk]; marks[inp.dataset.mk] = Math.max(0, Math.min(c.marks, +inp.value || 0)); $('#cqSum').textContent = `${toBn(Object.values(marks).reduce((a, n) => a + (+n || 0), 0))}/${toBn(e.cqMax)}`; });
   if ($('#cqSave')) $('#cqSave').onclick = once($('#cqSave'), async () => {
-    if (cq.some((_, i) => marks[i] === undefined || marks[i] === '')) { if (!(await confirmBox('সব প্রশ্নে নম্বর দেননি — বাকিগুলো ০ ধরা হবে। সংরক্ষণ করবেন?', 'হ্যাঁ'))) return; cq.forEach((_, i) => { if (marks[i] === undefined || marks[i] === '') marks[i] = 0; }); }
+    if (cq.some((_, i) => marks[i] === undefined || marks[i] === '')) { if (!(await confirmBox('সব প্রশ্নে নম্বর দেননি — বাকিগুলো ০ ধরা হবে। সেভ করবেন?', 'হ্যাঁ'))) return; cq.forEach((_, i) => { if (marks[i] === undefined || marks[i] === '') marks[i] = 0; }); }
     const total = Object.values(marks).reduce((a, n) => a + (+n || 0), 0);
     try {
       await S.setOne('tsubs', sid, { cqMarks: marks, cqComment: $('#cqC').value.trim(), cqTotal: total, status: 'checked', checkedAt: Date.now() });
       S.notify(s.uid, `খাতা দেখা হয়েছে: ${e.title}`.slice(0, 120), `লিখিত অংশে ${toBn(total)}/${toBn(e.cqMax)} · MCQ ${toBn(s.score)}/${toBn(s.total)}`, '#/tex/' + s.eid);
-      toast('সংরক্ষণ হয়েছে, ছাত্রকে জানানো হয়েছে', 'ok');
+      toast('সেভ হয়েছে, ছাত্রকে জানানো হয়েছে', 'ok');
       go('#/check');
     } catch (er) { toast(er.message, 'bad'); }
   });

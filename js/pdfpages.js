@@ -31,7 +31,7 @@ export async function addPdfPages(file, room, add) {
   const doc = await js.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
   const n = doc.numPages;
   const md = modal(`<h2>${ic('file')} কোন পৃষ্ঠাগুলো পড়তে দেবেন?</h2>
-    <p class="small muted">${esc(file.name)} — মোট ${toBn(n)} পৃষ্ঠা। সবাই বিনামূল্যে দেখবে, তাই শুধু সূচিপত্র, ভূমিকা আর কয়েকটা নমুনা পাতা দিন (আরও ${toBn(room)}টি নেওয়া যাবে)।</p>
+    <p class="small muted">${esc(file.name)} — মোট ${toBn(n)} পৃষ্ঠা। সবাই ফ্রি দেখবে, তাই শুধু সূচিপত্র, ভূমিকা আর কয়েকটা নমুনা পাতা দিন (আরও ${toBn(room)}টি নেওয়া যাবে)।</p>
     <label class="field"><span>পৃষ্ঠা নম্বর — যেমন: 1-8 বা 1-4, 12, 20-23</span><input class="input" id="pdfR" value="1-${Math.min(n, room)}"></label>
     <p class="small muted" id="pdfS"></p>
     <div class="row-end"><button class="btn" id="pdfGo">${ic('check')} যোগ করুন</button></div>`);
@@ -58,7 +58,7 @@ export async function addPdfPages(file, room, add) {
         const blob = await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.9));
         await add(await compressImage(new File([blob], `p${num}.jpg`, { type: 'image/jpeg' }), 1000, 220000));
       }
-      toast(`${toBn(list.length)}টি পৃষ্ঠা যোগ হলো${want.length > room ? ' (বাকিগুলো ধরেনি)' : ''} — নিচে "সংরক্ষণ" চাপতে ভুলবেন না`, 'ok');
+      toast(`${toBn(list.length)}টি পৃষ্ঠা যোগ হলো${want.length > room ? ' (বাকিগুলো ধরেনি)' : ''} — নিচে "সেভ" চাপতে ভুলবেন না`, 'ok');
       md.close();
     } catch (e) { toast('PDF থেকে পৃষ্ঠা বানানো গেল না: ' + e.message, 'bad'); }
     return null;
