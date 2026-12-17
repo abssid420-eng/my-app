@@ -65,6 +65,7 @@ function config(saved) {
       continue;
     }
 
+    if (k === 'tiers') { c.tiers = d.map((x, i) => String((c.tiers || [])[i] || '').trim().slice(0, 30) || x); continue; }
     const v = Number(c[k]);
     c[k] = Number.isFinite(v) && v >= 0 && v <= 10000 ? v : d;
   }
