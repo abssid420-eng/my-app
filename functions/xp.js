@@ -46,7 +46,8 @@ const DEFAULTS = {
   rewards: [{ level: 20, taka: 200 }], // wallet gift for reaching a level, once; sent by the owner
   rewardAccountDays: 30, // the account must be this old
   rewardAccuracy: 50, // and test accuracy at least this
-  rewardCap: 3000, // most taka of level rewards sent in one month
+  rewardCap: 0, // most taka to all students in one month (0 = no limit: everyone who earns it gets it)
+  rewardMonthMax: 200, // most taka to one student in one month
   daysTarget: 24, // study days in 30 that make regularity full
   volumeTarget: 900, // MCQ in 30 days that make practice full
   campaignTarget: 3, // campaigns in 90 days that make that side full

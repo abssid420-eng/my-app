@@ -81,16 +81,20 @@ async function ownerDesk(db, uid, d, cfg) {
   const month = db.doc(`levelRewardMonths/${xp.dayOf(Date.now()).slice(0, 7)}`);
   await db.runTransaction(async (t) => {
     const x = (await t.get(ref)).data();
+    const mine = x && db.doc(`levelRewardMonths/${month.id}_${x.uid}`);
+    const had = x ? ((await t.get(mine)).data() || {}).taka || 0 : 0;
     if (!x || x.status !== 'open') throw new HttpsError('failed-precondition', 'এই অনুরোধটি আগেই শেষ হয়েছে।');
     if (!d.ok) { t.update(ref, { status: 'no', doneAt: Date.now(), by: uid }); return; }
     const wRef = db.doc(`wallets/${x.uid}`);
     const sent = ((await t.get(month)).data() || {}).taka || 0;
     const w = { balance: 0, planUntil: 0, plan: '', free: [], joined: {}, lastJoin: '', paid: {}, lastPaid: '', ...((await t.get(wRef)).data() || {}) };
-    if (sent + x.taka > c.rewardCap) throw new HttpsError('failed-precondition', `এই মাসের পুরস্কারের সীমা ৳${c.rewardCap} পার হয়ে যাবে।`);
+    if (had + x.taka > c.rewardMonthMax) throw new HttpsError('failed-precondition', `এই ছাত্র এ মাসে ৳${had} পেয়েছে; মাসে সর্বোচ্চ ৳${c.rewardMonthMax}। পরের মাসে পাঠান।`);
+    if (c.rewardCap && sent + x.taka > c.rewardCap) throw new HttpsError('failed-precondition', `এই মাসের পুরস্কারের সীমা ৳${c.rewardCap} পার হয়ে যাবে।`);
     w.bonus = (w.bonus || 0) + x.taka;
     w.updatedAt = Date.now();
     t.set(wRef, w);
     t.set(month, { taka: sent + x.taka });
+    t.set(mine, { taka: had + x.taka });
     t.set(db.doc(`walletTx/level_${id}`), { uid: x.uid, amount: x.taka, kind: 'reward', note: `লেভেল ${x.level} পুরস্কার`, by: 'Orbit Academy', balance: w.balance, at: Date.now() });
     t.set(db.collection('notes').doc(), { to: x.uid, title: 'অভিনন্দন! পুরস্কার পেয়েছ', body: `লেভেল ${x.level}-এর জন্য ৳${x.taka} গিফট তোমার ওয়ালেটে যোগ হয়েছে।`, link: '#/points', read: false, at: Date.now() });
     t.update(ref, { status: 'paid', doneAt: Date.now(), by: uid });
