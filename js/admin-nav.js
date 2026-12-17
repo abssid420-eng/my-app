@@ -73,3 +73,30 @@ export function bottomBar({ nav, tab, badges, can, open, menu }) {
   bar.innerHTML = `${list.map(([id, label]) => `<button type="button" data-b="${id}" class="${id === tab ? 'on' : ''}">${ic(item(nav, id)[1])}<small>${label}</small>${badge(badges, id)}</button>`).join('')}<button type="button" data-b="">${ic('menu')}<small>সব মেনু</small></button>`;
   $$('[data-b]', bar).forEach((b) => b.onclick = (e) => { e.stopPropagation(); if (b.dataset.b) open(b.dataset.b); else menu(); });
 }
+
+// a friendly line on top of the dashboard
+export function greet(el) {
+  const now = new Date();
+  const h = now.getHours();
+  const hello = h < 5 ? 'শুভ রাত্রি' : h < 12 ? 'শুভ সকাল' : h < 17 ? 'শুভ দুপুর' : 'শুভ সন্ধ্যা';
+  const day = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'][now.getDay()];
+  const box = document.createElement('div');
+  box.className = 'a-hello';
+  box.innerHTML = `<b>${hello}</b><small>${day}, ${toBn(`${now.getDate()}/${now.getMonth() + 1}/${now.getFullYear()}`)}</small>`;
+  el.prepend(box);
+}
+
+// every table gets its column names on the cells, so a phone can show each row as a small card
+export function watchTables(root) {
+  if (!root || root.dataset.tables) return;
+  root.dataset.tables = '1';
+  const label = () => root.querySelectorAll('table.tbl, table.table').forEach((t) => {
+    const heads = [...t.querySelectorAll('tr:first-child th')].map((th) => th.textContent.trim());
+    if (heads.length < 3) return;
+    t.classList.add('stack');
+    t.querySelectorAll('tr').forEach((tr) => [...tr.children].forEach((td, i) => { if (td.tagName === 'TD' && !td.dataset.label) td.dataset.label = heads[i] || ''; }));
+  });
+  let due = 0;
+  new MutationObserver(() => { if (due) return; due = requestAnimationFrame(() => { due = 0; label(); }); }).observe(root, { childList: true, subtree: true });
+  label();
+}

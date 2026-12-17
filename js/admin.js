@@ -23,7 +23,7 @@ function fillMissing(q, url) {
 import { chapterKey, nextChapterId, findChapter } from './curriculum.js';
 import { GROUPS, TRACKS, VERSIONS, tracksFor, trackExam, bankKey } from './config.js';
 import { $, $$, h, esc, toBn, toast, modal, confirmBox, questionHtml, LABELS, fmtDate, setTheme, initTheme, explHtml, installErrorNet, ic } from './ui.js';
-import { drawMenu, quickGrid, bottomBar } from './admin-nav.js';
+import { drawMenu, quickGrid, bottomBar, greet, watchTables } from './admin-nav.js';
 // never run inside another site's frame (clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
 
@@ -262,10 +262,11 @@ function render() {
   $('#sideBtn').classList.remove('hidden');
   drawSide();
   loadBadges().then(drawSide).catch(() => {});
-  root.innerHTML = `<div class="inner"><div class="page-h"><div><h1><span class="ph-ico">${ic(it[1])}</span>${esc(it[2])}</h1><p>${esc(it[3])}</p></div></div><div id="view"></div></div>`;
+  root.innerHTML = `<div class="inner"><div class="page-h"><div><span class="ph-crumb">${esc((NAV.find(([, items]) => items.includes(it)) || [''])[0])}</span><h1><span class="ph-ico">${ic(it[1])}</span>${esc(it[2])}</h1><p>${esc(it[3])}</p></div></div><div id="view"></div></div>`;
   window.scrollTo(0, 0);
   const v = $('#view');
-  if (tab === 'dash') { if (role === 'teacher') shopA.renderTeacherDash(v); else plus.renderDashboard(v).then(() => { todayCard(v); if (v.isConnected) quickGrid(v, navHelpers()); }); }
+  watchTables(root);
+  if (tab === 'dash') { if (role === 'teacher') shopA.renderTeacherDash(v); else plus.renderDashboard(v).then(() => { todayCard(v); if (v.isConnected) { quickGrid(v, navHelpers()); greet(v); } }); }
   else if (tab === 'money') plus.renderMoney(v);
   else if (tab === 'pages') import('./admin-pages.js').then((m) => m.renderPagesAdmin(v, { S }));
   else if (tab === 'smslog') import('./admin-smslog.js').then((m) => m.renderSmsReport(v, { S, openStudent: async (uid) => { const u = (await plus.loadStudents()).find((x) => x.uid === uid); if (!u) return toast('ছাত্রের প্রোফাইল পাওয়া যায়নি', 'bad'); plus.studentDetail(u, await S.getWallet(uid).catch(() => null)); } }));

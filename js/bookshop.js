@@ -12,7 +12,8 @@ import { askRestock, drawReviews, askBulk, watchPrice, showChat } from './shopx.
 import { buyNote } from './trust.js';
 import { giftText } from './giftcode.js';
 // the gift code card comes inside printed books, sets, notes and test papers (not stationery)
-const hasGift = (p) => ['book', 'bundle', 'notes', 'paper'].includes((p && p.type) || 'book');
+// (a book from another publisher has no Orbit code inside: its free days are set to 0)
+const hasGift = (p) => freeDays(p) > 0 && ['book', 'bundle', 'notes', 'paper'].includes((p && p.type) || 'book');
 const giftLine = (txt) => `<div class="bk-gift">🎁 <span>${esc(txt)}</span></div>`;
 
 const C = () => shopCtx();
@@ -142,7 +143,7 @@ export async function renderBook(id) {
   C().root.innerHTML = '<div class="spinner"></div>';
   const list = await products().catch(() => []);
   const p = list.find((x) => x.id === id) || effective(await C().S.getOne('products', id).catch(() => null));
-  if (!p || !p.published) { C().root.innerHTML = '<div class="card">বইটা পাওয়া যায়নি।</div>'; return; }
+  if (!p || (!p.published && !C().staff)) { C().root.innerHTML = '<div class="card">বইটা পাওয়া যায়নি।</div>'; return; }
   C().setTop(TYPES[p.type] || 'বই', true);
   pixel.viewProduct(p);
   // product details in the page (schema.org) — Facebook's Pixel reads them to match the catalog
@@ -161,16 +162,18 @@ export async function renderBook(id) {
       <h1 class="bk-h">${esc(p.title)} ${demoTag(p)}</h1>
       ${p.author ? `<p class="bk-by">${p.type === 'accessory' ? 'ব্র্যান্ড' : 'লেখক'}: <b>${esc(p.author)}</b></p>` : ''}
       <p class="small muted">${[TYPES[p.type], p.publisher, p.edition].filter(Boolean).map(esc).join(' · ')}</p>
+      ${p.type !== 'accessory' && (p.level || p.subject) ? `<p class="bk-tags">${p.level ? `<span>${esc(String(p.level).toUpperCase())}</span>` : ''}${p.subject ? `<span>${esc(p.subject)}</span>` : ''}<span>${esc(p.language || 'বাংলা')}</span></p>` : ''}
       ${p.preorder ? `<div class="pre-chip">প্রি-অর্ডার চলছে${p.release ? ' — বই আসবে ' + esc(p.release) : ''}। এখন অর্ডার দিলে বই বের হলেই প্রথমে তোমার কাছে যাবে।</div>` : ''}${p.onSale ? `<div class="flash-chip">ফ্ল্যাশ সেল চলছে — শেষ হবে <b data-until="${p.saleUntil}"></b></div>` : ''}<div class="bk-pricebox"><div><b class="bk-now">${fmtTk(p.price)}</b>${off ? ` <s class="muted">${fmtTk(p.mrp)}</s><br><span class="off-chip">${toBn(off)}% ছাড়</span> <span class="small ok-text">${fmtTk(p.mrp - p.price)} সাশ্রয়</span>` : ''}</div>
         <span class="small ${p.stock === 0 ? 'bad-text' : 'ok-text'}">${p.stock === 0 ? `${ic('xCircle')} স্টক শেষ` : p.stock > 0 && p.stock <= ((C().settings || {}).lowShow || 10) ? `${ic('alert')} মাত্র ${toBn(p.stock)}টি বাকি` : `${ic('check')} স্টকে আছে`}</span></div>${hasGift(p) ? giftLine(giftText(C().settings)) : ''}
-      ${p.demo ? '<div class="card demo-note">এটা <b>নমুনা</b> — দেখতে কেমন হয় বোঝার জন্য। শুধু আপনি (অ্যাডমিন/শিক্ষক) দেখছেন, ছাত্ররা দেখবে না, কেনাও যাবে না।</div>' : p.stock === 0 ? `<button class="btn big block restock-btn" id="wantBk">স্টকে এলে আমাকে জানাও</button>` : `<div class="bk-buy"><div class="qty"><button id="qm" aria-label="কমাও">${ic('minus')}</button><b id="qv">১</b><button id="qp" aria-label="বাড়াও">${ic('plus')}</button></div>
+      ${!p.published ? '<div class="card demo-note">ড্রাফট — শুধু আপনি দেখছেন। অ্যাডমিন থেকে পাবলিশ করলে সবাই দেখবে ও কিনতে পারবে।</div>' : p.demo ? '<div class="card demo-note">এটা <b>নমুনা</b> — দেখতে কেমন হয় বোঝার জন্য। শুধু আপনি (অ্যাডমিন/শিক্ষক) দেখছেন, ছাত্ররা দেখবে না, কেনাও যাবে না।</div>' : p.stock === 0 ? `<button class="btn big block restock-btn" id="wantBk">স্টকে এলে আমাকে জানাও</button>` : `<div class="bk-buy"><div class="qty"><button id="qm" aria-label="কমাও">${ic('minus')}</button><b id="qv">১</b><button id="qp" aria-label="বাড়াও">${ic('plus')}</button></div>
         <button class="btn ghost big grow" id="addC">${ic('cart')} কার্টে যোগ করো</button><button class="btn big grow" id="buyNow">${p.preorder ? "📅 প্রি-অর্ডার করো" : "এখনই কিনুন"}</button></div>`}
       ${p.demo || p.stock === 0 ? "" : `<button class="linkbtn small pw-btn" id="pwBtn" ${localStorage.getItem("orbit_pw_" + p.id) ? "disabled" : ""}>${localStorage.getItem("orbit_pw_" + p.id) ? "✅ দাম কমলে জানাব" : "🔔 দাম কমলে বা সেল এলে জানাও"}</button>`}
       ${freeDays(p) ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(p, 'বই হাতে পাওয়ার পর')}</p>` : ''}
-      <div class="bk-trust"><span>${ic('truck')}<b>সারাদেশে ডেলিভারি</b><small>চার্জ ${fmtTk(fee)}</small></span><span>${ic('wallet')}<b>ক্যাশ অন ডেলিভারি</b><small>বা অনলাইন পেমেন্ট</small></span><span>${ic('send')}<b>অর্ডার ট্র্যাক</b><small>কুরিয়ারে কোথায় দেখো</small></span><span>${ic('chat')}<b>সাহায্য</b><small>WhatsApp-এ জিজ্ঞেস করো</small></span></div>
+      <div class="bk-ship">${ic('truck')}<div><b>ডেলিভারি চার্জ</b>${Number((C().settings || {}).feeIn) > 0 ? `<span>ঢাকার ভেতরে <em>${fmtTk(Number((C().settings || {}).feeIn))}</em></span><span>ঢাকার বাইরে <em>${fmtTk(fee)}</em></span>` : `<span>সারাদেশে <em>${fmtTk(fee)}</em></span>`}${(C().settings || {}).freeOver > 0 ? `<span class="ok-text">${fmtTk((C().settings || {}).freeOver)} বা বেশি কিনলে ডেলিভারি ফ্রি</span>` : ''}</div></div>
+      <div class="bk-trust"><span>${ic('lock')}<b>নিরাপদ পেমেন্ট</b><small>বিকাশ, নগদ, কার্ড</small></span><span>${ic('wallet')}<b>ক্যাশ অন ডেলিভারি</b><small>বা অনলাইন পেমেন্ট</small></span><span>${ic('send')}<b>অর্ডার ট্র্যাক</b><small>কুরিয়ারে কোথায় দেখো</small></span><span>${ic('chat')}<b>সাহায্য</b><small>WhatsApp-এ জিজ্ঞেস করো</small></span></div>
     </div></div>
     ${p.video ? `<div class="card vid-card" id="pvid2"><span class="vid-thumb" style="${ytId(p.video) ? `background-image:url('https://img.youtube.com/vi/${ytId(p.video)}/hqdefault.jpg')` : ''}"><span class="vid-play">${icon('play')}</span></span><div><h3 style="margin:0 0 4px">ভিডিওতে বুঝে নাও</h3><p class="small muted" style="margin:0">এই ${TYPES[p.type] || 'পণ্য'}-এ কী আছে, কীভাবে ব্যবহার করবে — এক ভিডিওতে।</p></div></div>` : ''}
-    ${p.desc ? `<div class="card"><h3>বিবরণ</h3><p style="white-space:pre-line;margin:0">${esc(p.desc)}</p></div>` : ''}
+    ${p.desc ? `<div class="card"><h3>বিবরণ</h3><p class="bk-desc">${esc(p.desc)}</p><button type="button" class="linkbtn bk-more" hidden>আরও পড়ুন</button></div>` : ''}
     ${p.type === 'bundle' && (p.includes || []).length ? `<div class="card bun-box"><h3>এই সেটে যা যা পাবে</h3><div class="bun-items">${p.includes.map((x) => list.find((q) => q.id === x)).filter(Boolean).map((q) => `<button class="bun-item" data-b="${esc(q.id)}"><span class="bk-thumb" style="${coverOf(q) ? `background-image:url('${esc(coverOf(q))}')` : ''}">${coverOf(q) ? '' : icon('book')}</span><span class="grow"><b>${esc(q.title)}</b><span class="small muted">আলাদা দাম ${fmtTk(q.price)}</span></span></button>`).join('')}</div>${p.mrp > p.price ? `<div class="bun-save">আলাদা কিনলে <s>${fmtTk(p.mrp)}</s> → সেটে <b>${fmtTk(p.price)}</b> · তুমি বাঁচাচ্ছ <b>${fmtTk(p.mrp - p.price)}</b> 🎉</div>` : ''}</div>` : ''}
     ${(p.highlights || []).length ? `<div class="card"><h3>যা থাকছে</h3><ul class="bk-hl">${p.highlights.map((h) => `<li>${ic('check')} ${esc(h)}</li>`).join('')}</ul></div>` : ''}
     <div class="card"><h3>${p.type === 'accessory' ? 'পণ্যের তথ্য' : 'বইয়ের তথ্য'}</h3><table class="spec">${spec.map(([k, x]) => `<tr><th>${k}</th><td>${esc(String(x))}</td></tr>`).join('')}</table></div>
@@ -178,6 +181,9 @@ export async function renderBook(id) {
     <div id="rvBox"></div>
     ${related.length ? `<div class="section-h"><h3>এগুলোও দেখতে পারো</h3></div><div class="bk-row-scroll">${related.map(card).join('')}</div>` : ''}`;
   if ($('#buyNow') && !p.demo) stickyBuy(p);
+  // a long description shows its beginning first
+  const about = $('.bk-desc', C().root);
+  if (about && about.scrollHeight > about.clientHeight + 4) { const more = $('.bk-more', C().root); more.hidden = false; more.onclick = () => { about.classList.toggle('open'); more.textContent = about.classList.contains('open') ? 'কম দেখাও' : 'আরও পড়ুন'; }; }
   if ($('#wantBk')) $('#wantBk').onclick = () => askRestock(p);
   if ($('#pwBtn')) $('#pwBtn').onclick = () => watchPrice(p);
   drawReviews(p);
@@ -278,7 +284,7 @@ export async function renderCart() {
       <div class="grow"><b>${esc(x.p.title)}</b><span class="small muted">${esc(x.p.author || TYPES[x.p.type] || '')}</span><span>${x.p.onSale ? '⚡ ' : ''}${fmtTk(x.p.price)}${offPct(x.p) ? ` <s class="small muted">${fmtTk(x.p.mrp)}</s>` : ''}</span></div>
       <div class="qty small"><button data-m="${esc(x.id)}">${ic('minus')}</button><b>${toBn(x.qty)}</b><button data-p="${esc(x.id)}">${ic('plus')}</button></div>
       <button class="linkbtn" data-x="${esc(x.id)}" aria-label="সরাও">${ic('trash')}</button></div>`).join('')}</div>
-    ${giftLine(giftText(cfg))}${freeShipBar(sub, cfg)}${comboHint(cart.map((x) => ({ qty: x.qty })), cfg)}
+    ${cart.some((x) => hasGift(x.p)) ? giftLine(giftText(cfg)) : ''}${freeShipBar(sub, cfg)}${comboHint(cart.map((x) => ({ qty: x.qty })), cfg)}
     ${sugg.length ? `<div class="card sugg-card"><h3>এগুলোও অনেকে একসাথে নেয়</h3><div class="sugg-row">${sugg.map((p) => `<div class="sugg"><span class="bk-thumb" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}</span><b>${esc(p.title)}</b><span>${fmtTk(p.price)}</span><button class="btn small" data-add="${esc(p.id)}">${ic('plus')} যোগ করো</button></div>`).join('')}</div></div>` : ''}
     <div class="card"><h3>${ic('truck')} কোথায় পাঠাব?</h3>
       <div class="form-row"><label class="field"><span>নাম</span><input id="on" value="${esc(last.name || prof.name || '')}"></label><label class="field"><span>মোবাইল</span><input id="oph" type="tel" value="${esc(last.phone || prof.phone || '')}"></label></div>
@@ -417,7 +423,7 @@ export function orderDone(o, root = C().root) {
     <p class="small muted">"অর্ডার ট্র্যাক"-এ অবস্থা দেখা যাবে।</p>
     <p class="muted"><b>${esc(o.phone)}</b> নম্বরে ফোন করে নিশ্চিত করা হবে${o.payment === 'advance' ? (o.trx === 'ONLINE' ? '। অনলাইন পেমেন্ট এখনো বাকি।' : '।') : ' — বই হাতে পেয়ে টাকা দেবেন।'}</p>
     <div class="order-sum">${o.items.map((x) => `<div><span>${esc(x.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.price * x.qty)}</span></div>`).join('')}${o.discount ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(o.discount)}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${o.delivery ? fmtTk(o.delivery) : 'ফ্রি'}</span></div><div><span>মোট (${o.payment === 'advance' ? 'অ্যাডভান্স — TrxID মিলিয়ে দেখা হচ্ছে' : 'ক্যাশ অন ডেলিভারি'})</span><span>${fmtTk(o.total)}</span></div></div>
-    <div class="bk-gift" style="text-align:left">🎁 <span>বইয়ের সাথে অ্যাপ সাবস্ক্রিপশন ফ্রি — অ্যাকাউন্ট থাকলে বই পৌঁছালে নিজে থেকে যোগ হয়, নতুন হলে বইয়ের কোড বসাও (অ্যাপ → ওয়ালেট)।</span></div>
+    ${o.items.some((x) => hasGift((cache || []).find((p) => p.id === x.id))) ? `<div class="bk-gift" style="text-align:left">🎁 <span>বইয়ের সাথে অ্যাপ সাবস্ক্রিপশন ফ্রি — অ্যাকাউন্ট থাকলে বই পৌঁছালে নিজে থেকে যোগ হয়, নতুন হলে বইয়ের কোড বসাও (অ্যাপ → ওয়ালেট)।</span></div>` : ''}
     <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="odTrack">${ic('truck')} অর্ডার ট্র্যাক করুন</button><button class="btn ghost" id="odShop">${ic('book')} আরও বই দেখুন</button></div></div>`;
   $('#odShop', root).onclick = () => C().go('#/shop');
   $('#odTrack', root).onclick = () => C().go('#/track/' + o.code);
