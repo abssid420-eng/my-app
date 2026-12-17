@@ -310,7 +310,8 @@ async function guestRoute() {
 function renderPublicHome() {
   setTop(APP_NAME, false);
   return Promise.resolve(landing.renderLanding({ S, root, go, settings: guestSettings || {}, courseCard: shop.courseCard, bookMini: shop.bookMini }))
-    .then(() => import('./pages.js')).then(async (m) => m.footer(root, await m.siteInfo(S))).catch(() => {});
+    .catch((e) => console.error('landing', e))
+    .then(() => import('./pages.js')).then(async (m) => m.footer($('.lp-foot2')?.parentElement || root, await m.siteInfo(S))).catch((e) => console.error('footer', e));
 }
 
 // ---------------- one device at a time ----------------
