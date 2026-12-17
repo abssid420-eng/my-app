@@ -130,3 +130,5 @@ exports.smsBalanceAlert = onSchedule({ schedule: 'every day 10:00', timeZone: 'A
 
 // real pages and sitemap for search engines
 exports.seo = require('./seo').seo;
+// model test marks checked on the server
+Object.assign(exports, require('./exam'));

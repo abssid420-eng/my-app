@@ -1,7 +1,7 @@
 // Admin page "SMS রিপোর্ট": how many SMS went out for what, to whom, with a way to the student's profile.
 import { $, $$, esc, toBn, ic, toast } from './ui.js';
 
-const PURPOSE = { signup: 'অ্যাকাউন্ট খোলার OTP', reset: 'পাসওয়ার্ড ভোলার OTP', pending: 'রিচার্জ অনুরোধ', added: 'টাকা যোগ', rejected: 'রিচার্জ বাতিল', course: 'কোর্স কেনা', order: 'বই অর্ডার' };
+const PURPOSE = { signup: 'অ্যাকাউন্ট খোলার OTP', reset: 'পাসওয়ার্ড ভোলার OTP', pending: 'রিচার্জ অনুরোধ', added: 'টাকা যোগ', rejected: 'রিচার্জ বাতিল', course: 'কোর্স কেনা', order: 'বই অর্ডার', guardian: 'অভিভাবকের সাপ্তাহিক রিপোর্ট' };
 const RATE = 0.35; // taka per message
 const empty = (t) => `<p class="muted">${t}</p>`;
 

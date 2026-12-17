@@ -21,6 +21,7 @@ export async function studentReport(u, w, env) {
   const x = md.el.querySelector('.modal-x');
   const span = daysBack(60);
   let prog; let tx; let daily; let courses;
+  const checked = S.verifyExam ? await S.verifyExam({ of: u.uid }).then((r) => r.tries).catch(() => []) : [];
   try {
     [prog, tx, daily, courses] = await Promise.all([
       S.getProgress(u.uid), S.myTx(u.uid).catch(() => []),
@@ -187,6 +188,8 @@ export async function studentReport(u, w, env) {
       ${tx.length ? tx.slice(0, 20).map((t) => `<div class="txrow"><span>${esc(kindName[t.kind] || t.kind)}${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}${t.by ? ` · ${esc(t.by)}` : ''}</span></span><span class="amt ${t.amount < 0 ? 'neg' : 'pos'}">${t.amount < 0 ? '−' : '+'}${fmtTk(Math.abs(t.amount))}</span></div>`).join('') : empty('কোনো লেনদেন নেই।')}</details>`);
 
     $$('[data-n]', md.el).forEach((b) => b.onclick = () => { period = +b.dataset.n; draw(); });
+    // model test marks as the server worked them out (they cannot be changed from a browser)
+    if (checked && checked.length) md.el.querySelector('.sr-range')?.insertAdjacentHTML('beforebegin', `<p class="small">${ic('check')} সার্ভারে যাচাই করা শেষ পরীক্ষা: ${checked.slice(0, 5).map((t) => `<b>${toBn(t.score)}/${toBn(t.n)}</b> (${fmtDate(t.at)})`).join(', ')}</p>`);
     $('[data-go]', md.el).onclick = () => $('#srGuard', md.el).scrollIntoView({ behavior: 'smooth' });
     $('#srPw', md.el).onclick = () => newPassword(S, u);
     $('#srUid', md.el).onclick = () => { navigator.clipboard.writeText(u.uid); toast('UID কপি হয়েছে', 'ok'); };

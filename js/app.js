@@ -1806,6 +1806,8 @@ function finishExam(key, mode, qs, state) {
   e.best = Math.max(e.best, score);
   e.hist = [{ s: score, n: qs.length, at: Date.now(), d: Math.round(dur / 1000) }, ...(e.hist || [])].slice(0, 30);
   prog.tot.t++;
+  // the server works the marks out again from the question bank; the guardian report uses those
+  if (S.verifyExam) S.verifyExam({ key, mode, answers: qs.map((q, i) => ({ id: q.id, pick: state.picks[i] >= 0 ? q.opts[state.picks[i]] : null })) }).catch(() => {});
   const passedNow = score >= m.pass;
   if (passedNow) {
     e.passed = true;

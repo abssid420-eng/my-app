@@ -74,3 +74,30 @@ const orderSms = async (e) => {
 };
 exports.smsOrder = onDocumentCreated(opts('orders/{id}'), orderSms);
 exports.smsGuestOrder = onDocumentCreated(opts('guestOrders/{id}'), orderSms);
+
+// Every Friday evening: a short report of the week to each guardian number a student has given.
+// Off until the owner ticks it (config/app.guardianSms), because every message costs money.
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+exports.guardianWeekly = onSchedule({ schedule: 'every friday 20:00', timeZone: 'Asia/Dhaka', region: 'asia-south1', maxInstances: 1, timeoutSeconds: 300 }, async () => {
+  const db = getFirestore();
+  if (!((await db.doc('config/app').get()).data() || {}).guardianSms) return;
+  const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() + 6 * 3600000 - i * 86400000).toISOString().slice(0, 10));
+  const since = Date.now() - 7 * 86400000;
+  const users = await db.collection('users').where('parentPhone', '>', '').limit(PER_DAY).get();
+  for (const u of users.docs) {
+    const d = u.data();
+    const prog = (await db.doc(`progress/${u.id}`).get()).data() || {};
+    // the progress record is kept either as fields or as one JSON text
+    const p = prog.json ? JSON.parse(prog.json) : prog;
+    const counts = days.map((k) => Number((p.days || {})[k]) || 0);
+    const mcq = counts.reduce((a, x) => a + x, 0);
+    const tries = ((((await db.doc(`examLog/${u.id}`).get()).data()) || {}).tries || []).filter((x) => x.at >= since && x.n);
+    const avg = tries.length ? Math.round(tries.reduce((a, x) => a + (x.score / x.n) * 100, 0) / tries.length) : 0;
+    // a Bangla name would turn the message into the costly kind, so only an English one is used
+    const name = /^[\x20-\x7E]{2,30}$/.test(d.name || '') ? d.name : 'Your child';
+    const message = mcq || tries.length
+      ? `Orbit Academy weekly: ${name} did ${mcq} MCQ on ${counts.filter(Boolean).length} day(s), ${tries.length} model test(s)${tries.length ? `, average ${avg}%` : ''}.`
+      : `Orbit Academy weekly: ${name} did not practise this week. Please encourage.`;
+    await send(db, d.parentPhone, message, 'guardian', d.name);
+  }
+});

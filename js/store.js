@@ -298,6 +298,10 @@ async function firebaseStore() {
     smsKeys(data) { return this.otpCall('smsKeys', data); },
     smsReport(days) { return this.otpCall('smsReport', { days }); },
     // opens an SSLCommerz payment page for a wallet recharge (functions/pay.js)
+    async verifyExam(data) {
+      const fn = await import(FB + 'firebase-functions.js');
+      return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'verifyExam')(data)).data;
+    },
     async startOrderPay(col, id) {
       const fn = await import(FB + 'firebase-functions.js');
       try { return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'startOrderPay')({ col, id })).data.url; }
