@@ -140,6 +140,7 @@ export async function renderDashboard(v) {
   const hbars = (rows) => { const mx = Math.max(1, ...rows.map((r) => r[1])); return rows.map(([nm, c]) => `<div class="hbar"><span>${esc(nm)}</span><span class="track"><span class="fill" style="display:block;width:${(c / mx) * 100}%"></span></span><b>${toBn(c)}</b></div>`).join(''); };
 
   v.innerHTML = `
+    <button type="button" class="btn block" data-tab="studio">${ic('chart')} বিস্তারিত অ্যানালিটিক্স — শেষ ৬০ মিনিট, আজ, ২৮ দিন</button>
     <div class="rangebar">${Object.keys(ranges).map((r) => `<button data-r="${r}" class="${r === dashRange ? 'on' : ''}">${rangeName[r]}</button>`).join('')}
       <span class="muted small" style="align-self:center">আগের সমান সময়ের সাথে তুলনা ▲▼ · এখন অনলাইন: <b>${toBn(liveNow)}</b></span></div>
     ${todo.tickets + todo.reports + todo.topups + todo.claims ? `<div class="card" style="background:var(--warn-soft)"><b>${ic('sparkle')} আপনার কাজ বাকি:</b>

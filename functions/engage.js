@@ -34,7 +34,10 @@ async function gather(db, uid) {
   return {
     user: uDoc.data() || {},
     data: {
-      days: prog.days || {}, tests, passes, exams, joins, tried: tot.a || 0, right: tot.c || 0,
+      // only answers really tried (older days have no such count)
+      days: Object.fromEntries(Object.entries(prog.days || {}).map(([d, n]) => [d, prog.good && d in prog.good ? prog.good[d] : n])),
+      junk: Object.entries(prog.good || {}).filter(([d]) => Date.now() - Date.parse(d) < 7 * DAY).reduce((a, [d, n]) => a + Math.max(0, ((prog.days || {})[d] || 0) - n), 0),
+      tests, passes, exams, joins, tried: tot.a || 0, right: tot.c || 0,
       weak: topics.filter((t) => t.pct < 60).sort((a, b) => a.pct - b.pct).slice(0, 3),
       strong: topics.filter((t) => t.pct >= 80).sort((a, b) => b.pct - a.pct).slice(0, 3),
     },

@@ -45,6 +45,24 @@ const mine = (ev) => {
 
 // ---------------- activity (time spent, for the admin dashboard) ----------------
 let pend = { ms: 0, q: 0, c: 0, w: 0, x: 0, o: 1 };
+let more = { s: {}, p: {}, ch: {} }; // per 5-minute slot, per part of the app, per chapter (for the analytics page)
+// an open but untouched app is not study time (a long question is allowed idleSec, a video 15 minutes)
+let touched = Date.now();
+for (const e of ['pointerdown', 'pointermove', 'keydown', 'scroll', 'wheel', 'touchstart']) addEventListener(e, () => { touched = Date.now(); }, { passive: true, capture: true });
+const inUse = () => Date.now() - touched < (document.querySelector('#root iframe, #root video') ? 900 : idleSec) * 1000;
+let idleSec = 180;
+export const setIdle = (s) => { if (Number(s) >= 30) idleSec = Number(s); };
+const slotNow = () => { const d = new Date(); return d.getHours() * 12 + Math.floor(d.getMinutes() / 5); };
+const AREAS = { practice: 'practice', exam: 'test', test: 'test', weekly: 'weekly', course: 'course', courses: 'course', shop: 'shop', book: 'shop', books: 'shop', points: 'points', ranking: 'points', review: 'review' };
+const areaNow = () => AREAS[(location.hash.split('/')[1] || '').split('?')[0]] || 'other';
+function addTime(ms) {
+  if (!inUse()) return;
+  pend.ms += ms;
+  const s = slotNow();
+  more.s[s] = (more.s[s] || 0) + 1; // presence in this slot
+  const a = areaNow();
+  more.p[a] = (more.p[a] || 0) + ms;
+}
 let lastTick = Date.now();
 let activityOn = false;
 function startActivity() {
@@ -52,27 +70,34 @@ function startActivity() {
   activityOn = true;
   setInterval(() => {
     const t = Date.now();
-    if (document.visibilityState === 'visible') pend.ms += Math.min(t - lastTick, 60000);
+    if (document.visibilityState === 'visible') addTime(Math.min(t - lastTick, 60000));
     lastTick = t;
   }, 15000);
   setInterval(flushActivity, 120000);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { pend.ms += Math.min(Date.now() - lastTick, 60000); flushActivity(); }
+    if (document.visibilityState === 'hidden') { addTime(Math.min(Date.now() - lastTick, 60000)); flushActivity(); }
     lastTick = Date.now();
   });
   setTimeout(flushActivity, 5000);
   window.addEventListener('pagehide', () => { flushActivity(); });
 }
 // an answered question (right or wrong); skipped ones are never counted
-export function countAnswer(ok) { pend.q++; if (ok === true) pend.c++; else if (ok === false) pend.w++; }
+export function countAnswer(ok, guessed = false) {
+  if (guessed) pend.j = (pend.j || 0) + 1; // tapped too fast to have been read
+  pend.q++;
+  if (ok === true) pend.c++; else if (ok === false) pend.w++;
+  const k = (location.hash.match(/^#\/(?:practice|exam|test)\/([\w-]+)/) || [])[1];
+  if (k) more.ch[k] = (more.ch[k] || 0) + 1;
+}
 export function countExam() { pend.x++; }
 async function flushActivity() {
   if (!C || !C.user) return;
   // count the time since the last tick too
-  if (document.visibilityState === 'visible') { pend.ms += Math.min(Date.now() - lastTick, 60000); lastTick = Date.now(); }
-  const inc = pend;
+  if (document.visibilityState === 'visible') { addTime(Math.min(Date.now() - lastTick, 60000)); lastTick = Date.now(); }
+  const inc = { ...pend, ...more };
   if (!inc.ms && !inc.q && !inc.x && !inc.o) return;
   pend = { ms: 0, q: 0, c: 0, w: 0, x: 0, o: 0 };
+  more = { s: {}, p: {}, ch: {} };
   try { await C.S.logActivity(C.user.uid, inc, C.profile); } catch { /* the dashboard just misses a little */ }
 }
 

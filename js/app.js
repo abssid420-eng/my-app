@@ -20,6 +20,7 @@ import { planCardHtml, renderPlan } from './plan.js';
 import { weeklyCardHtml, renderWeekly, noteWeek } from './weekly.js';
 import { renderRanking, winnerBanner, badgesHtml } from './ranking.js';
 import { xpCard, renderPoints } from './engage.js';
+import { judge, firstToday, screenShown } from './honest.js';
 import * as lpage from './lpage.js';
 import * as shopx from './shopx.js';
 import * as growth from './growth.js';
@@ -411,7 +412,9 @@ function touchStreak() {
   // streak only counts days with practice; it is advanced in recordAnswer
   if (prog.streak.last !== ys && prog.streak.last !== t) prog.streak.n = prog.streak.n && prog.streak.last ? prog.streak.n : 0;
 }
-function recordAnswer(key, q, picked) {
+addEventListener('hashchange', screenShown);
+let warnedAt = 0;
+function recordAnswer(key, q, picked, gapSec) {
   const c = chProg(key);
   const ok = picked === q.ans;
   if (q.topic) {
@@ -430,11 +433,18 @@ function recordAnswer(key, q, picked) {
     prog.streak.last = t;
   }
   prog.days[t] = (prog.days[t] || 0) + 1;
-  noteWeek(prog, key, q.id);
+  // XP, the weekly exam and the leaderboard count only answers that were really tried
+  const tried = judge(ok, Number((settings.xp || {}).fastSec ?? 4), gapSec);
+  const counts = tried && firstToday(prog, t, q.id, ok);
+  prog.good = prog.good || {};
+  prog.good[t] = (prog.good[t] || 0) + (counts ? 1 : 0);
+  for (const d of Object.keys(prog.good).sort().slice(0, -120)) delete prog.good[d];
+  if (counts) noteWeek(prog, key, q.id);
+  if (!tried && Date.now() - warnedAt > 10 * 60000) { warnedAt = Date.now(); toast('একটু পড়ে উত্তর দাও — খুব দ্রুত আন্দাজে দেওয়া উত্তর পয়েন্টে গোনা হয় না'); }
   const keys = Object.keys(prog.days).sort();
   while (keys.length > 120) delete prog.days[keys.shift()];
   prog.tot.a++;
-  plus.countAnswer(ok);
+  plus.countAnswer(ok, !tried);
   if (ok) {
     prog.tot.c++;
     c.s[q.id] = 1;
@@ -791,7 +801,8 @@ function route() {
   // wallet, campaigns and the WhatsApp number come once, after the first setup steps
   if (!plusReady) {
     root.innerHTML = '<div class="spinner"></div>';
-    plus.initPlus(plusCtx).catch((e) => console.warn('plus', e)).finally(() => {
+    plus.setIdle((settings.xp || {}).idleSec);
+  plus.initPlus(plusCtx).catch((e) => console.warn('plus', e)).finally(() => {
     claimInstallGift();
       plusReady = true;
       if (!user || !profile) return; // logged out meanwhile
@@ -1842,10 +1853,11 @@ function finishExam(key, mode, qs, state) {
   const ce = chProg(key);
   ce.e = ce.e || {};
   for (const q of qs) ce.e[q.id] = 1;
+  const perQ = (Math.min(Date.now(), state.end) - state.start) / 1000 / Math.max(1, state.picks.filter((p) => p >= 0).length);
   qs.forEach((q, i) => {
     const p = state.picks[i];
     if (p === q.ans) score++;
-    if (p >= 0 && !seen.has(q.id)) { recordAnswer(key, q, p); seen.add(q.id); }
+    if (p >= 0 && !seen.has(q.id)) { recordAnswer(key, q, p, perQ); seen.add(q.id); }
   });
   const dur = Math.min(Date.now(), state.end) - state.start;
   const e = exProg(key, mode);

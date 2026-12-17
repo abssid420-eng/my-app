@@ -901,8 +901,11 @@ async function firebaseStore() {
     // ----- daily activity (for the admin dashboard): daily/{YYYY-MM-DD}.users.{uid} -----
     async logActivity(uid, inc, info) {
       const day = dayOf(now());
+      const extra = {};
+      for (const f of ['s', 'p', 'ch']) { const m = Object.entries(inc[f] || {}); if (m.length) extra[f] = Object.fromEntries(m.map(([k, n]) => [k, fsM.increment(n)])); }
       await setDoc(doc(db, 'daily', day), { users: { [uid]: {
-        ms: fsM.increment(inc.ms || 0), q: fsM.increment(inc.q || 0), c: fsM.increment(inc.c || 0), w: fsM.increment(inc.w || 0), x: fsM.increment(inc.x || 0), o: fsM.increment(inc.o || 0),
+        ...extra,
+        ms: fsM.increment(inc.ms || 0), q: fsM.increment(inc.q || 0), c: fsM.increment(inc.c || 0), w: fsM.increment(inc.w || 0), x: fsM.increment(inc.x || 0), o: fsM.increment(inc.o || 0), j: fsM.increment(inc.j || 0),
         n: info.name || '', lv: info.level || '', g: info.group || '', last: now(),
       } } }, { merge: true });
     },
@@ -1336,7 +1339,8 @@ async function localStore() {
       const day = dayOf(now());
       const d = (await get('daily:' + day)) || {};
       const u = d[uid] || { ms: 0, q: 0, x: 0, o: 0 };
-      d[uid] = { ...u, ms: u.ms + (inc.ms || 0), q: u.q + (inc.q || 0), x: u.x + (inc.x || 0), o: (u.o || 0) + (inc.o || 0), n: info.name || '', lv: info.level || '', g: info.group || '', last: now() };
+      const add = (a, b) => { const o = { ...(a || {}) }; for (const [k, n] of Object.entries(b || {})) o[k] = (o[k] || 0) + n; return o; };
+      d[uid] = { ...u, s: add(u.s, inc.s), p: add(u.p, inc.p), ch: add(u.ch, inc.ch), j: (u.j || 0) + (inc.j || 0), c: (u.c || 0) + (inc.c || 0), w: (u.w || 0) + (inc.w || 0), ms: u.ms + (inc.ms || 0), q: u.q + (inc.q || 0), x: u.x + (inc.x || 0), o: (u.o || 0) + (inc.o || 0), n: info.name || '', lv: info.level || '', g: info.group || '', last: now() };
       await put('daily:' + day, d);
     },
     async getDaily(days) { const out = {}; for (const d of days) out[d] = (await get('daily:' + d)) || {}; return out; },

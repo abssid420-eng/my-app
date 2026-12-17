@@ -22,6 +22,29 @@ const DEFAULTS = {
   streak30: 300,
   weeks2: 1.1, // Friday exam 2 weeks in a row
   weeks4: 1.25, // 4 or more in a row
+  testMax: 3, // model tests of one day that earn
+  testGoodMax: 2,
+  testMinPct: 30, // a test below this (random answers give about 25%) earns nothing
+  fastSec: 4, // browser: a wrong answer quicker than this is not counted
+  idleSec: 180, // browser: untouched for this long is not study time
+  testGoodPct: 80,
+  examGoodPct: 60,
+  quest20Need: 20,
+  quest75Pct: 75,
+  comebackDays: 7,
+  streak1Days: 7,
+  streak2Days: 14,
+  streak3Days: 30,
+  freezeEvery: 7, // study days that earn one streak freeze (0 = no freeze)
+  freezeMax: 2,
+  weeks2Need: 2, // Fridays in a row
+  weeks4Need: 4,
+  levelStep: 60, // how steeply the levels rise
+  levelBase: 140, // XP from level 1 to 2 is levelStep + levelBase
+  daysTarget: 24, // study days in 30 that make regularity full
+  volumeTarget: 900, // MCQ in 30 days that make practice full
+  campaignTarget: 3, // campaigns in 90 days that make that side full
+  tiers: ['ব্রোঞ্জ', 'সিলভার', 'গোল্ড', 'প্লাটিনাম', 'লিজেন্ড'],
   weight: {}, // campaign id → importance 1, 2, 3 or 5
 };
 
@@ -29,6 +52,7 @@ function config(saved) {
   const c = { ...DEFAULTS, ...(saved || {}), weight: { ...((saved || {}).weight || {}) } };
   for (const [k, d] of Object.entries(DEFAULTS)) {
     if (k === 'weight') continue;
+    if (k === 'tiers') { c.tiers = d.map((x, i) => String((c.tiers || [])[i] || '').trim().slice(0, 30) || x); continue; }
     const v = Number(c[k]);
     c[k] = Number.isFinite(v) && v >= 0 && v <= 10000 ? v : d;
   }
@@ -42,7 +66,7 @@ const shift = (d, n) => new Date(ms(d) + n * DAY).toISOString().slice(0, 10);
 const gap = (a, b) => Math.round((ms(b) - ms(a)) / DAY);
 
 // streak with freezes: every 7 study days earns one (at most 2); one missed day spends one
-function streaks(days, today) {
+function streaks(days, today, every = 7, max = 2) {
   let run = 0;
   let best = 0;
   let freezes = 0;
@@ -52,7 +76,7 @@ function streaks(days, today) {
     const missed = prev ? gap(prev, d) - 1 : 0;
     if (!prev || missed === 0) run += 1;
     else if (missed <= freezes) { freezes -= missed; run += 1; } else run = 1;
-    if (run % 7 === 0) freezes = Math.min(2, freezes + 1);
+    if (every && run % every === 0) freezes = Math.min(max, freezes + 1);
     best = Math.max(best, run);
     reached[d] = run;
     prev = d;
@@ -71,24 +95,22 @@ function dayLedger(data, cfg) {
     const n = data.days[d];
     add(d, 'practice', Math.floor(Math.min(n, cfg.mcqCap) / 10) * cfg.per10);
     if (n >= cfg.dailyMin) add(d, 'daily', cfg.daily);
-    if (n >= 20) add(d, 'quest', cfg.quest20);
-    if (i && gap(active[i - 1], d) >= 7) add(d, 'comeback', cfg.comeback);
+    if (n >= cfg.quest20Need) add(d, 'quest', cfg.quest20);
+    if (i && gap(active[i - 1], d) >= cfg.comebackDays) add(d, 'comeback', cfg.comeback);
   });
   const perDay = {};
   for (const t of data.tests || []) { const d = dayOf(t.at); (perDay[d] = perDay[d] || []).push(t.pct); }
   for (const [d, list] of Object.entries(perDay)) {
-    add(d, 'test', Math.min(3, list.length) * cfg.test);
-    add(d, 'accuracy', Math.min(2, list.filter((p) => p >= 80).length) * cfg.testGood);
-    if (list.some((p) => p >= 75)) add(d, 'quest', cfg.quest75);
+    add(d, 'test', Math.min(cfg.testMax, list.filter((p) => p >= cfg.testMinPct).length) * cfg.test);
+    add(d, 'accuracy', Math.min(cfg.testGoodMax, list.filter((p) => p >= cfg.testGoodPct).length) * cfg.testGood);
+    if (list.some((p) => p >= cfg.quest75Pct)) add(d, 'quest', cfg.quest75);
   }
   for (const at of data.passes || []) add(dayOf(at), 'pass', cfg.pass);
-  for (const e of data.exams || []) add(e.week, 'weekly', cfg.exam + (e.pct >= 60 ? cfg.examGood : 0));
+  for (const e of data.exams || []) add(e.week, 'weekly', cfg.exam + (e.pct >= cfg.examGoodPct ? cfg.examGood : 0));
   for (const j of data.joins || []) add(dayOf(j.at), 'campaign', cfg.campaign * (Number(cfg.weight[j.id]) || 1));
-  const s = streaks(active, dayOf(Date.now()));
+  const s = streaks(active, dayOf(Date.now()), cfg.freezeEvery, cfg.freezeMax);
   for (const [d, run] of Object.entries(s.reached)) {
-    if (run === 7) add(d, 'streak', cfg.streak7);
-    if (run === 14) add(d, 'streak', cfg.streak14);
-    if (run === 30) add(d, 'streak', cfg.streak30);
+    for (const [n, x] of [[cfg.streak1Days, cfg.streak7], [cfg.streak2Days, cfg.streak14], [cfg.streak3Days, cfg.streak30]]) if (run === n) add(d, 'streak', x);
   }
   // the consistency bonus: extra on every day of a week that follows Friday exams in a row
   const sat = new Set((data.exams || []).map((e) => e.week));
@@ -97,7 +119,7 @@ function dayLedger(data, cfg) {
     while (new Date(ms(f)).getUTCDay() !== 5) f = shift(f, -1);
     let inRow = 0;
     while (sat.has(shift(f, -7 * inRow))) inRow += 1;
-    const times = inRow >= 4 ? cfg.weeks4 : inRow >= 2 ? cfg.weeks2 : 1;
+    const times = inRow >= cfg.weeks4Need ? cfg.weeks4 : inRow >= cfg.weeks2Need ? cfg.weeks2 : 1;
     if (times > 1) add(d, 'consistency', Math.round(Object.values(out[d]).reduce((a, x) => a + x, 0) * (times - 1)));
   }
   return out;
@@ -119,12 +141,11 @@ const sumBy = (ledger) => {
 };
 
 // level L starts at this much XP; 50 levels in five tiers
-const need = (l) => 60 * (l - 1) * (l - 1) + 140 * (l - 1);
-const TIERS = ['ব্রোঞ্জ', 'সিলভার', 'গোল্ড', 'প্লাটিনাম', 'লিজেন্ড'];
-function levelOf(xp) {
+function levelOf(xp, cfg = DEFAULTS) {
+  const need = (n) => cfg.levelStep * (n - 1) * (n - 1) + Math.max(1, cfg.levelBase) * (n - 1);
   let l = 1;
   while (l < 50 && xp >= need(l + 1)) l += 1;
-  return { n: l, tier: TIERS[Math.min(4, Math.floor(l / 10))], from: need(l), next: l < 50 ? need(l + 1) : null, pct: l < 50 ? Math.round(((xp - need(l)) / (need(l + 1) - need(l))) * 100) : 100 };
+  return { n: l, tier: cfg.tiers[Math.min(4, Math.floor(l / 10))], from: need(l), next: l < 50 ? need(l + 1) : null, pct: l < 50 ? Math.round(((xp - need(l)) / (need(l + 1) - need(l))) * 100) : 100 };
 }
 
 const clamp = (x) => Math.max(0, Math.min(100, Math.round(x)));
@@ -140,7 +161,7 @@ function engage(data, saved, stored, now = Date.now()) {
   const today = dayOf(now);
   const days = data.days || {};
   const active = Object.keys(days).filter((d) => days[d] > 0).sort();
-  const streak = streaks(active, today);
+  const streak = streaks(active, today, cfg.freezeEvery, cfg.freezeMax);
   const within = (n, off = 0) => active.filter((d) => gap(d, today) >= off && gap(d, today) < off + n);
   const mcq = (list) => list.reduce((a, d) => a + days[d], 0);
   const last30 = within(30);
@@ -155,16 +176,16 @@ function engage(data, saved, stored, now = Date.now()) {
   const accuracy = scores.length ? scores.reduce((a, x) => a + x, 0) / scores.length : data.tried ? (data.right / data.tried) * 100 : 0;
   const joins = (data.joins || []).filter((j) => now - j.at < 90 * DAY).length;
   const pillars = {
-    regularity: clamp((last30.length / 24) * 70 + (attended / 4) * 30),
+    regularity: clamp((last30.length / Math.max(1, cfg.daysTarget)) * 70 + (attended / 4) * 30),
     accuracy: clamp(accuracy),
-    volume: clamp((mcq(last30) / 900) * 100),
-    campaign: clamp((joins / 3) * 100),
+    volume: clamp((mcq(last30) / Math.max(1, cfg.volumeTarget)) * 100),
+    campaign: clamp((joins / Math.max(1, cfg.campaignTarget)) * 100),
   };
   const week = mcq(within(7));
   const before = mcq(within(7, 7));
   const best = Math.max(0, ...Object.values(days));
   const todayN = days[today] || 0;
-  const todayTest = (data.tests || []).some((t) => dayOf(t.at) === today && t.pct >= 75);
+  const todayTest = (data.tests || []).some((t) => dayOf(t.at) === today && t.pct >= cfg.quest75Pct);
 
   const why = [];
   const next = [];
@@ -175,22 +196,23 @@ function engage(data, saved, stored, now = Date.now()) {
   if (attended < 4) say(`শেষ ৪টি শুক্রবারের ${bn(4 - attended)}টিতে পরীক্ষা দেয়নি`, `Missed ${4 - attended} of the last 4 Friday exams`);
   if (scores.length && accuracy < 60) say(`পরীক্ষায় সঠিক ${bn(Math.round(accuracy))}% — লক্ষ্য ৬০%-এর নিচে`, `Test accuracy ${Math.round(accuracy)}%, below the 60% target`);
   if (mcq(last30) >= 600 && scores.length && accuracy < 60) say('প্র্যাকটিস অনেক, কিন্তু পরীক্ষায় ভুল বেশি — ভুলগুলো রিভিশন দরকার', 'Lots of practice but many mistakes in tests: revision is needed');
-  if (todayN < 20) tip(`আজ আর ${bn(20 - todayN)}টি MCQ করলে কোয়েস্ট পূরণ (+${bn(cfg.quest20)} XP)`, `${20 - todayN} more MCQ today completes a quest (+${cfg.quest20} XP)`);
-  if (!todayTest) tip(`একটা মডেল টেস্টে ৭৫%+ পেলে +${bn(cfg.quest75)} XP`, `A model test at 75%+ gives +${cfg.quest75} XP`);
-  tip(`শুক্রবারের পরীক্ষা দিলে +${bn(cfg.exam)} XP, ৬০%+ পেলে আরও +${bn(cfg.examGood)}${inRow === 1 || inRow === 3 ? ' — আর সাথে বোনাস গুণক বাড়বে' : ''}`, `Sitting Friday's exam gives +${cfg.exam} XP, and +${cfg.examGood} more at 60%+`);
+  if (data.junk >= 10) say(`এই ৭ দিনে ${bn(data.junk)}টি উত্তর না পড়ে বা বারবার দেওয়া — গোনা হয়নি`, `${data.junk} answers this week were guessed or repeated and not counted`);
+  if (todayN < cfg.quest20Need) tip(`আজ আর ${bn(cfg.quest20Need - todayN)}টি MCQ করলে কোয়েস্ট পূরণ (+${bn(cfg.quest20)} XP)`, `${cfg.quest20Need - todayN} more MCQ today completes a quest (+${cfg.quest20} XP)`);
+  if (!todayTest) tip(`একটা মডেল টেস্টে ${bn(cfg.quest75Pct)}%+ পেলে +${bn(cfg.quest75)} XP`, `A model test at ${cfg.quest75Pct}%+ gives +${cfg.quest75} XP`);
+  tip(`শুক্রবারের পরীক্ষা দিলে +${bn(cfg.exam)} XP, ${bn(cfg.examGoodPct)}%+ পেলে আরও +${bn(cfg.examGood)}${inRow === 1 || inRow === 3 ? ' — আর সাথে বোনাস গুণক বাড়বে' : ''}`, `Sitting Friday's exam gives +${cfg.exam} XP, and +${cfg.examGood} more at ${cfg.examGoodPct}%+`);
   if (accuracy < 60 && (data.weak || []).length) tip(`দুর্বল টপিক "${data.weak[0].topic}" আবার প্র্যাকটিস করো`, `Practise the weak topic "${data.weak[0].topic}" again`);
-  const toStreak = [7, 14, 30].find((n) => n > streak.current);
+  const toStreak = [cfg.streak1Days, cfg.streak2Days, cfg.streak3Days].find((n) => n > streak.current);
   if (toStreak && streak.current >= 3) tip(`আর ${bn(toStreak - streak.current)} দিন টানা পড়লে স্ট্রিক বোনাস`, `${toStreak - streak.current} more days in a row earns a streak bonus`);
 
-  const level = levelOf(xp);
+  const level = levelOf(xp, cfg);
   return {
     xp, parts, level, ledger,
     streak: { current: streak.current, best: streak.best, freezes: streak.freezes },
-    examsInRow: inRow, multiplier: inRow >= 4 ? cfg.weeks4 : inRow >= 2 ? cfg.weeks2 : 1,
+    examsInRow: inRow, multiplier: inRow >= cfg.weeks4Need ? cfg.weeks4 : inRow >= cfg.weeks2Need ? cfg.weeks2 : 1,
     pillars, why, next,
     quests: [
-      { bn: 'আজ ২০টি MCQ', done: todayN >= 20, have: Math.min(20, todayN), need: 20, xp: cfg.quest20 },
-      { bn: 'মডেল টেস্টে ৭৫%+', done: todayTest, have: todayTest ? 1 : 0, need: 1, xp: cfg.quest75 },
+      { bn: `আজ ${bn(cfg.quest20Need)}টি MCQ`, done: todayN >= cfg.quest20Need, have: Math.min(cfg.quest20Need, todayN), need: cfg.quest20Need || 1, xp: cfg.quest20 },
+      { bn: `মডেল টেস্টে ${bn(cfg.quest75Pct)}%+`, done: todayTest, have: todayTest ? 1 : 0, need: 1, xp: cfg.quest75 },
       { bn: 'শুক্রবারের পরীক্ষা', done: sat.has(friday), have: sat.has(friday) ? 1 : 0, need: 1, xp: cfg.exam },
     ],
     stats: { days30: last30.length, attended, accuracy: Math.round(accuracy), tested: scores.length > 0 || !!data.tried, week, weekBefore: before, bestDay: best, mcq30: mcq(last30) },

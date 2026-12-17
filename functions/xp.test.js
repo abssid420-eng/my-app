@@ -35,4 +35,9 @@ check('a freeze saves one missed day', streaks([...range(7).map((i) => dayOf(now
 check('campaign weight', engage({ joins: [{ id: 'm', at: now }] }, { weight: { m: 3 } }, {}).xp === 90);
 check('levels rise to 50', levelOf(0).n === 1 && levelOf(1e9).n === 50);
 console.log(failed ? `\n${failed} FAILED` : '\nALL PASSED');
-process.exit(failed ? 1 : 0);
+if (failed) process.exit(1);
+// every rule can be changed from the admin panel
+const own = require('./xp');
+const custom = engage({ days: { [dayOf(now)]: 10 } }, { quest20Need: 10, quest20: 7, per10: 1, daily: 0, levelStep: 0, levelBase: 1, tiers: ['নতুন'] }, {});
+if (custom.xp !== 8 || custom.level.n !== 9 || custom.level.tier !== 'নতুন' || own.config({ tiers: [] }).tiers[4] !== 'লিজেন্ড') { console.log('FAIL custom rules', custom.xp, custom.level); process.exit(1); }
+console.log('CUSTOM RULES PASSED');
