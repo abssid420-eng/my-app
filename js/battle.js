@@ -1,0 +1,233 @@
+// 1v1 battle screens: lobby (#/battle), a match (#/battle/ID) and a friend's invitation
+// (#/battle/join/ID). Questions, timing, score and rank come from the server (functions/battle.js).
+import { $, $$, esc, toBn, toast, ic, icon, progressBar, questionHtml } from './ui.js';
+
+const ICON = { 'ব্রোঞ্জ': '🥉', 'সিলভার': '🥈', 'গোল্ড': '🥇', 'প্লাটিনাম': '💠', 'ডায়মন্ড': '💎', 'মাস্টার': '👑' };
+const REACT = ['ভালো খেলেছ 👏', 'আবার হবে? 🔁', 'দারুণ 🔥', 'কাছাকাছি ছিল 😅'];
+let run = 0; // a new screen stops the timers of the old one
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const badge = (t) => `<span class="bt-tier">${ICON[t] || ''} ${esc(t || '')}</span>`;
+
+export async function renderBattle(root, ctx, a, b) {
+  const me = ++run;
+  const here = () => me === run && location.hash.startsWith('#/battle');
+  if (!ctx.S.battle) { root.innerHTML = '<div class="card">ব্যাটল এখানে চালু নেই।</div>'; return; }
+  root.innerHTML = '<div class="spinner"></div>';
+  try {
+    if (a === 'join' && b) return await invite(root, ctx, b, here);
+    if (a) return await match(root, ctx, await ctx.S.battle({ do: 'poll', id: a }), here);
+    return await lobby(root, ctx, here);
+  } catch (e) {
+    if (here()) root.innerHTML = `<div class="card"><p>${esc(e.message)}</p><a class="btn" href="#/battle">ব্যাটল পাতা</a></div>`;
+  }
+  return null;
+}
+
+async function lobby(root, ctx, here) {
+  const r = await ctx.S.battle({ do: 'home' });
+  if (!here()) return;
+  const list = ctx.chapters.filter((c) => c.count >= 5 && ctx.access(c.key)).sort((x, y) => y.solved - x.solved);
+  const last = localStorage.getItem('orbit_battle_ch');
+  const t = r.tier;
+  const toNext = t.next ? Math.min(100, ((r.rp - t.floor) / (t.next - t.floor)) * 100) : 100;
+  root.innerHTML = `
+    <section class="bt-rank">
+      <span class="bt-badge">${ICON[t.name]}</span>
+      <div class="grow"><b>${esc(t.name)}</b><small>${toBn(r.rp)} পয়েন্ট${t.next ? ` · ${esc(t.nextName)} হতে আর ${toBn(t.next - r.rp)}` : ''}</small>${progressBar(toNext)}
+        <small>${toBn(r.w)} জয় · ${toBn(r.l)} হার${r.streak > 1 ? ` · 🔥 টানা ${toBn(r.streak)} জয়` : ''}</small></div>
+    </section>
+    <div class="card bt-play">
+      <label class="field"><span>কোন অধ্যায়ে খেলবে?</span><select id="btCh">${list.length ? list.map((c) => `<option value="${esc(c.key)}" ${c.key === last ? 'selected' : ''}>${esc(c.subject)} — ${esc(c.name)}</option>`).join('') : '<option value="">আগে একটা অধ্যায় খোলো</option>'}</select></label>
+      <button type="button" class="btn big block" id="btQuick" ${list.length ? '' : 'disabled'}>⚡ কুইক ম্যাচ (1v1)</button>
+      <button type="button" class="btn ghost big block" id="btFriend" ${list.length ? '' : 'disabled'}>${ic('users')} বন্ধুকে চ্যালেঞ্জ দাও</button>
+      <p class="muted small">${r.left ? `আজ আরও ${toBn(r.left)}টি ম্যাচে র‍্যাঙ্ক বাড়বে।` : 'আজকের র‍্যাঙ্ক ম্যাচ শেষ। খেলা যাবে, তবে র‍্যাঙ্ক বদলাবে না।'} তাড়াতাড়ি সঠিক দিলে বেশি পয়েন্ট, শেষ প্রশ্নে দ্বিগুণ।</p>
+    </div>
+    <div class="card"><h3>${ic('target')} ডেইলি মিশন</h3>${r.missions.map((m) => `<div class="bt-mis ${m.got ? 'got' : ''}"><span class="grow"><b>${m.got ? '✅ ' : ''}${esc(m.label)}</b>${progressBar((m.have / m.need) * 100, m.got ? 'ok' : '')}</span><em>${toBn(m.have)}/${toBn(m.need)}<br>+${toBn(m.rp)}</em></div>`).join('')}</div>
+    <div class="card"><h3>${ic('trophy')} এই মাসের সিজন</h3>${r.top.length ? r.top.map((x, i) => `<div class="bt-row ${x.me ? 'me' : ''}"><em>${toBn(i + 1)}</em><span class="grow">${esc(x.name)}${x.me ? ' (তুমি)' : ''}</span>${badge(x.tier)}<b>${toBn(x.rp)}</b></div>`).join('') : '<p class="muted small">এখনো কেউ খেলেনি। প্রথম ম্যাচটা তোমার হোক!</p>'}
+      ${r.myPlace > 10 ? `<p class="small">তোমার অবস্থান ${toBn(r.myPlace)} নম্বরে।</p>` : ''}</div>
+    ${r.log.length ? `<div class="card"><h3>${ic('list')} আগের ম্যাচ</h3>${r.log.map((x) => `<a class="bt-row" href="#/battle/${esc(x.id)}"><em>${x.res === 'w' ? '🏆' : x.res === 'l' ? '✖' : '🤝'}</em><span class="grow">${esc(x.vs)}<small>${esc(x.title)}</small></span><b>${toBn(x.mine)}–${toBn(x.theirs)}</b></a>`).join('')}</div>` : ''}`;
+  const start = async (mode, btn) => {
+    const key = $('#btCh').value;
+    if (!key) return;
+    localStorage.setItem('orbit_battle_ch', key);
+    btn.disabled = true;
+    try {
+      const v = await ctx.S.battle({ do: 'start', key, mode });
+      if (!here()) return;
+      history.replaceState(null, '', `${location.pathname}${location.search}#/battle/${v.id}`);
+      await match(root, ctx, v, here, true);
+    } catch (e) { toast(e.message, 'bad'); btn.disabled = false; }
+  };
+  $('#btQuick').onclick = () => start('quick', $('#btQuick'));
+  $('#btFriend').onclick = () => start('friend', $('#btFriend'));
+}
+
+async function invite(root, ctx, id, here) {
+  root.innerHTML = `<div class="card center"><div class="bt-big">⚔️</div><h2>তোমাকে চ্যালেঞ্জ করা হয়েছে!</h2><p class="muted">একই প্রশ্ন, একই সময়। কে বেশি পয়েন্ট পায় দেখা যাক।</p><button type="button" class="btn big block" id="btJoin">খেলা শুরু করো</button></div>`;
+  $('#btJoin').onclick = async () => {
+    $('#btJoin').disabled = true;
+    try {
+      const v = await ctx.S.battle({ do: 'join', id });
+      history.replaceState(null, '', `${location.pathname}${location.search}#/battle/${v.id}`);
+      if (here()) await match(root, ctx, v, here, true);
+    } catch (e) { toast(e.message, 'bad'); $('#btJoin').disabled = false; }
+  };
+}
+
+const share = async (id) => {
+  const url = `${location.origin}${location.pathname}${location.search}#/battle/join/${id}`;
+  const text = 'আমার সাথে ১v১ MCQ ব্যাটল খেলবে? Orbit Academy-তে:';
+  try { if (navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('লিংক কপি হয়েছে, বন্ধুকে পাঠাও', 'ok'); } } catch { /* closed */ }
+};
+
+async function match(root, ctx, first, here, fresh = false) {
+  let v = first;
+  if (v.done) return result(root, ctx, v, here);
+  // quick match: wait a little for a real opponent, then take a recorded run
+  if (v.kind === 'quick' && !v.opp) {
+    root.innerHTML = `<div class="card center"><div class="spinner"></div><h3>প্রতিপক্ষ খোঁজা হচ্ছে…</h3><p class="muted small">${esc(v.title)}</p></div>`;
+    for (let i = 0; i < 5 && !v.opp; i += 1) {
+      await sleep(2000);
+      if (!here()) return null;
+      v = await ctx.S.battle({ do: 'poll', id: v.id });
+    }
+    if (!v.opp) v = await ctx.S.battle({ do: 'ghost', id: v.id });
+    if (!here()) return null;
+    if (!v.opp) {
+      root.innerHTML = `<div class="card center"><div class="bt-big">🚩</div><h3>এই অধ্যায়ে এখনো কেউ খেলেনি</h3><p class="muted">তুমি আগে খেলে বন্ধুকে পাঠাও — সে একই প্রশ্নে তোমাকে হারানোর চেষ্টা করবে।</p><button type="button" class="btn big block" id="btSolo">আমি আগে খেলি</button><a class="btn ghost block" href="#/battle">অন্য অধ্যায় বাছি</a></div>`;
+      $('#btSolo').onclick = async () => {
+        $('#btSolo').disabled = true;
+        try {
+          const n = await ctx.S.battle({ do: 'start', key: v.key, mode: 'friend' });
+          history.replaceState(null, '', `${location.pathname}${location.search}#/battle/${n.id}`);
+          if (here()) await match(root, ctx, n, here, true);
+        } catch (e) { toast(e.message, 'bad'); }
+      };
+      return null;
+    }
+    fresh = true;
+  }
+  if (fresh) {
+    root.innerHTML = `<div class="bt-vs"><div><span class="bt-av">${esc(v.me.name.slice(0, 1))}</span><b>${esc(v.me.name)}</b>${badge(v.me.tier)}</div><em>VS</em>
+      <div>${v.opp ? `<span class="bt-av two">${esc(v.opp.name.slice(0, 1))}</span><b>${esc(v.opp.name)}</b>${badge(v.opp.tier)}${v.opp.ghost ? '<small class="muted">আগের খেলার রেকর্ড</small>' : ''}` : '<span class="bt-av two">?</span><b>তোমার বন্ধু</b><small class="muted">তুমি আগে খেলো</small>'}</div></div>`;
+    await sleep(1800);
+    if (!here()) return null;
+  }
+  return question(root, ctx, v, here);
+}
+
+const bars = (v, max) => {
+  const row = (name, score, cls, marks) => `<div class="bt-bar ${cls}"><span><b>${esc(name)}</b><em>${toBn(score)}</em></span><i><u style="width:${Math.min(100, (score / max) * 100)}%"></u></i><div class="bt-dots">${Array.from({ length: v.n }, (_, i) => `<s class="${marks[i] === true ? 'ok' : marks[i] === false ? 'no' : ''}"></s>`).join('')}</div></div>`;
+  return `${row('তুমি', v.me.score, 'me', v.me.marks)}${v.opp ? row(v.opp.name, v.opp.score, 'them', v.opp.marks) : ''}`;
+};
+
+async function question(root, ctx, v, here) {
+  if (!here()) return null;
+  if (v.done) return result(root, ctx, v, here);
+  const q = v.q;
+  if (!q) { v = await ctx.S.battle({ do: 'poll', id: v.id }); await sleep(1500); return question(root, ctx, v, here); }
+  const i = v.me.n;
+  const max = (v.n + 1) * 200;
+  const last = i === v.n - 1;
+  root.innerHTML = `<div class="bt-game">
+    <div class="bt-board" id="btBoard">${bars(v, max)}</div>
+    <div class="bt-head"><b>${toBn(i + 1)}/${toBn(v.n)}</b>${last ? '<span class="bt-x2">শেষ প্রশ্ন · ২ গুণ</span>' : ''}<span class="grow"></span><button type="button" class="bt-fifty" id="btFifty" ${v.me.fifty ? 'disabled' : ''}>৫০:৫০</button><b class="bt-sec" id="btSec">${toBn(v.sec)}</b></div>
+    <div class="bt-time"><u id="btTime"></u></div>
+    <div id="btQ">${questionHtml(q)}</div>
+    <div class="bt-pts" id="btPts" aria-live="polite"></div></div>`;
+  window.scrollTo(0, 0);
+  const began = Date.now();
+  let sent = false;
+  let timer = 0;
+  const answer = async (pick) => {
+    if (sent) return;
+    sent = true;
+    clearInterval(timer);
+    $$('#btQ .opt').forEach((b) => { b.disabled = true; if (Number(b.dataset.opt) === pick) b.classList.add('picked'); });
+    let out;
+    try { out = await ctx.S.battle({ do: 'answer', id: v.id, i, pick }); } catch (e) {
+      if (!here()) return;
+      toast(e.message, 'bad'); sent = false; $$('#btQ .opt').forEach((b) => { b.disabled = false; });
+      return;
+    }
+    if (!here()) return;
+    if (!out.stale) {
+      $$('#btQ .opt').forEach((b) => {
+        const n = Number(b.dataset.opt);
+        b.classList.remove('picked');
+        if (n === out.right) b.classList.add('correct'); else if (n === pick) b.classList.add('wrong');
+      });
+      $('#btPts').innerHTML = out.ok ? `<b class="ok-text">+${toBn(out.pts)}</b> ${out.pts >= 180 ? '⚡ বিদ্যুৎ গতি!' : 'সঠিক!'}` : `<b class="bad-text">${pick < 0 ? 'সময় শেষ' : 'ভুল'}</b>`;
+      if (!out.ok && navigator.vibrate) navigator.vibrate(120);
+      $('#btBoard').innerHTML = bars(out, max);
+      await sleep(1300);
+    }
+    const next = out.stale ? await ctx.S.battle({ do: 'poll', id: v.id }) : out;
+    await question(root, ctx, next, here);
+  };
+  $$('#btQ .opt').forEach((b) => b.addEventListener('click', () => answer(Number(b.dataset.opt))));
+  $('#btFifty').onclick = async () => {
+    $('#btFifty').disabled = true;
+    try {
+      const x = await ctx.S.battle({ do: 'fifty', id: v.id, i });
+      (x.hide || []).forEach((n) => { const b = $(`#btQ .opt[data-opt="${n}"]`); if (b) { b.disabled = true; b.classList.add('bt-hidden'); } });
+      v.me.fifty = true;
+    } catch (e) { toast(e.message, 'bad'); }
+  };
+  timer = setInterval(() => {
+    if (!here() || !$('#btTime')) { clearInterval(timer); return; }
+    const left = v.sec - (Date.now() - began) / 1000;
+    $('#btTime').style.width = `${Math.max(0, (left / v.sec) * 100)}%`;
+    $('#btTime').classList.toggle('low', left < 6);
+    $('#btSec').textContent = toBn(Math.max(0, Math.ceil(left)));
+    if (left <= 0) answer(-1);
+  }, 200);
+  return null;
+}
+
+async function result(root, ctx, v, here) {
+  // the answers count as practice too (revision of the wrong ones, XP), once
+  const mark = `orbit_bt_${v.id}`;
+  if (v.review && !localStorage.getItem(mark)) {
+    localStorage.setItem(mark, '1');
+    ctx.record(v.key, v.review).catch(() => {});
+  }
+  const o = v.opp;
+  const waiting = !o || !o.finished;
+  const res = v.result ? v.result.res : waiting ? '' : v.me.score > o.score ? 'w' : v.me.score < o.score ? 'l' : 'd';
+  const head = { w: ['🏆', 'তুমি জিতেছ!'], l: ['💪', 'এবার হলো না'], d: ['🤝', 'সমান সমান!'], '': ['⏳', 'ফল বাকি'] }[res];
+  const right = v.me.marks.filter(Boolean).length;
+  const gain = v.result ? v.result.delta + v.result.bonus : 0;
+  root.innerHTML = `<section class="bt-end ${res}"><div class="bt-big">${head[0]}</div><h2>${head[1]}</h2>
+      ${right === v.n ? '<span class="bt-mvp">⭐ নিখুঁত ম্যাচ</span>' : ''}
+      ${v.result ? `<p>${gain > 0 ? `+${toBn(gain)}` : gain < 0 ? `−${toBn(-gain)}` : '০'} র‍্যাঙ্ক পয়েন্ট${v.result.bonus ? ' (মিশন সহ)' : ''}${!v.result.ranked ? ' · আজকের র‍্যাঙ্ক সীমা শেষ' : ''}</p>` : `<p>${o ? `${esc(o.name)} এখনো খেলছে।` : 'বন্ধুকে লিংক পাঠাও। সে খেললে ফল আর নোটিফিকেশন পাবে।'}</p>`}</section>
+    <div class="card">${bars(v, (v.n + 1) * 200)}<p class="small muted">${esc(v.title)} · সঠিক ${toBn(right)}/${toBn(v.n)}</p>
+      ${o && o.react !== null && o.react !== undefined ? `<p class="bt-said"><b>${esc(o.name)}:</b> ${REACT[o.react]}</p>` : ''}
+      ${o && !o.ghost ? `<div class="pills">${REACT.map((x, i) => `<button type="button" data-react="${i}">${x}</button>`).join('')}</div>` : ''}</div>
+    ${v.kind === 'friend' && !o ? `<button type="button" class="btn big block" id="btShare">${ic('send')} বন্ধুকে লিংক পাঠাও</button>` : ''}
+    <button type="button" class="btn ${v.kind === 'friend' && !o ? 'ghost ' : ''}big block" id="btAgain">🔁 আরেক ম্যাচ</button>
+    <a class="btn ghost block" href="#/battle">${icon('trophy')} ব্যাটল পাতা</a>
+    <details class="card sec"><summary>প্রশ্ন ও ব্যাখ্যা দেখো${v.n - right ? ` (${toBn(v.n - right)}টি ভুল রিভিশনে গেল)` : ''}</summary>${v.review.map((q, i) => questionHtml(q, { number: i + 1, picked: q.pick, reveal: true, showExpl: true })).join('')}</details>`;
+  window.scrollTo(0, 0);
+  if ($('#btShare')) $('#btShare').onclick = () => share(v.id);
+  $('#btAgain').onclick = async () => {
+    $('#btAgain').disabled = true;
+    try {
+      const n = await ctx.S.battle({ do: 'start', key: v.key, mode: 'quick' });
+      history.replaceState(null, '', `${location.pathname}${location.search}#/battle/${n.id}`);
+      if (here()) await match(root, ctx, n, here, true);
+    } catch (e) { toast(e.message, 'bad'); $('#btAgain').disabled = false; }
+  };
+  $$('[data-react]').forEach((b) => b.onclick = async () => { $$('[data-react]').forEach((x) => { x.disabled = true; }); b.classList.add('on'); await ctx.S.battle({ do: 'react', id: v.id, r: Number(b.dataset.react) }).catch(() => {}); });
+  // the other is still playing: look again for a while
+  if (waiting && o) {
+    for (let k = 0; k < 60; k += 1) {
+      await sleep(4000);
+      if (!here() || !$('#btAgain')) return null;
+      const n = await ctx.S.battle({ do: 'poll', id: v.id }).catch(() => null);
+      if (n && n.opp && n.opp.finished) return result(root, ctx, n, here);
+    }
+  }
+  return null;
+}

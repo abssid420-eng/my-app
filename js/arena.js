@@ -52,7 +52,7 @@ export async function renderArena(root, { S, uid, level, prog, chapters, go, sav
   const best = Math.max(0, ...Object.values(prog.good || prog.days || {}));
   const today = (prog.good || prog.days || {})[new Date().toLocaleDateString('en-CA')] || 0;
   const box = r && on('onBox') ? `<div class="card ar-box"><h3>${ic('gift')} মিস্ট্রি বক্স</h3>${r.boxes.waiting ? `<p><b>${toBn(r.boxes.waiting)}টি বাক্স খোলার অপেক্ষায়!</b></p><button type="button" class="btn big block" id="arBox">বাক্স খোলো</button>` : '<p class="muted">শুক্রবারের পরীক্ষা দিলে বা টানা ৭ দিন পড়লে একটা বাক্স পাবে।</p>'}${r.boxes.opened ? `<p class="small muted">এ পর্যন্ত খুলেছ ${toBn(r.boxes.opened)}টি</p>` : ''}</div>` : '';
-  root.innerHTML = `${box}
+  root.innerHTML = `${S.battle && on('onBattle') ? '<a class="bt-home" href="#/battle"><span>⚔️</span><span class="grow"><b>1v1 ব্যাটল</b><small>র‍্যাঙ্ক, ডেইলি মিশন আর সিজন লিডারবোর্ড</small></span><em>খেলো</em></a>' : ''}${box}
     ${on('onRival') ? rivalHtml(rival) : ''}
     <div class="card"><h3>${ic('target')} এই সপ্তাহের নিজের লক্ষ্য</h3>${goal ? `<p><b>${toBn(week)} / ${toBn(goal)}</b> MCQ ${week >= goal ? '🎉 লক্ষ্য পূরণ!' : ''}</p>${progressBar(Math.min(100, (week / goal) * 100))}` : '<p class="muted small">নিজেই ঠিক করো এই সপ্তাহে কত MCQ করবে।</p>'}
       <div class="pills">${[100, 200, 350, 500].map((n) => `<button type="button" data-goal="${n}" class="${n === goal ? 'on' : ''}">${toBn(n)}</button>`).join('')}</div></div>

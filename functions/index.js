@@ -126,3 +126,4 @@ Object.assign(exports, require('./exam'));
 Object.assign(exports, require('./weekly'));
 // engagement XP
 Object.assign(exports, require('./engage'));
+exports.battle = require('./battle').battle;

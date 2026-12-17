@@ -1,8 +1,9 @@
 import { initStore, normalizePhone, looksLikePhone } from './store.js';
-import { todayCardHtml, todayItems, moreRowHtml } from './today.js';
+import { todayCardHtml, todayItems, moreRowHtml, battleCardHtml } from './today.js';
 import { renderMock } from './mock.js';
 import { renderAsk } from './ask.js';
 import { renderArena } from './arena.js';
+import { renderBattle } from './battle.js';
 import { renderCounsel } from './counsel.js';
 import { mark } from './revise.js';
 import { dueCount } from './revise.js';
@@ -892,6 +893,7 @@ function route() {
     case 'classes': return shop.renderClasses();
     case 'mock': setTop('মক পরীক্ষা', true); return renderMock(root, { subjects: myBanks(), getQs, access: (k) => !plusReady || plus.access(k).ok, answer: (k, q, p, gap) => { recordAnswer(k, q, p, gap); saveSoon(); } });
     case 'ask': setTop('প্রশ্ন করো', true); return renderAsk(root, { S, user, profile, subjects: myBanks().map((x) => x.name), notifyTeam: (subj) => { for (const tid of ((settings && settings.ticketRoutes) || {})[subj.replace(/\s*(১ম|২য়)\s*পত্র\s*$/, '').trim()] || []) S.notify(tid, 'নতুন প্রশ্ন', `${profile.name || 'একজন ছাত্র'} · ${subj}`, 'tickets'); } });
+    case 'battle': setTop('1v1 ব্যাটল', true); return renderBattle(root, { S, chapters: planChapters(), access: (key) => !plusReady || plus.access(key).ok, record: recordBattle }, parts[1], parts[2]);
     case 'arena': setTop('খেলা ও চ্যালেঞ্জ', true); return renderArena(root, { S, uid: user.uid, level: profile.level || 'hsc', prog, chapters: planChapters(), go, save: saveNow, cfg: settings.xp || {} });
     case 'counsel': return renderCounsel({ get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get settings() { return settings; }, get staff() { return staffUser; }, root, setTop, go, wallet: () => plus.walletInfo(), refreshWallet: () => plus.refresh() });
     case 'notifs': setTop('নোটিফিকেশন', true); return notes.renderNotes(root);
@@ -973,8 +975,21 @@ function myBanks() {
   const track = curTrack();
   return levelSubjects(level, track).map(({ s, chaps }) => ({ name: s.name, keys: chaps.map((c) => bankKey(chapterKey(level, s.id, c.id), track, curVer())) })).filter((x) => x.keys.length);
 }
+// battle answers count like practice: wrong ones go to revision
+async function recordBattle(key, list) {
+  const qs = new Map((await getQs(key)).map((q) => [q.id, q]));
+  for (const x of list) {
+    const q = qs.get(x.id);
+    if (!q || x.pick < 0) continue;
+    const ok = recordAnswer(key, q, x.pick);
+    const c = chProg(key);
+    c.pa++;
+    if (ok) c.pc++;
+  }
+  saveSoon();
+}
 function planChapters() {
-  const level = profile.level || 'ssc';
+  const level = (profile || {}).level || 'ssc';
   const track = curTrack();
   return levelSubjects(level, track).flatMap(({ s, chaps }) => chaps.map((c) => {
     const key = bankKey(chapterKey(level, s.id, c.id), track, curVer());
@@ -1047,6 +1062,7 @@ function renderHome() {
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${guide}
     ${newbie ? '' : todayCardHtml(todayItems({ due: dueCount(prog, Object.keys(prog.ch || {}).filter((k) => index[k])), weekly: S.weekly ? weeklyTodo(prog, profile.level || 'hsc', ((settings.exam || {}).minMcq ?? 100)) : null, plan: planTodo(profile.examDate, planChapters()) }))}
+    ${newbie || !S.battle || (settings.xp || {}).onBattle === 0 ? '' : battleCardHtml()}
     ${newbie ? '' : moreRowHtml()}
     <div id="winSlot"></div><div id="packSlot"></div>
     ${newbie ? '' : homeToolsHtml({ wrong: study.reviewCounts().w, marked: study.reviewCounts().b })}

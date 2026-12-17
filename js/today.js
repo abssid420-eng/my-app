@@ -10,6 +10,8 @@ export function todayCardHtml(items) {
     : '<p class="muted small">আজকের সব কাজ শেষ। চাইলে যেকোনো অধ্যায় থেকে আরও পড়ো।</p>'}</section>`;
 }
 
+export const battleCardHtml = () => '<a class="bt-home" href="#/battle"><span>⚔️</span><span class="grow"><b>1v1 ব্যাটল</b><small>বন্ধু বা সহপাঠীর সাথে ২ মিনিটের ম্যাচ · র‍্যাঙ্ক বাড়াও</small></span><em>খেলো</em></a>';
+
 export function moreRowHtml() {
   const tile = (href, ico, label) => `<a class="td-tile" href="${href}"><span>${icon(ico)}</span><b>${label}</b></a>`;
   return `<nav class="td-more" aria-label="আরও">${tile('#/arena', 'trophy', 'খেলা')}${tile('#/mock', 'clock', 'মক পরীক্ষা')}${tile('#/ask', 'chat', 'প্রশ্ন করো')}${tile('#/counsel', 'video', 'পরামর্শ')}${tile('#/plan', 'calendar', 'প্ল্যান')}</nav>`;

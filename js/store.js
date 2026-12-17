@@ -303,6 +303,11 @@ async function firebaseStore() {
       try { return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'engage')(data)).data; }
       catch (e) { throw new Error(e && e.message && !/^(internal|not-found)$/i.test(e.message) ? e.message : 'পয়েন্ট আনা গেল না।'); }
     },
+    async battle(data) {
+      const fn = await import(FB + 'firebase-functions.js');
+      try { return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'battle')(data)).data; }
+      catch (e) { throw new Error(e && e.message && !/^(internal|not-found)$/i.test(e.message) ? e.message : 'এখন খেলা যাচ্ছে না, একটু পরে চেষ্টা করো।'); }
+    },
     async weekly(data) {
       const fn = await import(FB + 'firebase-functions.js');
       try { return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'weekly')(data)).data; }

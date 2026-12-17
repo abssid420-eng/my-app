@@ -63,6 +63,10 @@ const DEFAULTS = {
   onBox: 1,
   onDuel: 1,
   onSquad: 1,
+  onBattle: 1, // 1v1 battle
+  battleQ: 10, // questions in a match
+  battleSec: 20, // seconds for each
+  battleRanked: 10, // matches a day that move the rank
   onRedeem: 1,
   weight: {}, // campaign id → importance 1, 2, 3 or 5
 };

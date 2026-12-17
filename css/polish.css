@@ -355,3 +355,51 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 .td-tile span { color: var(--brand); } .td-tile b { font-size: .72rem; font-weight: 600; text-align: center; line-height: 1.2; }
 .ak-img { display: block; max-width: 100%; max-height: 360px; border-radius: 10px; border: 1px solid var(--line); margin: 8px 0; }
 .ak-img[hidden] { display: none; }
+
+/* ---------- 1v1 battle ---------- */
+.bt-home, .bt-rank { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--radius); background: var(--navy, #0f172a); color: #fff; text-decoration: none; margin: 0 0 12px; }
+.bt-home > span:first-child { font-size: 28px; }
+.bt-home b, .bt-rank b { display: block; font-size: 17px; }
+.bt-home small, .bt-rank small { display: block; color: #c3cde0; }
+.bt-home em { font-style: normal; font-weight: 700; background: var(--gold, #f2b63d); color: #0f172a; border-radius: 99px; padding: 6px 16px; white-space: nowrap; }
+.bt-badge { font-size: 46px; line-height: 1; }
+.bt-play .btn { margin-top: 8px; }
+.bt-mis, .bt-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+.bt-mis em, .bt-row em { font-style: normal; text-align: center; min-width: 30px; color: var(--muted); }
+.bt-row small { display: block; color: var(--muted); }
+.bt-row.me { background: var(--brand-soft); border-radius: 8px; padding-inline: 6px; }
+.bt-tier { font-size: 12px; white-space: nowrap; }
+.bt-vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; text-align: center; min-height: 55vh; }
+.bt-vs div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bt-vs > em { font-style: normal; font-weight: 800; font-size: 34px; color: var(--gold, #f2b63d); animation: btPop .6s ease-out; }
+.bt-av { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; font-weight: 700; background: var(--brand); color: var(--on-brand); animation: btPop .5s ease-out; }
+.bt-av.two { background: var(--gold, #f2b63d); color: #0f172a; }
+.bt-board { display: grid; gap: 6px; margin-bottom: 10px; }
+.bt-bar span { display: flex; justify-content: space-between; font-size: 14px; }
+.bt-bar em { font-style: normal; font-weight: 800; }
+.bt-bar i { display: block; height: 8px; border-radius: 9px; background: var(--line); overflow: hidden; }
+.bt-bar u { display: block; height: 100%; background: var(--brand); transition: width .5s; }
+.bt-bar.them u { background: var(--gold, #f2b63d); }
+.bt-dots { display: flex; gap: 3px; margin-top: 3px; }
+.bt-dots s { flex: 1; height: 4px; border-radius: 4px; background: var(--line); }
+.bt-dots s.ok { background: var(--ok); }
+.bt-dots s.no { background: var(--bad); }
+.bt-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.bt-sec { font-size: 22px; min-width: 34px; text-align: right; }
+.bt-x2 { font-size: 12px; font-weight: 700; background: var(--warn-soft); color: var(--warn); border-radius: 99px; padding: 2px 10px; }
+.bt-fifty { border: 1.5px solid var(--brand); color: var(--brand); background: none; border-radius: 99px; font-weight: 700; padding: 4px 12px; }
+.bt-fifty:disabled { opacity: .35; }
+.bt-time { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; margin-bottom: 12px; }
+.bt-time u { display: block; height: 100%; width: 100%; background: var(--brand); transition: width .2s linear; }
+.bt-time u.low { background: var(--bad); }
+.opt.bt-hidden { opacity: .25; text-decoration: line-through; }
+.bt-pts { text-align: center; min-height: 34px; font-size: 18px; margin-top: 8px; }
+.bt-pts b { font-size: 24px; display: inline-block; animation: btPop .4s ease-out; }
+.bt-end { text-align: center; padding: 18px 0 8px; }
+.bt-big { font-size: 58px; line-height: 1.2; animation: btPop .6s ease-out; }
+.bt-mvp { display: inline-block; background: var(--warn-soft); color: var(--warn); font-weight: 700; border-radius: 99px; padding: 3px 14px; }
+@keyframes btPop { from { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.15); } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bt-vs > em, .bt-av, .bt-big, .bt-pts b { animation: none; } }
+/* a match is played against the clock: nothing slides in */
+#root .bt-game, #root .bt-game * { animation: none !important; }
+#root .bt-pts b { animation: btPop .4s ease-out !important; }

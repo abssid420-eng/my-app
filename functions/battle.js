@@ -1,0 +1,330 @@
+// 1v1 battle. The server picks the questions, times every answer and keeps the score and the rank, so a
+// changed page cannot win. battles/*, battleRuns/* and ranks/* are closed to browsers (no rule allows them).
+// No money and no XP is given for a battle: two friends could otherwise lose to each other on purpose.
+// (Right answers still count as ordinary practice on the student's own phone.)
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { getFirestore } = require('firebase-admin/firestore');
+const xp = require('./xp');
+
+const TIERS = [['ব্রোঞ্জ', 0], ['সিলভার', 100], ['গোল্ড', 250], ['প্লাটিনাম', 450], ['ডায়মন্ড', 700], ['মাস্টার', 1000]];
+const WIN = 25;
+const DRAW = 10;
+const LOSS = 8;
+const PAIR_MAX = 3; // ranked matches against the same student in one day
+const WAIT = 12000; // how long a quick match waits for a real opponent
+const STALE = 5 * 60000; // a match left half-way is closed after this (so leaving is not a way out of losing)
+const SHOW = 1500; // the time the right answer stays on screen, not charged to the next question
+const MISSIONS = [['play', 'দুইটা ম্যাচ খেলো', 2], ['win', 'একটা ম্যাচ জেতো', 1], ['right', '১৫টা সঠিক উত্তর দাও', 15]];
+const MISSION_RP = 15;
+
+const bad = (msg, code = 'failed-precondition') => { throw new HttpsError(code, msg); };
+const tierOf = (rp) => {
+  let i = 0;
+  while (i + 1 < TIERS.length && rp >= TIERS[i + 1][1]) i += 1;
+  return { i, name: TIERS[i][0], floor: TIERS[i][1], next: TIERS[i + 1] ? TIERS[i + 1][1] : 0, nextName: TIERS[i + 1] ? TIERS[i + 1][0] : '' };
+};
+// 100 for a right answer, up to 100 more for speed; the last question counts double
+const points = (ok, ms, sec, last) => (ok ? (100 + Math.round(100 * Math.max(0, 1 - ms / (sec * 1000)))) * (last ? 2 : 1) : 0);
+const total = (p) => p.ans.reduce((a, x) => a + x.pts, 0);
+const rights = (p) => p.ans.filter((x) => x.ok).length;
+const season = () => xp.dayOf(Date.now()).slice(0, 7);
+const blank = (uid, level, name) => ({ season: season(), uid, level, name, rp: 0, w: 0, l: 0, d: 0, streak: 0, best: 0, played: 0, perfect: 0, day: '', ranked: 0, vs: {}, mis: { play: 0, win: 0, right: 0, got: [] }, open: '', log: [] });
+
+const rankRef = (db, uid) => db.doc(`ranks/${season()}_${uid}`);
+
+// one student's result goes into their rank (once: me.settled)
+async function settle(db, id, uid, cfg) {
+  const ref = db.doc(`battles/${id}`);
+  const rRef = rankRef(db, uid);
+  return db.runTransaction(async (t) => {
+    const b = (await t.get(ref)).data();
+    const me = b && b.players[uid];
+    const otherId = b && Object.keys(b.players).find((x) => x !== uid);
+    const other = otherId && b.players[otherId];
+    if (!me || !other || me.settled || me.ans.length < b.qs.length || other.ans.length < b.qs.length) return null;
+    const r = (await t.get(rRef)).data() || blank(uid, b.level, me.name);
+    const today = xp.dayOf(Date.now());
+    if (r.day !== today) Object.assign(r, { day: today, ranked: 0, vs: {}, mis: { play: 0, win: 0, right: 0, got: [] } });
+    const mine = total(me);
+    const theirs = total(other);
+    const res = mine > theirs ? 'w' : mine < theirs ? 'l' : 'd';
+    const ranked = r.ranked < cfg.battleRanked && (r.vs[otherId] || 0) < PAIR_MAX;
+    let delta = 0;
+    if (ranked) {
+      delta = res === 'w' ? WIN : res === 'd' ? DRAW : -LOSS;
+      // never back down a tier
+      delta = Math.max(delta, tierOf(r.rp).floor - r.rp);
+      r.ranked += 1;
+      r.vs[otherId] = (r.vs[otherId] || 0) + 1;
+    }
+    r[res] += 1;
+    r.played += 1;
+    r.streak = res === 'w' ? r.streak + 1 : res === 'd' ? r.streak : 0;
+    r.best = Math.max(r.best, r.streak);
+    if (rights(me) === b.qs.length) r.perfect += 1;
+    r.mis.play += 1;
+    if (res === 'w') r.mis.win += 1;
+    r.mis.right += rights(me);
+    let bonus = 0;
+    for (const [k, , need] of MISSIONS) if (r.mis[k] >= need && !r.mis.got.includes(k)) { r.mis.got.push(k); bonus += MISSION_RP; }
+    r.rp = Math.max(0, r.rp + delta + bonus);
+    r.name = me.name;
+    r.level = b.level;
+    if (r.open === id) r.open = '';
+    r.log = [{ id, at: Date.now(), vs: other.name, mine, theirs, res, delta: delta + bonus, title: b.title }, ...(r.log || [])].slice(0, 10);
+    me.settled = { res, delta, bonus, ranked };
+    t.set(rRef, r);
+    t.update(ref, { players: b.players });
+    return me.settled;
+  });
+}
+
+// every unanswered question counts as wrong
+async function forfeit(db, id, uid, cfg) {
+  const ref = db.doc(`battles/${id}`);
+  await db.runTransaction(async (t) => {
+    const b = (await t.get(ref)).data();
+    const me = b && b.players[uid];
+    if (!me || me.ans.length >= b.qs.length) return;
+    while (me.ans.length < b.qs.length) me.ans.push({ pick: -1, ok: false, ms: b.sec * 1000, pts: 0 });
+    t.update(ref, { players: b.players });
+  });
+  await finish(db, id, uid, cfg);
+}
+
+// after my last answer: keep my run as a future opponent, then settle whoever can be settled
+async function finish(db, id, uid, cfg) {
+  const b = (await db.doc(`battles/${id}`).get()).data();
+  const me = b.players[uid];
+  if (me.ans.length < b.qs.length) return;
+  if (rights(me) > 0) await db.doc(`battleRuns/${id}_${uid}`).set({ key: b.key, uid, name: me.name, at: Date.now(), qs: b.qs.map((q) => q.id), sec: b.sec, ans: me.ans.map((x) => ({ ok: x.ok, ms: x.ms, pts: x.pts })) });
+  await settle(db, id, uid, cfg);
+  for (const other of Object.keys(b.players)) {
+    if (other === uid || b.players[other].ghost) continue;
+    const done = await settle(db, id, other, cfg);
+    if (done && b.kind === 'friend') await db.collection('notes').doc().set({ to: other, title: done.res === 'w' ? 'ব্যাটলে তুমি জিতেছ! 🏆' : 'ব্যাটলের ফল এসেছে', body: `${me.name}-এর সাথে ম্যাচ শেষ।`, link: `#/battle/${id}`, read: false, at: Date.now() });
+  }
+}
+
+async function loadBank(db, key) {
+  const meta = (await db.doc(`chapters/${key}`).get()).data();
+  if (!meta || !meta.published) return null;
+  const all = [];
+  for (let i = 0; i < (meta.parts || 0); i += 1) {
+    const p = (await db.doc(`chapters/${key}/parts/${i}`).get()).data();
+    if (p && p.json) all.push(...JSON.parse(p.json));
+  }
+  return { meta, all };
+}
+
+// the same door as the database rule for reading a chapter's questions
+async function mayStudy(db, app, uid, key) {
+  if (app.paywall === false) return true;
+  if ((await db.doc(`admins/${uid}`).get()).exists) return true;
+  const w = (await db.doc(`wallets/${uid}`).get()).data();
+  if (!w) return false;
+  const ck = key.split('.')[0];
+  return w.planUntil > Date.now() || (w.free || []).includes(ck) || (w.owned || []).includes(ck.split('_').slice(0, 2).join('_'));
+}
+
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const face = (q) => ({ id: q.id, stem: q.stem, opts: q.opts, stim: q.stim || '', tags: q.tags || '' });
+
+// what one player may see: the questions without answers, and the other's marks only up to where I am
+async function view(db, id, uid) {
+  const b = (await db.doc(`battles/${id}`).get()).data();
+  if (!b || !b.players[uid]) bad('ম্যাচটি পাওয়া যায়নি।', 'not-found');
+  const me = b.players[uid];
+  const otherId = Object.keys(b.players).find((x) => x !== uid);
+  const o = otherId && b.players[otherId];
+  const done = me.ans.length >= b.qs.length;
+  let opp = null;
+  if (o) {
+    const upto = done ? o.ans.length : Math.min(o.ans.length, me.ans.length);
+    const seen = o.ans.slice(0, upto);
+    opp = { name: o.name, tier: o.tier, ghost: !!o.ghost, n: seen.length, score: seen.reduce((a, x) => a + x.pts, 0), marks: seen.map((x) => x.ok), finished: o.ans.length >= b.qs.length, react: o.react ?? null };
+  }
+  const out = {
+    id, kind: b.kind, key: b.key, title: b.title, sec: b.sec, n: b.qs.length,
+    me: { name: me.name, tier: me.tier, n: me.ans.length, score: total(me), marks: me.ans.map((x) => x.ok), fifty: !!me.fifty },
+    opp, done, result: me.settled || null,
+  };
+  if (!done && (o || b.kind === 'friend') && b.qs[me.ans.length]) out.q = face(b.qs[me.ans.length]);
+  // the review opens only for someone who has answered everything
+  if (done) out.review = b.qs.map((q, i) => ({ ...face(q), ans: q.ans, expl: q.expl || '', pick: me.ans[i].pick }));
+  return out;
+}
+
+exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) => {
+  const uid = req.auth && req.auth.uid;
+  if (!uid) bad('আগে লগইন করো।', 'unauthenticated');
+  const db = getFirestore();
+  const d = req.data || {};
+  const app = (await db.doc('config/app').get()).data() || {};
+  const cfg = xp.config(app.xp);
+  if (!cfg.onBattle) bad('ব্যাটল এখন বন্ধ আছে।');
+  const user = (await db.doc(`users/${uid}`).get()).data() || {};
+  const level = user.level === 'ssc' ? 'ssc' : 'hsc';
+  const name = String(user.name || 'ছাত্র').trim().split(/\s+/).slice(0, 2).join(' ').slice(0, 30);
+  const rank = async () => (await rankRef(db, uid).get()).data() || blank(uid, level, name);
+  const id = String(d.id || '');
+  if (id && !/^[\w-]{6,40}$/.test(id)) bad('ম্যাচটি পাওয়া যায়নি।', 'invalid-argument');
+  const mine = async () => {
+    const b = id && (await db.doc(`battles/${id}`).get()).data();
+    if (!b) bad('ম্যাচটি পাওয়া যায়নি।', 'not-found');
+    return b;
+  };
+  const player = (r) => ({ name, tier: tierOf(r.rp).name, ans: [], mark: Date.now() });
+
+  if (d.do === 'home') {
+    const r = await rank();
+    if (r.open) {
+      const b = (await db.doc(`battles/${r.open}`).get()).data();
+      if (b && Date.now() - b.at > STALE && Object.keys(b.players).length > 1) await forfeit(db, r.open, uid, cfg);
+    }
+    const now = await rank();
+    const today = xp.dayOf(Date.now());
+    const mis = now.day === today ? now.mis : { play: 0, win: 0, right: 0, got: [] };
+    const top = (await db.collection('ranks').where('season', '==', season()).limit(500).get()).docs.map((x) => x.data())
+      .filter((x) => x.level === level && x.played > 0).sort((a, b) => b.rp - a.rp || b.w - a.w);
+    return {
+      season: season(), rp: now.rp, tier: tierOf(now.rp), w: now.w, l: now.l, d: now.d, streak: now.streak, best: now.best, perfect: now.perfect, played: now.played,
+      left: Math.max(0, cfg.battleRanked - (now.day === today ? now.ranked : 0)), log: now.log || [],
+      missions: MISSIONS.map(([k, label, need]) => ({ label, need, have: Math.min(need, mis[k] || 0), rp: MISSION_RP, got: mis.got.includes(k) })),
+      top: top.slice(0, 10).map((x) => ({ name: x.name, rp: x.rp, tier: tierOf(x.rp).name, me: x.uid === uid })),
+      myPlace: top.findIndex((x) => x.uid === uid) + 1,
+    };
+  }
+
+  if (d.do === 'start') {
+    const key = String(d.key || '');
+    const kind = d.mode === 'friend' ? 'friend' : 'quick';
+    if (!/^[\w.-]{5,60}$/.test(key)) bad('অধ্যায় বেছে নাও।', 'invalid-argument');
+    if (!(await mayStudy(db, app, uid, key))) bad('এই অধ্যায়টি আগে একবার খোলো, বা প্ল্যান নাও।', 'permission-denied');
+    const r = await rank();
+    if (r.open) await forfeit(db, r.open, uid, cfg).catch(() => {});
+    // someone of the same level waiting on the same chapter: join them
+    if (kind === 'quick') {
+      const waiting = (await db.collection('battles').where('open', '==', `${level}|${key}`).limit(5).get()).docs;
+      for (const w of waiting) {
+        const joined = await db.runTransaction(async (t) => {
+          const ref = db.doc(`battles/${w.id}`);
+          const b = (await t.get(ref)).data();
+          if (!b || !b.open || b.players[uid] || Date.now() - b.at > WAIT) return false;
+          b.players[uid] = player(r);
+          const host = b.players[b.by];
+          host.mark = Date.now() + SHOW * 2;
+          b.players[uid].mark = host.mark;
+          t.update(ref, { players: b.players, open: '' });
+          return true;
+        });
+        if (joined) {
+          await rankRef(db, uid).set({ ...r, name, level, open: w.id });
+          return view(db, w.id, uid);
+        }
+      }
+    }
+    const bank = await loadBank(db, key);
+    const usable = bank ? bank.all.filter((q) => q.opts && q.opts.length >= 2 && Number.isInteger(q.ans)) : [];
+    if (usable.length < 5) bad('এই অধ্যায়ে ব্যাটলের মতো যথেষ্ট প্রশ্ন নেই।');
+    const qs = shuffle(usable.slice()).slice(0, cfg.battleQ).map((q) => ({ id: q.id, stem: q.stem, opts: q.opts, ans: q.ans, expl: q.expl || '', stim: q.stim || '', tags: q.tags || '' }));
+    const ref = db.collection('battles').doc();
+    await ref.set({ at: Date.now(), by: uid, key, level, kind, title: String(bank.meta.name || bank.meta.title || d.title || 'অধ্যায়').slice(0, 80), sec: cfg.battleSec, qs, open: kind === 'quick' ? `${level}|${key}` : '', players: { [uid]: { ...player(r), mark: Date.now() + SHOW * 2 } } });
+    await rankRef(db, uid).set({ ...(await rank()), name, level, open: kind === 'quick' ? ref.id : '' });
+    return view(db, ref.id, uid);
+  }
+
+  if (d.do === 'ghost') {
+    // nobody came: play the recorded run of a real student (their questions), labelled as such
+    const b = await mine();
+    if (b.by !== uid) bad('এটা তোমার ম্যাচ না।', 'permission-denied');
+    if (Object.keys(b.players).length === 1) {
+      const runs = (await db.collection('battleRuns').where('key', '==', b.key).limit(60).get()).docs.map((x) => x.data()).filter((x) => x.uid !== uid);
+      const bank = runs.length ? await loadBank(db, b.key) : null;
+      const byId = new Map(bank ? bank.all.map((q) => [q.id, q]) : []);
+      const good = shuffle(runs.filter((x) => x.qs.every((q) => byId.has(q))))[0];
+      if (good) {
+        const tier = tierOf(((await rankRef(db, good.uid).get()).data() || {}).rp || 0).name;
+        await db.doc(`battles/${id}`).update({
+          open: '', sec: good.sec,
+          qs: good.qs.map((q) => { const x = byId.get(q); return { id: x.id, stem: x.stem, opts: x.opts, ans: x.ans, expl: x.expl || '', stim: x.stim || '', tags: x.tags || '' }; }),
+          players: { [uid]: { ...b.players[uid], mark: Date.now() + SHOW * 2 }, [good.uid]: { name: good.name, tier, ans: good.ans.map((a) => ({ ...a, pick: -1 })), ghost: true, mark: 0 } },
+        });
+      }
+    }
+    const v = await view(db, id, uid);
+    return v.opp ? v : { ...v, noOne: true };
+  }
+
+  if (d.do === 'join') {
+    const b = await mine();
+    if (b.players[uid]) return view(db, id, uid);
+    if (b.kind !== 'friend') bad('এই ম্যাচে আর যোগ দেওয়া যাবে না।');
+    if (!(await mayStudy(db, app, uid, b.key))) bad('এই অধ্যায়টি আগে একবার খোলো, বা প্ল্যান নাও।', 'permission-denied');
+    const r = await rank();
+    if (r.open) await forfeit(db, r.open, uid, cfg).catch(() => {});
+    await db.runTransaction(async (t) => {
+      const ref = db.doc(`battles/${id}`);
+      const x = (await t.get(ref)).data();
+      if (Object.keys(x.players).length >= 2) bad('এই চ্যালেঞ্জে আগেই একজন যোগ দিয়েছে।');
+      // a host who walked away half-way does not keep the match open for ever
+      for (const p of Object.values(x.players)) while (p.ans.length < x.qs.length && Date.now() - p.mark > STALE && p.ans.length > 0) p.ans.push({ pick: -1, ok: false, ms: x.sec * 1000, pts: 0 });
+      x.players[uid] = { ...player(r), mark: Date.now() + SHOW * 2 };
+      t.update(ref, { players: x.players });
+    });
+    await rankRef(db, uid).set({ ...(await rank()), name, level, open: id });
+    return view(db, id, uid);
+  }
+
+  if (d.do === 'answer' || d.do === 'fifty') {
+    const i = Number(d.i);
+    const out = await db.runTransaction(async (t) => {
+      const ref = db.doc(`battles/${id}`);
+      const b = (await t.get(ref)).data();
+      const me = b && b.players[uid];
+      if (!me) bad('ম্যাচটি পাওয়া যায়নি।', 'not-found');
+      if (Object.keys(b.players).length < 2 && b.kind !== 'friend') bad('প্রতিপক্ষ এখনো আসেনি।');
+      if (i !== me.ans.length || !b.qs[i]) return { stale: true };
+      const q = b.qs[i];
+      if (d.do === 'fifty') {
+        if (me.fifty) bad('৫০:৫০ একবারই।');
+        me.fifty = true;
+        const wrong = shuffle(q.opts.map((_, j) => j).filter((j) => j !== q.ans)).slice(0, Math.floor(q.opts.length / 2));
+        t.update(ref, { players: b.players });
+        return { hide: wrong };
+      }
+      const spent = Math.max(0, Date.now() - me.mark);
+      const late = spent > (b.sec + 5) * 1000;
+      const pick = !late && Number.isInteger(d.pick) && d.pick >= 0 && d.pick < q.opts.length ? d.pick : -1;
+      const ms = Math.min(spent, b.sec * 1000);
+      const ok = pick === q.ans;
+      const pts = points(ok, ms, b.sec, i === b.qs.length - 1);
+      me.ans.push({ pick, ok, ms, pts });
+      me.mark = Date.now() + SHOW;
+      t.update(ref, { players: b.players });
+      return { ok, right: q.ans, pts, expl: q.expl || '' };
+    });
+    if (d.do === 'fifty') return out;
+    await finish(db, id, uid, cfg);
+    return { ...out, ...(await view(db, id, uid)) };
+  }
+
+  if (d.do === 'poll') return view(db, id, uid);
+
+  if (d.do === 'react') {
+    const r = Number(d.r);
+    if (!(r >= 0 && r < 4)) bad('ভুল অনুরোধ।', 'invalid-argument');
+    await db.runTransaction(async (t) => {
+      const ref = db.doc(`battles/${id}`);
+      const b = (await t.get(ref)).data();
+      if (!b || !b.players[uid]) return;
+      b.players[uid].react = r;
+      t.update(ref, { players: b.players });
+    });
+    return { ok: true };
+  }
+
+  return bad('ভুল অনুরোধ।', 'invalid-argument');
+});
+
+exports.battleRules = { TIERS, tierOf, points };
