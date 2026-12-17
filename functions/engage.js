@@ -74,6 +74,20 @@ async function ownerDesk(db, uid, d, cfg) {
     const list = await db.collection('levelClaims').where('status', '==', 'open').limit(200).get();
     return { claims: list.docs.map((x) => ({ id: x.id, ...x.data() })).sort((a, b) => a.at - b.at) };
   }
+  if (d.do === 'forecast') {
+    // what this month would cost if every student asked for the gift of the level held today
+    const c0 = xp.config(cfg);
+    const all = await db.collection('engagement').limit(5000).get();
+    const today = xp.dayOf(Date.now());
+    let people = 0;
+    let taka = 0;
+    for (const x of all.docs) {
+      const recent = Object.entries(x.data().ledger || {}).reduce((a, [day, parts]) => ((Date.parse(today) - Date.parse(day)) / DAY < c0.levelDays ? a + Object.values(parts).reduce((s, n) => s + n, 0) : a), 0);
+      const gift = Math.min(c0.ladder[Math.min(xp.levelOf(recent, c0).n, c0.ladder.length) - 1] || 0, c0.rewardMonthMax);
+      if (gift > 0) { people += 1; taka += gift; }
+    }
+    return { students: all.size, people, taka };
+  }
   const id = String(d.id || '');
   if (!id || id.includes('/')) throw new HttpsError('invalid-argument', 'অনুরোধ পাওয়া যায়নি।');
   const c = xp.config(cfg);

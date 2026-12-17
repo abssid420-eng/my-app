@@ -140,7 +140,7 @@ export async function renderRevise(kind) {
     qs.filter((q) => set.has(q.id)).forEach((q) => items.push({ key, q }));
   }
   if (!items.length) return C.go('#/review');
-  runQuiz(shuffle(items).slice(0, 30), { title: kind === 'bm' ? 'বুকমার্ক' : 'ভুলগুলো', back: '#/review' });
+  runQuiz(shuffle(items).slice(0, 30), { title: kind === 'bm' ? 'বুকমার্ক' : kind === 'due' ? 'আজকের রিভিশন' : 'ভুলগুলো', back: '#/review' });
 }
 
 // ---------------- quiz runner for mixed sets ----------------
