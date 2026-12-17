@@ -5,52 +5,66 @@ const day = (week) => fmtDate(new Date(`${week}T09:00:00`).getTime());
 const mins = (s) => `${toBn(Math.floor(s / 60))} মি. ${toBn(s % 60)} সে.`;
 
 export const NEED = 100; // the server checks the same
-// the Friday that closes the current Saturday–Friday week, in Bangladesh (as on the server)
-function friday() {
-  const d = new Date(Date.now() + 6 * 3600000);
+// today in Bangladesh, and the Friday on or after it (as on the server)
+const todayBd = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+function friday(after = 0) {
+  const d = new Date(Date.now() + 6 * 3600000 + after * 86400000);
   d.setUTCDate(d.getUTCDate() + ((5 - d.getUTCDay() + 7) % 7));
   return d.toISOString().slice(0, 10);
 }
 
-// called for every answered question: this week's practised questions, by chapter
+// which exam practice counts for now: Saturday to Thursday for the coming Friday. On a Friday it
+// counts again only for someone who has sat that day's exam, and then for the next Friday.
+function countingFor(prog) {
+  const f = friday();
+  if (todayBd() !== f) return f;
+  return prog.wkDone === f ? friday(1) : '';
+}
+
+// called for every answered question
 export function noteWeek(prog, key, qid) {
-  const id = friday();
+  const id = countingFor(prog);
+  if (!id) return;
   if (!prog.wk || prog.wk.id !== id) prog.wk = { id, q: {} };
   const list = prog.wk.q[key] || (prog.wk.q[key] = []);
   if (!list.includes(qid) && list.length < 400) list.push(qid);
 }
 
-const solvedIn = (prog, level) => (prog.wk && prog.wk.id === friday() ? Object.entries(prog.wk.q).filter(([k]) => k.startsWith(`${level}_`)).reduce((a, [, x]) => a + x.length, 0) : 0);
-
+const solvedIn = (prog, level) => {
+  const id = countingFor(prog) || friday();
+  return prog.wk && prog.wk.id === id ? Object.entries(prog.wk.q).filter(([k]) => k.startsWith(`${level}_`)).reduce((a, [, x]) => a + x.length, 0) : 0;
+};
 export function weeklyCardHtml(prog, level) {
   const n = solvedIn(prog, level);
   return `<a class="plan-card wk-card" href="#/weekly"><span class="plan-ico">${icon('trophy')}</span>
-    <span class="grow"><b>শুক্রবারের ফ্রি পরীক্ষা</b><small>${n > NEED ? `তুমি যোগ্য — এ সপ্তাহে ${toBn(n)}টি MCQ` : `এ সপ্তাহে ${toBn(n)} / ${toBn(NEED)}টি MCQ`}</small>
+    <span class="grow"><b>শুক্রবারের ফ্রি পরীক্ষা</b><small>${n > NEED ? `তুমি যোগ্য — ${toBn(n)}টি MCQ হয়েছে` : `পরের পরীক্ষার জন্য ${toBn(n)} / ${toBn(NEED)}টি MCQ`}</small>
       <i class="wk-bar"><u style="width:${Math.min(100, Math.round((n / NEED) * 100))}%"></u></i></span>${ic('next')}</a>`;
 }
 
-export async function renderWeekly(root, { S, level, save }) {
+export async function renderWeekly(root, { S, level, save, prog }) {
+  // once today's exam is sat, practice starts counting for the next one
+  const show = (r) => { result(root, r); if (r.today && prog.wkDone !== r.week) { prog.wkDone = r.week; save(); } };
   root.innerHTML = '<div class="spinner"></div>';
   let r;
   try { await save(); r = await S.weekly({ level }); } catch (e) { root.innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
   if (!location.hash.startsWith('#/weekly')) return;
-  if (r.done) { result(root, r); return; }
+  if (r.done) { show(r); return; }
   const eligible = r.solved > r.need;
   const open = r.today && (r.approved || r.started);
   const status = !eligible && !r.started ? `আর ${toBn(r.need + 1 - r.solved)}টি MCQ করলে পরীক্ষা দিতে পারবে।`
     : open ? 'তোমার পরীক্ষা খোলা আছে।'
       : r.today ? 'এই শুক্রবার পরীক্ষা হচ্ছে না।' : `তুমি যোগ্য। ${day(r.week)} শুক্রবার পরীক্ষা দিতে পারবে।`;
   root.innerHTML = `<section class="plan-hero"><p>শুক্রবার, ${day(r.week)}</p><h1>সাপ্তাহিক পরীক্ষা</h1>
-      <div class="plan-stats"><span><b>${toBn(r.solved)}</b>এ সপ্তাহের MCQ</span><span><b>${toBn(r.n)}</b>প্রশ্ন</span><span><b>${toBn(r.minutes)}</b>মিনিট</span></div></section>
+      <div class="plan-stats"><span><b>${toBn(r.solved)}</b>তোমার MCQ</span><span><b>${toBn(r.n)}</b>প্রশ্ন</span><span><b>${toBn(r.minutes)}</b>মিনিট</span></div></section>
     <div class="card center"><p><b>${status}</b></p></div>
-    <div class="card"><b>নিয়ম</b><ul class="wk-rules"><li>শনিবার থেকে শুক্রবারে ${toBn(r.need)}টির বেশি আলাদা MCQ করতে হবে</li><li>প্রশ্ন আসবে তোমার নিজের পড়া প্রশ্ন থেকে</li><li>শুধু শুক্রবারে, একবারই; শুরু করলে ঘড়ি চলবে</li><li>জমা দিলে সঠিক উত্তর আর মেধাতালিকা দেখবে</li></ul></div>
+    <div class="card"><b>নিয়ম</b><ul class="wk-rules"><li>শনিবার থেকে বৃহস্পতিবারে ${toBn(r.need)}টির বেশি আলাদা MCQ করতে হবে</li><li>শুক্রবার পরীক্ষা দিলে, দেওয়ার পর থেকেই পরের সপ্তাহের হিসাব শুরু</li><li>প্রশ্ন আসবে তোমার নিজের পড়া প্রশ্ন থেকে</li><li>শুধু শুক্রবারে, একবারই; শুরু করলে ঘড়ি চলবে</li><li>জমা দিলে সঠিক উত্তর আর মেধাতালিকা দেখবে</li></ul></div>
     ${open && (eligible || r.started) ? `<button type="button" class="btn block big" id="wkGo">${ic('play')} ${r.started ? 'পরীক্ষায় ফিরে যাও' : 'পরীক্ষা শুরু করো'}</button>` : eligible ? '' : '<a class="btn block big" href="#/">প্র্যাকটিস করো</a>'}`;
   const go = $('#wkGo');
   if (go) go.onclick = once(go, async () => {
-    try { const s = await S.weekly({ level, do: 'start' }); if (s.done) result(root, s); else exam(root, { S, level, s }); } catch (e) { toast(e.message, 'bad'); }
+    try { const s = await S.weekly({ level, do: 'start' }); if (s.done) show(s); else exam(root, { S, level, s, show }); } catch (e) { toast(e.message, 'bad'); }
   });
 }
-function exam(root, { S, level, s }) {
+function exam(root, { S, level, s, show }) {
   const picks = Array(s.questions.length).fill(-1);
   root.innerHTML = `<div class="runbar"><span class="timer" id="wkT">--:--</span><span class="small grow"><b id="wkN">০</b>/${toBn(s.questions.length)} উত্তর</span></div>
     ${s.questions.map((q, i) => `<div id="wq${i}">${questionHtml(q, { number: i + 1, picked: -1 })}</div>`).join('')}
@@ -71,7 +85,7 @@ function exam(root, { S, level, s }) {
     if (sent) return;
     sent = true;
     clearInterval(timer);
-    try { result(root, await S.weekly({ level, do: 'submit', picks: picks.map((p, i) => (p >= 0 ? s.questions[i].opts[p] : null)) })); } catch (e) { sent = false; toast(e.message, 'bad'); }
+    try { show(await S.weekly({ level, do: 'submit', picks: picks.map((p, i) => (p >= 0 ? s.questions[i].opts[p] : null)) })); } catch (e) { sent = false; toast(e.message, 'bad'); }
   };
   const tick = () => {
     const el = $('#wkT');
