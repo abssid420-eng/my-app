@@ -23,6 +23,7 @@ function fillMissing(q, url) {
 import { chapterKey, nextChapterId, findChapter } from './curriculum.js';
 import { GROUPS, TRACKS, VERSIONS, tracksFor, trackExam, bankKey } from './config.js';
 import { $, $$, h, esc, toBn, toast, modal, confirmBox, questionHtml, LABELS, fmtDate, setTheme, initTheme, explHtml, installErrorNet, ic } from './ui.js';
+import { drawMenu, quickGrid, bottomBar } from './admin-nav.js';
 // never run inside another site's frame (clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
 
@@ -227,17 +228,13 @@ function todayCard(v) {
   v.prepend(slot);
   import('./admin-today.js').then((m) => m.renderToday(slot, S, can)).catch(() => slot.remove());
 }
+const navHelpers = () => ({ nav: NAV, tab, badges, can: tabOk, open: (id) => { tab = id; closeSide(); render(); } });
 function drawSide() {
   const side = $('#side');
-  const owner = role === 'owner';
   side.classList.remove('hidden');
-  side.innerHTML = NAV.map(([g, items]) => {
-    const vis = items.filter((it) => tabOk(it[0]));
-    return vis.length ? `<div class="side-g">${g}</div>${vis.map(([id, e, l]) => `<button data-t="${id}" class="${id === tab ? 'on' : ''}"><span class="e">${ic(e)}</span><span class="l">${l}</span>${badges[id] ? `<span class="badge-n">${toBn(badges[id])}</span>` : ''}</button>`).join('')}` : '';
-  }).join('');
-  $$('button', side).forEach((b) => b.onclick = () => { tab = b.dataset.t; closeSide(); render(); });
-}
-// every menu item this account can open, with what it is for; a tap opens it
+  drawMenu(side, navHelpers());
+  bottomBar({ ...navHelpers(), menu: () => $('#sideBtn').click() });
+}// every menu item this account can open, with what it is for; a tap opens it
 function renderGuide(v) {
   v.innerHTML = NAV.map(([g, items]) => {
     const vis = items.filter((it) => tabOk(it[0]) && it[0] !== 'guide');
@@ -268,7 +265,7 @@ function render() {
   root.innerHTML = `<div class="inner"><div class="page-h"><div><h1><span class="ph-ico">${ic(it[1])}</span>${esc(it[2])}</h1><p>${esc(it[3])}</p></div></div><div id="view"></div></div>`;
   window.scrollTo(0, 0);
   const v = $('#view');
-  if (tab === 'dash') { if (role === 'teacher') shopA.renderTeacherDash(v); else plus.renderDashboard(v).then(() => todayCard(v)); }
+  if (tab === 'dash') { if (role === 'teacher') shopA.renderTeacherDash(v); else plus.renderDashboard(v).then(() => { todayCard(v); if (v.isConnected) quickGrid(v, navHelpers()); }); }
   else if (tab === 'money') plus.renderMoney(v);
   else if (tab === 'pages') import('./admin-pages.js').then((m) => m.renderPagesAdmin(v, { S }));
   else if (tab === 'smslog') import('./admin-smslog.js').then((m) => m.renderSmsReport(v, { S, openStudent: async (uid) => { const u = (await plus.loadStudents()).find((x) => x.uid === uid); if (!u) return toast('ছাত্রের প্রোফাইল পাওয়া যায়নি', 'bad'); plus.studentDetail(u, await S.getWallet(uid).catch(() => null)); } }));

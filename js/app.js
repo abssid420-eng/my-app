@@ -16,6 +16,7 @@ import * as tex from './texam.js';
 import * as landing from './landing.js';
 import { homeToolsHtml, bindHomeTools, bindPracticeKeys } from './home-tools.js';
 bindPracticeKeys();
+import { planCardHtml, renderPlan } from './plan.js';
 import * as lpage from './lpage.js';
 import * as shopx from './shopx.js';
 import * as growth from './growth.js';
@@ -824,6 +825,7 @@ function route() {
     case 'ev': return plus.renderEvent(parts[1]);
     case 'evx': return plus.renderEventExam(parts[1]);
     case 'hall': return plus.renderHall();
+    case 'plan': { setTop('পড়ার প্ল্যান', true); return renderPlan(root, { examDate: profile.examDate, examName: profile.examName, chapters: planChapters(), go, setDate: () => study.bindCountdown(() => route()) }); }
     case 'daily': return study.renderDaily();
     case 'learn': return shop.renderLearn();
     case 'courses': return shop.renderCourses(parts[1] === 'mine');
@@ -922,6 +924,16 @@ function planNotice() {
   return `<a class="card plan-end" href="#/wallet">${ic('clock')}<span class="grow"><b>${left > 0 ? `সাবস্ক্রিপশন আর ${toBn(left)} দিন আছে` : 'সাবস্ক্রিপশন শেষ হয়ে গেছে'}</b><small>${left > 0 ? 'এখন বাড়ালে বাকি দিনগুলো হারাবে না' : 'আবার নিলে সব অধ্যায় খুলে যাবে'}</small></span><span class="btn small">বাড়াও</span></a>`;
 }
 
+// every chapter of the student's level with how far it has gone, in book order
+function planChapters() {
+  const level = profile.level || 'ssc';
+  const track = curTrack();
+  return levelSubjects(level, track).flatMap(({ s, chaps }) => chaps.map((c) => {
+    const key = bankKey(chapterKey(level, s.id, c.id), track, curVer());
+    return { key, name: c.name, subject: s.name, count: (index[key] || {}).count || 0, solved: Object.keys((prog.ch[key] || {}).s || {}).length, passed: isPassed(key) };
+  }));
+}
+
 function renderHome() {
   $('#topnav').classList.add('hidden');
   setTop(APP_NAME, false);
@@ -977,6 +989,7 @@ function renderHome() {
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${guide}
+    ${newbie ? '' : planCardHtml(profile.examDate, planChapters())}
     ${newbie ? '' : homeToolsHtml({ wrong: study.reviewCounts().w, marked: study.reviewCounts().b })}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}
     ${newbie ? '' : `<div id="texSlot"></div>${planNotice()}`}

@@ -150,7 +150,7 @@ export async function renderBook(id) {
   const off = offPct(p);
   const fee = Number((C().settings || {}).deliveryFee ?? 60);
   const related = list.filter((x) => x.id !== p.id && ((p.subject && x.subject === p.subject) || x.type === p.type)).slice(0, 8);
-  const spec = [['নাম', p.title], ['লেখক', p.author], ['প্রকাশনী', p.publisher], ['সংস্করণ', p.edition], ['পৃষ্ঠা', p.pages ? toBn(p.pages) : ''], ['ISBN', p.isbn], ['ভাষা', p.language], ['বাঁধাই', p.type === 'book' ? p.binding : ''], ['লেভেল', p.level ? p.level.toUpperCase() : ''], ['বিষয়', p.subject]].filter(([, x]) => x);
+  const spec = [['নাম', p.title], [p.type === 'accessory' ? 'ব্র্যান্ড' : 'লেখক', p.author], ['প্রকাশনী', p.publisher], ['সংস্করণ', p.edition], ['পৃষ্ঠা', p.pages ? toBn(p.pages) : ''], ['ISBN', p.isbn], ['ভাষা', p.language], ['বাঁধাই', p.type === 'book' ? p.binding : ''], ['লেভেল', p.level ? p.level.toUpperCase() : ''], ['বিষয়', p.subject]].filter(([, x]) => x);
   const hasPeek = p.previewCount || p.previewPdf;
   let qty = 1;
   C().root.innerHTML = `<div class="bk-page">
@@ -167,13 +167,13 @@ export async function renderBook(id) {
         <button class="btn ghost big grow" id="addC">${ic('cart')} কার্টে যোগ করো</button><button class="btn big grow" id="buyNow">${p.preorder ? "📅 প্রি-অর্ডার করো" : "এখনই কিনুন"}</button></div>`}
       ${p.demo || p.stock === 0 ? "" : `<button class="linkbtn small pw-btn" id="pwBtn" ${localStorage.getItem("orbit_pw_" + p.id) ? "disabled" : ""}>${localStorage.getItem("orbit_pw_" + p.id) ? "✅ দাম কমলে জানাব" : "🔔 দাম কমলে বা সেল এলে জানাও"}</button>`}
       ${freeDays(p) ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(p, 'বই হাতে পাওয়ার পর')}</p>` : ''}
-      <div class="bk-perks"><span>${ic('truck')} সারাদেশে ডেলিভারি ${fmtTk(fee)}</span><span>${ic('wallet')} ওয়ালেট বা ক্যাশ অন ডেলিভারি</span><span>${ic('send')} কুরিয়ারে ট্র্যাকিং</span></div>
+      <div class="bk-trust"><span>${ic('truck')}<b>সারাদেশে ডেলিভারি</b><small>চার্জ ${fmtTk(fee)}</small></span><span>${ic('wallet')}<b>ক্যাশ অন ডেলিভারি</b><small>বা অনলাইন পেমেন্ট</small></span><span>${ic('send')}<b>অর্ডার ট্র্যাক</b><small>কুরিয়ারে কোথায় দেখো</small></span><span>${ic('chat')}<b>সাহায্য</b><small>WhatsApp-এ জিজ্ঞেস করো</small></span></div>
     </div></div>
     ${p.video ? `<div class="card vid-card" id="pvid2"><span class="vid-thumb" style="${ytId(p.video) ? `background-image:url('https://img.youtube.com/vi/${ytId(p.video)}/hqdefault.jpg')` : ''}"><span class="vid-play">${icon('play')}</span></span><div><h3 style="margin:0 0 4px">ভিডিওতে বুঝে নাও</h3><p class="small muted" style="margin:0">এই ${TYPES[p.type] || 'পণ্য'}-এ কী আছে, কীভাবে ব্যবহার করবে — এক ভিডিওতে।</p></div></div>` : ''}
-    ${p.desc ? `<div class="card"><h3>সারসংক্ষেপ</h3><p style="white-space:pre-line;margin:0">${esc(p.desc)}</p></div>` : ''}
+    ${p.desc ? `<div class="card"><h3>বিবরণ</h3><p style="white-space:pre-line;margin:0">${esc(p.desc)}</p></div>` : ''}
     ${p.type === 'bundle' && (p.includes || []).length ? `<div class="card bun-box"><h3>এই সেটে যা যা পাবে</h3><div class="bun-items">${p.includes.map((x) => list.find((q) => q.id === x)).filter(Boolean).map((q) => `<button class="bun-item" data-b="${esc(q.id)}"><span class="bk-thumb" style="${coverOf(q) ? `background-image:url('${esc(coverOf(q))}')` : ''}">${coverOf(q) ? '' : icon('book')}</span><span class="grow"><b>${esc(q.title)}</b><span class="small muted">আলাদা দাম ${fmtTk(q.price)}</span></span></button>`).join('')}</div>${p.mrp > p.price ? `<div class="bun-save">আলাদা কিনলে <s>${fmtTk(p.mrp)}</s> → সেটে <b>${fmtTk(p.price)}</b> · তুমি বাঁচাচ্ছ <b>${fmtTk(p.mrp - p.price)}</b> 🎉</div>` : ''}</div>` : ''}
     ${(p.highlights || []).length ? `<div class="card"><h3>যা থাকছে</h3><ul class="bk-hl">${p.highlights.map((h) => `<li>${ic('check')} ${esc(h)}</li>`).join('')}</ul></div>` : ''}
-    <div class="card"><h3>বইয়ের তথ্য</h3><table class="spec">${spec.map(([k, x]) => `<tr><th>${k}</th><td>${esc(String(x))}</td></tr>`).join('')}</table></div>
+    <div class="card"><h3>${p.type === 'accessory' ? 'পণ্যের তথ্য' : 'বইয়ের তথ্য'}</h3><table class="spec">${spec.map(([k, x]) => `<tr><th>${k}</th><td>${esc(String(x))}</td></tr>`).join('')}</table></div>
     <div id="togBox"></div>
     <div id="rvBox"></div>
     ${related.length ? `<div class="section-h"><h3>এগুলোও দেখতে পারো</h3></div><div class="bk-row-scroll">${related.map(card).join('')}</div>` : ''}`;

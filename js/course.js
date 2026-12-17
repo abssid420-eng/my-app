@@ -51,7 +51,7 @@ export async function renderCourses(ctx, onlyMine) {
   const opt = (key, obj, val) => `<select class="input cf" data-f="${key}">${Object.entries(obj).map(([k, n]) => `<option value="${k}" ${val === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   const subs = [...new Set(all.map((c) => c.subject).filter(Boolean))].sort();
   set(`${catTabs(all, mine, F.level)}<div class="card cfbar"><input class="input" id="cq" list="cqList" placeholder="কোর্স, বিষয় বা শিক্ষক খোঁজো" value="${esc(F.q)}"><datalist id="cqList">${all.map((c) => `<option value="${esc(c.title)}">`).join('')}</datalist>
-    <div class="cf-row">${opt('group', GROUPS, F.group)}${opt('subject', { '': 'সব বিষয়', ...Object.fromEntries(subs.map((x) => [x, x])) }, F.subject)}${opt('type', { '': 'সব ধরন', ...CTYPES }, F.type)}${opt('price', { '': 'যেকোনো দাম', free: 'ফ্রি', paid: 'পেইড' }, F.price)}${opt('sort', { new: 'নতুন আগে', low: 'কম দাম আগে', high: 'বেশি দাম আগে' }, F.sort)}</div></div>
+    <button type="button" class="cf-toggle" id="cfMore" aria-expanded="false">${ic('sliders')} ফিল্টার ও সাজানো</button><div class="cf-row" hidden>${opt('group', GROUPS, F.group)}${opt('subject', { '': 'সব বিষয়', ...Object.fromEntries(subs.map((x) => [x, x])) }, F.subject)}${opt('type', { '': 'সব ধরন', ...CTYPES }, F.type)}${opt('price', { '': 'যেকোনো দাম', free: 'ফ্রি', paid: 'পেইড' }, F.price)}${opt('sort', { new: 'নতুন আগে', low: 'কম দাম আগে', high: 'বেশি দাম আগে' }, F.sort)}</div></div>
     ${C.user && all.some(has) ? `<button class="mine-row" id="toMine">${ic('video')}<span class="grow">আমার কোর্স</span><span class="chip">${toBn(all.filter(has).length)}টি</span>${ic('next')}</button>` : ''}<div id="clist"></div>`);
   const draw = () => {
     const q = F.q.trim().toLowerCase();
@@ -64,6 +64,7 @@ export async function renderCourses(ctx, onlyMine) {
     bindCards();
   };
   $('#cq', C.root).oninput = (e) => { F.q = e.target.value; draw(); };
+  $('#cfMore', C.root).onclick = (e) => { const row = $('.cf-row', C.root); row.hidden = !row.hidden; e.currentTarget.setAttribute('aria-expanded', String(!row.hidden)); };
   $$('[data-cat]', C.root).forEach((b) => b.onclick = () => { F.level = b.dataset.cat; $$('[data-cat]', C.root).forEach((x) => x.classList.toggle('on', x === b)); draw(); });
   $$('[data-f]', C.root).forEach((s) => s.onchange = () => { F[s.dataset.f] = s.value; draw(); });
   if ($('#toMine', C.root)) $('#toMine', C.root).onclick = () => C.go('#/courses/mine');
@@ -158,6 +159,19 @@ async function classroom(c, secs, content, tab) {
     ${all.length > 1 && !newbie ? planCard(secs, pg) : ''}${c.includes && c.includes.length ? '<div id="inc"></div>' : ''}${tabs(items, tab && items.some((x) => x[0] === tab) ? tab : 'cur')}`);
   const box = () => $('#tab', C.root);
   const cf = { f: 'all', q: '' };
+  // once the resume card has scrolled away, a small bar keeps "carry on" within reach
+  const resume = $('.cr-resume', C.root);
+  if (resume && next) {
+    const bar = document.createElement('div');
+    bar.className = 'bk-buybar cr-bar';
+    bar.innerHTML = `<div class="grow"><small>পরের লেসন</small><b>${esc(next.title)}</b></div><button class="btn">${ic('play')} চালিয়ে যাও</button>`;
+    bar.querySelector('button').onclick = () => resume.querySelector('[data-l]')?.click();
+    C.root.appendChild(bar);
+    const nav = document.querySelector('.bnav');
+    if (nav && nav.offsetHeight) bar.style.bottom = `${nav.offsetHeight + 6}px`;
+    const look = () => { if (!bar.isConnected) return window.removeEventListener('scroll', look); return bar.classList.toggle('show', resume.getBoundingClientRect().bottom < 60); };
+    window.addEventListener('scroll', look, { passive: true });
+  }
   const drawCur = () => {
     box().innerHTML = secs.length ? curriculumHtml(secs, pg, locks, next && next.id, cf.f, cf.q) : '<div class="card muted">লেসন শিগগিরই যোগ হবে।</div>';
     $$('[data-cf]', box()).forEach((b) => b.onclick = () => { cf.f = b.dataset.cf; drawCur(); });

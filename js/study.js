@@ -219,7 +219,7 @@ export function bindCountdown(after) {
       if (!d) return toast('তারিখ বেছে নাও', 'bad');
       p.examDate = d; p.examName = $('#cdN', md.el).value.trim() || def;
       await C.S.saveProfile(C.user.uid, { examDate: p.examDate, examName: p.examName });
-      md.close(); toast(`সেভ হয়েছে — ${fmtDate(new Date(d).getTime())}`, 'ok'); after();
+      md.close(); toast(`সেভ হয়েছে — ${fmtDate(new Date(`${d}T09:00:00`).getTime())}`, 'ok'); after();
     };
     if ($('#cdX', md.el)) $('#cdX', md.el).onclick = async () => { p.examDate = ''; await C.S.saveProfile(C.user.uid, { examDate: '' }); md.close(); after(); };
   };
