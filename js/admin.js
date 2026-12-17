@@ -1402,9 +1402,8 @@ async function renderStudents(v) {
 async function renderSettings(v) {
   const cfg = await S.getAppSettings();
   v.innerHTML = `<div class="card"><h2>${ic('video')} ভিডিও ক্লাস (টিকেট)</h2>
-      <p class="muted small">ছাত্র কোনো প্রশ্ন না বুঝলে টিকেট দেবে। ভিডিও ক্লাসে বোঝাতে চাইলে এই ফি ও নির্দেশনা দেখবে।</p>
+      <p class="muted small">ছাত্র কোনো প্রশ্ন না বুঝলে টিকেট দেবে। ভিডিও ক্লাসে বোঝাতে চাইলে এই ফি দেখবে।</p>
       <label class="field"><span>ভিডিও ক্লাসের ফি (টাকা)</span><input id="fee" type="number" min="0" value="${esc(cfg.videoFee ?? '')}"></label>
-      <label class="field"><span>পেমেন্টের নির্দেশনা (যেমন বিকাশ/নগদ নম্বর)</span><textarea id="payNote">${esc(cfg.payNote || '')}</textarea></label>
       <label class="field"><span>যোগাযোগ (ফোন/ফেসবুক পেজ)</span><input id="contact" value="${esc(cfg.contact || '')}"></label>
       <label class="field"><span>ছাত্রদের হোমে ঘোষণা (ঐচ্ছিক)</span><textarea id="notice">${esc(cfg.notice || '')}</textarea></label>
       <div class="row-end"><button class="btn" id="saveCfg">সেভ</button></div></div>
@@ -1434,7 +1433,6 @@ async function renderSettings(v) {
   $('#saveCfg').onclick = async () => {
     await S.saveAppSettings({
       videoFee: Number($('#fee').value) || 0,
-      payNote: $('#payNote').value.trim(),
       contact: $('#contact').value.trim(),
       notice: $('#notice').value.trim(),
       trackRules: (() => {

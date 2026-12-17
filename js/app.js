@@ -58,7 +58,7 @@ let plusReady = false;
 // what the wallet / campaign module may see and do
 // what the shop module may see and do
 shop.setShopCtx({
-  get S() { return S; }, get user() { return user; }, get profile() { return profile || {}; }, get root() { return root; }, get settings() { return settings || guestSettings || {}; }, get staff() { return !!user && staffUser; },
+  get S() { return S; }, get user() { return user; }, get profile() { return profile || {}; }, get root() { return root; }, get settings() { return (user ? settings : guestSettings) || {}; }, get staff() { return !!user && staffUser; },
   streak: () => (prog && (prog.streak.last === today() || isYesterday(prog.streak.last)) ? prog.streak.n : 0),
   go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), wallet: () => (user ? plus.walletInfo() : null), refreshWallet: () => plus.refresh(),
   // visitors browse freely; buying asks them to log in and brings them back here afterwards
@@ -140,7 +140,7 @@ async function claimInstallGift() {
   } catch { /* offline or not allowed: tried again next time */ }
 }
 window.addEventListener('appinstalled', () => { import('./install.js').then((m) => m.installedModal()); setTimeout(() => claimInstallGift(), 1500); });
-const installPage = () => import('./install.js').then((m) => m.renderInstall({ root, setTop, get settings() { return settings || guestSettings || {}; } }));
+const installPage = () => import('./install.js').then((m) => m.renderInstall({ root, setTop, get settings() { return (user ? settings : guestSettings) || {}; } }));
 const installApp = () => import('./install.js').then((m) => m.installNow());
 if ('serviceWorker' in navigator) {
   // a new version took over while the page was open: switch to it on the student's next tap on a link,
@@ -1695,10 +1695,8 @@ function openTicket(key, q, picked) {
     <p class="muted small">উত্তর পাবে "আমার টিকেট"-এ।</p>
     <label class="field"><span>কোন জায়গাটা বুঝোনি? লেখো</span><textarea id="tmsg" placeholder="যেমন: ব্যাখ্যার দ্বিতীয় লাইনটা বুঝিনি"></textarea></label>
     <label class="check"><input type="checkbox" id="tvid"><span>ভিডিও ক্লাসে বুঝিয়ে দিতে চাই ${fee ? `(ফি ${fee})` : '(ফি প্রযোজ্য)'}</span></label>
-    ${settings.payNote ? `<div class="lock-note hidden" id="pay">${esc(settings.payNote)}</div>` : ''}
     <div class="row-end"><button class="btn" id="tsend">টিকেট পাঠাও</button></div>`);
   const vid = $('#tvid', m.el);
-  vid.onchange = () => { const p = $('#pay', m.el); if (p) p.classList.toggle('hidden', !vid.checked); };
   $('#tsend', m.el).onclick = async () => {
     const msg = $('#tmsg', m.el).value.trim();
     if (!msg && !vid.checked) return toast('কী বুঝোনি সেটা একটু লেখো', 'bad');

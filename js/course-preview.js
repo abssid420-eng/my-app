@@ -7,7 +7,6 @@ import * as pixel from './pixel.js';
 import { isReferCode } from './coupon.js';
 import { qText, qOpt, qExpl } from './course-extra.js';
 import { courseCard, tick } from './course.js';
-import { normalizePhone } from './store.js';
 import { freeDays, freeDaysLine } from './perks.js';
 import { hhmm, PLAY, ratingHtml } from './course-room.js';
 
@@ -40,7 +39,7 @@ export async function salesPage(C, c, reopen) {
   };
   const tiles = facts.slice(0, 4).map(([i, t]) => `<div class="cp-tile"><span>${i}</span><b>${t}</b></div>`).join('');
   const freeStrip = free.length ? `<div class="card cp-free"><div class="row-between"><h3>${ic('unlock')} ফ্রিতে দেখে নাও</h3><span class="chip ok">${toBn(free.length)}টি ফ্রি</span></div><p class="small muted">লগইন ছাড়াই দেখো।</p><div class="cp-fs">${free.map((l) => `<button type="button" class="cp-les cp-fc open" data-l="${esc(l.id)}"><span class="st">${l.video ? PLAY : ic('file')}</span><span class="grow"><b>${esc(l.title)}</b><small>${[l.dur ? `<span>${ic('clock')} ${hhmm(l.dur)}</span>` : '', l.hasPdf ? `<span>${ic('file')} শিট</span>` : '', l.hasQuiz ? `<span>${ic('exam')} পরীক্ষা</span>` : ''].join('')}</small></span></button>`).join('')}</div></div>` : '';
-  const steps = !c.demo && priceNow(c) ? `<div class="card cp-steps"><h3>কীভাবে ভর্তি হবে</h3><ol><li><b>১</b><span>"কোর্সটি কিনুন" চাপো। লগইন না থাকলে অ্যাকাউন্ট খুলে নাও।</span></li><li><b>২</b><span>ওয়ালেটে টাকা থাকলে সাথে সাথে কোর্স খুলে যাবে।</span></li><li><b>৩</b><span>${(C.settings || {}).sslOn ? 'টাকা না থাকলে বিকাশ, নগদ বা কার্ডে সরাসরি পেমেন্ট করো।' : 'টাকা না থাকলে বিকাশ, নগদ বা রকেটে পাঠিয়ে TrxID দাও।'}</span></li></ol></div>` : '';
+  const steps = !c.demo && priceNow(c) ? `<div class="card cp-steps"><h3>কীভাবে ভর্তি হবে</h3><ol><li><b>১</b><span>"কোর্সটি কিনুন" চাপো। লগইন না থাকলে অ্যাকাউন্ট খুলে নাও।</span></li><li><b>২</b><span>ওয়ালেটে টাকা থাকলে সাথে সাথে কোর্স খুলে যাবে।</span></li><li><b>৩</b><span>টাকা না থাকলে বিকাশ, নগদ, রকেট বা কার্ডে সরাসরি পেমেন্ট করো।</span></li></ol></div>` : '';
   const buyable = !c.demo;
 
   C.root.innerHTML = `<div class="cp">
@@ -122,46 +121,23 @@ export async function salesPage(C, c, reopen) {
     if (C.needLogin(`#/course/${c.id}`, 'কোর্স নিতে আগে লগইন করো বা অ্যাকাউন্ট খোলো')) return;
     sessionStorage.removeItem('orbit_buy');
     await C.refreshWallet().catch(() => {});
-    const tops = await C.S.myTopups(C.user.uid).catch(() => []);
     const md = modal(`<h2>${lockedTitle ? `${ic('lock')} পুরো কোর্সটি আনলক করুন` : 'কোর্সে ভর্তি'}</h2>${lockedTitle ? `<p class="muted small">"${esc(lockedTitle)}" ক্লাসটি ভর্তি হলে খুলবে।</p>` : ''}<p><b>${esc(c.title)}</b></p><div id="coBody"></div>`);
     const body = $('#coBody', md.el);
     const draw = () => {
       const w = C.wallet() || { balance: 0 };
       const have = (w.balance || 0) + (w.bonus || 0);
       const amt = price(); const short = Math.max(0, amt - have);
-      const waiting = tops.filter((t) => t.status === 'open');
-      const info = (C.settings || {}).payInfo || (C.settings || {}).payNote || '';
       body.innerHTML = `<div class="cp-price">${priceHtml()}</div>
         ${freeDays(c) && amt ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c)}</p>` : ''}
         ${priceNow(c) ? `<div class="cp-cpn"><input class="input" id="coC" placeholder="প্রোমো কোড" maxlength="20" value="${esc(coupon ? coupon.code : '')}"><button class="btn small ghost" id="coCgo">প্রয়োগ</button></div>` : ''}
         ${amt ? `<p class="small">ওয়ালেটে আছে <b>${fmtTk(have)}</b></p>` : ''}
         ${!short ? `<button class="btn big block" id="coBuy">${ic('unlock')} ${amt ? `${fmtTk(amt)} দিয়ে কিনে আনলক করুন` : 'ফ্রিতে এনরোল করুন'}</button>`
           : (C.settings || {}).sslOn && C.S.startRecharge ? `<div class="cp-pay"><button class="btn big block" id="coSsl">${ic('card')} ${fmtTk(amt)} পেমেন্ট করো</button><p class="muted small">বিকাশ · নগদ · রকেট · কার্ড। তোমার ওয়ালেটের টাকা যেমন আছে তেমনই থাকবে।</p></div>`
-          : `${waiting.length ? `<div class="cp-wait">${ic('clock')} ${fmtTk(waiting.reduce((a, t) => a + t.amount, 0))} রিচার্জের রিকোয়েস্ট চেক চলছে। টাকা যোগ হলে নোটিফিকেশন পাবে, তারপর এখানে এসে কিনো।</div>` : ''}
-          <div class="cp-pay"><p><b>ধাপ ১:</b> নিচের নম্বরে <b>${fmtTk(short)}</b> পাঠাও</p><div class="payinfo">${info ? esc(info).replace(/\n/g, '<br>') : 'পেমেন্ট নম্বর এখনো দেওয়া হয়নি — আমাদের সাথে যোগাযোগ করো।'}</div>
-          <p><b>ধাপ ২:</b> কোথা থেকে পাঠালে জানাও</p>
-          <div class="form-row"><label class="field"><span>মাধ্যম</span><select class="input" id="coW"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option></select></label><label class="field"><span>কত টাকা</span><input class="input" id="coA" type="number" min="10" value="${Math.max(10, short)}"></label></div>
-          <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input class="input" id="coF" type="tel" inputmode="tel" placeholder="01XXXXXXXXX"></label><label class="field"><span>TrxID</span><input class="input" id="coT" maxlength="30"></label></div>
-          <button class="btn big block" id="coPay">${ic('send')} চেকের জন্য পাঠাও</button></div>`}`;
+          : '<p class="cp-wait">অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।</p>'}`;
       if ($('#coCgo', body)) $('#coCgo', body).onclick = once($('#coCgo', body), async () => { if (await applyCoupon($('#coC', body).value)) draw(); });
       if ($('#coSsl', body)) $('#coSsl', body).onclick = once($('#coSsl', body), async () => {
         await payDirect(C, { price: amt, title: esc(c.title), back: `#/course/${c.id}`, done: 'কোর্স খুলে গেছে!', note: { title: 'ভর্তি সম্পন্ন', body: `“${c.title}” খুলে গেছে।` },
           run: { type: 'purchase', args: { uid: C.user.uid, ref: `course_${c.id}`, price: amt, note: `কোর্স: ${c.title} (সরাসরি পেমেন্ট)`, coupon: (coupon && coupon.code) || null, subDays: freeDays(c), create: coupon && coupon.ref ? [{ col: 'courseRefs', id: `${c.id}_${C.user.uid}`, data: { cid: c.id, uid: C.user.uid, code: coupon.code } }] : [] } } });
-      });
-      if ($('#coPay', body)) $('#coPay', body).onclick = once($('#coPay', body), async () => {
-        const amount = Math.round(+$('#coA', body).value); const trx = $('#coT', body).value.trim(); const from = normalizePhone($('#coF', body).value);
-        const key = (x) => String(x || '').replace(/\s/g, '').toUpperCase();
-        if (!amount || amount < 10) return toast('টাকার পরিমাণ লেখো', 'bad');
-        if (!from) return toast('যে নম্বর থেকে পাঠিয়েছ সেটা লেখো', 'bad');
-        if (trx.length < 6) return toast('ট্রানজেকশন আইডি লেখো', 'bad');
-        if (tops.some((t) => t.status !== 'rejected' && key(t.trx) === key(trx))) return toast('এই ট্রানজেকশন আইডি দিয়ে আগেই রিকোয়েস্ট পাঠানো হয়েছে।', 'bad');
-        try {
-          const t = { uid: C.user.uid, name: C.profile.name || '', phone: C.profile.phone || '', amount, way: $('#coW', body).value, from, trx };
-          await C.S.requestTopup(t);
-          tops.push({ ...t, status: 'open', at: Date.now() });
-          toast('রিকোয়েস্ট পাঠানো হয়েছে', 'ok'); draw();
-        } catch (e) { toast(e.message, 'bad'); }
-        return null;
       });
       if ($('#coBuy', body)) $('#coBuy', body).onclick = once($('#coBuy', body), async () => {
         try {

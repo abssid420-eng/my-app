@@ -48,7 +48,7 @@ exports.smsTopupRejected = onDocumentUpdated(opts('topups/{id}'), async (e) => {
   const t = e.data && e.data.after.data();
   if (!t || t.status !== 'rejected' || (before && before.status === 'rejected')) return;
   const db = getFirestore();
-  await send(db, await phoneOfUser(db, t.uid), `Orbit Academy: Tk ${taka(t.amount)} recharge request was not approved. Check your TrxID or call 01940397703.`, 'rejected');
+  await send(db, await phoneOfUser(db, t.uid), `Orbit Academy: Tk ${taka(t.amount)} payment was not approved. Please call 01940397703.`, 'rejected');
 });
 
 // money added (approved request, manual or online recharge), or a course bought from the wallet

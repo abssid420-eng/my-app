@@ -48,8 +48,8 @@ export async function renderCoupons(v, X) {
     <div class="card"><h3>ডেলিভারি ও অ্যাডভান্স পেমেন্ট</h3>
       <div class="form-row"><label class="field"><span>এত টাকার বেশি অর্ডারে ডেলিভারি ফ্রি (০ = বন্ধ)</span><input id="dFree" type="number" min="0" value="${cfg.freeOver || 0}"></label><label class="field"><span>ডেলিভারি চার্জ — ঢাকার বাইরে / সারাদেশ (৳)</span><input id="dFee2" type="number" min="0" value="${cfg.deliveryFee ?? 60}"></label></div>
       <label class="field"><span>ঢাকার ভেতরে ডেলিভারি চার্জ (৳, ০ = সব জায়গায় একই)</span><input id="dIn" type="number" min="0" value="${cfg.feeIn || 0}"></label>
-      <label class="check"><input type="checkbox" id="aOn" ${cfg.advOn ? 'checked' : ''}> বই অর্ডারে অ্যাডভান্স পেমেন্ট চালু (অনলাইন পেমেন্ট চালু থাকলে সরাসরি গেটওয়েতে; বন্ধ থাকলে Send Money + TrxID, আপনি মিলিয়ে দেখবেন)</label>
-      <div class="form-row"><label class="field"><span>যে নম্বরে টাকা পাঠাবে (বিকাশ/নগদ)</span><input id="aNum" value="${esc(cfg.advNumber || '')}" placeholder="01XXXXXXXXX"></label><label class="check" style="align-self:end"><input type="checkbox" id="aShip" ${cfg.advFreeShip ? 'checked' : ''}> অ্যাডভান্স দিলে ডেলিভারি ফ্রি (বাতিল কমে)</label></div>
+      <label class="check"><input type="checkbox" id="aOn" ${cfg.advOn ? 'checked' : ''}> বই অর্ডারে অ্যাডভান্স পেমেন্ট চালু (ছাত্র সরাসরি অনলাইন গেটওয়েতে দেয়)</label>
+      <label class="check"><input type="checkbox" id="aShip" ${cfg.advFreeShip ? 'checked' : ''}> অ্যাডভান্স দিলে ডেলিভারি ফ্রি (বাতিল কমে)</label>
       <div class="row-end"><button class="btn small" id="dSave2">${ic('check')} সেভ</button></div></div>
     <div class="card"><div class="row-between"><h3 style="margin:0">বন্ধুকে রেফার করে আয়</h3><label class="switch-row"><input type="checkbox" id="rOn" ${refOn ? 'checked' : ''}> চালু</label></div>
       <p class="small muted">প্রত্যেক ছাত্রের ওয়ালেট পাতায় নিজের কোড আর শেয়ার বোতাম থাকে। বন্ধু সেই কোডে কিনলে ছাড় পায়; বই <b>পৌঁছানোর পর</b> (অবস্থা "পৌঁছেছে" করলে) ছাত্রের ওয়ালেটে পুরস্কার নিজে থেকে যোগ হয় — একবারই। নিজের নম্বরে নিজের কোডে অর্ডার হলে পুরস্কার যায় না।</p>
@@ -90,9 +90,7 @@ export async function renderCoupons(v, X) {
   });
   $('#dSave2', v).onclick = once($('#dSave2', v), async () => {
     const advOn = $('#aOn', v).checked;
-    const num = $('#aNum', v).value.replace(/\s/g, '');
-    if (advOn && !/^01\d{9}$/.test(num)) return toast('অ্যাডভান্স পেমেন্টের জন্য সঠিক বিকাশ/নগদ নম্বর দিন', 'bad');
-    await S.saveAppSettings({ freeOver: Math.max(0, Math.round(+$('#dFree', v).value || 0)), deliveryFee: Math.max(0, Math.round(+$('#dFee2', v).value || 0)), feeIn: Math.max(0, Math.round(+$('#dIn', v).value || 0)), advOn, advNumber: num, advFreeShip: $('#aShip', v).checked });
+    await S.saveAppSettings({ freeOver: Math.max(0, Math.round(+$('#dFree', v).value || 0)), deliveryFee: Math.max(0, Math.round(+$('#dFee2', v).value || 0)), feeIn: Math.max(0, Math.round(+$('#dIn', v).value || 0)), advOn, advFreeShip: $('#aShip', v).checked });
     toast('সেভ হয়েছে', 'ok'); reload();
   });
   $('#kbSave', v).onclick = once($('#kbSave', v), async () => {

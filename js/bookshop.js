@@ -304,9 +304,8 @@ export async function renderCart() {
   // books often bought with these (worked out from orders in the admin analytics) — not already in the cart
   const inCart = new Set(cart.map((x) => x.id));
   const sugg = [...new Set(cart.flatMap((x) => x.p.pairs || []))].filter((id) => !inCart.has(id)).map((id) => list.find((p) => p.id === id)).filter((p) => p && p.stock !== 0).slice(0, 4);
-  // with the gateway on, "pay first" is paid right here; otherwise the student sends money and gives the TrxID
+  // "pay first" is paid right here through the gateway
   const online = !!(cfg.advOn && cfg.sslOn && C().S.startOrderPay);
-  const adv = cfg.advOn && (online || cfg.advNumber);
   const payOpt = (v, ico, t, s, on) => `<label><input type="radio" name="pay" value="${v}" ${on ? 'checked' : ''}><span>${ic(ico)} ${t}<small>${s}</small></span></label>`;
   C().root.innerHTML = `<div class="cart-list">${cart.map((x) => `<div class="cart-row" data-id="${esc(x.id)}"><span class="bk-thumb" style="${coverOf(x.p) ? `background-image:url('${esc(coverOf(x.p))}')` : ''}">${coverOf(x.p) ? '' : icon('book')}</span>
       <div class="grow"><b>${esc(x.p.title)}</b><span class="small muted">${esc(x.p.author || TYPES[x.p.type] || '')}</span><span>${x.p.onSale ? '⚡ ' : ''}${fmtTk(x.p.price)}${offPct(x.p) ? ` <s class="small muted">${fmtTk(x.p.mrp)}</s>` : ''}</span></div>
@@ -320,10 +319,7 @@ export async function renderCart() {
       <label class="field"><span>পূর্ণ ঠিকানা (বাড়ি, রোড, এলাকা, থানা)</span><textarea id="oa" rows="2">${esc(last.address || '')}</textarea></label>
       <div class="pay-pick">${C().user ? payOpt('wallet', 'wallet', 'ওয়ালেট থেকে', `ব্যালেন্স ${fmtTk((C().wallet() || {}).balance || 0)}`, true) : ''}
         ${payOpt('cod', 'truck', 'ক্যাশ অন ডেলিভারি', C().user ? 'বই হাতে পেয়ে টাকা দাও' : 'লগইন লাগবে না — বই হাতে পেয়ে টাকা দিন', !C().user)}
-        ${adv ? payOpt('advance', 'send', `${online ? 'অনলাইনে আগে পেমেন্ট' : 'বিকাশ/নগদে আগে দাও'}${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি!' : ''}`, online ? 'বিকাশ · নগদ · রকেট · কার্ড' : 'টাকা পাঠিয়ে TrxID দাও', false) : ''}</div>
-      ${adv && !online ? `<div class="adv-box hidden" id="advBox"><p>📲 <b>${esc(cfg.advNumber)}</b> নম্বরে (বিকাশ/নগদ — Send Money) <b id="advAmt"></b> পাঠাও, তারপর নিচে দাও:</p>
-        <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input id="advFrom" type="tel" placeholder="01XXXXXXXXX"></label><label class="field"><span>TrxID</span><input id="advTrx" placeholder="যেমন 9A7B6C5D4E" style="text-transform:uppercase"></label></div>
-        <p class="small muted">সঠিক TrxID দাও।</p></div>` : ''}
+        ${online ? payOpt('advance', 'send', `অনলাইনে আগে পেমেন্ট${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি!' : ''}`, 'বিকাশ · নগদ · রকেট · কার্ড', false) : ''}</div>
       ${C().user ? '' : `<button class="linkbtn small" id="oLogin" type="button">${ic('wallet')} ওয়ালেট থেকে দিতে চাইলে লগইন করুন</button>`}</div>
     <div class="card cpn-card" id="cpnBox"></div>
     <div class="card order-sum" id="osum"></div>
@@ -341,7 +337,6 @@ export async function renderCart() {
     const cmb = cmbNow();
     const pay = sub + fee - disc - cmb;
     $('#osum').innerHTML = `<div><span>${toBn(cart.reduce((a, x) => a + x.qty, 0))}টি বই</span><span>${fmtTk(sub)}</span></div>${save ? `<div class="ok-text"><span>মোট সাশ্রয়</span><span>${fmtTk(save)}</span></div>` : ''}${disc ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(disc)}</span></div>` : ''}${cmb ? `<div class="ok-text"><span>কম্বো ছাড়</span><span>−${fmtTk(cmb)}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${fee ? fmtTk(fee) : '<b class="ok-text">ফ্রি</b>'}</span></div><div><span>মোট</span><span>${fmtTk(pay)}</span></div>${cb ? `<div class="ok-text small"><span>বই পৌঁছালে ওয়ালেটে ক্যাশব্যাক</span><span>+${fmtTk(cb)}</span></div>` : ''}${!C().user && cashbackOf(sub, cfg) ? `<div class="small muted"><span>অ্যাকাউন্ট খুলে কিনলে ${fmtTk(cashbackOf(sub, cfg))} ক্যাশব্যাক পেতে</span></div>` : ''}`;
-    if ($('#advBox')) { $('#advBox').classList.toggle('hidden', payNow() !== 'advance'); $('#advAmt').textContent = fmtTk(pay); }
   };
   drawSum(0);
   $('#od').addEventListener('input', () => drawSum());
@@ -366,12 +361,6 @@ export async function renderCart() {
     const fee = feeFor(sub, cfg, payment, ($('#od') || {}).value);
     let advData = {};
     if (payment === 'advance' && online) advData = { trx: 'ONLINE', payFrom: 'SSLCommerz' };
-    else if (payment === 'advance') {
-      const trx = $('#advTrx').value.trim().toUpperCase().replace(/\s/g, '');
-      const from = normalizePhone($('#advFrom').value);
-      if (trx.length < 6 || !from) return toast('যে নম্বর থেকে পাঠিয়েছ আর TrxID দাও', 'bad');
-      advData = { trx, payFrom: from };
-    }
     const items = cart.map((x) => ({ id: x.id, title: x.p.title, qty: x.qty, price: x.p.price }));
     if (!C().user) {
       const f = { name: $('#on').value.trim(), phone: normalizePhone($('#oph').value), district: $('#od').value.trim(), address: $('#oa').value.trim() };

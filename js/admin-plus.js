@@ -241,15 +241,15 @@ export async function renderMoney(v) {
       <div class="kpi"><b>${toBn(Object.values(wallets).filter((w) => w.planUntil > now).length)}</b><span>চালু সাবস্ক্রিপশন</span></div>
       <div class="kpi"><b>${fmtTk(Object.values(wallets).reduce((a, w) => a + w.balance, 0))}</b><span>ওয়ালেটে জমা</span></div>
     </div>
-    <div class="card"><h2>${ic('card')} রিচার্জের রিকোয়েস্ট (${toBn(open.length)})</h2><p class="muted small">ছাত্র বিকাশ/নগদে টাকা পাঠিয়ে ট্রানজেকশন আইডি দেয়। আপনার বিকাশ/নগদ অ্যাপে আইডি মিলিয়ে তারপর অনুমোদন দিন।</p>
-      ${open.length ? open.map((t) => `<div class="txrow"><span><b>${esc(t.name || '—')}</b> · ${esc(t.phone || '')}<br><span class="small">${fmtTk(t.amount)} · ${esc(t.way || '')} · প্রেরক ${esc(t.from || '')} · TrxID <span class="code">${esc(t.trx || '')}</span> · ${fmtDT(t.at)}</span></span>
+    <div class="card" ${open.length ? '' : 'hidden'}><h2>${ic('card')} পেমেন্ট চেক দরকার (${toBn(open.length)})</h2><p class="muted small">গেটওয়ে যে পেমেন্ট সন্দেহজনক বলেছে সেগুলো এখানে আসে। SSLCommerz প্যানেলে লেনদেন নম্বর মিলিয়ে তারপর অনুমোদন দিন।</p>
+      ${open.length ? open.map((t) => `<div class="txrow"><span><b>${esc(t.name || '—')}</b> · ${esc(t.phone || '')}<br><span class="small">${fmtTk(t.amount)} · ${esc(t.way || '')} · ${t.from ? `প্রেরক ${esc(t.from)} · ` : ''}লেনদেন নম্বর <span class="code">${esc(t.trx || '')}</span> · ${fmtDT(t.at)}</span></span>
         <span class="row"><button class="btn small ok" data-tok="${esc(t.id)}">${ic('check')} যোগ করুন</button><button class="btn small ghost" data-tno="${esc(t.id)}">বাতিল</button></span></div>`).join('') : '<p class="muted">কোনো রিকোয়েস্ট নেই।</p>'}</div>
     <div class="card"><h2>${ic('plus')} কাউকে রিচার্জ / পুরস্কার দিন</h2>
       <div class="form-row"><label class="field"><span>ছাত্র খুঁজুন (নাম/মোবাইল/ইমেইল)</span><input id="rq" placeholder="🔍"></label>
         <label class="field"><span>বাছাই করা ছাত্র</span><select id="ru"><option value="">— আগে খুঁজুন —</option></select></label></div>
       <div class="form-row"><label class="field"><span>পরিমাণ (টাকা) — কেটে নিতে মাইনাস দিন</span><input id="ra" type="number"></label>
         <label class="field"><span>ধরন</span><select id="rk"><option value="recharge">রিচার্জ</option><option value="reward">পুরস্কার</option><option value="refund">ফেরত</option><option value="adjust">সংশোধন</option></select></label></div>
-      <label class="field"><span>নোট (ইতিহাসে থাকবে)</span><input id="rn" placeholder="যেমন: বিকাশ TrxID 9A7B…, বা 'বিশেষ পরীক্ষায় ১ম'"></label>
+      <label class="field"><span>নোট (ইতিহাসে থাকবে)</span><input id="rn" placeholder="যেমন: 'বিশেষ পরীক্ষায় ১ম'"></label>
       <div id="rinfo" class="muted small"></div>
       <div class="row-end"><button class="btn" id="rgo">সম্পন্ন করুন</button></div></div>
     <div class="card"><div class="row-between"><h2>${ic('file')} ট্রানজেকশন ও রিচার্জ হিস্টরি</h2><button class="btn ghost small" id="csv">${ic('download')} CSV</button></div>
@@ -261,7 +261,6 @@ export async function renderMoney(v) {
         <label class="field"><span>মাসিক দাম (৳)</span><input id="pm" type="number" min="0" value="${ps[0].price}"></label></div>
       <div class="form-row"><label class="field"><span>বাৎসরিক দাম (৳) — খালি রাখলে মাসিক × ৬</span><input id="py" type="number" min="0" value="${(cfg.prices || {}).yearly || ''}" placeholder="${ps[0].price * 6}"></label>
         <span></span></div>
-      <label class="field"><span>হাতে টাকা পাঠানোর নির্দেশনা (শুধু অনলাইন পেমেন্ট বন্ধ থাকলে ওয়ালেট পেজে দেখাবে)</span><textarea id="pinfo" placeholder="বিকাশ (পার্সোনাল): 01XXXXXXXXX — Send Money করে নিচে TrxID দাও">${esc(cfg.payInfo || cfg.payNote || '')}</textarea></label>
       <div class="row-end"><button class="btn" id="psave">সেভ</button></div></div>
     <div id="sslSlot"></div><div id="smsSlot"></div>`;
   import('./admin-sms.js').then((m) => m.smsCard($('#smsSlot'), S())).catch(() => {});
@@ -275,8 +274,8 @@ export async function renderMoney(v) {
     // also older entries, written before the TrxID became the key (their note ends with the TrxID)
     const k = trxKey(t.trx);
     const sameTrx = k && tx.find((x) => x.id === 'topup_' + k || (x.kind === 'recharge' && x.amount > 0 && trxKey(x.note).endsWith(k)));
-    if (sameTrx) { toast(`এই TrxID (${t.trx}) দিয়ে ${fmtDT(sameTrx.at)}-এ আগেই টাকা যোগ হয়েছে। দরকার হলে রিকোয়েস্টটি বাতিল করুন।`, 'bad'); renderMoney(v); return; }
-    if (!(await confirmBox(`${esc(t.name)}-এর ওয়ালেটে ${fmtTk(t.amount)} যোগ হবে। TrxID <b>${esc(t.trx)}</b> মিলিয়েছেন?`, 'হ্যাঁ, যোগ করুন'))) { renderMoney(v); return; }
+    if (sameTrx) { toast(`এই লেনদেন নম্বর (${t.trx}) দিয়ে ${fmtDT(sameTrx.at)}-এ আগেই টাকা যোগ হয়েছে। দরকার হলে রিকোয়েস্টটি বাতিল করুন।`, 'bad'); renderMoney(v); return; }
+    if (!(await confirmBox(`${esc(t.name)}-এর ওয়ালেটে ${fmtTk(t.amount)} যোগ হবে। লেনদেন নম্বর <b>${esc(t.trx)}</b> মিলিয়েছেন?`, 'হ্যাঁ, যোগ করুন'))) { renderMoney(v); return; }
     try {
       await S().credit(t.uid, t.amount, 'recharge', `${t.way} ${t.trx}`, C.adminName(), {
         txId: 'topup_' + (trxKey(t.trx) || t.id), mark: { col: 'topups', id: t.id, open: true, patch: { status: 'done', by: C.adminName() } },
@@ -287,7 +286,7 @@ export async function renderMoney(v) {
     renderMoney(v);
   }));
   $$('[data-tno]', v).forEach((b) => b.onclick = once(b, async () => {
-    const note = prompt('বাতিলের কারণ (ছাত্র দেখবে):', 'TrxID মেলেনি');
+    const note = prompt('বাতিলের কারণ (ছাত্র দেখবে):', 'পেমেন্ট পাওয়া যায়নি');
     if (note === null) return;
     lockRow(b.dataset.tno);
     await S().updateTopup(b.dataset.tno, { status: 'rejected', note, by: C.adminName() });
@@ -330,7 +329,7 @@ export async function renderMoney(v) {
   $('#psave').onclick = async () => {
     const monthly = Math.round(+$('#pm').value) || 500;
     const yearly = Math.round(+$('#py').value) || 0;
-    await S().saveAppSettings({ paywall: $('#pw').checked, freeChapters: Math.max(0, Math.round(+$('#pfree').value)), prices: { monthly, yearly }, payInfo: $('#pinfo').value.trim() });
+    await S().saveAppSettings({ paywall: $('#pw').checked, freeChapters: Math.max(0, Math.round(+$('#pfree').value)), prices: { monthly, yearly } });
     toast('সেভ হয়েছে', 'ok');
   };
 }

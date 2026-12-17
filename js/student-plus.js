@@ -200,7 +200,6 @@ export async function renderWallet() {
   let tops = [];
   try { await refresh(); [tx, tops] = await Promise.all([C.S.myTx(C.user.uid).catch(() => []), C.S.myTopups(C.user.uid).catch(() => [])]); } catch { /* show what we have */ }
   const st = C.settings;
-  const payNumber = (String(st.payInfo || st.payNote || '').match(/01[3-9]\d{8}/) || [])[0];
   const ps = plans(st);
   const kindName = { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইনে অংশগ্রহণ', refer: 'রেফার পুরস্কার 🎁', cashback: 'ক্যাশব্যাক 💰', code: 'বইয়ের গিফট কোড', gift: 'গিফট বোনাস' };
   const active = planActive();
@@ -235,19 +234,7 @@ export async function renderWallet() {
         <div class="wl-chips">${chips.map((n) => `<button type="button" data-oamt="${n}">${fmtTk(n)}</button>`).join('')}</div>
         <label class="field"><span>কত টাকা</span><input id="oAmt" type="number" min="10" max="20000" inputmode="numeric" placeholder="৫০০"></label>
         <button class="btn block big" id="oGo">পেমেন্ট করো</button>
-        <p class="muted small wl-ways">বিকাশ · নগদ · রকেট · কার্ড — SSLCommerz</p></div>` : `
-      <div class="card wl-step"><h3><i>১</i> টাকা পাঠাও</h3>
-        ${payNumber ? `<button type="button" class="wl-num" id="copyNum"><span><small>বিকাশ / নগদ · Send Money</small><b>${esc(payNumber)}</b></span><em>${ic('copy')} কপি</em></button>` : ''}
-        ${st.payInfo || st.payNote ? `<details class="wl-more"><summary>নির্দেশনা দেখো</summary><div class="payinfo">${esc(st.payInfo || st.payNote).replace(/\n/g, '<br>')}</div></details>` : '<div class="payinfo">নম্বর শিগগিরই দেওয়া হবে।</div>'}
-      </div>
-      <div class="card wl-step"><h3><i>২</i> তথ্য দিয়ে রিকোয়েস্ট পাঠাও</h3>
-        <div class="wl-chips">${chips.map((n) => `<button type="button" data-amt="${n}">${fmtTk(n)}</button>`).join('')}</div>
-        <div class="form-row"><label class="field"><span>কত টাকা</span><input id="tAmt" type="number" min="10" inputmode="numeric" placeholder="৫০০"></label>
-          <label class="field"><span>মাধ্যম</span><select id="tWay"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option><option>অন্যান্য</option></select></label></div>
-        <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input id="tFrom" type="tel" inputmode="tel" placeholder="01XXXXXXXXX"></label>
-          <label class="field"><span>TrxID</span><input id="tTrx" placeholder="যেমন 9A7B6C5D4E"></label></div>
-        <button class="btn block big" id="tGo">${ic('send')} রিকোয়েস্ট পাঠাও</button>
-      </div>`}
+        <p class="muted small wl-ways">বিকাশ · নগদ · রকেট · কার্ড — SSLCommerz</p></div>` : '<div class="card wl-step"><p>অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।</p></div>'}
       <div id="giftSlot"></div>
     </div>
 
@@ -268,7 +255,7 @@ export async function renderWallet() {
     </div>` : ''}
 
     <div data-panel="log">
-      ${tops.length ? `<div class="card"><h3>${ic('clock')} রিচার্জ রিকোয়েস্ট</h3>${tops.slice(0, 10).map(reqRow).join('')}</div>` : ''}
+      ${tops.length ? `<div class="card"><h3>${ic('clock')} চেকে থাকা ও আগের রিকোয়েস্ট</h3>${tops.slice(0, 10).map(reqRow).join('')}</div>` : ''}
       <div class="card"><h3>${ic('list')} ট্রানজেকশন</h3>${tx.length ? tx.map((t, i) => `<div class="txrow"><span><b>${esc(kindName[t.kind] || t.kind)}</b>${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}</span></span>
         <span class="amt ${t.amount >= 0 ? 'in' : 'out'}">${t.amount >= 0 ? '+' : '−'}${fmtTk(Math.abs(t.amount))}</span>${['recharge', 'pay', 'plan', 'join'].includes(t.kind) && t.amount ? `<button type="button" class="rc-btn" data-rc="${i}" aria-label="রসিদ">${ic('download')}</button>` : ''}</div>`).join('') : '<p class="muted">এখনো কোনো ট্রানজেকশন নেই।</p>'}</div>
     </div>
@@ -283,7 +270,6 @@ export async function renderWallet() {
   $$('[data-wt]').forEach((b) => b.onclick = () => showTab(b.dataset.wt));
   showTab(walletTab);
   $$('[data-oamt]').forEach((b) => b.onclick = () => { $('#oAmt').value = b.dataset.oamt; $$('[data-oamt]').forEach((x) => x.classList.toggle('on', x === b)); });
-  $$('[data-amt]').forEach((b) => b.onclick = () => { $('#tAmt').value = b.dataset.amt; $$('[data-amt]').forEach((x) => x.classList.toggle('on', x === b)); });
   // back from the payment page
   const pay = (location.hash.match(/[?&]pay=(ok|review|fail)/) || [])[1];
   if (pay) {
@@ -300,7 +286,6 @@ export async function renderWallet() {
     const t = tx[+b.dataset.rc];
     showReceipt({ no: String(t.id || t.at).slice(-10).toUpperCase(), at: t.at, name: C.profile.name, phone: C.profile.phone, items: [[t.note || kindName[t.kind] || 'পেমেন্ট', Math.abs(t.amount)]], total: Math.abs(t.amount), how: t.direct || t.by === 'SSLCommerz' ? 'অনলাইন পেমেন্ট' : t.kind === 'recharge' ? 'ওয়ালেটে রিচার্জ' : 'ওয়ালেট থেকে' });
   });
-  if ($('#copyNum')) $('#copyNum').onclick = async () => { try { await navigator.clipboard.writeText(payNumber); toast('নম্বর কপি হয়েছে', 'ok'); } catch { toast(payNumber); } };
   if ($('#oGo')) $('#oGo').onclick = once($('#oGo'), async () => {
     const a = Number($('#oAmt').value);
     if (!Number.isInteger(a) || a < 10 || a > 20000) return toast('১০ থেকে ২০,০০০ টাকার মধ্যে দাও', 'bad');
@@ -321,21 +306,6 @@ export async function renderWallet() {
     catch (e) { toast(e.message, 'bad'); }
     renderWallet();
   }));
-  if ($('#tGo')) $('#tGo').onclick = once($('#tGo'), async () => {
-    const amount = Math.round(+$('#tAmt').value);
-    const trx = $('#tTrx').value.trim();
-    const from = normalizePhone($('#tFrom').value);
-    if (!amount || amount < 10) return toast('টাকার পরিমাণ লেখো', 'bad');
-    if (!from) return toast('যে নম্বর থেকে পাঠিয়েছ সেটা লেখো', 'bad');
-    if (trx.length < 6) return toast('ট্রানজেকশন আইডি লেখো', 'bad');
-    // the same payment can be sent only once
-    if (tops.some((t) => t.status !== 'rejected' && trxKey(t.trx) === trxKey(trx))) return toast('এই ট্রানজেকশন আইডি দিয়ে আগেই রিকোয়েস্ট পাঠানো হয়েছে।', 'bad');
-    try {
-      await C.S.requestTopup({ uid: C.user.uid, name: C.profile.name || '', phone: C.profile.phone || '', amount, way: $('#tWay').value, from, trx });
-      toast('রিকোয়েস্ট পাঠানো হয়েছে। চেক হলে ব্যালেন্স যোগ হবে।', 'ok');
-      renderWallet();
-    } catch (e) { toast(e.message, 'bad'); }
-  });
 }
 
 // ---------------- home: campaign banners & announcements ----------------

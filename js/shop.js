@@ -113,7 +113,7 @@ export async function renderOrders() {
     const step = ORDER_STEPS.findIndex(([k]) => k === o.status);
     const items = Array.isArray(o.items) && o.items.length ? o.items : [{ title: o.title, qty: o.qty }];
     return `<div class="card order"><div class="row-between"><div>${items.map((it) => `<b>${esc(it.title)}</b> × ${toBn(it.qty)}`).join('<br>')}</div><b>${fmtTk(o.total)}</b></div>
-      <p class="muted small">${fmtDate(o.createdAt)} · ${o.payment === 'wallet' ? 'ওয়ালেটে পেইড' : o.payment === 'advance' ? (o.advOk ? (o.paidOnline ? 'অনলাইনে পেইড ✅' : 'অ্যাডভান্স পাওয়া গেছে ✅') : o.trx === 'ONLINE' ? 'পেমেন্ট বাকি' : 'অ্যাডভান্স — TrxID মিলিয়ে দেখা হচ্ছে ⏳') : 'ক্যাশ অন ডেলিভারি'} · ${esc(o.district || '')}</p>
+      <p class="muted small">${fmtDate(o.createdAt)} · ${o.payment === 'wallet' ? 'ওয়ালেটে পেইড' : o.payment === 'advance' ? (o.advOk ? (o.paidOnline ? 'অনলাইনে পেইড ✅' : 'অ্যাডভান্স পাওয়া গেছে ✅') : o.trx === 'ONLINE' ? 'পেমেন্ট বাকি' : 'পেমেন্ট চেক চলছে ⏳') : 'ক্যাশ অন ডেলিভারি'} · ${esc(o.district || '')}</p>
       ${o.status === 'cancelled' ? `<p class="bad-text">${ic('xCircle')} বাতিল${o.refunded ? ' — টাকা ওয়ালেটে ফেরত এসেছে' : ''}${o.note ? ` · ${esc(o.note)}` : ''}</p>`
         : `<div class="steps">${ORDER_STEPS.map(([, n], i) => `<span class="${i <= step ? 'on' : ''}"><i></i>${n}</span>`).join('')}</div>`}
       ${o.payment === 'advance' && !o.advOk && o.trx === 'ONLINE' && o.status === 'new' && C.S.startOrderPay ? `<button class="btn block" data-payo="${esc(o.id)}">${ic('card')} ${fmtTk(o.total)} পেমেন্ট করো</button>` : ''}
