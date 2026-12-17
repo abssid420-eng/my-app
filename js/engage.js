@@ -35,7 +35,9 @@ export async function renderPoints(root, { S, uid, save }) {
   const diff = s.week - s.weekBefore;
   root.innerHTML = `<section class="plan-hero"><p>লেভেল ${toBn(r.level.n)} · ${r.level.tier}</p><h1>${toBn(r.levelXp)} XP</h1><p class="small">শেষ ${toBn(r.levelDays)} দিনের পয়েন্ট · সর্বমোট ${toBn(r.xp)}</p>
       <div class="plan-stats"><span><b>${toBn(r.streak.current)}</b>দিনের স্ট্রিক</span><span><b>${toBn(r.streak.freezes)}</b>স্ট্রিক বাঁচানো</span><span><b>${r.multiplier > 1 ? `${toBn(r.multiplier)}×` : '১×'}</b>গুণক</span></div>
-      ${r.level.next ? `<p class="small">পরের লেভেলে আর ${toBn(r.level.next - r.xp)} XP</p>${progressBar(r.level.pct)}` : ''}</section>
+      ${r.level.next ? `<p class="small">পরের লেভেলে আর ${toBn(r.level.next - r.levelXp)} XP</p>${progressBar(r.level.pct)}` : ''}
+      ${r.expiring ? `<p class="small xp-exp">⏳ ৭ দিনের মধ্যে ${toBn(r.expiring)} XP-র মেয়াদ শেষ হবে — না পড়লে লেভেল নেমে যেতে পারে</p>` : ''}</section>
+    ${rewardsHtml(r)}
     <div class="card"><h3>${ic('target')} আজকের কোয়েস্ট</h3>${r.quests.map((q) => `<div class="xp-quest ${q.done ? 'done' : ''}"><i>${q.done ? ic('check') : ''}</i><span><b>${q.bn}</b>${progressBar((q.have / q.need) * 100)}</span><em>+${toBn(q.xp)}</em></div>`).join('')}<p class="muted small">পূরণ হলে XP নিজে থেকে যোগ হয়।</p></div>
     <div class="card"><h3>${ic('chart')} চারটি দিক</h3>${pillarsHtml(r.pillars)}</div>
     <div class="card"><h3>কীভাবে তাড়াতাড়ি বাড়াবে</h3>${lines(r.next)}</div>

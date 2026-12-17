@@ -19,7 +19,7 @@ export function judge(ok, fastSec = 4, gapSec) {
   return ok && !guessing;
 }
 
-// a question already answered right counts again only after epeatDays (no farming easy ones)
+// a question already answered right counts again only after repeatDays (no farming easy ones)
 export function learnedLately(chapter, id, ok, repeatDays = 7, now = Date.now()) {
   if (!ok) return false;
   const day = Math.floor((now + 6 * 3600000) / 86400000);
