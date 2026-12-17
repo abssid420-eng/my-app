@@ -63,10 +63,11 @@ export async function renderLearn() {
       ${tile('#/events', 'flag', 'ক্যাম্পেইন', 'পরীক্ষা ও উপহার', 'c4')}
     </div>
     ${upcoming || openOrders || mineCourses.length ? `<div class="mine-chips">${upcoming ? `<button data-go="#/classes">${ic('calendar')} ${toBn(upcoming)}টি ক্লাস সামনে</button>` : ''}${mineCourses.length ? `<button data-go="#/courses/mine">${ic('video')} আমার ${toBn(mineCourses.length)}টি কোর্স</button>` : ''}${openOrders ? `<button data-go="#/orders">${ic('truck')} ${toBn(openOrders)}টি অর্ডার পথে</button>` : ''}</div>` : ''}
+    ${upcoming || openOrders || mineCourses.length ? '<div class="mine-first"></div>' : ''}
     ${row(`${ic('video')} জনপ্রিয় কোর্স`, '#/courses', courses.slice(0, 8).map(courseCard).join(''))}
     ${row(`${ic('users')} লাইভ শিক্ষক`, '#/tutors', tutors.slice(0, 10).map(tutorMini).join(''))}
     ${row(`${ic('book')} বই ও এক্সেসরিজ`, '#/shop', prods.slice(0, 10).map(bookMini).join(''))}
-    <div class="section-h"><h3>আমার</h3></div>
+    <div class="section-h mine-h"><h3>আমার</h3></div>
     <div class="mine-list">
       <button class="mine-row" data-go="#/classes">${ic('calendar')}<span class="grow">আমার লাইভ ক্লাস</span>${upcoming ? `<span class="chip ok">${toBn(upcoming)}টি সামনে</span>` : ''}${ic('next')}</button>
       <button class="mine-row" data-go="#/courses/mine">${ic('video')}<span class="grow">আমার কোর্স</span>${mineCourses.length ? `<span class="chip">${toBn(mineCourses.length)}টি</span>` : ''}${ic('next')}</button>

@@ -1948,6 +1948,7 @@ function renderProfile() {
           </div>
         </div>
       </div>
+      <div class="pf-stats"><span><b>${toBn(streakNow)}</b>দিনের ধারা</span><span><b>${toBn(acc)}%</b>সঠিক</span><span><b>${toBn(summary().passed)}</b>অধ্যায় শেষ</span></div>
       <div class="row-end" style="margin-top:12px"><button class="btn small ghost light" id="pedit">${ic('edit')} প্রোফাইল এডিট</button></div>
     </div>
 
@@ -1972,8 +1973,19 @@ function renderProfile() {
         <div class="stat"><b>${toBn(studyDays)}</b><span>পড়ার দিন</span></div>
       </div></div>
 
-    <div class="card"><h3>পড়ার ক্যালেন্ডার</h3>
-      <p class="muted small">গত ১২ সপ্তাহ — রং যত গাঢ়, সেদিন তত বেশি প্রশ্ন।</p>${heatmap()}${last7()}</div>
+    <div class="card"><h3>শক্তি ও দুর্বলতা</h3>
+      ${strong.length || weak.length ? `<div class="sw-grid">
+        <div><p class="small" style="color:var(--ok)"><b>যেগুলোতে তুমি দারুণ</b></p>${strong.map((x) => `<div class="sw ok"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">আরও প্র্যাকটিস করলে দেখাবে</p>'}</div>
+        <div><p class="small" style="color:var(--bad)"><b>যেগুলোতে আরও কাজ দরকার</b></p>${weak.map((x) => `<div class="sw bad"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">কোনো দুর্বল টপিক নেই</p>'}</div>
+      </div>` : '<p class="muted">কোনো টপিকে ৫টি উত্তর দিলে এখানে দেখাবে।</p>'}</div>
+
+    <div class="card"><h3>বিষয়ভিত্তিক অগ্রগতি</h3>
+      ${subs.length ? subs.map(({ s, chaps }) => {
+        const keys = chaps.map((c) => bankKey(chapterKey(profile.level, s.id, c.id), track, curVer()));
+        const pct = keys.reduce((a, k) => a + chapterPct(k), 0) / keys.length;
+        const passed = keys.filter(isPassed).length;
+        return `<div class="subj-row"><div class="row-between"><b>${esc(s.name)}</b><span class="small muted">${toBn(passed)}/${toBn(keys.length)} অধ্যায় শেষ · ${toBn(Math.round(pct))}%</span></div>${progressBar(pct, passed === keys.length ? 'ok' : '')}</div>`;
+      }).join('') : '<p class="muted">তোমার জন্য অধ্যায় যোগ হলে এখানে দেখাবে।</p>'}</div>
 
     <div class="card"><h3>মডেল টেস্টের অগ্রগতি</h3>
       ${tests.length ? `${sparkline(tests.slice(0, 12).reverse())}
@@ -1984,19 +1996,8 @@ function renderProfile() {
             <b style="color:${pass ? 'var(--ok)' : 'var(--bad)'}">${toBn(x.s)}/${toBn(x.n)}</b></div>`;
         }).join('')}</div>` : '<p class="muted">এখনো কোনো মডেল টেস্ট দাওনি। যেকোনো অধ্যায়ে "এক্সাম" থেকে শুরু করো।</p>'}</div>
 
-    <div class="card"><h3>বিষয়ভিত্তিক অগ্রগতি</h3>
-      ${subs.length ? subs.map(({ s, chaps }) => {
-        const keys = chaps.map((c) => bankKey(chapterKey(profile.level, s.id, c.id), track, curVer()));
-        const pct = keys.reduce((a, k) => a + chapterPct(k), 0) / keys.length;
-        const passed = keys.filter(isPassed).length;
-        return `<div class="subj-row"><div class="row-between"><b>${esc(s.name)}</b><span class="small muted">${toBn(passed)}/${toBn(keys.length)} অধ্যায় শেষ · ${toBn(Math.round(pct))}%</span></div>${progressBar(pct, passed === keys.length ? 'ok' : '')}</div>`;
-      }).join('') : '<p class="muted">তোমার জন্য অধ্যায় যোগ হলে এখানে দেখাবে।</p>'}</div>
-
-    <div class="card"><h3>শক্তি ও দুর্বলতা</h3>
-      ${strong.length || weak.length ? `<div class="sw-grid">
-        <div><p class="small" style="color:var(--ok)"><b>যেগুলোতে তুমি দারুণ</b></p>${strong.map((x) => `<div class="sw ok"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">আরও প্র্যাকটিস করলে দেখাবে</p>'}</div>
-        <div><p class="small" style="color:var(--bad)"><b>যেগুলোতে আরও কাজ দরকার</b></p>${weak.map((x) => `<div class="sw bad"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">কোনো দুর্বল টপিক নেই</p>'}</div>
-      </div>` : '<p class="muted">কোনো টপিকে ৫টি উত্তর দিলে এখানে দেখাবে।</p>'}</div>
+    <div class="card"><h3>পড়ার ক্যালেন্ডার</h3>
+      <p class="muted small">গত ১২ সপ্তাহ — রং যত গাঢ়, সেদিন তত বেশি প্রশ্ন।</p>${heatmap()}${last7()}</div>
     </div>
 
     <div class="psec ${profTab === 'win' ? 'on' : ''}" data-sec="win">

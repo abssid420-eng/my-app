@@ -2370,3 +2370,36 @@ body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .doc-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .doc-thumbs span { position: relative; }
 .doc-thumbs img { height: 80px; border-radius: 10px; border: 1px solid var(--line); display: block; }
 .doc-thumbs button { position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #b91c1c; color: #fff; cursor: pointer; }
+
+/* phones: compact profile head, small shortcut tiles, clean sideways rows */
+@media (max-width: 560px) {
+  .hero.profile-hero { padding: 14px; position: relative; }
+  .profile-hero .avatar-wrap > * { width: 60px !important; height: 60px !important; font-size: 20px !important; }
+  .profile-hero h2 { font-size: 19px; }
+  .profile-hero .row-end { margin-top: 8px !important; }
+  .hub-grid4 { grid-template-columns: repeat(4, 1fr) !important; gap: 8px; }
+  .hub-grid4 .hub { padding: 10px 4px; min-height: 0; align-items: center; text-align: center; }
+  .hub-grid4 .hub b { font-size: 12.5px; line-height: 1.3; }
+  .hub-grid4 .hub > span:not(.hub-ico) { display: none; }
+  .hub-grid4 .hub .hub-ico { margin: 0 0 4px; }
+}
+.h-scroll, .cat-tabs, .subj-pills { scrollbar-width: none; }
+.h-scroll::-webkit-scrollbar, .cat-tabs::-webkit-scrollbar, .subj-pills::-webkit-scrollbar { display: none; }
+
+/* one look for the top card of wallet, profile and learn: solid navy, gold details */
+.hero.profile-hero, .learn-hero2 { background: #0b2b55 !important; color: #fff; border: 0; border-radius: 22px; }
+.profile-hero h2, .profile-hero b, .learn-hero2 h2 { color: #fff; }
+.profile-hero .sub, .learn-hero2 .small { color: rgba(255,255,255,.75); }
+.profile-hero .pchips span { background: rgba(255,255,255,.1); color: #fff; border-color: transparent; }
+.profile-hero .avatar-wrap { border-radius: 50%; box-shadow: 0 0 0 3px #f4c552; }
+.profile-hero #pedit { background: rgba(255,255,255,.1); color: #fff; border-color: transparent; }
+.pf-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.pf-stats span { background: rgba(255,255,255,.09); border-radius: 14px; padding: 9px 4px; text-align: center; font-size: 12px; color: rgba(255,255,255,.75); display: flex; flex-direction: column; }
+.pf-stats b { font-size: 20px; color: #f4c552 !important; }
+.learn-hero2 .hero-search { background: #fff; color: #0f172a; border: 0; }
+.learn-hero2 .hero-search input { color: #0f172a; background: transparent; }
+.hub-grid4 .hub.c1 { background: #e8f0ff; } .hub-grid4 .hub.c2 { background: #e6f6ee; }
+.hub-grid4 .hub.c3 { background: #fff4d9; } .hub-grid4 .hub.c4 { background: #eeeafd; }
+.hub-grid4 .hub { border-color: transparent; border-radius: 18px; }
+.hub-grid4 .hub b, .hub-grid4 .hub span { color: #13233d; }
+.hub-grid4 .hub .hub-ico { background: #fff; border-radius: 12px; width: 40px; height: 40px; display: grid; place-items: center; }

@@ -1,0 +1,51 @@
+/* One design for every student page, loaded last.
+   Ideas taken from current learning-app layouts: one strong top card per page, calm white cards with
+   soft depth, pill tabs, big tap targets, section titles with a small gold mark, tinted shortcut tiles.
+   Colours stay ours: navy, royal blue, logo gold, green. No gradients. */
+:root { --ink-navy: #0b2b55; --gold: #f4c552; --r-card: 18px; --lift: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 24px rgba(15, 23, 42, .05); }
+
+/* cards and rows */
+body .card { border-radius: var(--r-card); box-shadow: var(--lift); }
+body .card.flat { box-shadow: none; }
+body .card > h3:first-child { font-size: 16.5px; }
+body .section-h h3 { position: relative; padding-left: 12px; font-size: 17px; }
+body .section-h h3::before { content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 4px; border-radius: 4px; background: var(--gold); }
+body .chap, body .mine-row, body .txrow, body .guide-row { border-radius: 14px; }
+body .mine-row, body .chap { min-height: 56px; transition: transform .12s ease, box-shadow .12s ease; }
+body .mine-row:active, body .chap:active, body .subj:active, body .course:active, body .bk-card:active { transform: scale(.98); }
+
+/* controls */
+body .btn { border-radius: 12px; min-height: 42px; }
+body .btn.small { min-height: 34px; border-radius: 10px; }
+body .btn.big { min-height: 50px; border-radius: 14px; }
+body .input, body .field input, body .field select, body .field textarea { border-radius: 12px; }
+body .field input:focus, body .field select:focus, body .field textarea:focus, body .input:focus { outline: 3px solid color-mix(in srgb, var(--brand) 25%, transparent); outline-offset: 0; border-color: var(--brand); }
+body .seg, body .metric-tabs { border-radius: 999px; }
+body .seg button { border-radius: 999px; }
+body .metric-tabs button { border-radius: 999px; }
+
+/* subjects, courses, books */
+body .subj { border-radius: var(--r-card); box-shadow: var(--lift); }
+body .course, body .bk-card { border-radius: var(--r-card); overflow: hidden; box-shadow: var(--lift); }
+
+/* the strong top card (profile, learn, chapter, wallet) */
+body .hero.profile-hero, body .learn-hero2, body .chap-hero { background: var(--ink-navy) !important; color: #fff; border: 0; border-radius: 22px; box-shadow: var(--lift); }
+body .hero.profile-hero h2, body .hero.profile-hero b, body .learn-hero2 h2, body .chap-hero h1, body .chap-hero h2, body .chap-hero b { color: #fff !important; }
+body .hero.profile-hero p, body .hero.profile-hero .sub, body .learn-hero2 .small, body .chap-hero p, body .chap-hero .sub, body .chap-hero span, body .chap-hero small { color: rgba(255, 255, 255, .78) !important; }
+body .hero.profile-hero .pf-stats b { color: var(--gold) !important; }
+body .profile-hero #pedit { background: rgba(255, 255, 255, .12); color: #fff; border-color: transparent; }
+body .learn-hero2 { padding: 18px 16px; }
+body .learn-hero2 .hero-search { background: #fff !important; border: 0; border-radius: 14px; }
+body .learn-hero2 .hero-search input, body .learn-hero2 .hero-search svg { color: #0f172a !important; }
+
+/* bottom bar */
+body #bnav button.on svg, body #bnav a.on svg { transform: translateY(-1px); }
+
+@media (prefers-reduced-motion: reduce) { body .mine-row, body .chap { transition: none; } }
+
+/* tinted shortcut tiles */
+html:not([data-theme="dark"]) body .hub-grid4 .hub.c1 { background: #e8f0ff !important; }
+html:not([data-theme="dark"]) body .hub-grid4 .hub.c2 { background: #e6f6ee !important; }
+html:not([data-theme="dark"]) body .hub-grid4 .hub.c3 { background: #fff4d9 !important; }
+html:not([data-theme="dark"]) body .hub-grid4 .hub.c4 { background: #eeeafd !important; }
+html:not([data-theme="dark"]) body .hub-grid4 .hub { border-color: transparent; }
