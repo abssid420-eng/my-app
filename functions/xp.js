@@ -43,7 +43,8 @@ const DEFAULTS = {
   levelStep: 20, // how steeply the levels rise
   levelBase: 100, // XP from level 1 to 2 is levelStep + levelBase
   repeatDays: 7, // browser: a question already answered right counts again after this many days
-  rewards: [{ level: 20, taka: 200 }], // wallet gift for reaching a level, once; sent by the owner
+  // monthly wallet gift by level held (levels 1 to 20; higher levels get the last one); sent by the owner
+  ladder: [0, 2, 4, 6, 10, 14, 18, 23, 28, 35, 42, 50, 60, 72, 85, 100, 120, 145, 170, 200],
   rewardAccountDays: 30, // the account must be this old
   rewardAccuracy: 50, // and test accuracy at least this
   rewardCap: 0, // most taka to all students in one month (0 = no limit: everyone who earns it gets it)
@@ -59,11 +60,11 @@ function config(saved) {
   const c = { ...DEFAULTS, ...(saved || {}), weight: { ...((saved || {}).weight || {}) } };
   for (const [k, d] of Object.entries(DEFAULTS)) {
     if (k === 'weight') continue;
-    if (k === 'rewards') {
-      c.rewards = (Array.isArray(c.rewards) ? c.rewards : d).map((x) => ({ level: Math.round(Number(x.level)), taka: Math.round(Number(x.taka)) })).filter((x) => x.level >= 2 && x.level <= 50 && x.taka > 0 && x.taka <= 5000).sort((a, b) => a.level - b.level);
+    if (k === 'ladder') {
+      c.ladder = d.map((x, i) => { const n = Math.round(Number((c.ladder || [])[i])); return Number.isFinite(n) && n >= 0 && n <= 5000 ? n : x; });
       continue;
     }
-    if (k === 'tiers') { c.tiers = d.map((x, i) => String((c.tiers || [])[i] || '').trim().slice(0, 30) || x); continue; }
+
     const v = Number(c[k]);
     c[k] = Number.isFinite(v) && v >= 0 && v <= 10000 ? v : d;
   }
@@ -159,6 +160,33 @@ function levelOf(xp, cfg = DEFAULTS) {
   return { n: l, tier: cfg.tiers[Math.min(4, Math.floor(l / 10))], from: need(l), next: l < 50 ? need(l + 1) : null, pct: l < 50 ? Math.round(((xp - need(l)) / (need(l + 1) - need(l))) * 100) : 100 };
 }
 
+// what a day of study is worth, from the lightest plan to the heaviest, with today's rules
+function plans(c) {
+  const day = (mcq) => c.daily + Math.floor(Math.min(mcq, c.mcqCap) / 10) * c.per10 + (mcq >= c.quest20Need ? c.quest20 : 0);
+  const good = c.test + c.testGood;
+  const friday = (c.exam + c.examGood) / 7;
+  return [
+    { xp: day(10), bn: 'রোজ ১০টি MCQ' },
+    { xp: day(20), bn: 'রোজ ২০টি MCQ' },
+    { xp: day(20) + friday, bn: 'রোজ ২০টি MCQ আর প্রতি শুক্রবারের পরীক্ষা' },
+    { xp: day(30) + friday + ((good + c.quest75) * 2) / 7, bn: 'রোজ ৩০টি MCQ, সপ্তাহে ২টা মডেল টেস্টে ৮০%+ আর শুক্রবারের পরীক্ষা' },
+    { xp: day(40) + friday + ((good + c.quest75) * 4) / 7, bn: 'রোজ ৪০টি MCQ, সপ্তাহে ৪টা মডেল টেস্টে ৮০%+ আর শুক্রবারের পরীক্ষা' },
+    { xp: day(60) + friday + good + c.quest75, bn: 'রোজ ৬০টি MCQ, রোজ ১টা মডেল টেস্টে ৮০%+ আর শুক্রবারের পরীক্ষা' },
+    { xp: day(120) + friday + good * 2 + c.quest75, bn: 'রোজ ১২০টি MCQ, রোজ ২টা মডেল টেস্টে ৮০%+ আর শুক্রবারের পরীক্ষা' },
+  ];
+}
+
+// every level with its monthly gift, the XP it needs and the daily habit that keeps it
+function ladder(c) {
+  const list = plans(c);
+  return c.ladder.map((taka, i) => {
+    const xp = c.levelStep * i * i + Math.max(1, c.levelBase) * i;
+    const perDay = Math.ceil(xp / Math.max(1, c.levelDays));
+    const plan = list.find((p) => p.xp >= perDay) || list[list.length - 1];
+    return { level: i + 1, taka, xp, perDay, plan: i ? plan.bn : 'অ্যাপে পড়া শুরু করা' };
+  });
+}
+
 const clamp = (x) => Math.max(0, Math.min(100, Math.round(x)));
 const BN = '০১২৩৪৫৬৭৮৯';
 const bn = (n) => String(n).replace(/\d/g, (d) => BN[d]);
@@ -221,7 +249,7 @@ function engage(data, saved, stored, now = Date.now()) {
   const expiring = recentXp(cfg.levelDays, Math.max(0, cfg.levelDays - 7));
   const level = levelOf(levelXp, cfg);
   return {
-    xp, levelXp, expiring, levelDays: cfg.levelDays, parts, level, ledger,
+    xp, levelXp, expiring, levelDays: cfg.levelDays, perDayNow: Math.round(recentXp(14) / 14), ladder: ladder(cfg), parts, level, ledger,
     streak: { current: streak.current, best: streak.best, freezes: streak.freezes },
     examsInRow: inRow, multiplier: inRow >= cfg.weeks4Need ? cfg.weeks4 : inRow >= cfg.weeks2Need ? cfg.weeks2 : 1,
     pillars, why, next,

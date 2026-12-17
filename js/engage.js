@@ -47,15 +47,31 @@ export async function renderPoints(root, { S, uid, save }) {
     <div class="card small muted"><b>নিয়ম</b><br>লেভেল গোনা হয় শেষ ${toBn(r.levelDays)} দিনের XP দিয়ে — ভালো পড়লে ওঠে, ঢিল দিলে নামে। আন্দাজে দেওয়া, একই প্রশ্ন বারবার আর অ্যাপ খুলে ফেলে রাখা গোনা হয় না। XP সরাসরি টাকা নয়; পুরস্কার পেতে অনুরোধ করতে হয়, আমরা যাচাই করে ওয়ালেটে গিফট দিই।</div>`;
   root.querySelectorAll('[data-claim]').forEach((b) => b.onclick = async () => {
     b.disabled = true;
-    try { await S.engage({ do: 'claim', level: Number(b.dataset.claim) }); sessionStorage.removeItem(KEY(uid)); toast('অনুরোধ পাঠানো হয়েছে', 'ok'); renderPoints(root, { S, uid, save }); } catch (e) { toast(e.message, 'bad'); b.disabled = false; }
+    try { await S.engage({ do: 'claim' }); sessionStorage.removeItem(KEY(uid)); toast('অনুরোধ পাঠানো হয়েছে', 'ok'); renderPoints(root, { S, uid, save }); } catch (e) { toast(e.message, 'bad'); b.disabled = false; }
   });
 }
 
-// one row per level reward: what is missing, ask, waiting, or received
+// this month's gift and the ladder above: what each level gives and how to get there
 function rewardsHtml(r) {
-  if (!(r.rewards || []).length) return '';
-  const state = (x) => (x.status === 'paid' ? '<em class="xp-got">পেয়েছ ✓</em>' : x.status === 'open' ? '<em>যাচাই চলছে</em>' : x.status === 'no' ? '<em>অনুমোদন হয়নি</em>' : x.need.length ? '' : `<button type="button" class="btn small" data-claim="${x.level}">পুরস্কার চাই</button>`);
-  return `<div class="card"><h3>${ic('gift')} লেভেল পুরস্কার</h3>${r.rewards.map((x) => `<div class="xp-reward"><span><b>৳${toBn(x.taka)} ওয়ালেট গিফট</b><small>লেভেল ${toBn(x.level)}${!x.status && x.need.length ? ` · ${esc(toBn(x.need.join(', ')))}` : ''}</small>${!x.status && r.level.n < x.level ? progressBar(Math.min(100, (r.level.n / x.level) * 100)) : ''}</span>${state(x)}</div>`).join('')}</div>`;
+  const m = r.month;
+  if (!m || !(r.ladder || []).length) return '';
+  const now = r.level.n;
+  const max = r.ladder[r.ladder.length - 1];
+  const step = (s) => {
+    const mine = s.level === Math.min(now, max.level);
+    const passed = s.level < now && !mine;
+    return `<div class="xp-step ${mine ? 'mine' : ''} ${passed ? 'passed' : ''}"><i>${toBn(s.level)}</i><span><b>${s.taka ? `মাসে ৳${toBn(s.taka)} গিফট` : 'শুরু'}</b>${mine ? '<small>তুমি এখানে</small>' : passed ? '' : `<small>আর ${toBn(Math.max(0, s.xp - r.levelXp))} XP · ${esc(s.plan)}</small>`}</span></div>`;
+  };
+  const next = r.ladder.filter((s) => s.level > now).slice(0, 3);
+  const goal = next[0];
+  const action = m.taka && !m.need.length ? `<button type="button" class="btn block" data-claim>${ic('gift')} এ মাসের ৳${toBn(m.taka)} পুরস্কার চাই</button>`
+    : m.waiting ? `<p class="small"><b>৳${toBn(m.waiting)} যাচাই চলছে</b></p>` : m.got ? `<p class="small xp-got"><b>এ মাসে ৳${toBn(m.got)} পেয়েছ ✓</b> আরও ওপরের লেভেলে উঠলে বাকিটাও চাইতে পারবে।</p>` : '';
+  return `<div class="card"><h3>${ic('gift')} প্রতি মাসের লেভেল পুরস্কার</h3>
+    <p class="xp-gift"><b>৳${toBn(m.gift)}</b> লেভেল ${toBn(now)}-এ এ মাসের গিফট · সবচেয়ে ওপরে ৳${toBn(max.taka)}</p>
+    ${m.need.length && m.gift ? `<p class="small muted">পেতে হলে: ${esc(toBn(m.need.join(', ')))}</p>` : ''}${action}
+    ${goal ? `<div class="xp-goal"><b>পরের ধাপ: লেভেল ${toBn(goal.level)} → মাসে ৳${toBn(goal.taka)}</b><p class="small">আর ${toBn(Math.max(0, goal.xp - r.levelXp))} XP লাগবে। এখন তুমি দিনে গড়ে ${toBn(r.perDayNow)} XP পাচ্ছ, ওই লেভেল ধরে রাখতে লাগে ${toBn(goal.perDay)}।</p><p class="small">করণীয়: <b>${esc(goal.plan)}</b></p><a class="btn ghost small" href="#/">এখনই পড়া শুরু</a></div>` : '<p class="small"><b>তুমি সবচেয়ে ওপরের পুরস্কারের লেভেলে! ধরে রাখো।</b></p>'}
+    ${next.slice(1).map(step).join('')}
+    <details><summary>সব লেভেলের পুরস্কার দেখো</summary>${r.ladder.map(step).join('')}</details></div>`;
 }
 
 // the same picture inside the team's student report, with the message for the guardian

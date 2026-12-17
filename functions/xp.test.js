@@ -45,5 +45,10 @@ console.log('CUSTOM RULES PASSED');
 const busy = engage({ days: Object.fromEntries(range(30).map((i) => [dayOf(now - i * DAY), 100])) }, {}, {});
 const idle = engage({ days: {} }, {}, busy.ledger, now + 90 * DAY);
 if (!(busy.level.n > 3 && idle.level.n === 1 && idle.xp >= busy.xp)) { console.log('FAIL decay', busy.level.n, idle.level.n); process.exit(1); }
-if (own.config({ rewards: [{ level: 1, taka: 9 }, { level: 10, taka: 999999 }, { level: 5, taka: 50 }] }).rewards.length !== 1) { console.log('FAIL reward limits'); process.exit(1); }
+if (own.config({ ladder: [0, -5, 999999] }).ladder.slice(0, 3).join() !== '0,2,4') { console.log('FAIL reward limits'); process.exit(1); }
 console.log('LEVEL AND REWARD RULES PASSED');
+// every level has a gift from 2 up, it only grows, and each has a plan
+const steps = engage({ days: {} }, {}, {}).ladder;
+if (steps.length !== 20 || steps[19].taka !== 200 || steps.some((s, i) => i && (s.taka < steps[i - 1].taka || s.xp <= steps[i - 1].xp || !s.plan))) { console.log('FAIL ladder'); process.exit(1); }
+console.log(steps.filter((s) => [2, 5, 10, 15, 20].includes(s.level)).map((s) => `L${s.level} Tk${s.taka} ${s.perDay}/day`).join(' | '));
+console.log('LADDER PASSED');

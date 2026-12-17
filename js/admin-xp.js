@@ -20,11 +20,11 @@ export async function renderXpRules(v, { S }) {
   try { [cfg, events] = await Promise.all([S.getAppSettings().then((c) => c.xp || {}), S.listEvents().catch(() => [])]); } catch (e) { v.innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
   const weight = cfg.weight || {};
   const tiers = cfg.tiers || TIERS;
-  const rewards = cfg.rewards || [{ level: 20, taka: 200 }];
-  const rows = [...rewards, {}, {}, {}].slice(0, 3);
+  const LADDER = [0, 2, 4, 6, 10, 14, 18, 23, 28, 35, 42, 50, 60, 72, 85, 100, 120, 145, 170, 200];
+  const gifts = LADDER.map((x, i) => (cfg.ladder || [])[i] ?? x);
   v.innerHTML = `<div id="xpClaims"></div>
-    <div class="card"><h3>${ic('gift')} লেভেল পুরস্কার</h3><p class="small muted">ছাত্র লেভেলে পৌঁছে অনুরোধ করলে ওপরে আসবে; আপনি পাঠালে তবেই ওয়ালেটে গিফট যাবে (শুধু অ্যাপের ভেতরে খরচযোগ্য)। ঘর ফাঁকা রাখলে ওই পুরস্কার বন্ধ।</p>
-      ${rows.map((x) => `<div class="ex-grid"><label class="field"><span>কোন লেভেলে</span><input type="number" min="2" max="50" data-rl value="${x.level || ''}"></label><label class="field"><span>কত টাকা</span><input type="number" min="0" max="5000" data-rt value="${x.taka || ''}"></label></div>`).join('')}
+    <div class="card"><h3>${ic('gift')} লেভেল পুরস্কার</h3><p class="small muted">প্রতি মাসে ছাত্র তার তখনকার লেভেলের গিফট চাইতে পারে; অনুরোধ ওপরে আসবে, আপনি পাঠালে তবেই ওয়ালেটে যাবে (শুধু অ্যাপের ভেতরে খরচযোগ্য)। লেভেল ২০-এর ওপরে শেষ সংখ্যাটাই থাকবে।</p>
+      <div class="xp-ladder">${gifts.map((x, i) => `<label class="field"><span>লেভেল ${toBn(i + 1)} ৳</span><input type="number" min="0" max="5000" data-lad data-d="${LADDER[i]}" value="${x}"></label>`).join('')}</div>
       <div class="ex-grid three"><label class="field"><span>অ্যাকাউন্টের বয়স (দিন)</span><input type="number" min="0" data-xp="rewardAccountDays" data-d="30" value="${cfg.rewardAccountDays ?? 30}"></label><label class="field"><span>পরীক্ষায় কমপক্ষে %</span><input type="number" min="0" data-xp="rewardAccuracy" data-d="50" value="${cfg.rewardAccuracy ?? 50}"></label><label class="field"><span>এক ছাত্র মাসে সর্বোচ্চ কত টাকা</span><input type="number" min="0" data-xp="rewardMonthMax" data-d="200" value="${cfg.rewardMonthMax ?? 200}"></label><label class="field"><span>সবাই মিলে মাসে সর্বোচ্চ (০ = সীমা নেই)</span><input type="number" min="0" data-xp="rewardCap" data-d="0" value="${cfg.rewardCap ?? 0}"></label></div></div>
     <div class="card"><p class="small muted">XP ছাত্রকে নিয়মিত রাখার পয়েন্ট। লেভেল গোনা হয় সাম্প্রতিক দিনের XP দিয়ে, তাই ঢিল দিলে নামে; সর্বমোট XP কমে না। কোনো সংখ্যা <b>বাড়ালে</b> আগের দিনগুলোতেও যোগ হবে, <b>কমালে</b> শুধু নতুন দিনে লাগবে — কারও XP কমে না।</p>
       <p class="small" id="xpEg"></p></div>
@@ -44,7 +44,7 @@ export async function renderXpRules(v, { S }) {
   const save = $('#xpSave', v);
   save.onclick = once(save, async () => {
     const xp = Object.fromEntries($$('[data-xp]', v).map((i) => [i.dataset.xp, Math.max(0, Number(i.value) || 0)]));
-    xp.rewards = $$('[data-rl]', v).map((i, n) => ({ level: Number(i.value), taka: Number($$('[data-rt]', v)[n].value) })).filter((x) => x.level >= 2 && x.taka > 0);
+    xp.ladder = $$('[data-lad]', v).map((i) => Math.max(0, Number(i.value) || 0));
     xp.tiers = $$('[data-tier]', v).map((i) => i.value.trim() || i.dataset.d);
     xp.weight = Object.fromEntries($$('[data-w]', v).map((i) => [i.dataset.w, Number(i.value)]));
     try { await S.saveAppSettings({ xp }); toast('সেভ হয়েছে — ছাত্ররা পাতা খুললেই নতুন নিয়ম দেখবে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
@@ -57,12 +57,21 @@ async function claims(slot, S) {
   let list;
   try { list = (await S.engage({ do: 'claims' })).claims; } catch (e) { return; }
   if (!slot.isConnected || !list.length) return;
-  slot.innerHTML = `<div class="card"><h3>পুরস্কারের অনুরোধ <span class="nbadge">${toBn(list.length)}</span></h3>${list.map((c) => `<div class="ex-sub"><span class="grow"><b>${esc(c.name || '—')}</b><small class="muted"> ${esc(c.phone)} · লেভেল ${toBn(c.level)} · ৳${toBn(c.taka)}<br>৩০ দিনে ${toBn(c.days30)} দিন · সঠিক ${toBn(c.accuracy)}% · গত ৭ দিনে না-গোনা ${toBn(c.junk || 0)}</small></span><button type="button" class="btn small" data-ok="${esc(c.id)}">ওয়ালেটে পাঠান</button><button type="button" class="btn ghost small" data-no="${esc(c.id)}">বাতিল</button></div>`).join('')}</div>`;
+  slot.innerHTML = `<div class="card"><h3>পুরস্কারের অনুরোধ <span class="nbadge">${toBn(list.length)}</span></h3><button type="button" class="btn block" data-all>সবগুলো পাঠান — মোট ৳${toBn(list.reduce((a, c) => a + c.taka, 0))}</button>${list.map((c) => `<div class="ex-sub"><span class="grow"><b>${esc(c.name || '—')}</b><small class="muted"> ${esc(c.phone)} · লেভেল ${toBn(c.level)} · ৳${toBn(c.taka)}<br>৩০ দিনে ${toBn(c.days30)} দিন · সঠিক ${toBn(c.accuracy)}% · গত ৭ দিনে না-গোনা ${toBn(c.junk || 0)}</small></span><button type="button" class="btn small" data-ok="${esc(c.id)}">ওয়ালেটে পাঠান</button><button type="button" class="btn ghost small" data-no="${esc(c.id)}">বাতিল</button></div>`).join('')}</div>`;
   const act = (id, ok) => async (e) => {
     const c = list.find((x) => x.id === id);
     if (!confirm(ok ? `${c.name}-এর ওয়ালেটে ৳${c.taka} গিফট পাঠাবেন? এটা ফেরত নেওয়া যাবে না।` : 'অনুরোধটি বাতিল করবেন?')) return;
     e.target.disabled = true;
     try { await S.engage({ do: 'decide', id, ok }); toast(ok ? 'পাঠানো হয়েছে' : 'বাতিল হয়েছে', 'ok'); claims(slot, S); slot.innerHTML = ''; } catch (err) { toast(err.message, 'bad'); e.target.disabled = false; }
+  };
+  $('[data-all]', slot).onclick = async (e) => {
+    if (!confirm(` জনের ওয়ালেটে মোট ৳${list.reduce((a, c) => a + c.taka, 0)} গিফট পাঠাবেন? এটা ফেরত নেওয়া যাবে না।`)) return;
+    e.target.disabled = true;
+    let bad = 0;
+    for (const c of list) { try { await S.engage({ do: 'decide', id: c.id, ok: true }); } catch (err) { bad += 1; toast(`: ${err.message}`, 'bad'); } }
+    toast(` জনকে পাঠানো হয়েছে`, 'ok');
+    slot.innerHTML = '';
+    claims(slot, S);
   };
   $$('[data-ok]', slot).forEach((b) => { b.onclick = act(b.dataset.ok, true); });
   $$('[data-no]', slot).forEach((b) => { b.onclick = act(b.dataset.no, false); });

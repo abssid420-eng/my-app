@@ -51,19 +51,19 @@ async function gather(db, uid) {
   };
 }
 
-// which level rewards this student can ask for, or has asked for
-async function rewardsFor(db, uid, user, c, r) {
-  if (!c.rewards.length) return [];
-  const docs = await db.getAll(...c.rewards.map((x) => db.doc(`levelClaims/${uid}_${x.level}`)));
+// this month's gift: the one of the level held now, less what was already asked for this month
+async function monthly(db, uid, user, c, r) {
+  const ym = xp.dayOf(Date.now()).slice(0, 7);
+  const mine = (await db.collection('levelClaims').where('uid', '==', uid).get()).docs.map((x) => x.data()).filter((x) => x.ym === ym && x.status !== 'no');
+  const had = mine.reduce((a, x) => a + x.taka, 0);
+  const own = c.ladder[Math.min(r.level.n, c.ladder.length) - 1] || 0;
+  const taka = Math.max(0, Math.min(own, c.rewardMonthMax) - had);
+  const need = [];
   const age = user.createdAt ? Math.floor((Date.now() - user.createdAt) / DAY) : 0;
-  return c.rewards.map((x, i) => {
-    const need = [];
-    if (r.level.n < x.level) need.push(`লেভেল ${x.level} লাগবে`);
-    if (age < c.rewardAccountDays) need.push(`অ্যাকাউন্টের বয়স ${c.rewardAccountDays} দিন হতে হবে`);
-    if (!r.stats.tested || r.stats.accuracy < c.rewardAccuracy) need.push(`পরীক্ষায় কমপক্ষে ${c.rewardAccuracy}% সঠিক লাগবে`);
-    if (!user.phone) need.push('প্রোফাইলে মোবাইল নম্বর দিতে হবে');
-    return { level: x.level, taka: x.taka, status: docs[i].exists ? docs[i].data().status : '', need };
-  });
+  if (age < c.rewardAccountDays) need.push(`অ্যাকাউন্টের বয়স ${c.rewardAccountDays} দিন হতে হবে`);
+  if (!r.stats.tested || r.stats.accuracy < c.rewardAccuracy) need.push(`পরীক্ষায় কমপক্ষে ${c.rewardAccuracy}% সঠিক লাগবে`);
+  if (!user.phone) need.push('প্রোফাইলে মোবাইল নম্বর দিতে হবে');
+  return { ym, taka, gift: own, need, waiting: mine.filter((x) => x.status === 'open').reduce((a, x) => a + x.taka, 0), got: mine.filter((x) => x.status === 'paid').reduce((a, x) => a + x.taka, 0) };
 }
 
 // the owner's side: waiting reward requests, and sending or refusing them
@@ -81,14 +81,14 @@ async function ownerDesk(db, uid, d, cfg) {
   const month = db.doc(`levelRewardMonths/${xp.dayOf(Date.now()).slice(0, 7)}`);
   await db.runTransaction(async (t) => {
     const x = (await t.get(ref)).data();
-    const mine = x && db.doc(`levelRewardMonths/${month.id}_${x.uid}`);
+    const mine = x && db.doc(`levelRewardMonths/${x.ym}_${x.uid}`);
     const had = x ? ((await t.get(mine)).data() || {}).taka || 0 : 0;
     if (!x || x.status !== 'open') throw new HttpsError('failed-precondition', 'এই অনুরোধটি আগেই শেষ হয়েছে।');
     if (!d.ok) { t.update(ref, { status: 'no', doneAt: Date.now(), by: uid }); return; }
     const wRef = db.doc(`wallets/${x.uid}`);
     const sent = ((await t.get(month)).data() || {}).taka || 0;
     const w = { balance: 0, planUntil: 0, plan: '', free: [], joined: {}, lastJoin: '', paid: {}, lastPaid: '', ...((await t.get(wRef)).data() || {}) };
-    if (had + x.taka > c.rewardMonthMax) throw new HttpsError('failed-precondition', `এই ছাত্র এ মাসে ৳${had} পেয়েছে; মাসে সর্বোচ্চ ৳${c.rewardMonthMax}। পরের মাসে পাঠান।`);
+    if (had + x.taka > c.rewardMonthMax) throw new HttpsError('failed-precondition', `এই ছাত্র ওই মাসে ৳${had} পেয়েছে; মাসে সর্বোচ্চ ৳${c.rewardMonthMax}। পরের মাসে পাঠান।`);
     if (c.rewardCap && sent + x.taka > c.rewardCap) throw new HttpsError('failed-precondition', `এই মাসের পুরস্কারের সীমা ৳${c.rewardCap} পার হয়ে যাবে।`);
     w.bonus = (w.bonus || 0) + x.taka;
     w.updatedAt = Date.now();
@@ -130,17 +130,19 @@ exports.engage = onCall({ region: 'asia-south1', maxInstances: 3 }, async (req) 
   const peak = Math.max(old.peak || 1, r.level.n);
   await ref.set({ ledger, xp: r.xp, level: r.level.n, peak, at: Date.now() });
   r.peak = peak;
-  r.rewards = await rewardsFor(db, who, user, xp.config(cfg), r);
+  r.month = await monthly(db, who, user, xp.config(cfg), r);
   if (d.do === 'claim') {
     if (d.of) throw new HttpsError('invalid-argument', 'ভুল অনুরোধ।');
-    const x = r.rewards.find((y) => y.level === Number(d.level));
-    if (!x || x.status || x.need.length) throw new HttpsError('failed-precondition', 'এখন এই পুরস্কার চাওয়া যাবে না।');
+    const m = r.month;
+    if (!m.taka || m.need.length) throw new HttpsError('failed-precondition', 'এখন চাওয়ার মতো পুরস্কার নেই।');
     const phone = String(user.phone || '').replace(/\D/g, '').slice(-11);
     const same = await db.collection('levelClaims').where('phone', '==', phone).get();
-    if (same.docs.some((y) => y.data().level === x.level)) throw new HttpsError('already-exists', 'এই মোবাইল নম্বরে এই পুরস্কার আগেই চাওয়া হয়েছে।');
-    await db.doc(`levelClaims/${uid}_${x.level}`).create({ uid, name: String(user.name || '').slice(0, 60), phone, level: x.level, taka: x.taka, status: 'open', at: Date.now(), accuracy: r.stats.accuracy, days30: r.stats.days30, junk: data.junk, xp: r.levelXp });
-    x.status = 'open';
+    if (same.docs.some((y) => y.data().uid !== uid && y.data().ym === m.ym)) throw new HttpsError('already-exists', 'এই মোবাইল নম্বরে অন্য অ্যাকাউন্ট থেকে এ মাসের পুরস্কার চাওয়া হয়েছে।');
+    await db.doc(`levelClaims/${uid}_${m.ym}_${r.level.n}`).create({ uid, ym: m.ym, name: String(user.name || '').slice(0, 60), phone, level: r.level.n, taka: m.taka, status: 'open', at: Date.now(), accuracy: r.stats.accuracy, days30: r.stats.days30, junk: data.junk, xp: r.levelXp });
+    m.waiting += m.taka;
+    m.taka = 0;
   }
+
   if (d.of) {
     const phone = ((((await db.doc('config/siteinfo').get()).data()) || {}).contact || {}).phone || undefined; // the number set in admin
     const name = user.name || 'আপনার সন্তান';

@@ -322,3 +322,10 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 .xp-reward { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .xp-reward > span { flex: 1; min-width: 0; } .xp-reward small { display: block; color: var(--muted); }
 .xp-reward em { font-style: normal; font-weight: 700; color: var(--muted); } .xp-reward .xp-got { color: #15803d; }
+.xp-gift b { font-size: 1.7rem; color: var(--brand); margin-right: 6px; }
+.xp-goal { margin: 10px 0; padding: 12px; border-radius: 14px; border: 1.5px solid var(--brand); }
+.xp-step { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.xp-step i { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font-style: normal; font-weight: 800; }
+.xp-step span { flex: 1; min-width: 0; } .xp-step small { display: block; color: var(--muted); }
+.xp-step.mine i { background: #0b2b55; color: var(--gold); } .xp-step.passed { opacity: .55; }
+.card details summary { cursor: pointer; padding: 10px 0; font-weight: 700; min-height: 44px; }
