@@ -1,4 +1,6 @@
 // Server code (Blaze plan). Only things a browser must never be allowed to do by itself.
+// these functions are small: a fraction of a CPU each keeps the project within Google's regional quota
+require('firebase-functions/v2').setGlobalOptions({ cpu: 'gcf_gen1' });
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
