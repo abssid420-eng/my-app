@@ -187,6 +187,7 @@ export async function renderBook(id) {
   if ($('#wantBk')) $('#wantBk').onclick = () => askRestock(p);
   if ($('#pwBtn')) $('#pwBtn').onclick = () => watchPrice(p);
   drawReviews(p);
+  pageTabs(p);
   showChat();
   drawTogether(p, list);
   if ($('#peek')) $('#peek').onclick = () => openReader(p);
@@ -201,13 +202,38 @@ export async function renderBook(id) {
   drawFab();
 }
 
+// short tabs that jump to the parts of a product page, and a share button
+function pageTabs(p) {
+  const top = $('.bk-page', C().root);
+  if (!top) return;
+  const cards = [...C().root.querySelectorAll(':scope > .card, :scope > #rvBox')];
+  const byTitle = (re) => cards.find((c) => re.test(c.querySelector('h3')?.textContent || ''));
+  const parts = [['বিবরণ', byTitle(/বিবরণ/)], ['যা থাকছে', byTitle(/যা থাকছে/)], ['তথ্য', byTitle(/তথ্য/)], ['মতামত', $('#rvBox', C().root)]].filter((x) => x[1]);
+  const nav = document.createElement('nav');
+  nav.className = 'bk-tabs';
+  nav.innerHTML = `${parts.map(([n], i) => `<button type="button" data-j="${i}">${n}</button>`).join('')}<button type="button" class="bk-share" aria-label="শেয়ার">${ic('send')} শেয়ার</button>`;
+  top.after(nav);
+  $$('[data-j]', nav).forEach((b) => b.onclick = () => { const el = parts[+b.dataset.j][1]; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 112, behavior: 'smooth' }); });
+  $('.bk-share', nav).onclick = async () => {
+    const url = `${location.origin}${location.pathname}#/book/${p.id}`;
+    try { if (navigator.share) await navigator.share({ title: p.title, url }); else { await navigator.clipboard.writeText(url); toast('লিংক কপি হয়েছে', 'ok'); } } catch (e) { /* closed without sharing */ }
+  };
+}
+
 // shown once the page's own buy buttons have scrolled away (phones)
 function stickyBuy(p) {
   const n = String((C().settings || {}).waNumber || '').replace(/\D/g, '').replace(/^88/, '');
   const bar = document.createElement('div');
   bar.className = 'bk-buybar';
   bar.innerHTML = `<div class="grow"><b>${fmtTk(p.price)}</b>${p.mrp > p.price ? ` <s>${fmtTk(p.mrp)}</s>` : ''}</div>${/^01\d{9}$/.test(n) ? `<a class="btn lp-wa" href="https://wa.me/88${n}?text=${encodeURIComponent(`${p.title} — এই বইটা সম্পর্কে জানতে চাই`)}" target="_blank" rel="noopener" aria-label="WhatsApp">${ic('chat')}</a>` : ''}<button class="btn">${ic('cart')} এখনই কিনুন</button>`;
-  bar.querySelector('button').onclick = () => $('#buyNow') && $('#buyNow').click();
+  const cartBtn = document.createElement('button');
+  cartBtn.type = 'button';
+  cartBtn.className = 'btn ghost bar-cart';
+  cartBtn.setAttribute('aria-label', 'কার্টে যোগ করো');
+  cartBtn.innerHTML = ic('cart');
+  bar.querySelector('button').before(cartBtn);
+  cartBtn.onclick = () => $('#addC') && $('#addC').click();
+  bar.querySelector('button:not(.bar-cart)').onclick = () => $('#buyNow') && $('#buyNow').click();
   C().root.appendChild(bar);
   const nav = document.querySelector('.bnav');
   if (nav && nav.offsetHeight) bar.style.bottom = `${nav.offsetHeight + 6}px`;

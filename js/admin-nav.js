@@ -100,3 +100,36 @@ export function watchTables(root) {
   new MutationObserver(() => { if (due) return; due = requestAnimationFrame(() => { due = 0; label(); }); }).observe(root, { childList: true, subtree: true });
   label();
 }
+
+// a box to find a student by name or number, and the latest orders and sign-ups
+export async function dashExtras(el, { students, openStudent, orders, open, can }) {
+  if (!can('students')) return;
+  const find = document.createElement('div');
+  find.className = 'a-find';
+  find.innerHTML = `<label>${ic('search')}<input id="aFind" type="search" placeholder="ছাত্রের নাম বা মোবাইল লেখো" autocomplete="off"></label><div class="a-hits" hidden></div>`;
+  el.prepend(find);
+  const out = find.querySelector('.a-hits');
+  let list = null;
+  find.querySelector('input').oninput = async (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    if (q.length < 2) { out.hidden = true; return; }
+    list = list || await students().catch(() => []);
+    const hits = list.filter((u) => `${u.name || ''} ${u.phone || ''} ${u.email || ''}`.toLowerCase().includes(q)).slice(0, 6);
+    out.hidden = false;
+    out.innerHTML = hits.length ? hits.map((u, i) => `<button type="button" data-h="${i}"><b>${esc(u.name || '—')}</b><small>${esc(u.phone || u.email || '')}</small></button>`).join('') : '<p>কাউকে পাওয়া যায়নি।</p>';
+    $$('[data-h]', out).forEach((b) => b.onclick = () => openStudent(hits[+b.dataset.h]));
+  };
+  const box = document.createElement('div');
+  box.className = 'a-latest';
+  el.appendChild(box);
+  const [us, os] = await Promise.all([students().catch(() => []), can('shop') ? orders().catch(() => []) : []]);
+  list = us;
+  const day = (t) => (t ? toBn(`${new Date(t).getDate()}/${new Date(t).getMonth() + 1}`) : '');
+  const newest = (a) => [...a].sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0)).slice(0, 5);
+  const block = (title, tab, rows) => `<div class="card"><div class="row-between"><h3>${title}</h3><button type="button" class="linkbtn small" data-all="${tab}">সব দেখুন</button></div>${rows || '<p class="muted small">এখনো কিছু নেই।</p>'}</div>`;
+  box.innerHTML = block('নতুন ছাত্র', 'students', newest(us).map((u, i) => `<button type="button" class="a-row" data-u="${i}"><i>${esc((u.name || '?').trim().slice(0, 1))}</i><span><b>${esc(u.name || '—')}</b><small>${esc(u.phone || u.email || '')}</small></span><em>${day(u.createdAt)}</em></button>`).join(''))
+    + (can('shop') ? block('সাম্প্রতিক অর্ডার', 'shop', newest(os).map((o) => `<div class="a-row"><i>${ic('book')}</i><span><b>${esc(o.name || '—')}</b><small>${esc(o.title || '')}</small></span><em>৳${toBn(Math.round(o.total || 0))}</em></div>`).join('')) : '');
+  const top = newest(us);
+  $$('[data-u]', box).forEach((b) => b.onclick = () => openStudent(top[+b.dataset.u]));
+  $$('[data-all]', box).forEach((b) => b.onclick = () => open(b.dataset.all));
+}

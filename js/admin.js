@@ -23,7 +23,7 @@ function fillMissing(q, url) {
 import { chapterKey, nextChapterId, findChapter } from './curriculum.js';
 import { GROUPS, TRACKS, VERSIONS, tracksFor, trackExam, bankKey } from './config.js';
 import { $, $$, h, esc, toBn, toast, modal, confirmBox, questionHtml, LABELS, fmtDate, setTheme, initTheme, explHtml, installErrorNet, ic } from './ui.js';
-import { drawMenu, quickGrid, bottomBar, greet, watchTables } from './admin-nav.js';
+import { drawMenu, quickGrid, bottomBar, greet, watchTables, dashExtras } from './admin-nav.js';
 // never run inside another site's frame (clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
 
@@ -266,7 +266,7 @@ function render() {
   window.scrollTo(0, 0);
   const v = $('#view');
   watchTables(root);
-  if (tab === 'dash') { if (role === 'teacher') shopA.renderTeacherDash(v); else plus.renderDashboard(v).then(() => { todayCard(v); if (v.isConnected) { quickGrid(v, navHelpers()); greet(v); } }); }
+  if (tab === 'dash') { if (role === 'teacher') shopA.renderTeacherDash(v); else plus.renderDashboard(v).then(() => { todayCard(v); if (v.isConnected) { quickGrid(v, navHelpers()); dashExtras(v, { ...navHelpers(), students: () => plus.loadStudents(), openStudent: async (u) => { const w = await S.getOne('wallets', u.uid).catch(() => null); plus.studentDetail(u, w); }, orders: async () => [...await S.list('orders'), ...await S.list('guestOrders')] }); greet(v); } }); }
   else if (tab === 'money') plus.renderMoney(v);
   else if (tab === 'pages') import('./admin-pages.js').then((m) => m.renderPagesAdmin(v, { S }));
   else if (tab === 'smslog') import('./admin-smslog.js').then((m) => m.renderSmsReport(v, { S, openStudent: async (uid) => { const u = (await plus.loadStudents()).find((x) => x.uid === uid); if (!u) return toast('ছাত্রের প্রোফাইল পাওয়া যায়নি', 'bad'); plus.studentDetail(u, await S.getWallet(uid).catch(() => null)); } }));
