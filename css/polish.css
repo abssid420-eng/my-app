@@ -69,3 +69,38 @@ html:not([data-theme="dark"]) body .hub-grid4 .hub { border-color: transparent; 
 .qgrid button.cur { outline: 3px solid var(--brand); outline-offset: 1px; }
 .st-head .pct-ring::before, .st-head .pct-ring::after { background: var(--ink-navy); }
 .st-head .pct-ring b { color: #fff; position: relative; z-index: 1; }
+
+/* about, contact and the other information pages */
+.doc-hero { background: var(--ink-navy); color: #fff; border-radius: 24px; padding: 26px 18px 22px; text-align: center; margin-bottom: 12px; box-shadow: var(--lift); }
+.doc-hero img { width: 76px; height: 76px; border-radius: 50%; box-shadow: 0 0 0 3px var(--gold); margin-bottom: 10px; }
+.doc-hero h1 { margin: 0; font-size: 23px; color: #fff; } .doc-hero p { margin: 6px 0 0; color: rgba(255,255,255,.78); font-size: 14px; }
+.doc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.doc-stats[hidden] { display: none; }
+.doc-stats span { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 4px; text-align: center; font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; box-shadow: var(--lift); }
+.doc-stats b { font-size: 22px; color: var(--brand); }
+.doc-acts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+.doc-acts a { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 2px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; color: var(--text); text-decoration: none; box-shadow: var(--lift); }
+.doc-acts a span { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
+.doc-acts a b { font-size: 11.5px; font-weight: 600; }
+.doc .doc-body { margin-bottom: 10px; }
+
+/* home: the greeting card is the page's top card */
+body .hello { background: var(--ink-navy) !important; color: #fff; border: 0; border-radius: 24px; box-shadow: var(--lift); }
+body .hello h1, body .hello h2, body .hello h3, body .hello b, body .hello strong { color: #fff !important; }
+body .hello p, body .hello span, body .hello small { color: rgba(255,255,255,.8) !important; }
+body .hello .stat, body .hello .stats > * { background: rgba(255,255,255,.09) !important; border-color: transparent !important; }
+body .hello .stat b, body .hello .stats b { color: var(--gold) !important; }
+body .hello button, body .hello .btn, body .hello a { background: rgba(255,255,255,.12) !important; color: #fff !important; border-color: transparent !important; }
+
+/* home top card: the three numbers sit on the navy, not on pale boxes */
+body .hello .today .today-stats > span { background: rgba(255,255,255,.1) !important; border: 0 !important; color: rgba(255,255,255,.82) !important; }
+body .hello .today .today-stats > span b { color: var(--gold) !important; }
+body .hello .goal-ring div b { color: #0b2b55 !important; }
+body .hello .goal-ring div span { color: #526077 !important; }
+
+/* computers: keep the reading width comfortable and use the room for grids */
+@media (min-width: 900px) {
+  body .st-head, body .doc { max-width: 760px; margin-left: auto; margin-right: auto; }
+  body .doc-acts a, body .doc-stats span { transition: transform .12s ease; }
+  body .doc-acts a:hover, body .card.next-step:hover { transform: translateY(-2px); }
+}

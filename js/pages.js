@@ -1,7 +1,7 @@
 // Information pages (about, contact, terms, refund ...). The owner edits them in the admin panel;
 // until a page is published, visitors do not see it. Saved as config/page_{id}; the shared facts and
 // the list of published pages are in config/siteinfo.
-import { esc, ic } from './ui.js';
+import { esc, ic, toBn } from './ui.js';
 
 const DRAFT = {
   about: ['আমাদের সম্পর্কে', `Orbit Academy সাভারের একটি শিক্ষা প্রতিষ্ঠান। ২০২৪ সাল থেকে আমরা HSC ও SSC শিক্ষার্থীদের অফলাইন ক্লাস নিচ্ছি। এই ওয়েবসাইট আমাদের অনলাইন প্ল্যাটফর্ম।
@@ -128,6 +128,25 @@ export async function siteInfo(S, fresh = false) {
   return info;
 }
 
+const HERO_LINE = { about: 'HSC ও SSC-এর প্রস্তুতি, সাভার থেকে সারা দেশে', contact: 'আমরা প্রতিদিন সকাল ৮টা থেকে রাত ১১টা পর্যন্ত আছি' };
+const CONTACT = [
+  ['phone', 'কল করো', 'tel:01940397703'],
+  ['chat', 'WhatsApp', 'https://wa.me/8801940397703'],
+  ['pin', 'ম্যাপ', 'https://maps.app.goo.gl/rNDx8gxpXXptneZU6'],
+  ['users', 'Facebook', 'https://www.facebook.com/orbitacademyonline/'],
+  ['video', 'YouTube', 'https://www.youtube.com/@OrbitAcademyOnline'],
+];
+// real numbers from the question bank: they grow on their own as questions are added
+async function showStats(S, el) {
+  const idx = await S.getIndex().catch(() => null);
+  if (!el || !idx) return;
+  const keys = Object.keys(idx);
+  const n = [keys.reduce((a, k) => a + (idx[k].count || 0), 0), new Set(keys.map((k) => k.split('.')[0])).size, new Set(keys.map((k) => k.split('.')[0].split('_').slice(0, 2).join('_'))).size];
+  if (!n[0]) return;
+  el.innerHTML = ['MCQ প্রশ্ন', 'অধ্যায়', 'বিষয়'].map((l, i) => `<span><b>${toBn(n[i])}</b>${l}</span>`).join('');
+  el.hidden = false;
+}
+
 export async function renderPage(S, root, id, { setTop, staff = false }) {
   if (!DRAFT[id]) { root.innerHTML = '<div class="card">পাতাটি পাওয়া যায়নি।</div>'; return; }
   const saved = await S.getOne('config', `page_${id}`).catch(() => null);
@@ -135,13 +154,21 @@ export async function renderPage(S, root, id, { setTop, staff = false }) {
   const site = await siteInfo(S);
   if (!page.published && !staff) { root.innerHTML = '<div class="card muted">পাতাটি শিগগিরই আসছে।</div>'; return; }
   setTop(page.title || titleOf(id), true);
+  const head = `<header class="doc-hero"><img src="icons/logo-192.png" alt=""><h1>${esc(page.title || titleOf(id))}</h1>${HERO_LINE[id] ? `<p>${HERO_LINE[id]}</p>` : ''}</header>`;
+  // each "## " part gets its own card
+  const cards = String(page.body || '').replace(/\r/g, '').split(/\n(?=## )/).filter((s) => s.trim()).map((s) => `<section class="card doc-body">${bodyHtml(s)}</section>`).join('');
+  const pics = (page.images || []).map((src) => (/^(data:image\/|https:\/\/)/.test(src) ? `<img class="doc-img" src="${esc(src)}" alt="">` : '')).join('');
   root.innerHTML = `<article class="doc">
     ${page.published ? '' : '<div class="card demo-note small">খসড়া — শুধু আপনি দেখছেন। অ্যাডমিন থেকে প্রকাশ করলে সবাই দেখবে।</div>'}
-    <header class="doc-head"><img src="icons/logo-192.png" alt=""><h1>${esc(page.title || titleOf(id))}</h1></header>
-    ${(page.images || []).map((src) => (/^(data:image\/|https:\/\/)/.test(src) ? `<img class="doc-img" src="${esc(src)}" alt="">` : '')).join('')}
-    <div class="card doc-body">${bodyHtml(page.body)}</div>
-    ${id === 'contact' ? '<a class="btn block big" href="https://wa.me/8801940397703" target="_blank" rel="noopener">WhatsApp করো</a>' : ''}
+    ${head}
+    ${id === 'about' ? '<div class="doc-stats" id="docStats" hidden></div>' : ''}
+    ${id === 'contact' ? `<nav class="doc-acts">${CONTACT.map(([ico, label, href]) => `<a href="${href}" ${href.startsWith('tel:') ? '' : 'target="_blank" rel="noopener"'}><span>${ic(ico)}</span><b>${label}</b></a>`).join('')}</nav>` : ''}
+    ${pics}
+    ${cards}
+    ${id === 'about' ? '<a class="btn block big" href="#/">প্র্যাকটিস শুরু করো</a>' : ''}
+    ${id === 'faq' || id === 'refund' ? '<a class="btn block big ghost" href="#/page/contact">আরও প্রশ্ন? যোগাযোগ করো</a>' : ''}
   </article>`;
+  if (id === 'about') showStats(S, root.querySelector('#docStats'));
   footer(root.querySelector('.doc'), site);
 }
 
