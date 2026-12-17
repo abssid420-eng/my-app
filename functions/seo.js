@@ -185,13 +185,52 @@ document.getElementById('share').onclick=function(){var u=location.origin+'/free
   });
 }
 
+// courses and books that are really on sale (not samples)
+const published1 = async (col, kind) => (await getFirestore().collection(col).where('published', '==', true).limit(500).get()).docs.filter((d) => !d.data().demo).map((d) => `/${kind}/${d.id}`);
 async function sitemap() {
   const { published } = await facts();
   const all = await catalog();
   const urls = ['/', '/classes/', '/free-test', '/contact', ...(published.includes('about') ? ['/about'] : []),
     ...[...new Set(all.map((s) => `/classes/${s.level}/`))],
-    ...all.flatMap((s) => [`/classes/${s.level}/${s.id}/`, ...s.chapters.map((c) => `/classes/${s.level}/${s.id}/${c.id}/`)])];
+    ...all.flatMap((s) => [`/classes/${s.level}/${s.id}/`, ...s.chapters.map((c) => `/classes/${s.level}/${s.id}/${c.id}/`)]),
+    ...(await published1('courses', 'c')), ...(await published1('products', 'b'))];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`;
+}
+
+// ---------- a share page for one course or book: Facebook reads its own title, price and picture,
+// and a visitor goes straight into the app (the tracking words of the ad are kept) ----------
+const KIND = { c: ['courses', 'course', 'কোর্স', 'Course'], b: ['products', 'book', 'বই', 'Product'] };
+async function item(kind, id) {
+  if (!/^[\w-]{3,60}$/.test(id)) return null;
+  const x = (await getFirestore().doc(`${KIND[kind][0]}/${id}`).get()).data();
+  return x && x.published === true && !x.demo ? x : null;
+}
+async function sharePage(req, res, kind, id) {
+  const x = await item(kind, id);
+  const query = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+  if (!x) { res.status(404).type('html').send('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><p>পাতাটি পাওয়া যায়নি। <a href="/">Orbit Academy</a></p>'); return; }
+  const price = Number(x.salePrice) > 0 && (!x.saleUntil || x.saleUntil > Date.now()) ? Number(x.salePrice) : Number(x.price) || 0;
+  const title = `${x.title}`.slice(0, 90);
+  const bits = [price ? `৳${price.toLocaleString('bn-BD')}` : 'ফ্রি', ...(x.highlights || []).slice(0, 2)];
+  const desc = `${bits.join(' · ')} — Orbit Academy`.slice(0, 200);
+  const to = `/${query}#/${KIND[kind][1]}/${id}`;
+  const img = String(x.cover || '').startsWith('data:image/') ? `${SITE}/og/${kind}/${id}.jpg?v=${x.updatedAt || 0}` : /^https:/.test(x.cover || '') ? x.cover : `${SITE}/icons/share-1200x630.jpg`;
+  const ld = { '@context': 'https://schema.org', '@type': KIND[kind][3], name: x.title, description: String(x.desc || desc).slice(0, 500), image: img, ...(kind === 'c' ? { provider: { '@type': 'Organization', name: 'Orbit Academy', url: SITE } } : {}), offers: { '@type': 'Offer', price, priceCurrency: 'BDT', url: `${SITE}/${kind}/${id}` } };
+  res.type('html').send(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)} | Orbit Academy</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}/${kind}/${id}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Orbit Academy"><meta property="og:locale" content="bn_BD">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}/${kind}/${id}"><meta property="og:image" content="${esc(img)}">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
+<script src="/js/go.js" data-to="${esc(to)}" defer></script></head>
+<body style="font-family:sans-serif;max-width:520px;margin:30px auto;padding:0 16px;text-align:center">
+<h1 style="font-size:1.3rem">${esc(x.title)}</h1><p>${esc(desc)}</p><p><a href="${esc(to)}">${KIND[kind][2]}টি দেখুন →</a></p></body></html>`);
+}
+async function shareImage(res, kind, id) {
+  const x = await item(kind, id);
+  const m = x && String(x.cover || '').match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+  if (!m) { res.redirect(302, '/icons/share-1200x630.jpg'); return; }
+  res.set('Cache-Control', 'public, max-age=86400').type(m[1]).send(Buffer.from(m[2], 'base64'));
 }
 
 exports.seo = onRequest({ region: 'asia-south1', maxInstances: 2, invoker: 'public' }, async (req, res) => {
@@ -199,6 +238,10 @@ exports.seo = onRequest({ region: 'asia-south1', maxInstances: 2, invoker: 'publ
     let path = req.path;
     res.set('Cache-Control', 'public, max-age=600');
     if (path === '/sitemap.xml') { res.type('application/xml').send(await sitemap()); return; }
+    const share = path.match(/^\/(c|b)\/([\w-]+)\/?$/);
+    if (share) { await sharePage(req, res, share[1], share[2]); return; }
+    const pic = path.match(/^\/og\/(c|b)\/([\w-]+)\.jpg$/);
+    if (pic) { await shareImage(res, pic[1], pic[2]); return; }
     // one address for each page: /classes/... ends with a slash, /about and /contact do not
     const want = path.startsWith('/classes') ? path.replace(/\/*$/, '/') : path.replace(/(.)\/+$/, '$1');
     if (want !== path) { res.redirect(301, want); return; }
