@@ -1,6 +1,6 @@
 // Offline support: the app's own files are always checked with the server when online (so a reload
 // shows the newest version at once) and served from cache only when offline. Firebase traffic is not touched (it has its own offline cache).
-const CACHE = 'orbit-v179';
+const CACHE = 'orbit-v180';
 const SHELL = [
   './', 'index.html', 'admin.html', 'teacher.html', 'css/app.css', 'css/theme.css', 'css/landing-page.css', 'css/book-page.css', 'css/dashboard.css', 'css/classroom.css', 'css/polish.css', 'css/game.css', 'css/admin-nav.css', 'manifest.json', 'icons/logo.png', 'icons/logo-192.png', 'icons/icon-192.png', 'icons/apple-180.png',
   'js/app.js', 'js/store.js', 'js/config.js', 'js/curriculum.js', 'js/ui.js', 'js/mathfix.js', 'js/course-room.js', 'js/course-quiz.js', 'js/iconize.js', 'js/sources.js', 'js/battle.js', 'js/arcade.js', 'js/sound.js', 'js/weak.js', 'js/modes.js', 'js/lab.js', 'js/gems.js', 'js/game-lobby.js', 'js/game-art.js', 'js/calm.js', 'js/daily.js', 'js/fx.js', 'js/trophies.js',
@@ -70,7 +70,7 @@ function fetchAndKeep(req, url, cache) {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data.json().data || {}; } catch { /* a push without our data shows the plain notice */ }
-  e.waitUntil(self.registration.showNotification(d.title || 'Orbit Academy', { body: d.body || '', icon: 'icons/icon-192.png', 'icons/apple-180.png', badge: 'icons/icon-192.png', 'icons/apple-180.png', tag: d.id || undefined, data: { link: d.link || '' } }));
+  e.waitUntil(self.registration.showNotification(d.title || 'Orbit Academy', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.id || undefined, data: { link: d.link || '' } }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();

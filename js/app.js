@@ -166,7 +166,12 @@ if ('serviceWorker' in navigator) {
   }
   const hadSw = !!navigator.serviceWorker.controller;
   let newVersion = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSw) newVersion = true; });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadSw) return;
+    // just opened: switch to the new version now, so nobody keeps looking at the old one
+    if (performance.now() < 30000 && !document.body.classList.contains('qz-on')) location.reload();
+    else newVersion = true;
+  });
   window.addEventListener('hashchange', () => { if (newVersion) { newVersion = false; location.reload(); } });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     // an app left open in the background looks for a new version when it comes back
