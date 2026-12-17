@@ -5,9 +5,7 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getFirestore } = require('firebase-admin/firestore');
 
-const NEED = 100; // more than this many different MCQ
-const SIZE = 25;
-const MINUTES = 25;
+const rewards = require('./rewards');
 const GRACE = 10; // minutes of slack for a slow phone
 const HOUR = 3600000;
 
@@ -33,12 +31,15 @@ async function progressOf(db, uid) {
   return d.json ? JSON.parse(d.json) : d;
 }
 
-async function makePaper(db, map) {
+// the numbers the owner can change (config/app.exam): questions = minutes = size
+const settings = async (db) => rewards.config((((await db.doc('config/app').get()).data()) || {}).exam);
+
+async function makePaper(db, map, size) {
   const picks = shuffle(Object.entries(map).flatMap(([key, ids]) => ids.map((id) => ({ key, id }))));
   const banks = new Map();
   const out = [];
   for (const { key, id } of picks) {
-    if (out.length >= SIZE) break;
+    if (out.length >= size) break;
     if (!banks.has(key)) {
       const meta = (await db.doc(`chapters/${key}`).get()).data();
       const all = [];
@@ -54,20 +55,92 @@ async function makePaper(db, map) {
   return out;
 }
 
-async function board(ref, uid) {
-  const list = (await ref.collection('entries').where('score', '>=', 0).limit(3000).get()).docs.map((d) => ({ uid: d.id, ...d.data() }));
-  list.sort((a, b) => b.score / b.n - a.score / a.n || a.took - b.took);
-  const mine = list.findIndex((x) => x.uid === uid);
-  return { total: list.length, rank: mine + 1, top: list.slice(0, 20).map((x) => ({ name: x.name, score: x.score, n: x.n, took: x.took, me: x.uid === uid })) };
+// the latest Friday that has already come (today counts), in Bangladesh
+const lastFriday = () => friday(Date.now() - 6 * 24 * HOUR);
+
+// everyone who handed in, both classes, with their leaderboard point
+async function players(db, week) {
+  const out = [];
+  for (const level of ['hsc', 'ssc']) {
+    const list = await db.collection(`weeklyExams/${week}_${level}/entries`).where('score', '>=', 0).limit(5000).get();
+    list.docs.forEach((d) => { const e = d.data(); out.push({ uid: d.id, level, name: e.name, score: e.score, n: e.n, mcq: e.mcq || 0, took: e.took || 0 }); });
+  }
+  return out;
 }
 
-// the owner's side: is the exam held this Friday, and how many are ready for it
+const badgesOf = async (db, uid) => ((await db.doc(`examStats/${uid}`).get()).data()) || { gold: 0, silver: 0, bronze: 0, top10: 0, wins: 0, points: 0 };
+
+// the two boards of a week: the whole academy and one class
+async function ranking(db, uid, week, level) {
+  const cfg = await settings(db);
+  const calc = rewards.calculateWeeklyRewards(await players(db, week), cfg);
+  const paid = (((await db.doc(`weeklyExams/${week}`).get()).data()) || {}).paid === true;
+  const reward = (list) => new Map(list.map((x) => [x.uid, x.reward]));
+  const table = async (list, winners) => {
+    const won = reward(winners);
+    const row = (p, i) => ({ rank: i + 1, id: p.uid, me: p.uid === uid, name: p.name, level: p.level, score: p.score, n: p.n, mcq: p.mcq, point: p.point, reward: won.get(p.uid) || 0 });
+    const rows = list.map(row);
+    const shown = rows.slice(0, 20);
+    const mine = rows.find((r) => r.me) || null;
+    for (const r of shown.slice(0, 10)) r.badges = await badgesOf(db, r.id);
+    return { total: rows.length, top: shown, mine };
+  };
+  const universal = await table(calc.players, calc.universal);
+  const mineClass = await table(calc.players.filter((p) => p.level === level), calc.classes[level] || []);
+  return { week, paid, today: todayBd() === week, universal, class: mineClass, myReward: calc.totals[uid] || null, minAccuracy: cfg.minAccuracy, minMcq: cfg.minMcq, badges: await badgesOf(db, uid) };
+}
+
+// adds each winner's points to the gift balance of the wallet, once, and counts the badges
+async function payOut(db, week, by) {
+  const cfg = await settings(db);
+  const calc = rewards.calculateWeeklyRewards(await players(db, week), cfg);
+  const rankOf = new Map(calc.universal.map((x) => [x.uid, x.rank]));
+  Object.values(calc.classes).forEach((list) => list.forEach((x) => { if (!rankOf.has(x.uid)) rankOf.set(x.uid, 100 + x.rank); }));
+  let people = 0;
+  let total = 0;
+  for (const [uid, won] of Object.entries(calc.totals)) {
+    const amount = cfg.pointsPerTaka > 0 ? Math.floor(won.total / cfg.pointsPerTaka) : 0;
+    if (amount <= 0) continue;
+    const txRef = db.doc(`walletTx/exam_${week}_${uid}`);
+    const done = await db.runTransaction(async (t) => {
+      if ((await t.get(txRef)).exists) return false;
+      const wRef = db.doc(`wallets/${uid}`);
+      const sRef = db.doc(`examStats/${uid}`);
+      const w = { balance: 0, planUntil: 0, plan: '', free: [], joined: {}, lastJoin: '', paid: {}, lastPaid: '', ...((await t.get(wRef)).data() || {}) };
+      const s = { gold: 0, silver: 0, bronze: 0, top10: 0, wins: 0, points: 0, ...((await t.get(sRef)).data() || {}) };
+      const rank = rankOf.get(uid);
+      if (rank === 1) s.gold += 1; else if (rank === 2) s.silver += 1; else if (rank === 3) s.bronze += 1;
+      if (rank <= 10) s.top10 += 1;
+      s.wins += 1;
+      s.points += won.total;
+      s.last = { week, rank, reward: won.total };
+      w.bonus = (w.bonus || 0) + amount;
+      w.updatedAt = Date.now();
+      t.set(wRef, w);
+      t.set(sRef, s);
+      t.set(txRef, { uid, amount, kind: 'reward', note: `সাপ্তাহিক পরীক্ষার পুরস্কার (ইউনিভার্সাল ${won.universal} + ক্লাস ${won.class})`, by: 'Orbit Academy', balance: w.balance, at: Date.now() });
+      t.set(db.collection('notes').doc(), { to: uid, title: 'অভিনন্দন! পুরস্কার পেয়েছ', body: `সাপ্তাহিক পরীক্ষায় তুমি ${won.total} পয়েন্ট জিতেছ।`, link: '#/ranking', read: false, at: Date.now() });
+      return true;
+    });
+    if (done) { people += 1; total += amount; }
+  }
+  await db.doc(`weeklyExams/${week}`).set({ paid: true, paidAt: Date.now(), paidBy: by }, { merge: true });
+  return { week, people, total };
+}
+
+// the owner's side: is the exam held this Friday; the last exam's rewards
 async function desk(db, uid, d) {
   const me = await db.doc(`admins/${uid}`).get();
-  if (!me.exists || me.data().role === 'teacher') throw new HttpsError('permission-denied', 'শুধু মালিক পরীক্ষা অনুমোদন করতে পারবেন।');
+  if (!me.exists || me.data().role === 'teacher') throw new HttpsError('permission-denied', 'শুধু মালিক এটা করতে পারবেন।');
+  const past = lastFriday();
+  if (d.do === 'pay') {
+    if (todayBd() === past) throw new HttpsError('failed-precondition', 'শুক্রবার শেষ হওয়ার পর পুরস্কার পাঠানো যাবে।');
+    return payOut(db, past, uid);
+  }
   const week = friday(Date.now() + (d.when === 'next' ? 7 * 24 * HOUR : 0));
   const ref = db.doc(`weeklyExams/${week}`);
   if (d.do === 'approve' || d.do === 'cancel') await ref.set({ approved: d.do === 'approve', by: uid, at: Date.now() }, { merge: true });
+  const cfg = await settings(db);
   const approved = ((await ref.get()).data() || {}).approved === true;
   let ready = 0;
   let practising = 0;
@@ -76,11 +149,21 @@ async function desk(db, uid, d) {
     const data = doc.data();
     const p = data.json ? JSON.parse(data.json) : data;
     const n = p.wk && p.wk.id === week ? count(p.wk.q || {}) : 0;
-    if (n > NEED) ready += 1; else if (n) practising += 1;
+    if (n > cfg.minMcq) ready += 1; else if (n) practising += 1;
   }
-  let joined = 0;
-  for (const level of ['hsc', 'ssc']) joined += (await db.collection(`weeklyExams/${week}_${level}/entries`).count().get()).data().count;
-  return { week, approved, ready, practising, joined, need: NEED };
+  const list = await players(db, week);
+  const lastList = past === week ? list : await players(db, past);
+  const calc = rewards.calculateWeeklyRewards(lastList, cfg);
+  const last = {
+    week: past,
+    paid: (((await db.doc(`weeklyExams/${past}`).get()).data()) || {}).paid === true,
+    open: todayBd() === past,
+    joined: lastList.length,
+    budget: calc.budget,
+    spent: calc.spent,
+    winners: Object.entries(calc.totals).map(([u, x]) => ({ name: (calc.players.find((p) => p.uid === u) || {}).name, ...x })).sort((a, b) => b.total - a.total).slice(0, 30),
+  };
+  return { week, approved, ready, practising, joined: list.length, need: cfg.minMcq, config: cfg, last };
 }
 
 exports.weekly = onCall({ region: 'asia-south1', maxInstances: 3 }, async (req) => {
@@ -88,37 +171,42 @@ exports.weekly = onCall({ region: 'asia-south1', maxInstances: 3 }, async (req) 
   if (!uid) throw new HttpsError('unauthenticated', 'আগে লগইন করো।');
   const db = getFirestore();
   const d = req.data || {};
-  if (['desk', 'approve', 'cancel'].includes(d.do)) return desk(db, uid, d);
+  if (['desk', 'approve', 'cancel', 'pay'].includes(d.do)) return desk(db, uid, d);
 
   const level = d.level === 'ssc' ? 'ssc' : 'hsc';
+  if (d.do === 'ranking') return ranking(db, uid, lastFriday(), level);
+  // the student's own badges, for the home banner and the profile
+  if (d.do === 'mine') return { badges: await badgesOf(db, uid), week: lastFriday() };
+
+  const cfg = await settings(db);
   const week = friday();
   const ref = db.doc(`weeklyExams/${week}_${level}`);
   const mine = ref.collection('entries').doc(uid);
   const entry = (await mine.get()).data();
-  const done = async (e) => ({ week, done: true, today: todayBd() === week, score: e.score, n: e.n, answers: e.paper.map((q) => ({ stem: q.stem, right: q.opts[q.ans] })), ...(await board(ref, uid)) });
+  const done = async (e) => ({ week, done: true, today: todayBd() === week, score: e.score, n: e.n, mcq: e.mcq, point: rewards.point(e.score, e.mcq), answers: e.paper.map((q) => ({ stem: q.stem, right: q.opts[q.ans] })) });
   if (entry && entry.score >= 0) return done(entry);
 
   const approved = ((await db.doc(`weeklyExams/${week}`).get()).data() || {}).approved === true;
   const map = practised(await progressOf(db, uid), week, level);
-  const state = { week, approved, today: todayBd() === week, solved: count(map), need: NEED, n: SIZE, minutes: MINUTES, started: !!entry };
+  const state = { week, approved, today: todayBd() === week, solved: count(map), need: cfg.minMcq, n: cfg.size, minutes: cfg.size, started: !!entry };
   if (d.do !== 'start' && d.do !== 'submit') return state;
 
-  const send = (e) => ({ week, start: e.start, end: e.start + MINUTES * 60000, questions: e.paper.map((q) => ({ id: q.id, stem: q.stem, opts: q.opts })) });
+  const send = (e) => ({ week, start: e.start, end: e.start + e.paper.length * 60000, questions: e.paper.map((q) => ({ id: q.id, stem: q.stem, opts: q.opts })) });
   if (d.do === 'start') {
     if (!state.today || (!approved && !entry)) throw new HttpsError('failed-precondition', 'পরীক্ষা এখন খোলা নেই।');
     if (entry) return send(entry);
-    if (state.solved <= NEED) throw new HttpsError('failed-precondition', `${NEED}টির বেশি MCQ করলে পরীক্ষা দিতে পারবে।`);
-    const paper = await makePaper(db, map);
+    if (state.solved <= cfg.minMcq) throw new HttpsError('failed-precondition', `${cfg.minMcq}টির বেশি MCQ করলে পরীক্ষা দিতে পারবে।`);
+    const paper = await makePaper(db, map, cfg.size);
     if (paper.length < 10) throw new HttpsError('failed-precondition', 'তোমার পড়া প্রশ্ন থেকে পরীক্ষা বানানো গেল না।');
     const u = (await db.doc(`users/${uid}`).get()).data() || {};
-    const made = { name: String(u.name || 'শিক্ষার্থী').slice(0, 40), start: Date.now(), score: -1, paper };
+    const made = { name: String(u.name || 'শিক্ষার্থী').slice(0, 40), start: Date.now(), score: -1, mcq: state.solved, paper };
     await mine.set(made);
     return send(made);
   }
   // handing in also works a few minutes past midnight for a paper started in time
   if (!entry) throw new HttpsError('failed-precondition', 'আগে পরীক্ষা শুরু করো।');
   const picks = Array.isArray(d.picks) ? d.picks : [];
-  const late = Date.now() > entry.start + (MINUTES + GRACE) * 60000;
+  const late = Date.now() > entry.start + (entry.paper.length + GRACE) * 60000;
   const score = late ? 0 : entry.paper.reduce((a, q, i) => a + (picks[i] != null && picks[i] === q.opts[q.ans] ? 1 : 0), 0);
   const e = { ...entry, score, n: entry.paper.length, took: Math.round((Date.now() - entry.start) / 1000), at: Date.now() };
   await mine.set(e);

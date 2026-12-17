@@ -4,7 +4,7 @@ import { $, $$, esc, toBn, toast, confirmBox, once, ic, icon, fmtDate, fmtTime, 
 const day = (week) => fmtDate(new Date(`${week}T09:00:00`).getTime());
 const mins = (s) => `${toBn(Math.floor(s / 60))} মি. ${toBn(s % 60)} সে.`;
 
-export const NEED = 100; // the server checks the same
+// (the minimum comes from the settings; the server checks the same)
 // today in Bangladesh, and the Friday on or after it (as on the server)
 const todayBd = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
 function friday(after = 0) {
@@ -34,7 +34,7 @@ const solvedIn = (prog, level) => {
   const id = countingFor(prog) || friday();
   return prog.wk && prog.wk.id === id ? Object.entries(prog.wk.q).filter(([k]) => k.startsWith(`${level}_`)).reduce((a, [, x]) => a + x.length, 0) : 0;
 };
-export function weeklyCardHtml(prog, level) {
+export function weeklyCardHtml(prog, level, NEED = 100) {
   const n = solvedIn(prog, level);
   return `<a class="plan-card wk-card" href="#/weekly"><span class="plan-ico">${icon('trophy')}</span>
     <span class="grow"><b>শুক্রবারের ফ্রি পরীক্ষা</b><small>${n > NEED ? `তুমি যোগ্য — ${toBn(n)}টি MCQ হয়েছে` : `পরের পরীক্ষার জন্য ${toBn(n)} / ${toBn(NEED)}টি MCQ`}</small>
@@ -103,9 +103,9 @@ function exam(root, { S, level, s, show }) {
 
 function result(root, r) {
   root.innerHTML = `<section class="plan-hero"><p>${day(r.week)}-এর পরীক্ষা</p><h1>${toBn(r.score)} / ${toBn(r.n)}</h1>
-      <div class="plan-stats"><span><b>${r.rank ? toBn(r.rank) : '—'}</b>তোমার অবস্থান</span><span><b>${toBn(r.total)}</b>জন দিয়েছে</span><span><b>${toBn(Math.round((r.score / r.n) * 100))}%</b>সঠিক</span></div></section>
-    <div class="card"><h3>${ic('trophy')} মেধাতালিকা</h3>${r.top.map((x, i) => `<div class="wk-row ${x.me ? 'me' : ''}"><i>${toBn(i + 1)}</i><span><b>${esc(x.name)}</b><small>${mins(x.took || 0)}</small></span><em>${toBn(x.score)}</em></div>`).join('')}</div>
+      <div class="plan-stats"><span><b>${toBn(r.point)}</b>লিডারবোর্ড পয়েন্ট</span><span><b>${toBn(r.mcq || 0)}</b>সপ্তাহের MCQ</span><span><b>${toBn(Math.round((r.score / r.n) * 100))}%</b>সঠিক</span></div></section>
+    <a class="btn block big" href="#/ranking">${ic('trophy')} লিডারবোর্ড দেখো</a>
     <div class="card"><h3>সঠিক উত্তর</h3><ol class="wk-ans">${r.answers.map((a) => `<li><div>${a.stem}</div><b>${a.right}</b></li>`).join('')}</ol></div>
-    <p class="muted center">পরের পরীক্ষা শুক্রবারে।</p>`;
+    <p class="muted center"><a href="#/ranking">গত পরীক্ষার লিডারবোর্ড</a> · পরের পরীক্ষা শুক্রবারে।</p>`;
   window.scrollTo(0, 0);
 }

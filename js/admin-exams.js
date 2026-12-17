@@ -14,6 +14,7 @@ export async function renderExamDesk(v, { S }) {
       <p class="muted small">প্রত্যেক ছাত্রের প্রশ্ন তার নিজের এ সপ্তাহের পড়া থেকে আসবে, তাই প্রশ্ন দেখে অনুমোদনের দরকার নেই। যোগ্য হতে ${toBn(r.need)}টির বেশি MCQ লাগবে।</p>
       <p>${when === 'this' ? `এখন পর্যন্ত যোগ্য <b>${toBn(r.ready)}</b> জন · পড়ছে কিন্তু এখনো যোগ্য নয় <b>${toBn(r.practising)}</b> জন${r.joined ? ` · পরীক্ষা দিয়েছে <b>${toBn(r.joined)}</b> জন` : ''}` : 'আগেই ঠিক করে রাখতে পারেন।'}</p>
       <div class="row-end">${r.approved ? '<button type="button" class="btn ghost" id="exOff">পরীক্ষা বন্ধ করুন</button>' : `<button type="button" class="btn ok" id="exOk">${ic('check')} পরীক্ষা হবে — অনুমোদন দিন</button>`}</div></div>
+    ${rewardCard(r)}${settingsCard(r.config || {})}
     <div class="card"><h3>${ic('pencil')} লগইন-ছাড়া ফ্রি মডেল টেস্ট</h3><p class="muted small">অ্যাডমিন → ওয়েবসাইটের পাতা থেকে অধ্যায় বেছে সেভ করলেই চালু হয়; "বন্ধ" রাখলে কোনো টেস্ট দেখা যায় না।</p><button type="button" class="btn ghost" id="exFree">ওয়েবসাইটের পাতা খুলুন</button></div>`;
   const again = () => renderExamDesk(v, { S });
   $$('[data-wh]', v).forEach((b) => b.onclick = () => { when = b.dataset.wh; again(); });
@@ -25,6 +26,43 @@ export async function renderExamDesk(v, { S }) {
       try { await S.weekly({ do: action, when }); toast(done, 'ok'); again(); } catch (e) { toast(e.message, 'bad'); }
     });
   };
+  bindRewards(v, r, S, again);
   run('#exOk', 'approve', `${day(r.week)} শুক্রবার পরীক্ষা হবে — অনুমোদন দেবেন?`, 'অনুমোদন হয়েছে');
   run('#exOff', 'cancel', 'এই শুক্রবারের পরীক্ষা বন্ধ করবেন?', 'পরীক্ষা বন্ধ করা হয়েছে');
+}
+// the last exam: what will be given, and the button that puts it into the winners' wallets
+function rewardCard(r) {
+  const x = r.last;
+  if (!x || !x.joined) return `<div class="card"><h3>${ic('gift')} পুরস্কার</h3><p class="muted small">এখনো কোনো পরীক্ষা কেউ দেয়নি।</p></div>`;
+  return `<div class="card"><div class="row-between"><h3>${ic('gift')} ${day(x.week)}-এর পুরস্কার</h3><span class="chip ${x.paid ? 'ok' : 'warn'}">${x.paid ? 'পাঠানো হয়েছে' : 'পাঠানো হয়নি'}</span></div>
+    <p class="small">দিয়েছে <b>${toBn(x.joined)}</b> জন · বাজেট <b>${toBn(x.budget)}</b> পয়েন্ট · ভাগ হবে <b>${toBn(x.spent)}</b></p>
+    ${x.winners.map((w, i) => `<div class="ex-sub"><span class="grow"><b>${toBn(i + 1)}. ${esc(w.name || '—')}</b><small>ইউনিভার্সাল ${toBn(w.universal)} + ক্লাস ${toBn(w.class)}</small></span><b>${toBn(w.total)}</b></div>`).join('') || '<p class="muted small">কেউ ন্যূনতম শর্ত পূরণ করেনি।</p>'}
+    ${!x.paid && !x.open && x.winners.length ? `<div class="row-end"><button type="button" class="btn ok" id="exPay">${ic('send')} পয়েন্ট ওয়ালেটে পাঠান</button></div>` : ''}${x.open ? '<p class="muted small">শুক্রবার শেষ হলে পাঠানো যাবে।</p>' : ''}</div>`;
+}
+
+const FIELDS = [['budget', 'প্রতি পরীক্ষার্থী পয়েন্ট (টাকার সমান)'], ['pointsPerTaka', '১ টাকায় কত পয়েন্ট'], ['universalPct', 'ইউনিভার্সাল লিডারবোর্ডের ভাগ (%)'], ['minAccuracy', 'পুরস্কারের ন্যূনতম নম্বর (%)'], ['minMcq', 'যোগ্যতার MCQ (এর বেশি)'], ['size', 'প্রশ্ন সংখ্যা (প্রতিটায় ১ মিনিট)']];
+const TIERS = [['r1', '১ম (%)'], ['r2', '২য় (%)'], ['r3', '৩য় (%)'], ['top10', '৪–১০ম (%)'], ['a', 'টপ ১% (%)'], ['b', '১–২% (%)'], ['c', '২–৩% (%)'], ['d', '৩–৪% (%)'], ['e', '৪–৫% (%)']];
+function settingsCard(c) {
+  const field = ([k, label], value) => `<label class="field"><span>${label}</span><input type="number" min="0" step="any" data-cfg="${k}" value="${esc(String(value ?? ''))}"></label>`;
+  return `<details class="card"><summary><b>${ic('sliders')} পুরস্কার ও পরীক্ষার নিয়ম</b></summary>
+    <div class="ex-grid">${FIELDS.map((f) => field(f, c[f[0]])).join('')}</div><p class="muted small">ধাপের ভাগ</p>
+    <div class="ex-grid three">${TIERS.map((f) => field(f, (c.weights || {})[f[0]])).join('')}</div>
+    <div class="row-end"><button type="button" class="btn" id="exSave">সেভ</button></div></details>`;
+}
+
+function bindRewards(v, r, S, again) {
+  const save = $('#exSave', v);
+  if (save) save.onclick = once(save, async () => {
+    const value = (k) => Number($(`[data-cfg="${k}"]`, v).value);
+    const exam = Object.fromEntries(FIELDS.map(([k]) => [k, value(k)]));
+    exam.weights = Object.fromEntries(TIERS.map(([k]) => [k, value(k)]));
+    if (Object.values({ ...exam, weights: 0 }).some((x) => !Number.isFinite(x) || x < 0)) return toast('সব ঘরে সঠিক সংখ্যা দিন', 'bad');
+    try { await S.saveAppSettings({ exam }); toast('সেভ হয়েছে', 'ok'); again(); } catch (e) { toast(e.message, 'bad'); }
+    return null;
+  });
+  const pay = $('#exPay', v);
+  if (pay) pay.onclick = once(pay, async () => {
+    if (!(await confirmBox(`${toBn(r.last.spent)} পয়েন্ট বিজয়ীদের ওয়ালেটে গিফট টাকা হিসেবে যোগ হবে। এটা ফেরানো যায় না। পাঠাবেন?`, 'পাঠান', 'না'))) return;
+    try { const x = await S.weekly({ do: 'pay' }); toast(`${toBn(x.people)} জনকে ৳${toBn(x.total)} পাঠানো হয়েছে`, 'ok'); again(); } catch (e) { toast(e.message, 'bad'); }
+  });
 }

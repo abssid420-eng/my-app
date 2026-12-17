@@ -278,3 +278,30 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 .rc-btn { flex: none; width: 36px; height: 36px; margin-left: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--brand); display: grid; place-items: center; cursor: pointer; }
 .rc-btn svg.i { width: 18px; height: 18px; }
 .wk-bar { display: block; height: 6px; margin-top: 6px; border-radius: 99px; background: var(--line); overflow: hidden; } .wk-bar u { display: block; height: 100%; background: var(--gold); }
+
+/* ---------------- leaderboard, badges, champions ---------------- */
+.rk-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; margin-bottom: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.rk-tabs button { min-height: 42px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-weight: 700; cursor: pointer; }
+.rk-tabs button.on { background: #0b2b55; color: #fff; }
+.rk-hero { background: linear-gradient(180deg, #0b2b55, #14509c); color: #fff; border-radius: 22px; padding: 16px 10px 0; margin-bottom: 12px; text-align: center; overflow: hidden; }
+.rk-hero p { margin: 0 0 8px; opacity: .85; font-size: .88rem; } .rk-hero h2 { color: #fff; padding-bottom: 18px; }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; }
+.pod { flex: 1; min-width: 0; max-width: 150px; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; padding: 0; color: #fff; font: inherit; cursor: pointer; }
+.pod b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .86rem; } .pod small { font-size: .76rem; opacity: .85; } .pod i { font-style: normal; font-weight: 800; color: var(--gold); font-size: .82rem; }
+.pod u { display: block; width: 100%; height: 44px; margin-top: 6px; border-radius: 12px 12px 0 0; background: rgba(255,255,255,.14); }
+.pod.r1 u { height: 72px; background: linear-gradient(180deg, #f6c453, #b9801a); } .pod.r2 u { height: 54px; background: linear-gradient(180deg, #d7dee8, #8b98ab); } .pod.r3 u { height: 40px; background: linear-gradient(180deg, #e0a074, #9a5a30); }
+.pod-av, .champ-av { position: relative; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 50%; background: #fff; color: #0b2b55; font-weight: 800; font-size: 1.4rem; border: 3px solid #cbd5e1; margin-bottom: 8px; }
+.pod.r1 .pod-av { width: 72px; height: 72px; font-size: 1.7rem; border-color: var(--gold); box-shadow: 0 0 22px rgba(242,182,50,.75); } .pod.r3 .pod-av { border-color: #c9824f; }
+.pod-av em, .champ-av em { position: absolute; bottom: -10px; right: -6px; font-style: normal; font-size: 1.35rem; }
+.rk-mine { border-color: var(--gold); display: flex; flex-direction: column; gap: 2px; text-align: center; } .rk-mine span { color: var(--muted); font-size: .86rem; }
+.rk-me { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rk-row { width: 100%; background: none; border: 0; border-top: 1px solid var(--line); text-align: left; font: inherit; color: var(--text); cursor: pointer; }
+.champ { text-align: center; } .champ .champ-av { margin: 4px auto 12px; width: 92px; height: 92px; font-size: 2.2rem; }
+.champ.r1 .champ-av { border-color: var(--gold); box-shadow: 0 0 30px rgba(242,182,50,.8); }
+.champ-stats span { background: var(--bg) !important; color: var(--muted) !important; } .champ-stats b { color: var(--text) !important; }
+.badge-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.ex-badge { display: flex; flex-direction: column; align-items: center; min-width: 76px; padding: 8px 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
+.ex-badge i { font-style: normal; font-size: 1.6rem; } .ex-badge b { font-size: .74rem; } .ex-badge small { color: var(--muted); }
+.ex-badge.gold { border-color: var(--gold); background: rgba(242,182,50,.12); }
+.win-banner { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(110deg, #92600a, #f2b632); color: #fff; text-decoration: none; }
+.win-banner span { font-size: 2.2rem; } .win-banner small { display: block; opacity: .92; }

@@ -18,6 +18,7 @@ import { homeToolsHtml, bindHomeTools, bindPracticeKeys } from './home-tools.js'
 bindPracticeKeys();
 import { planCardHtml, renderPlan } from './plan.js';
 import { weeklyCardHtml, renderWeekly, noteWeek } from './weekly.js';
+import { renderRanking, winnerBanner, badgesHtml } from './ranking.js';
 import * as lpage from './lpage.js';
 import * as shopx from './shopx.js';
 import * as growth from './growth.js';
@@ -829,6 +830,7 @@ function route() {
     case 'hall': return plus.renderHall();
     case 'plan': { setTop('পড়ার প্ল্যান', true); return renderPlan(root, { examDate: profile.examDate, examName: profile.examName, chapters: planChapters(), go, setDate: () => study.bindCountdown(() => route()) }); }
     case 'weekly': setTop('সাপ্তাহিক পরীক্ষা', true); return renderWeekly(root, { S, level: profile.level || 'hsc', save: saveNow, prog });
+    case 'ranking': setTop('লিডারবোর্ড', true); return renderRanking(root, { S, level: profile.level || 'hsc' });
     case 'daily': return study.renderDaily();
     case 'learn': return shop.renderLearn();
     case 'courses': return shop.renderCourses(parts[1] === 'mine');
@@ -859,7 +861,7 @@ function route() {
     case 'review': return study.renderReview();
     case 'revise': return study.renderRevise(parts[1] || 'wrong');
     case 'whatsapp': return plus.renderWhatsAppStep(true);
-    case 'profile': return renderProfile();
+    case 'profile': renderProfile(); return showMyBadges();
     default: return renderHome();
   }
 }
@@ -1002,8 +1004,8 @@ function renderHome() {
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${guide}
     ${newbie ? '' : planCardHtml(profile.examDate, planChapters())}
-    ${newbie || !S.weekly ? '' : weeklyCardHtml(prog, profile.level || 'hsc')}
-    <div id="packSlot"></div>
+    ${newbie || !S.weekly ? '' : weeklyCardHtml(prog, profile.level || 'hsc', ((settings.exam || {}).minMcq ?? 100))}
+    <div id="winSlot"></div><div id="packSlot"></div>
     ${newbie ? '' : homeToolsHtml({ wrong: study.reviewCounts().w, marked: study.reviewCounts().b })}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}
     ${newbie ? '' : `<div id="texSlot"></div>${planNotice()}`}
@@ -1025,6 +1027,7 @@ function renderHome() {
     ${newbie ? '' : `<div id="growSlot"></div><div id="pushSlot"></div><div id="instSlot"></div>`}`;
   bindTrackBar(() => renderHome());
   packBanner(level);
+  winnerBanner($('#winSlot'), { S, uid: user.uid });
   bindHomeTools({ go, testKey: lastKey, openReview: study.openReview, chapters: subs.flatMap(({ s, chaps }) => chaps.map((c) => { const key = bankKey(chapterKey(level, s.id, c.id), track, curVer()); return { key, name: c.name, subject: s.name, topics: (index[key] || {}).topics }; })) });
   if ($('#guideOff')) {
     $('#guideOff').onclick = () => { localStorage.setItem(`orbit_guide_off_${user.uid}`, '1'); renderHome(); };
@@ -2020,6 +2023,14 @@ const BADGES = [
 ];
 
 let profTab = 'prog';
+// a champion's badges stand at the top of the profile
+async function showMyBadges() {
+  if (!S.weekly) return;
+  const x = await S.weekly({ do: 'mine' }).catch(() => null);
+  const html = x && badgesHtml(x.badges);
+  if (html && location.hash.startsWith('#/profile')) root.insertAdjacentHTML('afterbegin', `<div class="card champion-card"><h3>${icon('trophy')} সাপ্তাহিক পরীক্ষার ব্যাজ</h3>${html}<a class="linkbtn" href="#/ranking">লিডারবোর্ড দেখো →</a></div>`);
+}
+
 function renderProfile() {
   setTop('আমার প্রোফাইল', true);
   const tests = allTests();
