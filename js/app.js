@@ -1071,7 +1071,7 @@ function renderSubject(level, sid) {
   const active = prog.locks[`${level}_${sid}.${track}.${curVer()}`];
   const activeLoc = active && index[active] && !isPassed(active) ? findChapter(cur, active) : null;
   root.innerHTML = `
-    ${newbie && track === 'board' ? '' : trackBar()}
+    ${trackBar()}
     ${activeLoc ? `<div class="lock-note">${ic('lock')} তুমি এখন <b>${esc(activeLoc.chapter.name)}</b> অধ্যায়ের মডেল টেস্ট দিচ্ছ। ${toBn(rules.questions)}-এ ${toBn(rules.pass)} না পাওয়া পর্যন্ত এই বিষয়ের অন্য অধ্যায়ের মডেল টেস্ট বন্ধ থাকবে। প্র্যাকটিস সবসময় খোলা।</div>` : ''}
     <div class="card"><h2>${esc(s.name)}</h2><p class="muted small">${TRACKS[track].icon} ${esc(TRACKS[track].name)} · ${toBn(chaps.length)}টি অধ্যায় · যেকোনো অধ্যায় বেছে নাও</p></div>
     ${full.fullCard(level, sid)}
