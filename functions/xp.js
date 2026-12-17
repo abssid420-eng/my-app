@@ -193,7 +193,7 @@ function engage(data, saved, stored, now = Date.now()) {
       { bn: 'মডেল টেস্টে ৭৫%+', done: todayTest, have: todayTest ? 1 : 0, need: 1, xp: cfg.quest75 },
       { bn: 'শুক্রবারের পরীক্ষা', done: sat.has(friday), have: sat.has(friday) ? 1 : 0, need: 1, xp: cfg.exam },
     ],
-    stats: { days30: last30.length, attended, accuracy: Math.round(accuracy), week, weekBefore: before, bestDay: best, mcq30: mcq(last30) },
+    stats: { days30: last30.length, attended, accuracy: Math.round(accuracy), tested: scores.length > 0 || !!data.tried, week, weekBefore: before, bestDay: best, mcq30: mcq(last30) },
     weak: data.weak || [], strong: data.strong || [],
   };
 }
@@ -212,7 +212,7 @@ function guardianReport(name, r, lang = 'bn', phone = '01940397703') {
     bnl ? `আসসালামু আলাইকুম। ${name}-এর পড়ার খবর (গত ৩০ দিন) — Orbit Academy` : `Study report for ${name} (last 30 days) — Orbit Academy`,
     bnl ? `• পড়েছে ${num(s.days30)} দিন, MCQ ${num(s.mcq30)}টি` : `• Studied ${s.days30} days, ${s.mcq30} MCQ`,
     bnl ? `• শেষ ৪ শুক্রবারের পরীক্ষার ${num(s.attended)}টি দিয়েছে` : `• Sat ${s.attended} of the last 4 Friday exams`,
-    bnl ? `• পরীক্ষায় গড় সঠিক ${num(s.accuracy)}%` : `• Average test accuracy ${s.accuracy}%`,
+    !s.tested ? (bnl ? '• এখনো কোনো পরীক্ষা দেয়নি' : '• No test taken yet') : bnl ? `• পরীক্ষায় গড় সঠিক ${num(s.accuracy)}%` : `• Average test accuracy ${s.accuracy}%`,
     bnl ? `• নিয়মিততা ${num(r.pillars.regularity)}/১০০ · লেভেল ${num(r.level.n)} (${r.level.tier})` : `• Regularity ${r.pillars.regularity}/100 · Level ${r.level.n}`,
     r.strong.length ? (bnl ? `• ভালো: ${list(r.strong)}` : `• Strong: ${list(r.strong)}`) : '',
     r.weak.length ? (bnl ? `• দুর্বল: ${list(r.weak)}` : `• Needs work: ${list(r.weak)}`) : '',

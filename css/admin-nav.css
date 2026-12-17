@@ -118,3 +118,5 @@ button.a-row { cursor: pointer; }
 .ex-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; } .ex-grid.three { grid-template-columns: repeat(3, 1fr); } details.card > summary { cursor: pointer; }
 
 .xp-pillars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 8px; } .xp-pillars span { display: flex; justify-content: space-between; font-size: .86rem; } .xp-part { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }
+
+#view .wk-rules, .sr .wk-rules { margin: 4px 0 10px; padding-left: 20px; }
