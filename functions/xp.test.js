@@ -58,3 +58,7 @@ const on = engage(extra, {}, {});
 const off = engage(extra, { onRedeem: 0, onDuel: 0 }, {});
 if (on.parts.redeem !== 60 || on.parts.duel !== 60 || on.parts.box !== 40 || off.xp !== 40) { console.log('FAIL extras', on.parts, off.parts); process.exit(1); }
 console.log('EXTRAS PASSED');
+// a freeze from a mystery box saves a missed day
+const gap2 = [dayOf(now - 3 * DAY), dayOf(now - 1 * DAY)];
+if (own.streaks(gap2, dayOf(now), 0, 2).current !== 1 || own.streaks(gap2, dayOf(now), 0, 2, [dayOf(now - 3 * DAY)]).current !== 2) { console.log('FAIL box freeze'); process.exit(1); }
+console.log('BOX FREEZE PASSED');

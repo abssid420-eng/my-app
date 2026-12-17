@@ -47,7 +47,7 @@ export function weeklyCardHtml(prog, level, NEED = 100) {
 
 export async function renderWeekly(root, { S, level, save, prog }) {
   // once today's exam is sat, practice starts counting for the next one
-  const show = (r) => { result(root, r); if (r.today && prog.wkDone !== r.week) { prog.wkDone = r.week; save(); } };
+  const show = (r) => { result(root, r, () => S.weekly({ level, do: 'ranking' })); if (r.today && prog.wkDone !== r.week) { prog.wkDone = r.week; save(); } };
   root.innerHTML = '<div class="spinner"></div>';
   let r;
   try { await save(); r = await S.weekly({ level }); } catch (e) { root.innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
@@ -106,13 +106,18 @@ function exam(root, { S, level, s, show }) {
   window.scrollTo(0, 0);
 }
 
-function result(root, r) {
+function result(root, r, ranking) {
   root.innerHTML = `<section class="plan-hero"><p>${day(r.week)}-এর পরীক্ষা</p><h1>${toBn(r.score)} / ${toBn(r.n)}</h1>
       <div class="plan-stats"><span><b>${toBn(r.point)}</b>লিডারবোর্ড পয়েন্ট</span><span><b>${toBn(r.mcq || 0)}</b>সপ্তাহের MCQ</span><span><b>${toBn(Math.round((r.score / r.n) * 100))}%</b>সঠিক</span></div></section>
     <a class="btn block big" href="#/ranking">${ic('trophy')} লিডারবোর্ড দেখো</a>
     <button type="button" class="btn ghost block" data-share>${ic('sparkle')} ফলাফলের কার্ড শেয়ার করো</button>
     <div class="card"><h3>সঠিক উত্তর</h3><ol class="wk-ans">${r.answers.map((a) => `<li><div>${a.stem}</div><b>${a.right}</b></li>`).join('')}</ol></div>
     <p class="muted center"><a href="#/ranking">গত পরীক্ষার লিডারবোর্ড</a> · পরের পরীক্ষা শুক্রবারে।</p>`;
-  root.querySelector('[data-share]').onclick = () => shareWeek(day(r.week), r);
+  const share = root.querySelector('[data-share]');
+  share.onclick = once(share, async () => {
+    const k = await ranking().catch(() => null);
+    const mine = k && k.week === r.week ? { all: k.universal.mine, cls: k.class.mine, of: k.universal.total, live: k.today } : null;
+    await shareWeek(day(r.week), r, mine);
+  });
   window.scrollTo(0, 0);
 }

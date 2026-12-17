@@ -198,7 +198,7 @@ export async function renderChallenge(id) {
   const link = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}#/ch/${id}`;
   const board = Object.entries(ch.res || {}).map(([uid, r]) => ({ uid, ...r })).sort((a, b) => b.s - a.s || a.ms - b.ms);
   const share = `${ch.name || 'আমি'} তোমাকে চ্যালেঞ্জ দিয়েছে! "${ch.title}" — ${toBn(ch.qs.length)}টি MCQ, কে বেশি পারে দেখি 😎 ${link}`;
-  C.root.innerHTML = `<div class="card ch-head"><span class="ch-vs">⚔️</span><h2>${esc(ch.title)}</h2><p class="muted small">${esc(ch.sub || '')} · ${toBn(ch.qs.length)}টি MCQ · ${esc(ch.name || '')}-এর চ্যালেঞ্জ</p>
+  C.root.innerHTML = `<div class="card ch-head"><span class="ch-vs">⚔️</span><h2>${esc(ch.title)}</h2><p class="muted small">${esc(ch.sub || '')} · ${toBn(ch.qs.length)}টি MCQ · ৫ মিনিট · ${esc(ch.name || '')}-এর চ্যালেঞ্জ</p>
       ${mine ? '' : `<button class="btn big block" id="chGo">শুরু করো</button>`}
       <div class="row" style="justify-content:center;margin-top:10px"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(share)}">বন্ধুকে পাঠাও</a><button class="btn small ghost" id="chCopy">${ic('copy')} লিংক কপি</button></div></div>
     <div class="card"><h3>রেজাল্ট</h3>${board.length ? `<ol class="lb-list">${board.map((r, i) => `<li class="${r.uid === C.user.uid ? 'me' : ''}"><span class="lb-r">${['🥇', '🥈', '🥉'][i] || toBn(i + 1)}</span><b>${esc(r.n)}</b><span>${toBn(r.s)}/${toBn(ch.qs.length)} · ${toBn(Math.round(r.ms / 1000))} সে.</span></li>`).join('')}</ol>` : '<p class="muted small">এখনো কেউ দেয়নি।</p>'}</div>`;
@@ -208,9 +208,16 @@ export async function renderChallenge(id) {
 function runChallenge(id, ch) {
   let i = 0, score = 0;
   const t0 = Date.now();
+  const LIMIT = 5 * 60000;
+  let over = false;
+  let timer = null;
+  const left = () => { const s = Math.max(0, Math.ceil((t0 + LIMIT - Date.now()) / 1000)); return `${toBn(Math.floor(s / 60))}:${toBn(String(s % 60).padStart(2, '0'))}`; };
+  const stop = () => { over = true; clearInterval(timer); removeEventListener('hashchange', stop); };
+  addEventListener('hashchange', stop); // leaving the page ends the attempt without saving
   const draw = () => {
+    if (over) return;
     const q = ch.qs[i];
-    C.root.innerHTML = `<div class="ch-top"><b>${toBn(i + 1)}/${toBn(ch.qs.length)}</b><i><em style="width:${(i / ch.qs.length) * 100}%"></em></i><span>✅ ${toBn(score)}</span></div><div class="card">${questionHtml(q, { number: i + 1 })}</div>`;
+    C.root.innerHTML = `<div class="ch-top"><b>${toBn(i + 1)}/${toBn(ch.qs.length)}</b><i><em style="width:${(i / ch.qs.length) * 100}%"></em></i><span id="chT">⏱ ${left()}</span><span>✅ ${toBn(score)}</span></div><div class="card">${questionHtml(q, { number: i + 1 })}</div>`;
     $$('.opt').forEach((b) => b.onclick = () => {
       const pick = +b.dataset.opt;
       const ok = pick === q.ans;
@@ -220,13 +227,20 @@ function runChallenge(id, ch) {
     });
   };
   const finish = async () => {
-    const ms = Date.now() - t0;
+    if (over) return;
+    stop();
+    const ms = Math.min(LIMIT, Date.now() - t0);
     const prof = C.profile || {};
     const parts = String(prof.name || 'শিক্ষার্থী').trim().split(/\s+/);
     try { await C.S.setOne('challenges', id, { res: { [C.user.uid]: { n: (parts[0] + (parts[1] ? ' ' + parts[1][0] + '.' : '')).slice(0, 24), s: score, ms } } }); } catch (e) { toast('ফল জমা হয়নি: ' + e.message, 'bad'); }
     if (score / ch.qs.length >= 0.8) celebrate({ level: score === ch.qs.length ? 'perfect' : 'target', score, total: ch.qs.length, name: prof.name, sub: `চ্যালেঞ্জ: ${ch.title}` });
     renderChallenge(id);
   };
+  timer = setInterval(() => {
+    const el = document.getElementById('chT');
+    if (el) el.textContent = `⏱ ${left()}`;
+    if (Date.now() - t0 >= LIMIT) { toast('সময় শেষ!'); finish(); }
+  }, 500);
   draw();
 }
 export const weekId = () => dk(weekStart());

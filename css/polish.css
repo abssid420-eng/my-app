@@ -339,3 +339,7 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 .crown { font-style: normal; font-size: 1.3rem; color: var(--line); }
 .crown.bronze { color: #b45309; } .crown.silver { color: #64748b; } .crown.gold { color: #d97706; }
 .ar-gift svg.i { width: 64px; height: 64px; color: var(--gold); }
+/* frames won from a mystery box */
+.fr-gold { box-shadow: 0 0 0 3px #e8b44c, 0 0 14px rgba(232,180,76,.55); }
+.fr-blue { box-shadow: 0 0 0 3px #3b82f6, 0 0 14px rgba(59,130,246,.5); }
+.fr-green { box-shadow: 0 0 0 3px #16a34a, 0 0 14px rgba(22,163,74,.5); }

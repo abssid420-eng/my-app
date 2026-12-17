@@ -23,7 +23,7 @@ export async function xpCard(slot, { S, uid }) {
   const r = await loadXp(S, uid).catch(() => null);
   if (!r || !slot.isConnected) return;
   const done = r.quests.filter((q) => q.done).length;
-  slot.innerHTML = `<a class="xp-card" href="#/points"><div class="xp-lv"><b>${toBn(r.level.n)}</b><small>${r.level.tier}</small></div>
+  slot.innerHTML = `<a class="xp-card" href="#/points"><div class="xp-lv ${r.frame ? `fr-${r.frame}` : ''}"><b>${toBn(r.level.n)}</b><small>${r.level.tier}</small></div>
     <div class="grow"><b>${toBn(r.levelXp ?? r.xp)} XP</b><small>${r.streak.current ? `🔥 টানা ${toBn(r.streak.current)} দিন · ` : ''}আজকের কোয়েস্ট ${toBn(done)}/${toBn(r.quests.length)}</small>${progressBar(r.level.pct)}</div>${ic('next')}</a>`;
 }
 
@@ -34,7 +34,7 @@ export async function renderPoints(root, { S, uid, save, name }) {
   if (!location.hash.startsWith('#/points')) return;
   const s = r.stats;
   const diff = s.week - s.weekBefore;
-  root.innerHTML = `<section class="plan-hero"><p>লেভেল ${toBn(r.level.n)} · ${r.level.tier}</p><h1>${toBn(r.levelXp)} XP</h1><p class="small">শেষ ${toBn(r.levelDays)} দিনের পয়েন্ট · সর্বমোট ${toBn(r.xp)}</p>
+  root.innerHTML = `<section class="plan-hero ${r.frame ? `fr-${r.frame}` : ''}"><p>লেভেল ${toBn(r.level.n)} · ${r.level.tier}</p><h1>${toBn(r.levelXp)} XP</h1><p class="small">শেষ ${toBn(r.levelDays)} দিনের পয়েন্ট · সর্বমোট ${toBn(r.xp)}</p>
       <div class="plan-stats"><span><b>${toBn(r.streak.current)}</b>দিনের স্ট্রিক</span><span><b>${toBn(r.streak.freezes)}</b>স্ট্রিক বাঁচানো</span><span><b>${r.multiplier > 1 ? `${toBn(r.multiplier)}×` : '১×'}</b>গুণক</span></div>
       ${r.level.next ? `<p class="small">পরের লেভেলে আর ${toBn(r.level.next - r.levelXp)} XP</p>${progressBar(r.level.pct)}` : ''}
       ${r.expiring ? `<p class="small xp-exp">⏳ ৭ দিনের মধ্যে ${toBn(r.expiring)} XP-র মেয়াদ শেষ হবে — না পড়লে লেভেল নেমে যেতে পারে</p>` : ''}</section>

@@ -78,7 +78,9 @@ export async function renderArena(root, { S, uid, level, prog, chapters, go, sav
       try {
         const x = await S.engage({ do: 'box' });
         sessionStorage.removeItem(`orbit_xp_${uid}`);
-        modal(`<div class="center ar-open"><div class="ar-gift">${icon('gift')}</div><h2>+${toBn(x.boxes.last.xp)} XP!</h2><p class="muted">তোমার পরিশ্রমের পুরস্কার</p></div>`);
+        const g = x.boxes.last;
+        const won = g.freeze ? ['স্ট্রিক বাঁচানো +১', 'একদিন পড়তে না পারলেও স্ট্রিক থাকবে'] : g.frame ? ['নতুন ফ্রেম!', 'তোমার লেভেল ব্যাজে এখন নতুন রঙের ফ্রেম'] : [`+${toBn(g.xp)} XP!`, 'তোমার পরিশ্রমের পুরস্কার'];
+        modal(`<div class="center ar-open"><div class="ar-gift">${icon('gift')}</div><h2>${won[0]}</h2><p class="muted">${won[1]}</p></div>`);
         again();
       } catch (e) { toast(e.message, 'bad'); open.disabled = false; }
     };

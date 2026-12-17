@@ -90,13 +90,16 @@ const shift = (d, n) => new Date(ms(d) + n * DAY).toISOString().slice(0, 10);
 const gap = (a, b) => Math.round((ms(b) - ms(a)) / DAY);
 
 // streak with freezes: every 7 study days earns one (at most 2); one missed day spends one
-function streaks(days, today, every = 7, max = 2) {
+function streaks(days, today, every = 7, max = 2, gifts = []) {
+  const extra = [...gifts].sort(); // days on which a mystery box gave a freeze
+  const take = (upTo) => { while (extra.length && extra[0] <= upTo) { extra.shift(); freezes = Math.min(max, freezes + 1); } };
   let run = 0;
   let best = 0;
   let freezes = 0;
   let prev = null;
   const reached = {}; // day → streak length on that day
   for (const d of days) {
+    take(d);
     const missed = prev ? gap(prev, d) - 1 : 0;
     if (!prev || missed === 0) run += 1;
     else if (missed <= freezes) { freezes -= missed; run += 1; } else run = 1;
@@ -105,6 +108,7 @@ function streaks(days, today, every = 7, max = 2) {
     reached[d] = run;
     prev = d;
   }
+  take(today);
   const missedNow = prev ? gap(prev, today) - 1 : 99;
   const alive = prev && missedNow <= freezes;
   return { current: alive ? run : 0, best, freezes, reached };
@@ -146,7 +150,8 @@ function dayLedger(data, cfg) {
       add(week, 'squad', Math.round(total * cfg.squadBonus));
     }
   }
-  const s = streaks(active, dayOf(Date.now()), cfg.freezeEvery, cfg.freezeMax);
+  const gifts = (data.boxes || []).filter((b) => b.freeze).map((b) => dayOf(b.at));
+  const s = streaks(active, dayOf(Date.now()), cfg.freezeEvery, cfg.freezeMax, gifts);
   for (const [d, run] of Object.entries(s.reached)) {
     for (const [n, x] of [[cfg.streak1Days, cfg.streak7], [cfg.streak2Days, cfg.streak14], [cfg.streak3Days, cfg.streak30]]) if (run === n) add(d, 'streak', x);
   }
@@ -226,7 +231,7 @@ function engage(data, saved, stored, now = Date.now()) {
   const today = dayOf(now);
   const days = data.days || {};
   const active = Object.keys(days).filter((d) => days[d] > 0).sort();
-  const streak = streaks(active, today, cfg.freezeEvery, cfg.freezeMax);
+  const streak = streaks(active, today, cfg.freezeEvery, cfg.freezeMax, (data.boxes || []).filter((b) => b.freeze).map((b) => dayOf(b.at)));
   const within = (n, off = 0) => active.filter((d) => gap(d, today) >= off && gap(d, today) < off + n);
   const mcq = (list) => list.reduce((a, d) => a + days[d], 0);
   const last30 = within(30);

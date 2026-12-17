@@ -164,13 +164,21 @@ exports.engage = onCall({ region: 'asia-south1', maxInstances: 3 }, async (req) 
   if (d.do === 'box') {
     const next = earned.find((k) => !boxes[k]);
     if (!next || !xp.config(cfg).onBox || d.of) throw new HttpsError('failed-precondition', 'খোলার মতো বাক্স নেই।');
+    const c1 = xp.config(cfg);
+    // what is inside: XP most of the time, sometimes a streak freeze or a frame for the level badge
+    const have = Object.values(boxes).map((b) => b.frame).filter(Boolean);
+    const frame = ['gold', 'blue', 'green'].find((f) => !have.includes(f));
     const roll = Math.random();
-    opened = { at: Date.now(), xp: roll < 0.6 ? 20 : roll < 0.9 ? 40 : 100 };
+    if (roll < 0.14 && c1.freezeMax > 0 && r.streak.freezes < c1.freezeMax) opened = { at: Date.now(), xp: 0, freeze: 1 };
+    else if (roll < 0.24 && frame) opened = { at: Date.now(), xp: 0, frame };
+    else opened = { at: Date.now(), xp: roll < 0.65 ? 20 : roll < 0.9 ? 40 : 100 };
     boxes[next] = opened;
     data.boxes = Object.values(boxes);
     ({ ledger, ...r } = xp.engage(data, cfg, ledger));
   }
   r.boxes = { waiting: earned.filter((k) => !boxes[k]).length, opened: Object.keys(boxes).length, last: opened };
+  r.frames = Object.values(boxes).filter((b) => b.frame).sort((a, b) => a.at - b.at).map((b) => b.frame);
+  r.frame = r.frames[r.frames.length - 1] || ''; // the newest one is worn
   r.duels = data.duels.slice(0, 10);
   r.wins = data.wins.length;
   const peak = Math.max(old.peak || 1, r.level.n);

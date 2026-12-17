@@ -76,7 +76,7 @@ export async function shareMonth(name, r) {
 }
 
 // the Friday exam result as a picture to share
-export async function shareWeek(dateText, r) {
+export async function shareWeek(dateText, r, rank = null) {
   const c = document.createElement('canvas');
   c.width = 1080;
   c.height = 1350;
@@ -95,7 +95,11 @@ export async function shareWeek(dateText, r) {
     text(n, 220 + i * 320, 850, 90, '#e8b44c', 700, 290);
     text(label, 220 + i * 320, 920, 40, '#ffffff', 500, 290);
   });
-  text('আমি নিয়মিত পড়ছি — তুমিও এসো', 540, 1100, 46, '#ffffff', 500);
+  if (rank && rank.all) {
+    text(`আমার অবস্থান ${toBn(rank.all.rank)} / ${toBn(rank.of)}${rank.cls ? ` · ক্লাসে ${toBn(rank.cls.rank)}` : ''}`, 540, 1020, 52, '#e8b44c');
+    if (rank.live) text('(আজ সবার জমা শেষ হলে বদলাতে পারে)', 540, 1070, 30, '#cbd5e1', 500);
+  }
+  text('আমি নিয়মিত পড়ছি — তুমিও এসো', 540, 1150, 46, '#ffffff', 500);
   text('orbitacademyonline.com', 540, 1250, 42, '#e8b44c', 500);
   const blob = await new Promise((done) => c.toBlob(done, 'image/png'));
   const file = new File([blob], 'orbit-friday.png', { type: 'image/png' });
