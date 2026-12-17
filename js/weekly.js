@@ -4,6 +4,13 @@ import { $, $$, esc, toBn, toast, confirmBox, once, ic, icon, fmtDate, fmtTime, 
 const day = (week) => fmtDate(new Date(`${week}T09:00:00`).getTime());
 const mins = (s) => `${toBn(Math.floor(s / 60))} মি. ${toBn(s % 60)} সে.`;
 
+// the same Friday the server uses (Bangladesh time); the flag is set when the owner approves
+export function weeklyOpen(settings, level) {
+  const d = new Date(Date.now() + 6 * 3600000);
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 2) % 7));
+  return !!(settings || {})[`weekly_${level === 'ssc' ? 'ssc' : 'hsc'}_${d.toISOString().slice(0, 10)}`];
+}
+
 export const weeklyCardHtml = () => `<a class="plan-card wk-card" href="#/weekly"><span class="plan-ico">${icon('trophy')}</span>
   <span class="grow"><b>শুক্রবারের ফ্রি পরীক্ষা</b><small>সবার জন্য একই প্রশ্ন · মেধাতালিকা</small></span>${ic('next')}</a>`;
 
@@ -13,7 +20,7 @@ export async function renderWeekly(root, { S, level }) {
   try { r = await S.weekly({ level }); } catch (e) { root.innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
   const gone = () => !location.hash.startsWith('#/weekly');
   if (gone()) return;
-  if (r.soon) { root.innerHTML = '<div class="card center muted">তোমার ক্লাসের জন্য পরীক্ষা শিগগিরই আসছে।</div>'; return; }
+  if (r.soon) { root.innerHTML = '<div class="card center muted">এই সপ্তাহে কোনো পরীক্ষা খোলা নেই।</div>'; return; }
   if (r.done) { result(root, r); return; }
   root.innerHTML = `<section class="plan-hero"><p>${day(r.week)} থেকে এক সপ্তাহ</p><h1>সাপ্তাহিক পরীক্ষা</h1>
       <div class="plan-stats"><span><b>${toBn(r.n)}</b>প্রশ্ন</span><span><b>${toBn(r.minutes)}</b>মিনিট</span><span><b>${toBn(r.joined)}</b>জন দিয়েছে</span></div></section>

@@ -6,6 +6,7 @@ import { findChapter } from './curriculum.js';
 import { TRACKS, splitBank } from './config.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, fmtTime, fmtDate, questionHtml, explHtml, stimLayout, pickGrouped, spreadTopics, progressBar, ic, icon, rankBadge, once, optionOrder, permuteOpts } from './ui.js';
 import { payDirect, finishDirect, canPayDirect } from './directpay.js';
+import { showReceipt } from './invoice.js';
 
 let C = null; // context from app.js (getters)
 let wallet = null;
@@ -243,8 +244,8 @@ export async function renderWallet() {
 
     <div data-panel="log">
       ${tops.length ? `<div class="card"><h3>${ic('clock')} রিচার্জ রিকোয়েস্ট</h3>${tops.slice(0, 10).map(reqRow).join('')}</div>` : ''}
-      <div class="card"><h3>${ic('list')} ট্রানজেকশন</h3>${tx.length ? tx.map((t) => `<div class="txrow"><span><b>${esc(kindName[t.kind] || t.kind)}</b>${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}</span></span>
-        <span class="amt ${t.amount >= 0 ? 'in' : 'out'}">${t.amount >= 0 ? '+' : '−'}${fmtTk(Math.abs(t.amount))}</span></div>`).join('') : '<p class="muted">এখনো কোনো ট্রানজেকশন নেই।</p>'}</div>
+      <div class="card"><h3>${ic('list')} ট্রানজেকশন</h3>${tx.length ? tx.map((t, i) => `<div class="txrow"><span><b>${esc(kindName[t.kind] || t.kind)}</b>${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}</span></span>
+        <span class="amt ${t.amount >= 0 ? 'in' : 'out'}">${t.amount >= 0 ? '+' : '−'}${fmtTk(Math.abs(t.amount))}</span>${['recharge', 'pay', 'plan', 'join'].includes(t.kind) && t.amount ? `<button type="button" class="rc-btn" data-rc="${i}" aria-label="রসিদ">${ic('download')}</button>` : ''}</div>`).join('') : '<p class="muted">এখনো কোনো ট্রানজেকশন নেই।</p>'}</div>
     </div>
 
     ${(st.appGift ?? 200) > 0 && !wallet.appGift ? `<div class="card bonus-card"><div class="row-between"><b>অ্যাপ ইনস্টল করে ${fmtTk(st.appGift ?? 200)} নাও</b><a class="btn small cta" href="#/app">ইনস্টল</a></div></div>` : ''}
@@ -270,6 +271,10 @@ export async function renderWallet() {
     localStorage.removeItem('orbit_after_pay');
     if (pay === 'ok' && back) return C.go(back);
   }
+  $$('[data-rc]').forEach((b) => b.onclick = () => {
+    const t = tx[+b.dataset.rc];
+    showReceipt({ no: String(t.id || t.at).slice(-10).toUpperCase(), at: t.at, name: C.profile.name, phone: C.profile.phone, items: [[t.note || kindName[t.kind] || 'পেমেন্ট', Math.abs(t.amount)]], total: Math.abs(t.amount), how: t.direct || t.by === 'SSLCommerz' ? 'অনলাইন পেমেন্ট' : t.kind === 'recharge' ? 'ওয়ালেটে রিচার্জ' : 'ওয়ালেট থেকে' });
+  });
   if ($('#copyNum')) $('#copyNum').onclick = async () => { try { await navigator.clipboard.writeText(payNumber); toast('নম্বর কপি হয়েছে', 'ok'); } catch { toast(payNumber); } };
   if ($('#oGo')) $('#oGo').onclick = once($('#oGo'), async () => {
     const a = Number($('#oAmt').value);

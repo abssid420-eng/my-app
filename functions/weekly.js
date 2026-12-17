@@ -8,6 +8,7 @@ const CHAPTERS = 5;
 const MINUTES = 25;
 const GRACE = 10; // minutes of slack for a slow phone
 
+// Nothing is open to students until the owner has seen the questions and approved them.
 // the date of the latest Friday in Bangladesh
 function weekId(now = Date.now()) {
   const d = new Date(now + 6 * 3600000);
@@ -43,28 +44,50 @@ async function board(ref, uid) {
   return { total: list.length, rank: mine + 1, top: list.slice(0, 20).map((x) => ({ name: x.name, score: x.score, n: x.n, took: x.took, me: x.uid === uid })) };
 }
 
+// the owner's side: see the paper, ask for other questions, approve it or take the approval back
+async function desk(db, uid, d, level) {
+  const me = await db.doc(`admins/${uid}`).get();
+  if (!me.exists || me.data().role === 'teacher') throw new HttpsError('permission-denied', 'শুধু মালিক পরীক্ষা অনুমোদন করতে পারবেন।');
+  const week = weekId(Date.now() + (d.when === 'next' ? 7 * 86400000 : 0));
+  const ref = db.doc(`weeklyExams/${week}_${level}`);
+  let paper = (await ref.get()).data();
+  const joined = paper ? (await ref.collection('entries').count().get()).data().count : 0;
+  if (d.do === 'remake' && joined) throw new HttpsError('failed-precondition', 'ছাত্র দিয়ে ফেলেছে, প্রশ্ন বদলানো যাবে না।');
+  if (!paper || d.do === 'remake') {
+    const questions = await makePaper(db, level);
+    if (questions.length < 10) return { week, soon: true };
+    paper = { week, level, questions, approved: false, at: Date.now() };
+    await ref.set(paper);
+  }
+  // the home page shows the exam card only for an approved week
+  const flag = (value) => db.doc('config/app').set({ [`weekly_${level}_${week}`]: value }, { merge: true });
+  if (d.do === 'approve') {
+    const keep = new Set(Array.isArray(d.keep) ? d.keep : []);
+    const questions = joined ? paper.questions : paper.questions.filter((q) => keep.has(q.id));
+    if (questions.length < 10) throw new HttpsError('invalid-argument', 'কমপক্ষে ১০টি প্রশ্ন রাখুন।');
+    paper = { ...paper, questions, approved: true, approvedBy: uid, approvedAt: Date.now() };
+    await ref.set(paper);
+    await flag(true);
+  }
+  if (d.do === 'cancel') {
+    paper = { ...paper, approved: false };
+    await ref.set(paper);
+    await flag(false);
+  }
+  return { week, approved: paper.approved === true, joined, questions: paper.questions };
+}
+
 exports.weekly = onCall({ region: 'asia-south1', maxInstances: 3 }, async (req) => {
   const uid = req.auth && req.auth.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'আগে লগইন করো।');
   const db = getFirestore();
   const d = req.data || {};
   const level = d.level === 'ssc' ? 'ssc' : 'hsc';
+  if (['draft', 'remake', 'approve', 'cancel'].includes(d.do)) return desk(db, uid, d, level);
   const week = weekId();
   const ref = db.doc(`weeklyExams/${week}_${level}`);
-  let paper = (await ref.get()).data();
-  if (!paper) {
-    const questions = await makePaper(db, level);
-    if (questions.length < 10) return { week, soon: true };
-    // two first visitors at once: the first paper wins
-    paper = await db.runTransaction(async (t) => {
-      const have = (await t.get(ref)).data();
-      if (have) return have;
-      const made = { week, level, questions, at: Date.now() };
-      t.set(ref, made);
-      return made;
-    });
-  }
-  const mine = ref.collection('entries').doc(uid);
+  const paper = (await ref.get()).data();
+  if (!paper || paper.approved !== true) return { week, soon: true };  const mine = ref.collection('entries').doc(uid);
   const entry = (await mine.get()).data();
   const review = () => paper.questions.map((q) => ({ stem: q.stem, right: q.opts[q.ans] }));
   const done = async (e) => ({ week, done: true, score: e.score, n: e.n, answers: review(), ...(await board(ref, uid)) });

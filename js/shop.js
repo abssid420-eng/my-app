@@ -3,6 +3,7 @@
 // All payments go through S.purchase(): the thing bought and the wallet change together, once.
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, openVideo, fmtDate, progressBar, courierUrl } from './ui.js';
 import { payDirect, canPayDirect } from './directpay.js';
+import { showReceipt } from './invoice.js';
 import { normalizePhone } from './store.js';
 import * as pixel from './pixel.js';
 import { courseCard, setCardCtx } from './course.js';
@@ -116,9 +117,18 @@ export async function renderOrders() {
       ${o.status === 'cancelled' ? `<p class="bad-text">${ic('xCircle')} বাতিল${o.refunded ? ' — টাকা ওয়ালেটে ফেরত এসেছে' : ''}${o.note ? ` · ${esc(o.note)}` : ''}</p>`
         : `<div class="steps">${ORDER_STEPS.map(([, n], i) => `<span class="${i <= step ? 'on' : ''}"><i></i>${n}</span>`).join('')}</div>`}
       ${o.payment === 'advance' && !o.advOk && o.trx === 'ONLINE' && o.status === 'new' && C.S.startOrderPay ? `<button class="btn block" data-payo="${esc(o.id)}">${ic('card')} ${fmtTk(o.total)} পেমেন্ট করো</button>` : ''}
+        ${o.status !== 'cancelled' ? `<button type="button" class="btn block ghost" data-orc="${esc(o.id)}">${ic('download')} রসিদ</button>` : ''}
         ${o.tracking && o.status !== 'cancelled' ? `<a class="btn block ghost" style="margin-top:10px" href="${esc(courierUrl(o))}" target="_blank" rel="noopener">${ic('send')} কুরিয়ারে ট্র্যাক করো (Steadfast ${esc(o.tracking)})</a>` : ''}</div>`;
   }).join('') : `<div class="card empty-state"><div class="big">${icon('book')}</div>এখনো কোনো অর্ডার নেই।<div class="spacer"></div><button class="btn" id="toShop">বই ও ম্যাটেরিয়াল দেখো</button></div>`;
   if ($('#toShop')) $('#toShop').onclick = () => C.go('#/shop');
+    $$('[data-orc]').forEach((b) => b.onclick = () => {
+      const o = list.find((x) => x.id === b.dataset.orc);
+      const lines = (o.items || [{ title: o.title, qty: o.qty, price: o.total }]).map((x) => [`${x.title} × ${toBn(x.qty)}`, (x.price || 0) * x.qty]);
+      if (o.delivery) lines.push(['ডেলিভারি চার্জ', o.delivery]);
+      if (o.discount) lines.push(['ছাড়', `−${fmtTk(o.discount)}`]);
+      const paid = o.payment === 'wallet' || !!o.advOk || o.status === 'delivered';
+      showReceipt({ no: o.id.slice(-10).toUpperCase(), at: o.createdAt, name: o.name, phone: o.phone, items: lines, total: o.total, paid, trx: o.paidOnline ? o.trx : '', how: o.payment === 'wallet' ? 'ওয়ালেট থেকে' : o.payment === 'advance' ? 'অ্যাডভান্স পেমেন্ট' : 'ক্যাশ অন ডেলিভারি' });
+    });
     $$('[data-payo]').forEach((b) => b.onclick = once(b, async () => { try { location.href = await C.S.startOrderPay('orders', b.dataset.payo); } catch (e) { toast(e.message, 'bad'); } }));
   // a delivered order: rate each book (only real buyers can)
   const cards = [...C.root.querySelectorAll('.card.order')];

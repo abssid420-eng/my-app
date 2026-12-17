@@ -161,11 +161,12 @@ async function freeTest(make) {
   const wanted = ((await docData('config/siteinfo')) || {}).freeTest;
   let pick = null;
   let qs = [];
-  for (const c of [...chapters.filter((x) => x.key === wanted), ...chapters]) {
+  // only the chapter the owner has chosen: no choice, no test
+  for (const c of chapters.filter((x) => x.key === wanted)) {
     qs = await questions(c.key);
     if (qs.length >= 5) { pick = c; break; }
   }
-  if (!pick) return null;
+  if (!pick) return make({ title: 'ফ্রি মডেল টেস্ট | Orbit Academy', desc: 'Orbit Academy-র ফ্রি মডেল টেস্ট।', crumbs: [['ফ্রি মডেল টেস্ট', '/free-test']], body: `<h1>ফ্রি মডেল টেস্ট</h1><p>এই মুহূর্তে কোনো ফ্রি টেস্ট খোলা নেই। শিগগিরই আবার আসবে।</p>${START}` });
   const title = `ফ্রি মডেল টেস্ট — ${pick.subject.levelName} ${pick.subject.name}: ${pick.name}`;
   const list = qs.map((q, i) => `<div class="card q" data-a="${q.ans}"><p>${bn(i + 1)}. ${rich(q.stem)}</p>${q.opts.map((o, j) => `<label><input type="radio" name="q${i}" value="${j}"> <span>${rich(o)}</span></label>`).join('')}</div>`).join('');
   return make({

@@ -17,7 +17,7 @@ import * as landing from './landing.js';
 import { homeToolsHtml, bindHomeTools, bindPracticeKeys } from './home-tools.js';
 bindPracticeKeys();
 import { planCardHtml, renderPlan } from './plan.js';
-import { weeklyCardHtml, renderWeekly } from './weekly.js';
+import { weeklyCardHtml, renderWeekly, weeklyOpen } from './weekly.js';
 import * as lpage from './lpage.js';
 import * as shopx from './shopx.js';
 import * as growth from './growth.js';
@@ -1001,7 +1001,7 @@ function renderHome() {
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${guide}
     ${newbie ? '' : planCardHtml(profile.examDate, planChapters())}
-    ${newbie || !S.weekly ? '' : weeklyCardHtml()}
+    ${newbie || !S.weekly || !weeklyOpen(settings, profile.level || 'hsc') ? '' : weeklyCardHtml()}
     <div id="packSlot"></div>
     ${newbie ? '' : homeToolsHtml({ wrong: study.reviewCounts().w, marked: study.reviewCounts().b })}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}

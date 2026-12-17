@@ -45,7 +45,7 @@ export async function renderPagesAdmin(v, { S }) {
         <div class="row-end"><button type="button" class="btn" id="ctSave">সেভ</button></div></div>
       <div class="card"><h2>${ic('pencil')} ফ্রি মডেল টেস্ট (লগইন ছাড়া)</h2>
         <p class="muted small">যে কেউ এই লিংকে পরীক্ষা দিতে পারবে — Facebook-এ শেয়ার করুন। বাছাই করা অধ্যায়ের ২০টি প্রশ্ন দেখানো হবে (ছবিওয়ালা প্রশ্ন বাদ)। বদল দেখা যেতে ১০ মিনিট লাগতে পারে।</p>
-        <label class="field"><span>অধ্যায়</span><select id="ftKey"><option value="">নিজে থেকে (প্রথম অধ্যায়)</option></select></label>
+        <label class="field"><span>অধ্যায়</span><select id="ftKey"><option value="">বন্ধ — কোনো ফ্রি টেস্ট নেই</option></select></label>
         <div class="row-end"><a class="btn ghost" href="https://orbitacademyonline.com/free-test" target="_blank" rel="noopener">দেখুন</a><button type="button" class="btn ghost" id="ftCopy">${ic('copy')} লিংক কপি</button><button type="button" class="btn" id="ftSave">সেভ</button></div></div>
       <div class="card"><h2>${ic('tag')} সব পাতার নিচে যা থাকবে</h2>
         <label class="field"><span>ট্রেড লাইসেন্স নম্বর</span><input id="stL"></label>
