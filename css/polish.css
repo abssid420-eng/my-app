@@ -343,3 +343,15 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 .fr-gold { box-shadow: 0 0 0 3px #e8b44c, 0 0 14px rgba(232,180,76,.55); }
 .fr-blue { box-shadow: 0 0 0 3px #3b82f6, 0 0 14px rgba(59,130,246,.5); }
 .fr-green { box-shadow: 0 0 0 3px #16a34a, 0 0 14px rgba(22,163,74,.5); }
+
+/* home: today's card and the small buttons under it */
+.td-card h3 { margin-bottom: 6px; }
+.td-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; min-height: 48px; border-top: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.td-row small { display: block; color: var(--muted); } .td-row .grow { min-width: 0; }
+.td-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
+.td-row.first .td-ico { background: #0b2b55; color: var(--gold); }
+.td-more { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0; }
+.td-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 2px; min-height: 64px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); text-decoration: none; }
+.td-tile span { color: var(--brand); } .td-tile b { font-size: .72rem; font-weight: 600; text-align: center; line-height: 1.2; }
+.ak-img { display: block; max-width: 100%; max-height: 360px; border-radius: 10px; border: 1px solid var(--line); margin: 8px 0; }
+.ak-img[hidden] { display: none; }

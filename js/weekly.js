@@ -121,3 +121,9 @@ function result(root, r, ranking) {
   });
   window.scrollTo(0, 0);
 }
+// the Friday exam as one line of the home page's "today" card
+export function weeklyTodo(prog, level, NEED = 100) {
+  const n = solvedIn(prog, level);
+  if (!countingFor(prog)) return n > NEED ? { href: '#/weekly', icon: 'trophy', title: 'আজ শুক্রবারের পরীক্ষা', note: 'তুমি যোগ্য — এখনই দাও' } : null;
+  return { href: '#/weekly', icon: 'trophy', title: 'শুক্রবারের ফ্রি পরীক্ষা', note: n > NEED ? `তুমি যোগ্য — ${toBn(n)}টি MCQ হয়েছে` : `যোগ্য হতে ${toBn(n)} / ${toBn(NEED)}টি MCQ` };
+}

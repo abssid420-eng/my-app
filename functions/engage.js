@@ -131,12 +131,36 @@ async function ownerDesk(db, uid, d, cfg) {
   return { ok: true };
 }
 
+// for the team: the questions the most students still have wrong
+async function missed(db, uid) {
+  if (!(await db.doc(`admins/${uid}`).get()).exists) throw new HttpsError('permission-denied', 'শুধু স্টাফ দেখতে পারবেন।');
+  const all = await db.collection('progress').limit(3000).get();
+  const sum = new Map();
+  for (const doc of all.docs) {
+    let p = doc.data();
+    try { if (p.json) p = JSON.parse(p.json); } catch { continue; }
+    for (const [key, c] of Object.entries(p.ch || {})) {
+      for (const id of new Set([...Object.keys(c.s || {}), ...Object.keys(c.w || {})])) {
+        const x = sum.get(`${key}|${id}`) || { key, id, wrong: 0, tried: 0 };
+        x.tried += 1;
+        if ((c.w || {})[id]) x.wrong += 1;
+        sum.set(`${key}|${id}`, x);
+      }
+    }
+  }
+  // enough students to mean something, then by the share and number who are wrong
+  const least = all.size >= 20 ? 5 : all.size >= 5 ? 2 : 1;
+  const list = [...sum.values()].filter((x) => x.tried >= least && x.wrong > 0).sort((a, b) => b.wrong / b.tried - a.wrong / a.tried || b.wrong - a.wrong).slice(0, 40);
+  return { list };
+}
+
 exports.engage = onCall({ region: 'asia-south1', maxInstances: 3 }, async (req) => {
   const uid = req.auth && req.auth.uid;
   if (!uid) throw new HttpsError('unauthenticated', 'আগে লগইন করো।');
   const db = getFirestore();
   const d = req.data || {};
   const cfg = ((await db.doc('config/app').get()).data() || {}).xp;
+  if (d.do === 'missed') return missed(db, uid);
   if (d.do === 'claims' || d.do === 'decide' || d.do === 'forecast') return ownerDesk(db, uid, d, cfg);
   let who = uid;
   if (d.of) {

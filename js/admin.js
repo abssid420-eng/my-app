@@ -167,7 +167,7 @@ const NAV = [
   ['সারসংক্ষেপ', [['dash', 'grid', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে'], ['studio', 'clock', 'লাইভ অ্যানালিটিক্স', 'এখন কে পড়ছে, ৬০ মিনিট থেকে ৯০ দিন', true], ['counsel', 'video', 'কাউন্সেলিং', 'BUET/মেডিকেল কাউন্সেলর ও বুকিং', true], ['xp', 'sparkle', 'XP-র নিয়ম', 'পয়েন্টের প্রতিটা নিয়ম বদলান', true], ['exams', 'award', 'পরীক্ষা অনুমোদন', 'আপনার অনুমোদন ছাড়া কোনো পরীক্ষা হবে না', true], ['advice', 'bulb', 'ব্যবসার পরামর্শ', 'ডেটা দেখে কখন কী করবেন', true], ['insight', 'chart', 'অ্যানালিটিক্স ও ট্র্যাকিং', 'ভিজিট, বিক্রির ধাপ, Pixel, প্র্যাকটিস ও পরামর্শ'], ['notifs', 'bell', 'নোটিফিকেশন', 'নতুন বুকিং, রিকোয়েস্ট ও টাকার খবর']]],
   ['প্রশ্ন ও কনটেন্ট', [
     ['chapters', 'layers', 'অধ্যায় ও আপলোড', 'Word আপলোড, প্রশ্ন দেখা ও এডিট, ভিডিও, পাবলিশ', true],
-    ['videos', 'video', 'ভিডিও লেকচার', 'অধ্যায়ের পাশে YouTube ভিডিও — কোনো আপলোড খরচ নেই'],
+    ['missed', 'alert', 'বেশি ভুল প্রশ্ন', 'কোন প্রশ্নে ছাত্ররা আটকাচ্ছে', true], ['videos', 'video', 'ভিডিও লেকচার', 'অধ্যায়ের পাশে YouTube ভিডিও — কোনো আপলোড খরচ নেই'],
     ['dupes', 'compare', 'মিল রিভিউ', 'প্রায় একই প্রশ্ন — কোনটা থাকবে ঠিক করুন'],
     ['success', 'award', 'পরীক্ষার মিল', 'বোর্ড/মেডিকেল পরীক্ষার সাথে আমাদের প্রশ্নের মিল ও "আমাদের সাফল্য"', true],
   ]],
@@ -271,6 +271,7 @@ function render() {
   if (tab === 'dash') { if (role === 'teacher') shopA.renderTeacherDash(v); else plus.renderDashboard(v).then(() => { todayCard(v); if (v.isConnected) { quickGrid(v, navHelpers()); dashExtras(v, { ...navHelpers(), students: () => plus.loadStudents(), openStudent: async (u) => { const w = await S.getOne('wallets', u.uid).catch(() => null); plus.studentDetail(u, w); }, orders: async () => [...await S.list('orders'), ...await S.list('guestOrders')] }); greet(v); } }); }
   else if (tab === 'money') plus.renderMoney(v);
   else if (tab === 'counsel') import('./admin-counsel.js').then((m) => m.renderCounselAdmin(v, { S, refund: (b) => S.credit(b.uid, b.price, 'refund', `কাউন্সেলিং ফেরত: ${b.tname}`, 'Orbit Academy', { txId: `refund_bookings_${b.id}`, mark: { col: 'bookings', id: b.id, flag: 'refunded', patch: { refunded: true, status: 'cancelled' } } }) }));
+  else if (tab === 'missed') import('./admin-missed.js').then((m) => m.renderMissed(v, { S, chapter: (k) => { const l = findChapter(cur, k); return l && { title: `${l.subject.name} · ${l.chapter.name || k}` }; }, openChapters: () => { tab = 'chapters'; render(); } }));
   else if (tab === 'studio') import('./admin-studio.js').then((m) => m.renderStudio(v, { S, students: () => plus.loadStudents(), chapter: (k) => { const l = findChapter(cur, k); return l && { title: `${l.subject.name} · ${l.chapter.name || k}` }; }, openStudent: async (u) => u && plus.studentDetail(u, await S.getOne('wallets', u.uid).catch(() => null)) }));
   else if (tab === 'xp') import('./admin-xp.js').then((m) => m.renderXpRules(v, { S }));
   else if (tab === 'exams') import('./admin-exams.js').then((m) => m.renderExamDesk(v, { S }));
@@ -959,7 +960,7 @@ async function renderTickets(v) {
   // mine = given to me, or not yet taken and of a subject I look after
   const mySubj = (myStaff && myStaff.ticketSubjects) || [];
   const subjOf = (t) => { const loc = findChapter(cur, t.chapterKey || ''); return loc ? staffM.baseSubject(loc.subject.name) : ''; };
-  const isMine = (t) => t.status === 'open' && (t.assignedTo === user.uid || (!t.assignedTo && mySubj.includes(subjOf(t))));
+  const isMine = (t) => t.status === 'open' && (t.assignedTo === user.uid || (!t.assignedTo && (t.kind === 'doubt' || mySubj.includes(subjOf(t))))); // a general question is open to any teacher
   const draw = () => {
     const list = tickets.filter((t) => filter === 'all' || (filter === 'mine' ? isMine(t) : t.status === filter));
     v.innerHTML = `<div class="tabs">
@@ -979,7 +980,8 @@ async function renderTickets(v) {
         <div class="small muted">${loc ? `${esc(loc.levelName)} · ${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : ''} · ${fmtDate(t.createdAt)}
           ${t.wantsVideo ? ` · <span class="chip">${ic('video')} ভিডিও ক্লাস চায়</span>` : ''}</div>
         ${t.question ? `<details style="margin:8px 0"><summary class="small">প্রশ্নটি দেখুন</summary>${questionHtml(t.question, { reveal: true, picked: t.picked ?? -1 })}</details>` : ''}
-        <p style="margin:8px 0"><b>ছাত্রের মেসেজ:</b> ${esc(t.message || '')}</p>
+        <p style="margin:8px 0">${t.kind === 'doubt' ? `<span class="chip">ভাইয়া-আপুকে প্রশ্ন · ${esc(t.subject || '')}</span><br>` : ''}<b>ছাত্রের মেসেজ:</b> ${esc(t.message || '')}</p>
+        ${t.img && String(t.img).startsWith('data:image/') ? `<img class="tk-img" alt="ছাত্রের দেওয়া ছবি" src="${esc(t.img)}">` : ''}
         <div class="row" style="margin-bottom:10px"><span class="small">${ic('users')} দায়িত্বে:</span>
           ${role === 'owner'
             ? `<select data-as class="input" style="width:auto;padding:6px 10px"><option value="">— কেউ না —</option>

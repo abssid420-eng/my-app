@@ -1,5 +1,8 @@
 import { initStore, normalizePhone, looksLikePhone } from './store.js';
-import { renderArena, rivalSlot } from './arena.js';
+import { todayCardHtml, todayItems, moreRowHtml } from './today.js';
+import { renderMock } from './mock.js';
+import { renderAsk } from './ask.js';
+import { renderArena } from './arena.js';
 import { renderCounsel } from './counsel.js';
 import { mark } from './revise.js';
 import { dueCount } from './revise.js';
@@ -21,8 +24,8 @@ import * as tex from './texam.js';
 import * as landing from './landing.js';
 import { homeToolsHtml, bindHomeTools, bindPracticeKeys } from './home-tools.js';
 bindPracticeKeys();
-import { planCardHtml, renderPlan } from './plan.js';
-import { weeklyCardHtml, renderWeekly, noteWeek } from './weekly.js';
+import { planTodo, renderPlan } from './plan.js';
+import { weeklyTodo, renderWeekly, noteWeek } from './weekly.js';
 import { renderRanking, winnerBanner, badgesHtml } from './ranking.js';
 import { xpCard, renderPoints } from './engage.js';
 import { judge, firstToday, learnedLately, screenShown } from './honest.js';
@@ -759,6 +762,8 @@ function openMenu() {
     <div class="who" style="display:flex;gap:10px;align-items:center">${avatarHtml(40)}<div style="min-width:0"><b>${esc(profile.name || '')}</b><br><span class="muted small">${esc(profile.phone || user.email || '')}</span></div></div>
     <span class="menu-h">পড়াশোনা</span>
     <button data-a="home">${ic('home')} হোম</button>
+    <button data-a="mock">${ic('clock')} বোর্ড মক পরীক্ষা</button>
+    <button data-a="ask">${ic('chat')} ভাইয়া-আপুকে প্রশ্ন</button>
     <button data-a="arena">${ic('trophy')} খেলা ও চ্যালেঞ্জ</button>
     <button data-a="counsel">${ic('video')} কাউন্সেলিং (BUET/মেডিকেল)</button>
     <button data-a="points">${ic('sparkle')} আমার পয়েন্ট (XP)</button>
@@ -791,7 +796,7 @@ function openMenu() {
     if (a.dataset.a === 'home') go('#/');
     if (a.dataset.a === 'admin') location.href = `admin.html${location.search}`;
     if (a.dataset.a === 'tickets') go('#/tickets');
-    if (['wallet', 'events', 'hall', 'review', 'growth', 'courses', 'orders', 'points', 'ranking', 'counsel', 'arena'].includes(a.dataset.a)) go('#/' + a.dataset.a);
+    if (['wallet', 'events', 'hall', 'review', 'growth', 'courses', 'orders', 'points', 'ranking', 'counsel', 'arena', 'mock', 'ask'].includes(a.dataset.a)) go('#/' + a.dataset.a);
     if (a.dataset.a === 'contact') go('#/page/contact');
     if (a.dataset.a === 'profile') go('#/profile');
     if (a.dataset.a === 'theme') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
@@ -885,6 +890,8 @@ function route() {
     case 'tutors': return shop.renderTutors();
     case 'tutor': return shop.renderTutor(parts[1]);
     case 'classes': return shop.renderClasses();
+    case 'mock': setTop('মক পরীক্ষা', true); return renderMock(root, { subjects: myBanks(), getQs, access: (k) => !plusReady || plus.access(k).ok, answer: (k, q, p, gap) => { recordAnswer(k, q, p, gap); saveSoon(); } });
+    case 'ask': setTop('প্রশ্ন করো', true); return renderAsk(root, { S, user, profile, subjects: myBanks().map((x) => x.name), notifyTeam: (subj) => { for (const tid of ((settings && settings.ticketRoutes) || {})[subj.replace(/\s*(১ম|২য়)\s*পত্র\s*$/, '').trim()] || []) S.notify(tid, 'নতুন প্রশ্ন', `${profile.name || 'একজন ছাত্র'} · ${subj}`, 'tickets'); } });
     case 'arena': setTop('খেলা ও চ্যালেঞ্জ', true); return renderArena(root, { S, uid: user.uid, level: profile.level || 'hsc', prog, chapters: planChapters(), go, save: saveNow, cfg: settings.xp || {} });
     case 'counsel': return renderCounsel({ get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get settings() { return settings; }, get staff() { return staffUser; }, root, setTop, go, wallet: () => plus.walletInfo(), refreshWallet: () => plus.refresh() });
     case 'notifs': setTop('নোটিফিকেশন', true); return notes.renderNotes(root);
@@ -960,6 +967,12 @@ function planNotice() {
 }
 
 // every chapter of the student's level with how far it has gone, in book order
+// the student's subjects with the question banks of their chapters
+function myBanks() {
+  const level = profile.level || 'ssc';
+  const track = curTrack();
+  return levelSubjects(level, track).map(({ s, chaps }) => ({ name: s.name, keys: chaps.map((c) => bankKey(chapterKey(level, s.id, c.id), track, curVer())) })).filter((x) => x.keys.length);
+}
 function planChapters() {
   const level = profile.level || 'ssc';
   const track = curTrack();
@@ -1033,11 +1046,8 @@ function renderHome() {
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${guide}
-    ${newbie ? '' : revisionCardHtml(dueCount(prog, Object.keys(prog.ch || {}).filter((k) => index[k])))}
-    ${newbie ? '' : '<div id="rivalSlot"></div><a class="plan-card" href="#/arena"><span class="plan-ico">🎁</span><span class="grow"><b>খেলা ও চ্যালেঞ্জ</b><small>মিস্ট্রি বক্স, প্রতিদ্বন্দ্বী, মুকুট আর বন্ধুর সাথে লড়াই</small></span></a>'}
-    ${newbie ? '' : planCardHtml(profile.examDate, planChapters())}
-    ${newbie ? '' : `<a class="plan-card" href="#/counsel"><span class="plan-ico">${icon('video')}</span><span class="grow"><b>পড়াশোনার পরামর্শ নাও</b><small>BUET ও মেডিকেলের ভাইয়া-আপুর সাথে ১০ মিনিটের ভিডিও কল</small></span>${ic('next')}</a>`}
-    ${newbie || !S.weekly ? '' : weeklyCardHtml(prog, profile.level || 'hsc', ((settings.exam || {}).minMcq ?? 100))}
+    ${newbie ? '' : todayCardHtml(todayItems({ due: dueCount(prog, Object.keys(prog.ch || {}).filter((k) => index[k])), weekly: S.weekly ? weeklyTodo(prog, profile.level || 'hsc', ((settings.exam || {}).minMcq ?? 100)) : null, plan: planTodo(profile.examDate, planChapters()) }))}
+    ${newbie ? '' : moreRowHtml()}
     <div id="winSlot"></div><div id="packSlot"></div>
     ${newbie ? '' : homeToolsHtml({ wrong: study.reviewCounts().w, marked: study.reviewCounts().b })}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}
@@ -1082,7 +1092,6 @@ function renderHome() {
     plus.bindHomeTop();
     tex.fillCard($('#texSlot'));
     if (S.engage) xpCard($('#growSlot'), { S, uid: user.uid }); else growthCard($('#growSlot'));
-  rivalSlot($('#rivalSlot'), S, user.uid, level, Number((settings.xp || {}).onRival ?? 1) === 1);
     import('./growth-more.js').then((m) => m.installBanner($('#instSlot'))).catch(() => {});
     import('./push.js').then((m) => m.pushCard($('#pushSlot'), S, user.uid, { ic, toast })).catch(() => {});
     study.bindDaily();

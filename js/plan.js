@@ -59,3 +59,10 @@ export function renderPlan(root, { examDate, examName, chapters, go, setDate }) 
   $$('[data-pk]', root).forEach((b) => b.onclick = () => go(`#/c/${b.dataset.pk}`));
   setDate();
 }
+
+export function planTodo(examDate, chapters) {
+  const days = daysLeft(examDate);
+  if (days === null || days < 0 || !chapters.length) return { href: '#/plan', icon: 'calendar', title: 'পরীক্ষার তারিখ দাও', note: 'রোজকার পড়ার প্ল্যান বানিয়ে দেব' };
+  const p = makePlan(chapters, Math.max(1, days));
+  return { href: '#/plan', icon: 'target', title: 'আজকের পড়ার প্ল্যান', note: p.left ? `${toBn(p.mcqPerDay)}টি MCQ · পরীক্ষার ${toBn(days)} দিন বাকি` : 'সব অধ্যায় শেষ — এখন রিভিশন' };
+}
