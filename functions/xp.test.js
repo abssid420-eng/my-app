@@ -41,3 +41,9 @@ const own = require('./xp');
 const custom = engage({ days: { [dayOf(now)]: 10 } }, { quest20Need: 10, quest20: 7, per10: 1, daily: 0, levelStep: 0, levelBase: 1, tiers: ['নতুন'] }, {});
 if (custom.xp !== 8 || custom.level.n !== 9 || custom.level.tier !== 'নতুন' || own.config({ tiers: [] }).tiers[4] !== 'লিজেন্ড') { console.log('FAIL custom rules', custom.xp, custom.level); process.exit(1); }
 console.log('CUSTOM RULES PASSED');
+// the level falls when study stops, the lifetime XP does not
+const busy = engage({ days: Object.fromEntries(range(30).map((i) => [dayOf(now - i * DAY), 100])) }, {}, {});
+const idle = engage({ days: {} }, {}, busy.ledger, now + 90 * DAY);
+if (!(busy.level.n > 3 && idle.level.n === 1 && idle.xp >= busy.xp)) { console.log('FAIL decay', busy.level.n, idle.level.n); process.exit(1); }
+if (own.config({ rewards: [{ level: 1, taka: 9 }, { level: 10, taka: 999999 }, { level: 5, taka: 50 }] }).rewards.length !== 1) { console.log('FAIL reward limits'); process.exit(1); }
+console.log('LEVEL AND REWARD RULES PASSED');

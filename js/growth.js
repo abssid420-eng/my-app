@@ -6,6 +6,7 @@
 // - an exam plan from the exam date: how many chapters a day, and today's chapters
 // - challenge a friend: the same 10 questions, results side by side
 import { $, $$, esc, toBn, toast, ic, once, modal, questionHtml, shuffle } from './ui.js';
+import { xpCard } from './engage.js';
 import { findChapter } from './curriculum.js';
 import { celebrate } from './celebrate.js';
 import { effective } from './coupon.js';
@@ -112,6 +113,12 @@ export async function renderGrowth() {
     <div class="card"><h3>অভিভাবককে জানাও</h3><p class="small muted">এই সপ্তাহের প্রোগ্রেস এক ট্যাপে অভিভাবকের WhatsApp-এ পাঠাও।</p>
       <div class="par-link"><button class="btn small" id="parLink">অভিভাবকের জন্য লাইভ লিংক</button><span class="small muted">লিংক খুললেই সবসময়ের আপডেট প্রোগ্রেস দেখবেন — অ্যাকাউন্ট লাগবে না</span></div>
       <div class="form-row"><label class="field"><span>অভিভাবকের মোবাইল</span><input id="parPh" type="tel" value="${esc(prof.parentPhone || '')}" placeholder="01XXXXXXXXX"></label><div class="field" style="align-self:end"><button class="btn block" id="parGo">WhatsApp-এ পাঠাও</button></div></div></div>`;
+  if (C.S.engage) {
+    const slot = document.createElement('div');
+    $('.gr-hero', C.root).replaceWith(slot);
+    $('.gr-how', C.root).remove();
+    xpCard(slot, { S: C.S, uid: C.user.uid });
+  }
   // the leaderboard
   let lbData = null;
   const drawLb = (mode) => {

@@ -211,6 +211,7 @@ async function loadBadges() {
   badges = { tickets: open(t), reports: open(r), dupes: open(d), money: open(tp), campaigns: open(cl), shop: od.filter((o) => o.status === 'new').length, tutoring: bk.filter((b) => ['declined', 'cancelled'].includes(b.status) && b.price > 0 && !b.refunded).length, myclasses: mb.filter((b) => b.status === 'pending').length };
   if (can('shop')) badges.shop += (await safe(S.list('guestOrders', 'status', 'new'))).length;
   if (can('tutoring')) badges.tutoring += (await safe(S.list('withdrawals', 'status', 'open'))).length;
+  if (role === 'owner' && S.engage) badges.xp = ((await S.engage({ do: 'claims' }).catch(() => ({}))).claims || []).length;
   badges.notifs = notes.unread();
 }
 // while the panel is open, delivered parcels are noticed every half hour

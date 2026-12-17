@@ -19,6 +19,16 @@ export function judge(ok, fastSec = 4, gapSec) {
   return ok && !guessing;
 }
 
+// a question already answered right counts again only after epeatDays (no farming easy ones)
+export function learnedLately(chapter, id, ok, repeatDays = 7, now = Date.now()) {
+  if (!ok) return false;
+  const day = Math.floor((now + 6 * 3600000) / 86400000);
+  chapter.gd = chapter.gd || {};
+  if (chapter.gd[id] && day - chapter.gd[id] < repeatDays) return true;
+  chapter.gd[id] = day;
+  return false;
+}
+
 // the same question counts once a day; once more if it was wrong before and is right now
 export function firstToday(prog, day, id, ok) {
   if (!prog.gq || prog.gq.d !== day) prog.gq = { d: day, m: {} };

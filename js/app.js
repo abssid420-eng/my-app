@@ -20,7 +20,7 @@ import { planCardHtml, renderPlan } from './plan.js';
 import { weeklyCardHtml, renderWeekly, noteWeek } from './weekly.js';
 import { renderRanking, winnerBanner, badgesHtml } from './ranking.js';
 import { xpCard, renderPoints } from './engage.js';
-import { judge, firstToday, screenShown } from './honest.js';
+import { judge, firstToday, learnedLately, screenShown } from './honest.js';
 import * as lpage from './lpage.js';
 import * as shopx from './shopx.js';
 import * as growth from './growth.js';
@@ -435,7 +435,7 @@ function recordAnswer(key, q, picked, gapSec) {
   prog.days[t] = (prog.days[t] || 0) + 1;
   // XP, the weekly exam and the leaderboard count only answers that were really tried
   const tried = judge(ok, Number((settings.xp || {}).fastSec ?? 4), gapSec);
-  const counts = tried && firstToday(prog, t, q.id, ok);
+  const counts = tried && firstToday(prog, t, q.id, ok) && !learnedLately(c, q.id, ok, Number((settings.xp || {}).repeatDays ?? 7));
   prog.good = prog.good || {};
   prog.good[t] = (prog.good[t] || 0) + (counts ? 1 : 0);
   for (const d of Object.keys(prog.good).sort().slice(0, -120)) delete prog.good[d];

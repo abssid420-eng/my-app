@@ -8,7 +8,7 @@ const GROUPS = [
   ['শুক্রবারের পরীক্ষা ও গুণক', [['exam', 'পরীক্ষা দিলে XP', 50], ['examGood', 'ভালো করলে বাড়তি XP', 30], ['examGoodPct', 'ভালো মানে কত %', 60], ['weeks2Need', 'প্রথম গুণক: টানা কত শুক্রবার', 2], ['weeks2', 'প্রথম গুণক (যেমন 1.1)', 1.1], ['weeks4Need', 'বড় গুণক: টানা কত শুক্রবার', 4], ['weeks4', 'বড় গুণক (যেমন 1.25)', 1.25]]],
   ['কোয়েস্ট ও ক্যাম্পেইন', [['quest20Need', 'কোয়েস্ট: আজ কত MCQ', 20], ['quest20', 'তার XP', 25], ['quest75Pct', 'কোয়েস্ট: টেস্টে কত %', 75], ['quest75', 'তার XP', 50], ['campaign', 'ক্যাম্পেইনে যোগ (১× হলে)', 30]]],
   ['স্ট্রিক ও ফিরে আসা', [['streak1Days', 'প্রথম ধাপ: টানা দিন', 7], ['streak7', 'প্রথম ধাপের XP', 50], ['streak2Days', 'দ্বিতীয় ধাপ: টানা দিন', 14], ['streak14', 'দ্বিতীয় ধাপের XP', 100], ['streak3Days', 'তৃতীয় ধাপ: টানা দিন', 30], ['streak30', 'তৃতীয় ধাপের XP', 300], ['freezeEvery', 'কত দিন পড়লে ১টা স্ট্রিক বাঁচানো (০ = বন্ধ)', 7], ['freezeMax', 'সর্বোচ্চ কয়টা জমবে', 2], ['comebackDays', 'কত দিন পরে ফিরলে', 7], ['comeback', 'ফিরে আসার XP', 30]]],
-  ['লেভেল ও চারটি দিকের লক্ষ্য', [['levelBase', 'লেভেল ধাপ (ভিত্তি)', 140], ['levelStep', 'লেভেল কত দ্রুত কঠিন হবে', 60], ['daysTarget', '৩০ দিনে কত দিন = নিয়মিততা পূর্ণ', 24], ['volumeTarget', '৩০ দিনে কত MCQ = প্র্যাকটিস পূর্ণ', 900], ['campaignTarget', '৯০ দিনে কত ক্যাম্পেইন = পূর্ণ', 3]]],
+  ['লেভেল ও চারটি দিকের লক্ষ্য', [['levelDays', 'লেভেল গোনা হবে শেষ কত দিনের XP-তে', 60], ['levelBase', 'লেভেল ধাপ (ভিত্তি)', 100], ['levelStep', 'লেভেল কত দ্রুত কঠিন হবে', 20], ['repeatDays', 'ঠিক হওয়া প্রশ্ন কত দিন পরে আবার গোনা হবে', 7], ['daysTarget', '৩০ দিনে কত দিন = নিয়মিততা পূর্ণ', 24], ['volumeTarget', '৩০ দিনে কত MCQ = প্র্যাকটিস পূর্ণ', 900], ['campaignTarget', '৯০ দিনে কত ক্যাম্পেইন = পূর্ণ', 3]]],
 ];
 GROUPS.push(['ফাঁকি ধরা (সৎ ছাত্রের কিছু কাটে না)', [['fastSec', 'এর চেয়ে দ্রুত ভুল উত্তর গোনা হবে না (সেকেন্ড, ০ = বন্ধ)', 4], ['idleSec', 'না ছুঁয়ে ফেলে রাখলে কত সেকেন্ড পর সময় গোনা বন্ধ', 180], ['testMinPct', 'টেস্টে এর কম % পেলে XP নেই', 30]]]);
 const TIERS = ['ব্রোঞ্জ', 'সিলভার', 'গোল্ড', 'প্লাটিনাম', 'লিজেন্ড'];
@@ -20,12 +20,19 @@ export async function renderXpRules(v, { S }) {
   try { [cfg, events] = await Promise.all([S.getAppSettings().then((c) => c.xp || {}), S.listEvents().catch(() => [])]); } catch (e) { v.innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
   const weight = cfg.weight || {};
   const tiers = cfg.tiers || TIERS;
-  v.innerHTML = `<div class="card"><p class="small muted">XP ছাত্রকে নিয়মিত রাখার পয়েন্ট, এটা খরচ করা যায় না। কোনো সংখ্যা <b>বাড়ালে</b> আগের দিনগুলোতেও যোগ হবে, <b>কমালে</b> শুধু নতুন দিনে লাগবে — কারও XP কমে না।</p>
+  const rewards = cfg.rewards || [{ level: 20, taka: 200 }];
+  const rows = [...rewards, {}, {}, {}].slice(0, 3);
+  v.innerHTML = `<div id="xpClaims"></div>
+    <div class="card"><h3>${ic('gift')} লেভেল পুরস্কার</h3><p class="small muted">ছাত্র লেভেলে পৌঁছে অনুরোধ করলে ওপরে আসবে; আপনি পাঠালে তবেই ওয়ালেটে গিফট যাবে (শুধু অ্যাপের ভেতরে খরচযোগ্য)। ঘর ফাঁকা রাখলে ওই পুরস্কার বন্ধ।</p>
+      ${rows.map((x) => `<div class="ex-grid"><label class="field"><span>কোন লেভেলে</span><input type="number" min="2" max="50" data-rl value="${x.level || ''}"></label><label class="field"><span>কত টাকা</span><input type="number" min="0" max="5000" data-rt value="${x.taka || ''}"></label></div>`).join('')}
+      <div class="ex-grid three"><label class="field"><span>অ্যাকাউন্টের বয়স (দিন)</span><input type="number" min="0" data-xp="rewardAccountDays" data-d="30" value="${cfg.rewardAccountDays ?? 30}"></label><label class="field"><span>পরীক্ষায় কমপক্ষে %</span><input type="number" min="0" data-xp="rewardAccuracy" data-d="50" value="${cfg.rewardAccuracy ?? 50}"></label><label class="field"><span>মাসে সর্বোচ্চ কত টাকা</span><input type="number" min="0" data-xp="rewardCap" data-d="3000" value="${cfg.rewardCap ?? 3000}"></label></div></div>
+    <div class="card"><p class="small muted">XP ছাত্রকে নিয়মিত রাখার পয়েন্ট। লেভেল গোনা হয় সাম্প্রতিক দিনের XP দিয়ে, তাই ঢিল দিলে নামে; সর্বমোট XP কমে না। কোনো সংখ্যা <b>বাড়ালে</b> আগের দিনগুলোতেও যোগ হবে, <b>কমালে</b> শুধু নতুন দিনে লাগবে — কারও XP কমে না।</p>
       <p class="small" id="xpEg"></p></div>
     ${GROUPS.map(([title, list]) => `<div class="card"><h3>${title}</h3><div class="ex-grid three">${list.map(([k, label, d]) => `<label class="field"><span>${label}</span><input type="number" min="0" step="any" data-xp="${k}" data-d="${d}" value="${esc(String(cfg[k] ?? d))}"></label>`).join('')}</div></div>`).join('')}
     <div class="card"><h3>লেভেলের ধাপের নাম</h3><div class="ex-grid three">${TIERS.map((d, i) => `<label class="field"><span>লেভেল ${toBn(i ? i * 10 : 1)} থেকে</span><input data-tier data-d="${d}" maxlength="30" value="${esc(tiers[i] || d)}"></label>`).join('')}</div></div>
     ${events.length ? `<div class="card"><h3>কোন ক্যাম্পেইন কত গুরুত্বপূর্ণ</h3>${events.slice(0, 30).map((e) => `<div class="ex-sub"><span class="grow"><b>${esc(e.title || e.id)}</b></span><select data-w="${esc(e.id)}">${[1, 2, 3, 5].map((n) => `<option value="${n}" ${Number(weight[e.id] || 1) === n ? 'selected' : ''}>${toBn(n)}×</option>`).join('')}</select></div>`).join('')}</div>` : ''}
     <div class="row-end"><button type="button" class="btn ghost" id="xpReset">${ic('refresh')} আগের মানে ফেরান</button><button type="button" class="btn" id="xpSave">সেভ</button></div>`;
+  claims($('#xpClaims', v), S);
   const val = (k) => Number($(`[data-xp="${k}"]`, v).value) || 0;
   const example = () => {
     const day = Math.floor(Math.min(30, val('mcqCap')) / 10) * val('per10') + (val('dailyMin') <= 30 ? val('daily') : 0) + (val('quest20Need') <= 30 ? val('quest20') : 0) + val('test');
@@ -37,8 +44,26 @@ export async function renderXpRules(v, { S }) {
   const save = $('#xpSave', v);
   save.onclick = once(save, async () => {
     const xp = Object.fromEntries($$('[data-xp]', v).map((i) => [i.dataset.xp, Math.max(0, Number(i.value) || 0)]));
+    xp.rewards = $$('[data-rl]', v).map((i, n) => ({ level: Number(i.value), taka: Number($$('[data-rt]', v)[n].value) })).filter((x) => x.level >= 2 && x.taka > 0);
     xp.tiers = $$('[data-tier]', v).map((i) => i.value.trim() || i.dataset.d);
     xp.weight = Object.fromEntries($$('[data-w]', v).map((i) => [i.dataset.w, Number(i.value)]));
     try { await S.saveAppSettings({ xp }); toast('সেভ হয়েছে — ছাত্ররা পাতা খুললেই নতুন নিয়ম দেখবে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
   });
+}
+
+// reward requests waiting for the owner
+async function claims(slot, S) {
+  if (!S.engage) return;
+  let list;
+  try { list = (await S.engage({ do: 'claims' })).claims; } catch (e) { return; }
+  if (!slot.isConnected || !list.length) return;
+  slot.innerHTML = `<div class="card"><h3>পুরস্কারের অনুরোধ <span class="nbadge">${toBn(list.length)}</span></h3>${list.map((c) => `<div class="ex-sub"><span class="grow"><b>${esc(c.name || '—')}</b><small class="muted"> ${esc(c.phone)} · লেভেল ${toBn(c.level)} · ৳${toBn(c.taka)}<br>৩০ দিনে ${toBn(c.days30)} দিন · সঠিক ${toBn(c.accuracy)}% · গত ৭ দিনে না-গোনা ${toBn(c.junk || 0)}</small></span><button type="button" class="btn small" data-ok="${esc(c.id)}">ওয়ালেটে পাঠান</button><button type="button" class="btn ghost small" data-no="${esc(c.id)}">বাতিল</button></div>`).join('')}</div>`;
+  const act = (id, ok) => async (e) => {
+    const c = list.find((x) => x.id === id);
+    if (!confirm(ok ? `${c.name}-এর ওয়ালেটে ৳${c.taka} গিফট পাঠাবেন? এটা ফেরত নেওয়া যাবে না।` : 'অনুরোধটি বাতিল করবেন?')) return;
+    e.target.disabled = true;
+    try { await S.engage({ do: 'decide', id, ok }); toast(ok ? 'পাঠানো হয়েছে' : 'বাতিল হয়েছে', 'ok'); claims(slot, S); slot.innerHTML = ''; } catch (err) { toast(err.message, 'bad'); e.target.disabled = false; }
+  };
+  $$('[data-ok]', slot).forEach((b) => { b.onclick = act(b.dataset.ok, true); });
+  $$('[data-no]', slot).forEach((b) => { b.onclick = act(b.dataset.no, false); });
 }

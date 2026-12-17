@@ -39,8 +39,14 @@ const DEFAULTS = {
   freezeMax: 2,
   weeks2Need: 2, // Fridays in a row
   weeks4Need: 4,
-  levelStep: 60, // how steeply the levels rise
-  levelBase: 140, // XP from level 1 to 2 is levelStep + levelBase
+  levelDays: 60, // the level counts XP of this many days, so it falls when a student slacks
+  levelStep: 20, // how steeply the levels rise
+  levelBase: 100, // XP from level 1 to 2 is levelStep + levelBase
+  repeatDays: 7, // browser: a question already answered right counts again after this many days
+  rewards: [{ level: 20, taka: 200 }], // wallet gift for reaching a level, once; sent by the owner
+  rewardAccountDays: 30, // the account must be this old
+  rewardAccuracy: 50, // and test accuracy at least this
+  rewardCap: 3000, // most taka of level rewards sent in one month
   daysTarget: 24, // study days in 30 that make regularity full
   volumeTarget: 900, // MCQ in 30 days that make practice full
   campaignTarget: 3, // campaigns in 90 days that make that side full
@@ -52,6 +58,10 @@ function config(saved) {
   const c = { ...DEFAULTS, ...(saved || {}), weight: { ...((saved || {}).weight || {}) } };
   for (const [k, d] of Object.entries(DEFAULTS)) {
     if (k === 'weight') continue;
+    if (k === 'rewards') {
+      c.rewards = (Array.isArray(c.rewards) ? c.rewards : d).map((x) => ({ level: Math.round(Number(x.level)), taka: Math.round(Number(x.taka)) })).filter((x) => x.level >= 2 && x.level <= 50 && x.taka > 0 && x.taka <= 5000).sort((a, b) => a.level - b.level);
+      continue;
+    }
     if (k === 'tiers') { c.tiers = d.map((x, i) => String((c.tiers || [])[i] || '').trim().slice(0, 30) || x); continue; }
     const v = Number(c[k]);
     c[k] = Number.isFinite(v) && v >= 0 && v <= 10000 ? v : d;
@@ -204,9 +214,13 @@ function engage(data, saved, stored, now = Date.now()) {
   const toStreak = [cfg.streak1Days, cfg.streak2Days, cfg.streak3Days].find((n) => n > streak.current);
   if (toStreak && streak.current >= 3) tip(`আর ${bn(toStreak - streak.current)} দিন টানা পড়লে স্ট্রিক বোনাস`, `${toStreak - streak.current} more days in a row earns a streak bonus`);
 
-  const level = levelOf(xp, cfg);
+  // the level looks only at recent days; expiring is what drops out within a week
+  const recentXp = (maxAge, minAge = 0) => Object.entries(ledger).reduce((a, [d, p]) => (gap(d, today) >= minAge && gap(d, today) < maxAge ? a + Object.values(p).reduce((x, y) => x + y, 0) : a), 0);
+  const levelXp = recentXp(cfg.levelDays);
+  const expiring = recentXp(cfg.levelDays, Math.max(0, cfg.levelDays - 7));
+  const level = levelOf(levelXp, cfg);
   return {
-    xp, parts, level, ledger,
+    xp, levelXp, expiring, levelDays: cfg.levelDays, parts, level, ledger,
     streak: { current: streak.current, best: streak.best, freezes: streak.freezes },
     examsInRow: inRow, multiplier: inRow >= cfg.weeks4Need ? cfg.weeks4 : inRow >= cfg.weeks2Need ? cfg.weeks2 : 1,
     pillars, why, next,

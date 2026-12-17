@@ -49,7 +49,7 @@ let more = { s: {}, p: {}, ch: {} }; // per 5-minute slot, per part of the app, 
 // an open but untouched app is not study time (a long question is allowed idleSec, a video 15 minutes)
 let touched = Date.now();
 for (const e of ['pointerdown', 'pointermove', 'keydown', 'scroll', 'wheel', 'touchstart']) addEventListener(e, () => { touched = Date.now(); }, { passive: true, capture: true });
-const inUse = () => Date.now() - touched < (document.querySelector('#root iframe, #root video') ? 900 : idleSec) * 1000;
+const inUse = () => document.hasFocus() && Date.now() - touched < (document.querySelector('#root iframe, #root video') ? 900 : idleSec) * 1000;
 let idleSec = 180;
 export const setIdle = (s) => { if (Number(s) >= 30) idleSec = Number(s); };
 const slotNow = () => { const d = new Date(); return d.getHours() * 12 + Math.floor(d.getMinutes() / 5); };

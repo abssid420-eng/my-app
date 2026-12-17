@@ -23,7 +23,7 @@ export async function xpCard(slot, { S, uid }) {
   if (!r || !slot.isConnected) return;
   const done = r.quests.filter((q) => q.done).length;
   slot.innerHTML = `<a class="xp-card" href="#/points"><div class="xp-lv"><b>${toBn(r.level.n)}</b><small>${r.level.tier}</small></div>
-    <div class="grow"><b>${toBn(r.xp)} XP</b><small>${r.streak.current ? `🔥 টানা ${toBn(r.streak.current)} দিন · ` : ''}আজকের কোয়েস্ট ${toBn(done)}/${toBn(r.quests.length)}</small>${progressBar(r.level.pct)}</div>${ic('next')}</a>`;
+    <div class="grow"><b>${toBn(r.levelXp ?? r.xp)} XP</b><small>${r.streak.current ? `🔥 টানা ${toBn(r.streak.current)} দিন · ` : ''}আজকের কোয়েস্ট ${toBn(done)}/${toBn(r.quests.length)}</small>${progressBar(r.level.pct)}</div>${ic('next')}</a>`;
 }
 
 export async function renderPoints(root, { S, uid, save }) {
@@ -33,7 +33,7 @@ export async function renderPoints(root, { S, uid, save }) {
   if (!location.hash.startsWith('#/points')) return;
   const s = r.stats;
   const diff = s.week - s.weekBefore;
-  root.innerHTML = `<section class="plan-hero"><p>লেভেল ${toBn(r.level.n)} · ${r.level.tier}</p><h1>${toBn(r.xp)} XP</h1>
+  root.innerHTML = `<section class="plan-hero"><p>লেভেল ${toBn(r.level.n)} · ${r.level.tier}</p><h1>${toBn(r.levelXp)} XP</h1><p class="small">শেষ ${toBn(r.levelDays)} দিনের পয়েন্ট · সর্বমোট ${toBn(r.xp)}</p>
       <div class="plan-stats"><span><b>${toBn(r.streak.current)}</b>দিনের স্ট্রিক</span><span><b>${toBn(r.streak.freezes)}</b>স্ট্রিক বাঁচানো</span><span><b>${r.multiplier > 1 ? `${toBn(r.multiplier)}×` : '১×'}</b>গুণক</span></div>
       ${r.level.next ? `<p class="small">পরের লেভেলে আর ${toBn(r.level.next - r.xp)} XP</p>${progressBar(r.level.pct)}` : ''}</section>
     <div class="card"><h3>${ic('target')} আজকের কোয়েস্ট</h3>${r.quests.map((q) => `<div class="xp-quest ${q.done ? 'done' : ''}"><i>${q.done ? ic('check') : ''}</i><span><b>${q.bn}</b>${progressBar((q.have / q.need) * 100)}</span><em>+${toBn(q.xp)}</em></div>`).join('')}<p class="muted small">পূরণ হলে XP নিজে থেকে যোগ হয়।</p></div>
@@ -42,7 +42,18 @@ export async function renderPoints(root, { S, uid, save }) {
     <div class="card"><h3>এখন কেন এমন</h3>${lines(r.why)}
       <p class="small">এই ৭ দিনে ${toBn(s.week)}টি MCQ${s.weekBefore || s.week ? ` — আগের ৭ দিনের চেয়ে ${diff >= 0 ? `${toBn(diff)}টি বেশি 👍` : `${toBn(-diff)}টি কম`}` : ''}। এক দিনে সবচেয়ে বেশি: ${toBn(s.bestDay)}টি।</p></div>
     <div class="card"><h3>XP কোথা থেকে এলো</h3>${partsHtml(r.parts)}</div>
-    <div class="card small muted">XP কখনো কমে না। এটা খরচ করা যায় না — খরচ করা যায় শুক্রবারের পুরস্কার পয়েন্ট।</div>`;
+    <div class="card small muted"><b>নিয়ম</b><br>লেভেল গোনা হয় শেষ ${toBn(r.levelDays)} দিনের XP দিয়ে — ভালো পড়লে ওঠে, ঢিল দিলে নামে। আন্দাজে দেওয়া, একই প্রশ্ন বারবার আর অ্যাপ খুলে ফেলে রাখা গোনা হয় না। XP সরাসরি টাকা নয়; পুরস্কার পেতে অনুরোধ করতে হয়, আমরা যাচাই করে ওয়ালেটে গিফট দিই।</div>`;
+  root.querySelectorAll('[data-claim]').forEach((b) => b.onclick = async () => {
+    b.disabled = true;
+    try { await S.engage({ do: 'claim', level: Number(b.dataset.claim) }); sessionStorage.removeItem(KEY(uid)); toast('অনুরোধ পাঠানো হয়েছে', 'ok'); renderPoints(root, { S, uid, save }); } catch (e) { toast(e.message, 'bad'); b.disabled = false; }
+  });
+}
+
+// one row per level reward: what is missing, ask, waiting, or received
+function rewardsHtml(r) {
+  if (!(r.rewards || []).length) return '';
+  const state = (x) => (x.status === 'paid' ? '<em class="xp-got">পেয়েছ ✓</em>' : x.status === 'open' ? '<em>যাচাই চলছে</em>' : x.status === 'no' ? '<em>অনুমোদন হয়নি</em>' : x.need.length ? '' : `<button type="button" class="btn small" data-claim="${x.level}">পুরস্কার চাই</button>`);
+  return `<div class="card"><h3>${ic('gift')} লেভেল পুরস্কার</h3>${r.rewards.map((x) => `<div class="xp-reward"><span><b>৳${toBn(x.taka)} ওয়ালেট গিফট</b><small>লেভেল ${toBn(x.level)}${!x.status && x.need.length ? ` · ${esc(x.need.join(', '))}` : ''}</small>${!x.status && r.level.n < x.level ? progressBar(Math.min(100, (r.level.n / x.level) * 100)) : ''}</span>${state(x)}</div>`).join('')}</div>`;
 }
 
 // the same picture inside the team's student report, with the message for the guardian

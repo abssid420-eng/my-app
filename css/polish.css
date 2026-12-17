@@ -318,3 +318,7 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 .xp-pillars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 8px; }
 .xp-pillars span { display: flex; justify-content: space-between; font-size: .86rem; }
 .xp-part { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); }
+.xp-exp { color: var(--gold); }
+.xp-reward { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.xp-reward > span { flex: 1; min-width: 0; } .xp-reward small { display: block; color: var(--muted); }
+.xp-reward em { font-style: normal; font-weight: 700; color: var(--muted); } .xp-reward .xp-got { color: #15803d; }
