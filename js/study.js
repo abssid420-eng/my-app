@@ -92,6 +92,7 @@ export function reviewCounts() {
   return { w, b };
 }
 let revTab = 'wrong';
+export const openReview = (tab) => { revTab = tab; };
 export function renderReview() {
   C.setTop('রিভিশন', false);
   const rows = myKeys().map((key) => {

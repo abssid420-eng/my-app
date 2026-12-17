@@ -9,6 +9,12 @@
   "orientation": "portrait",
   "background_color": "#062b58",
   "theme_color": "#062b58",
+  "shortcuts": [
+    { "name": "আজকের চ্যালেঞ্জ", "url": "./#/daily", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "রিভিশন", "url": "./#/review", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "ওয়ালেট", "url": "./#/wallet", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "ফ্রি মডেল টেস্ট", "url": "./free-test", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ],
   "prefer_related_applications": false,
   "related_applications": [{ "platform": "webapp", "url": "https://orbitacademyonline.com/manifest.json" }],
   "icons": [

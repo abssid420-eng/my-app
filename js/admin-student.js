@@ -51,7 +51,7 @@ export async function studentReport(u, w, env) {
     const name = chName(key);
     return {
       key, name, subject: name.split(' · ')[0], track: `${trackName(track)}${key.endsWith('.en') ? ' · EN' : ''}`,
-      solved: Object.keys(c.s || {}).length, total: (env.metas[key] || env.metas[key.split('.')[0]] || {}).count || 0,
+      solved: Object.keys(c.s || {}).length, total: ((env.metas || {})[key] || (env.metas || {})[key.split('.')[0]] || {}).count || 0,
       tried: c.pa || 0, right: c.pc || 0, wrong: Object.keys(c.w || {}).length, tests: ex.n || 0, best: ex.best || 0, passed: !!ex.passed, last: c.last || 0,
     };
   }).sort((a, b) => b.last - a.last);

@@ -177,10 +177,10 @@ async function freeTest(make) {
 <div class="card" id="res"></div><button class="btn" id="go" type="button">জমা দিয়ে ফল দেখো</button><button class="btn wa" id="share" type="button">বন্ধুকে পাঠাও</button>${START}
 <script>(function(){var bn=function(n){return String(n).replace(/\\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]})},qs=document.querySelectorAll('.q'),end=Date.now()+qs.length*60000,done=false,t;
 function submit(){if(done)return;done=true;clearInterval(t);var s=0;qs.forEach(function(q){var a=+q.dataset.a;q.querySelectorAll('input').forEach(function(r){r.disabled=true;var l=r.parentNode;if(+r.value===a)l.className='ok';else if(r.checked)l.className='no';if(r.checked&&+r.value===a)s++})});
-var res=document.getElementById('res');res.style.display='block';res.textContent='তোমার নম্বর: '+bn(s)+' / '+bn(qs.length);document.getElementById('go').style.display='none';res.scrollIntoView({behavior:'smooth',block:'center'})}
+var res=document.getElementById('res');window.__mine=bn(s)+' / '+bn(qs.length);res.style.display='block';res.textContent='তোমার নম্বর: '+bn(s)+' / '+bn(qs.length);document.getElementById('go').style.display='none';res.scrollIntoView({behavior:'smooth',block:'center'})}
 function tick(){var left=Math.max(0,Math.round((end-Date.now())/1000));document.getElementById('clock').textContent='বাকি সময় '+bn(Math.floor(left/60))+':'+bn(('0'+left%60).slice(-2));if(!left)submit()}
 t=setInterval(tick,1000);tick();document.getElementById('go').onclick=submit;
-document.getElementById('share').onclick=function(){var u=location.origin+'/free-test',m='Orbit Academy-র ফ্রি মডেল টেস্ট দাও: '+u;if(navigator.share)navigator.share({title:document.title,url:u}).catch(function(){});else location.href='https://wa.me/?text='+encodeURIComponent(m)}})();</script>`,
+document.getElementById('share').onclick=function(){var u=location.origin+'/free-test',m=(window.__mine?'আমি পেয়েছি '+window.__mine+'! তুমি কত পাও দেখি: ':'Orbit Academy-র ফ্রি মডেল টেস্ট দাও: ')+u;if(navigator.share)navigator.share({title:document.title,text:m.replace(u,''),url:u}).catch(function(){});else location.href='https://wa.me/?text='+encodeURIComponent(m)}})();</script>`,
   });
 }
 

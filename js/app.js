@@ -14,6 +14,8 @@ import * as bookshop from './bookshop.js';
 import * as full from './fullbook.js';
 import * as tex from './texam.js';
 import * as landing from './landing.js';
+import { homeToolsHtml, bindHomeTools, bindPracticeKeys } from './home-tools.js';
+bindPracticeKeys();
 import * as lpage from './lpage.js';
 import * as shopx from './shopx.js';
 import * as growth from './growth.js';
@@ -361,7 +363,8 @@ function showKicked(k) {
     <p class="small muted">তুমি না করলে পাসওয়ার্ড বদলাও।</p></div>`);
 }
 
-function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+// pressing the logo on the page already open draws it again (a visitor has its own router)
+function go(hash) { if (location.hash !== hash) location.hash = hash; else if (user) route(); else guestRoute(); }
 
 // teacher / staff logged into the student app: send them to their own portal
 function renderStaffAccount() {
@@ -728,17 +731,25 @@ function openMenu() {
   if (old) { old.remove(); return; }
   const m = h(`<div class="menu">
     <div class="who" style="display:flex;gap:10px;align-items:center">${avatarHtml(40)}<div style="min-width:0"><b>${esc(profile.name || '')}</b><br><span class="muted small">${esc(profile.phone || user.email || '')}</span></div></div>
-    <button data-a="home">হোম</button>
-    ${staffUser ? `<button data-a="admin">${ic('sliders')} <b>অ্যাডমিন প্যানেল</b></button>` : ''}
-    <button data-a="wallet">${ic('wallet')} ওয়ালেট ও সাবস্ক্রিপশন</button>
-    <button data-a="events">${ic('megaphone')} ক্যাম্পেইন ও ঘোষণা</button>
+    <span class="menu-h">পড়াশোনা</span>
+    <button data-a="home">${ic('home')} হোম</button>
+    <button data-a="review">${ic('refresh')} রিভিশন</button>
+    <button data-a="growth">${ic('target')} আমার প্রোগ্রেস</button>
     <button data-a="hall">${ic('trophy')} সম্মাননা</button>
-    <button data-a="tickets">আমার টিকেট</button>
-    <button data-a="profile">আমার প্রোফাইল</button>
-    <button data-a="theme">ডার্ক/লাইট মোড</button>
-    ${window.matchMedia('(display-mode: standalone)').matches ? '' : '<button data-a="install">অ্যাপ ইনস্টল করুন</button>'}
-    <button data-a="pass">পাসওয়ার্ড</button>
-    <button data-a="out">লগআউট</button></div>`);
+    <span class="menu-h">কেনা ও পেমেন্ট</span>
+    <button data-a="wallet">${ic('wallet')} ওয়ালেট ও সাবস্ক্রিপশন</button>
+    <button data-a="courses">${ic('play')} কোর্স</button>
+    <button data-a="orders">${ic('truck')} আমার অর্ডার</button>
+    <button data-a="tickets">${ic('ticket')} আমার টিকেট</button>
+    <span class="menu-h">অ্যাকাউন্ট</span>
+    ${staffUser ? `<button data-a="admin">${ic('sliders')} <b>অ্যাডমিন প্যানেল</b></button>` : ''}
+    <button data-a="profile">${ic('user')} আমার প্রোফাইল</button>
+    <button data-a="events">${ic('megaphone')} ক্যাম্পেইন ও ঘোষণা</button>
+    <button data-a="contact">${ic('chat')} যোগাযোগ</button>
+    <button data-a="theme">${ic('moon')} ডার্ক/লাইট মোড</button>
+    ${window.matchMedia('(display-mode: standalone)').matches ? '' : `<button data-a="install">${ic('download')} অ্যাপ ইনস্টল করুন</button>`}
+    <button data-a="pass">${ic('lock')} পাসওয়ার্ড</button>
+    <button data-a="out">${ic('back')} লগআউট</button></div>`);
   document.body.appendChild(m);
   const close = (e) => { if (!m.contains(e.target) && e.target !== $('#menuBtn')) { m.remove(); document.removeEventListener('click', close); } };
   setTimeout(() => document.addEventListener('click', close), 0);
@@ -750,7 +761,8 @@ function openMenu() {
     if (a.dataset.a === 'home') go('#/');
     if (a.dataset.a === 'admin') location.href = `admin.html${location.search}`;
     if (a.dataset.a === 'tickets') go('#/tickets');
-    if (['wallet', 'events', 'hall'].includes(a.dataset.a)) go('#/' + a.dataset.a);
+    if (['wallet', 'events', 'hall', 'review', 'growth', 'courses', 'orders'].includes(a.dataset.a)) go('#/' + a.dataset.a);
+    if (a.dataset.a === 'contact') go('#/page/contact');
     if (a.dataset.a === 'profile') go('#/profile');
     if (a.dataset.a === 'theme') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
     if (a.dataset.a === 'install') { installApp(); }
@@ -965,6 +977,7 @@ function renderHome() {
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${guide}
+    ${newbie ? '' : homeToolsHtml({ wrong: study.reviewCounts().w, marked: study.reviewCounts().b })}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}
     ${newbie ? '' : `<div id="texSlot"></div>${planNotice()}`}
     ${newbie && track === 'board' ? '' : trackBar()}
@@ -984,6 +997,7 @@ function renderHome() {
     ${newbie ? '' : plus.homeTop()}
     ${newbie ? '' : `<div id="growSlot"></div><div id="pushSlot"></div><div id="instSlot"></div>`}`;
   bindTrackBar(() => renderHome());
+  bindHomeTools({ go, testKey: lastKey, openReview: study.openReview, chapters: subs.flatMap(({ s, chaps }) => chaps.map((c) => { const key = bankKey(chapterKey(level, s.id, c.id), track, curVer()); return { key, name: c.name, subject: s.name, topics: (index[key] || {}).topics }; })) });
   if ($('#guideOff')) {
     $('#guideOff').onclick = () => { localStorage.setItem(`orbit_guide_off_${user.uid}`, '1'); renderHome(); };
     $('#guideGo').onclick = () => {
