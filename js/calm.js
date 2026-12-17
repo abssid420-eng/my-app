@@ -79,3 +79,62 @@ export function garden(root, ctx) {
     <a class="btn ghost block" href="#/battle">ফিরে যাও</a>`;
   $('#gdStudy').onclick = () => ctx.go('#/');
 }
+
+// a question with one of its options offered as the answer: true, or a trick? swipe or tap
+export async function trueFalse(root, ctx, key, here) {
+  if (!ctx.access(key)) throw new Error('এই অধ্যায়টি আগে একবার খোলো।');
+  const all = shuffle((await ctx.getQs(key)).slice()).filter((q) => {
+    if (q.stim || !q.opts || q.opts.length < 2 || !Number.isInteger(q.ans)) return false;
+    const s = plain(q.stem);
+    return s.length <= 120 && q.opts.every((o) => plain(o).length <= 40) && !/নিচের|কোনটি সঠিক|নয়|নহে|i\s*(ও|,)\s*ii|following| not /i.test(`${s} ${q.opts.map(plain).join(' ')}`);
+  }).slice(0, 10);
+  if (!here()) return;
+  if (all.length < 5) throw new Error('এই অধ্যায়ে এই খেলার মতো ছোট প্রশ্ন যথেষ্ট নেই। অন্য অধ্যায় বাছো।');
+  if (!(await ctx.pay('সত্যি না ধোঁকা'))) return;
+  const cards = all.map((q) => {
+    const truth = Math.random() < 0.5;
+    const wrong = shuffle(q.opts.map((_, i) => i).filter((i) => i !== q.ans))[0];
+    return { q, truth, shown: q.opts[truth ? q.ans : wrong] };
+  });
+  let i = 0;
+  let right = 0;
+  let combo = 0;
+  let busy = false;
+  const answer = async (says) => {
+    if (busy) return;
+    busy = true;
+    const c = cards[i];
+    const ok = says === c.truth;
+    combo = ok ? combo + 1 : 0;
+    if (ok) right += 1;
+    sound(ok ? (combo > 2 ? 'combo' : 'right') : 'wrong');
+    const el = $('.tf-card');
+    el.style.transform = `translateX(${says ? 60 : -60}px) rotate(${says ? 6 : -6}deg)`;
+    el.classList.add(ok ? 'ok' : 'no');
+    $('#tfSay').innerHTML = ok ? '<b class="ok-text">ধরেছ!</b>' : `<b class="bad-text">ভুল</b> · ঠিক উত্তর: ${c.q.opts[c.q.ans]}`;
+    await sleep(ok ? 550 : 1800);
+    if (!here()) return;
+    i += 1;
+    busy = false;
+    if (i < cards.length) { draw(); return; }
+    if (right >= 8) sound('win');
+    root.innerHTML = `<section class="bt-end ${right >= 8 ? 'w' : ''}"><div class="bt-big">${right >= 8 ? '🏆' : '🤔'}</div><h2>${toBn(right)}/${toBn(cards.length)}</h2><p>${right >= 8 ? 'তোমাকে ধোঁকা দেওয়া কঠিন!' : 'কয়েকটা ধোঁকা খেয়েছ। আবার চেষ্টা করো।'}</p></section>
+      <button type="button" class="btn big block" id="btAgain">🔁 আবার খেলো</button><a class="btn ghost block" href="#/battle">ফিরে যাও</a>`;
+    $('#btAgain').onclick = () => trueFalse(root, ctx, key, here).catch((e) => toast(e.message, 'bad'));
+  };
+  function draw() {
+    const c = cards[i];
+    root.innerHTML = `<div class="bt-game"><div class="bt-head"><b>🕵️ সত্যি না ধোঁকা · ${toBn(i + 1)}/${toBn(cards.length)}</b><span class="grow"></span>${combo > 1 ? `<span class="bt-x2">🔥 ${toBn(combo)}</span>` : ''}</div>
+      <div class="tf-card"><div class="tf-q">${c.q.stem}</div><small>উত্তর বলা হচ্ছে</small><div class="tf-a">${c.shown}</div></div>
+      <p class="center small muted" id="tfSay">ডানে টানলে সত্যি, বামে টানলে ধোঁকা</p>
+      <div class="bt-two"><button type="button" class="btn big lab-no" data-says="0">✖ ধোঁকা</button><button type="button" class="btn big lab-yes" data-says="1">✔ সত্যি</button></div></div>`;
+    window.scrollTo(0, 0);
+    $$('[data-says]').forEach((b) => { b.onclick = () => answer(b.dataset.says === '1'); });
+    const el = $('.tf-card');
+    let from = null;
+    el.onpointerdown = (e) => { from = e.clientX; el.setPointerCapture(e.pointerId); };
+    el.onpointermove = (e) => { if (from !== null && !busy) el.style.transform = `translateX(${e.clientX - from}px) rotate(${(e.clientX - from) / 20}deg)`; };
+    el.onpointerup = (e) => { if (from === null) return; const dx = e.clientX - from; from = null; if (Math.abs(dx) > 70) answer(dx > 0); else el.style.transform = ''; };
+  }
+  draw();
+}

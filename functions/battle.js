@@ -6,6 +6,7 @@ const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getFirestore } = require('firebase-admin/firestore');
 const xp = require('./xp');
 const { gemRules: gems } = require('./gems');
+const { dailyRules: dailyR } = require('./daily');
 
 const TIERS = [['ব্রোঞ্জ', 0], ['সিলভার', 100], ['গোল্ড', 250], ['প্লাটিনাম', 450], ['ডায়মন্ড', 700], ['মাস্টার', 1000]];
 const WIN = 25;
@@ -183,6 +184,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
   };
   const player = (r) => ({ name, tier: tierOf(r.rp).name, ans: [], mark: Date.now() });
 
+  if (d.do === 'daily') return dailyR.daily(db, uid, cfg, level, String(user.group || 'science').replace(/[^\w-]/g, ''), Array.isArray(d.picks) ? d.picks.slice(0, 5) : null);
   if (d.do === 'gems') return gems.summary(db, uid, cfg);
   if (d.do === 'buy') return gems.buy(db, uid, cfg, Number(d.taka));
   if (d.do === 'pay') return gems.charge(db, uid, cfg, String(d.what || 'খেলা').slice(0, 40));
@@ -201,6 +203,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     const gem = await gems.summary(db, uid, cfg);
     return {
       gems: gem.on ? gem.balance : null, gemCost: gem.cost,
+      daily: await dailyR.today(db, uid),
       season: season(), rp: now.rp, tier: tierOf(now.rp), w: now.w, l: now.l, d: now.d, streak: now.streak, best: now.best, perfect: now.perfect, played: now.played,
       left: Math.max(0, cfg.battleRanked - (now.day === today ? now.ranked : 0)), log: now.log || [],
       missions: MISSIONS.map(([k, label, need]) => ({ label, need, have: Math.min(need, mis[k] || 0), rp: MISSION_RP, got: mis.got.includes(k) })),

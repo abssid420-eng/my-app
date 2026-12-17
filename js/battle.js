@@ -8,7 +8,8 @@ import { boardMap, penalty, playerCard, formOf, survival, levels, hunt, ladder, 
 import { labHome, labPlay, puzzleList } from './lab.js';
 import { gemPage, shortScreen } from './gems.js';
 import { lobbyHtml, pickChapter } from './game-lobby.js';
-import { matchPairs, garden } from './calm.js';
+import { matchPairs, garden, trueFalse } from './calm.js';
+import { dailyFive } from './daily.js';
 
 const ICON = { 'ব্রোঞ্জ': '🥉', 'সিলভার': '🥈', 'গোল্ড': '🥇', 'প্লাটিনাম': '💠', 'ডায়মন্ড': '💎', 'মাস্টার': '👑' };
 const REACT = ['ভালো খেলেছ 👏', 'আবার হবে? 🔁', 'দারুণ 🔥', 'কাছাকাছি ছিল 😅'];
@@ -37,6 +38,8 @@ export async function renderBattle(root, ctx, a, b) {
   try {
     if (a === 'gems') return await gemPage(root, ctx, here);
     if (a === 'garden') return garden(root, ctx);
+    if (a === 'daily') return await dailyFive(root, ctx, here);
+    if (a === 'truefalse' && b) return await trueFalse(root, ctx, b, here);
     if (a === 'match' && b) return await matchPairs(root, ctx, b, here);
     if (a === 'join' && b) return await invite(root, ctx, b, here);
     if (a === 'boss' && b) return await bossFight(root, ctx, b, here);

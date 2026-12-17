@@ -236,7 +236,6 @@ export async function hunt(root, ctx, key, here) {
   const wrong = ((ctx.prog.ch[key] || {}).w) || {};
   const qs = shuffle(all.filter((q) => wrong[q.id])).slice(0, 10);
   if (!qs.length) { root.innerHTML = '<div class="card empty-state">এই অধ্যায়ে তোমার কোনো ভুল জমে নেই। আগে অন্য খেলা খেলো।</div><a class="btn ghost block" href="#/battle">ফিরে যাও</a>'; return; }
-  if (!(await ctx.pay('ভুল শিকার'))) return;
   let right = 0;
   for (let i = 0; i < qs.length; i += 1) {
     const pick = await ask(root, qs[i], `<div class="bt-head"><b>👾 দানব ${toBn(i + 1)}/${toBn(qs.length)}</b><span class="grow"></span><b class="ok-text">💥 ${toBn(right)}</b></div>`, 0, here);
