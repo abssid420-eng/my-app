@@ -1,3 +1,7 @@
 ﻿_test/
 
 functions/node_modules/
+
+# copies made before a deploy
+functions/curriculum.mjs
+functions/config.mjs

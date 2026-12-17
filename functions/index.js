@@ -127,3 +127,6 @@ exports.smsBalanceAlert = onSchedule({ schedule: 'every day 10:00', timeZone: 'A
   if (out.balance === undefined || balance >= 14) return;
   await sendNotes(db, (await owners(db)).map((to) => ({ to, title: 'SMS ব্যালেন্স কমে গেছে', body: `আছে ${balance} টাকা। রিচার্জ না করলে মোবাইল নম্বরে সাইনআপ বন্ধ হবে।`, link: 'money' })));
 });
+
+// real pages and sitemap for search engines
+exports.seo = require('./seo').seo;

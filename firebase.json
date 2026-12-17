@@ -1,9 +1,14 @@
 {
-  "functions": { "source": "functions" },
+  "functions": { "source": "functions", "predeploy": ["cp js/curriculum.js functions/curriculum.mjs", "cp js/config.js functions/config.mjs"] },
   "hosting": {
     "public": ".",
     "cleanUrls": false,
     "ignore": ["firebase.json", ".firebaserc", "**/.*", "_test/**", "firestore.rules", "functions/**", "tools/**", "**/*.md"],
+    "rewrites": [
+      { "source": "/sitemap.xml", "function": { "functionId": "seo", "region": "asia-south1" } },
+      { "source": "/classes{,/**}", "function": { "functionId": "seo", "region": "asia-south1" } },
+      { "source": "/{about,contact}{,/}", "function": { "functionId": "seo", "region": "asia-south1" } }
+    ],
     "headers": [
       {
         "source": "**",

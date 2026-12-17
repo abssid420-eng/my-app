@@ -1,0 +1,175 @@
+// Real pages for search engines (and for people who arrive from them): /classes/…, /about, /contact and
+// /sitemap.xml. They are built from the same data as the app, so a new chapter or a new question shows
+// up by itself. curriculum.mjs and config.mjs are copies of ../js, made before every deploy (firebase.json).
+const { onRequest } = require('firebase-functions/v2/https');
+const { getFirestore } = require('firebase-admin/firestore');
+
+const SITE = 'https://orbitacademyonline.com';
+const SAMPLES = 3;
+const KEEP = 10 * 60 * 1000; // one read of the data serves every visitor for ten minutes
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const bn = (n) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+
+const memo = new Map();
+async function cached(key, load) {
+  const hit = memo.get(key);
+  if (hit && Date.now() - hit.at < KEEP) return hit.value;
+  const value = await load();
+  memo.set(key, { at: Date.now(), value });
+  return value;
+}
+const docData = async (path) => { const d = await getFirestore().doc(path).get(); return d.exists ? d.data() : null; };
+
+// every subject that has questions, with its chapters that have questions
+async function catalog() {
+  return cached('catalog', async () => {
+    const { defaultCurriculum, chapterKey } = await import('./curriculum.mjs');
+    const saved = await docData('config/curriculum');
+    const cur = saved && saved.json ? JSON.parse(saved.json) : defaultCurriculum();
+    const index = ((await docData('index/main')) || {}).chapters || {};
+    const out = [];
+    for (const [level, lv] of Object.entries(cur)) {
+      for (const s of (lv && lv.subjects) || []) {
+        const chapters = (s.chapters || []).map((c, i) => {
+          const key = chapterKey(level, s.id, c.id);
+          return { id: c.id, key, no: i + 1, name: c.name, count: (index[key] || {}).count || 0 };
+        }).filter((c) => c.count);
+        if (chapters.length) out.push({ level, levelName: lv.name || level.toUpperCase(), id: s.id, name: s.name, chapters, count: chapters.reduce((a, c) => a + c.count, 0) });
+      }
+    }
+    return out;
+  });
+}
+
+async function facts() {
+  return cached('facts', async () => {
+    const { ORG } = await import('./config.mjs');
+    const info = (await docData('config/siteinfo')) || {};
+    const org = { ...ORG, ...Object.fromEntries(Object.entries(info.contact || {}).filter(([, v]) => v)), email: info.email || '' };
+    return { org, published: info.published || [] };
+  });
+}
+
+// three plain-text questions of a chapter (no pictures or formulas, which a bare page cannot draw)
+async function samples(key) {
+  return cached(`q:${key}`, async () => {
+    const d = await docData(`chapters/${key}/parts/0`);
+    const all = d && d.json ? JSON.parse(d.json) : [];
+    const plain = (t) => typeof t === 'string' && t.trim() && !/[<$\\^{}]|_\{|data:/.test(t);
+    return all.filter((q) => !q.stim && !q.img && !q.fig && plain(q.stem) && Array.isArray(q.opts) && q.opts.every(plain) && q.opts[q.ans] != null).slice(0, SAMPLES);
+  });
+}
+
+const CSS = `*{box-sizing:border-box}body{margin:0;font-family:'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif;background:#f5f7fb;color:#16213a;line-height:1.65}
+a{color:#1d4ed8;text-decoration:none}header{background:#0b2b55;color:#fff;padding:14px 16px}header a{color:#fff;font-weight:700}
+.w{max-width:760px;margin:0 auto}main{padding:16px}h1{font-size:1.45rem;margin:.4em 0}h2{font-size:1.1rem;margin:1.2em 0 .5em}
+.crumb{font-size:.85rem;color:#526077}.card{display:block;background:#fff;border:1px solid #e3e8f2;border-radius:14px;padding:14px 16px;margin:10px 0;color:inherit}
+.card b{display:block}.card small{color:#526077}.btn{display:block;text-align:center;background:#1d4ed8;color:#fff;font-weight:700;border-radius:12px;padding:13px;margin:16px 0}
+.wa{background:#128c4b}ol{padding-left:22px}.ans{color:#127a3e;font-weight:700}footer{font-size:.85rem;color:#526077;border-top:1px solid #e3e8f2;padding:16px;text-align:center}footer a{margin:0 6px}`;
+
+function page({ path, title, desc, crumbs, body, org, published }) {
+  const trail = [['Orbit Academy', '/'], ...crumbs];
+  const ld = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: trail.map(([name, href], i) => ({ '@type': 'ListItem', position: i + 1, name, item: SITE + href })) };
+  return `<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}${path}">
+<meta name="theme-color" content="#0b2b55"><link rel="icon" href="/favicon.ico">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}${path}"><meta property="og:image" content="${SITE}/icons/share-1200x630.jpg">
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script><style>${CSS}</style></head><body>
+<header><div class="w"><a href="/">Orbit Academy</a></div></header><main class="w">
+<div class="crumb">${trail.map(([n, h], i) => (i === trail.length - 1 ? esc(n) : `<a href="${h}">${esc(n)}</a>`)).join(' › ')}</div>
+${body}</main><footer class="w"><a href="/classes/">সব বিষয়</a>${published.includes('about') ? '<a href="/about">আমাদের সম্পর্কে</a>' : ''}<a href="/contact">যোগাযোগ</a>
+<div>Orbit Academy (অরবিট একাডেমি) · ${esc(org.address)}<br>${bn(org.phone)}</div></footer></body></html>`;
+}
+
+const START = '<a class="btn" href="/#/signup">বিনামূল্যে অ্যাকাউন্ট খুলে প্র্যাকটিস শুরু করো</a>';
+const card = (href, title, note) => `<a class="card" href="${href}"><b>${esc(title)}</b><small>${esc(note)}</small></a>`;
+const subjectNote = (s) => `${bn(s.chapters.length)}টি অধ্যায় · ${bn(s.count)}টি MCQ`;
+
+// the page asked for, or null when there is no such page
+async function build(path) {
+  const { org, published } = await facts();
+  const make = (o) => page({ path, org, published, ...o });
+
+  if (path === '/contact' || path === '/about') {
+    const id = path.slice(1);
+    const saved = published.includes(id) ? await docData(`config/page_${id}`) : null;
+    if (id === 'about' && !saved) return null;
+    const words = { 'ফোন': bn(org.phone), 'হোয়াটসঅ্যাপ': bn(org.whatsapp), 'ইমেইল': org.email, 'ঠিকানা': org.address, 'সময়': org.hours };
+    const text = String((saved && saved.body) || '').replace(/\{([^{}]{1,20})\}/g, (m, k) => words[k] || m).split(/\n/)
+      .map((l) => (l.startsWith('## ') ? `<h2>${esc(l.slice(3))}</h2>` : l.startsWith('- ') ? `<div>• ${esc(l.slice(2))}</div>` : l.trim() ? `<p>${esc(l)}</p>` : '')).join('');
+    const title = (saved && saved.title) || (id === 'contact' ? 'যোগাযোগ' : 'আমাদের সম্পর্কে');
+    const reach = id !== 'contact' ? '' : `<a class="btn wa" href="https://wa.me/88${esc(org.whatsapp)}">WhatsApp-এ মেসেজ দাও</a>
+      <div class="card">ফোন: <a href="tel:+88${esc(org.phone)}">${bn(org.phone)}</a><br>${org.email ? `ইমেইল: <a href="mailto:${esc(org.email)}">${esc(org.email)}</a><br>` : ''}ঠিকানা: ${esc(org.address)}<br>${esc(org.hours)}<br>
+      <a href="${esc(org.map)}">ম্যাপ</a> · <a href="${esc(org.facebook)}">Facebook</a> · <a href="${esc(org.youtube)}">YouTube</a></div>`;
+    return make({ title: `${title} | Orbit Academy`, desc: `Orbit Academy (অরবিট একাডেমি), সাভার — ${title}। ফোন ${org.phone}।`, crumbs: [[title, path]], body: `<h1>${esc(title)}</h1>${reach}${text}` });
+  }
+
+  const m = path.match(/^\/classes\/(?:([a-z0-9-]+)\/(?:([a-z0-9-]+)\/(?:([a-z0-9-]+)\/)?)?)?$/);
+  if (!m) return null;
+  const [, level, sid, cid] = m;
+  const all = await catalog();
+
+  if (!level) {
+    const levels = [...new Set(all.map((s) => s.level))];
+    return make({
+      title: 'HSC ও SSC অধ্যায়ভিত্তিক MCQ প্রশ্ন — সব বিষয় | Orbit Academy', desc: 'Orbit Academy-তে HSC ও SSC-এর বিষয় ও অধ্যায় ধরে MCQ প্র্যাকটিস আর মডেল টেস্ট।',
+      crumbs: [['সব বিষয়', path]],
+      body: `<h1>HSC ও SSC অধ্যায়ভিত্তিক MCQ</h1>${levels.map((lv) => { const list = all.filter((s) => s.level === lv); return `<h2><a href="/classes/${lv}/">${esc(list[0].levelName)}</a></h2>${list.map((s) => card(`/classes/${lv}/${s.id}/`, s.name, subjectNote(s))).join('')}`; }).join('')}${START}`,
+    });
+  }
+  const inLevel = all.filter((s) => s.level === level);
+  if (!inLevel.length) return null;
+  const ln = inLevel[0].levelName;
+  const crumbs = [['সব বিষয়', '/classes/'], [ln, `/classes/${level}/`]];
+  if (!sid) {
+    return make({
+      title: `${ln} MCQ প্রশ্ন ও মডেল টেস্ট — বিষয়ভিত্তিক | Orbit Academy`, desc: `${ln} শিক্ষার্থীদের জন্য ${inLevel.map((s) => s.name).join(', ')} বিষয়ের অধ্যায়ভিত্তিক MCQ।`,
+      crumbs, body: `<h1>${esc(ln)} অধ্যায়ভিত্তিক MCQ</h1>${inLevel.map((s) => card(`/classes/${level}/${s.id}/`, s.name, subjectNote(s))).join('')}${START}`,
+    });
+  }
+  const s = inLevel.find((x) => x.id === sid);
+  if (!s) return null;
+  crumbs.push([s.name, `/classes/${level}/${sid}/`]);
+  if (!cid) {
+    return make({
+      title: `${ln} ${s.name} MCQ — অধ্যায়ভিত্তিক প্রশ্ন ও মডেল টেস্ট | Orbit Academy`, desc: `${ln} ${s.name}: ${subjectNote(s)}, ব্যাখ্যা ও মডেল টেস্ট।`,
+      crumbs, body: `<h1>${esc(`${ln} ${s.name} MCQ`)}</h1><p>${esc(subjectNote(s))}</p>${s.chapters.map((c) => card(`/classes/${level}/${sid}/${c.id}/`, `${bn(c.no)}. ${c.name}`, `${bn(c.count)}টি MCQ`)).join('')}${START}`,
+    });
+  }
+  const c = s.chapters.find((x) => x.id === cid);
+  if (!c) return null;
+  crumbs.push([c.name, path]);
+  const qs = await samples(c.key);
+  const shown = qs.map((q) => `<li><p>${esc(q.stem)}</p>${q.opts.map((o, i) => `<div>${'কখগঘঙ'[i]}) ${esc(o)}</div>`).join('')}<div class="ans">উত্তর: ${'কখগঘঙ'[q.ans]}</div></li>`).join('');
+  return make({
+    title: `${c.name} MCQ — ${ln} ${s.name} অধ্যায় ${bn(c.no)} | Orbit Academy`, desc: `${ln} ${s.name}-এর "${c.name}" অধ্যায়ের ${bn(c.count)}টি MCQ প্রশ্ন, উত্তর ও মডেল টেস্ট।`,
+    crumbs, body: `<h1>${esc(c.name)} — MCQ প্রশ্ন</h1><p>${esc(`${ln} · ${s.name} · অধ্যায় ${bn(c.no)} · ${bn(c.count)}টি প্রশ্ন`)}</p>${shown ? `<h2>নমুনা প্রশ্ন</h2><div class="card"><ol>${shown}</ol></div>` : ''}${START}`,
+  });
+}
+
+async function sitemap() {
+  const { published } = await facts();
+  const all = await catalog();
+  const urls = ['/', '/classes/', '/contact', ...(published.includes('about') ? ['/about'] : []),
+    ...[...new Set(all.map((s) => `/classes/${s.level}/`))],
+    ...all.flatMap((s) => [`/classes/${s.level}/${s.id}/`, ...s.chapters.map((c) => `/classes/${s.level}/${s.id}/${c.id}/`)])];
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`;
+}
+
+exports.seo = onRequest({ region: 'asia-south1', maxInstances: 2, invoker: 'public' }, async (req, res) => {
+  try {
+    let path = req.path;
+    res.set('Cache-Control', 'public, max-age=600');
+    if (path === '/sitemap.xml') { res.type('application/xml').send(await sitemap()); return; }
+    // one address for each page: /classes/... ends with a slash, /about and /contact do not
+    const want = path.startsWith('/classes') ? path.replace(/\/*$/, '/') : path.replace(/(.)\/+$/, '$1');
+    if (want !== path) { res.redirect(301, want); return; }
+    const html = await build(path);
+    if (html) res.type('html').send(html);
+    else res.status(404).type('html').send('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><p>পাতাটি পাওয়া যায়নি। <a href="/classes/">সব বিষয়</a></p>');
+  } catch (e) {
+    console.error('seo', e);
+    res.status(500).set('Cache-Control', 'no-store').type('text').send('error');
+  }
+});
