@@ -135,7 +135,8 @@ function applySpend(old, op, t) {
   const digital = op.kind === 'plan' || op.kind === 'join' || (op.kind === 'pay' && String(op.ref).startsWith('course_'));
   if (price > (digital ? spendable(w) : w.balance)) throw new Error(!digital && w.bonus && price <= spendable(w) ? BONUS_ONLY : NO_MONEY);
   // a gift is used first, so the student's own money stays for what only it can buy
-  const gift = digital ? Math.min(w.bonus || 0, price) : 0;
+  // (not when the price was just paid through the gateway: then the gift stays for later)
+  const gift = digital && !op.direct ? Math.min(w.bonus || 0, price) : 0;
   if (gift) w.bonus -= gift;
   w.balance -= price - gift;
   if (op.kind === 'plan') { w.planUntil = Math.max(w.planUntil || 0, t) + op.days * DAY; w.plan = op.plan; }
@@ -297,9 +298,14 @@ async function firebaseStore() {
     smsKeys(data) { return this.otpCall('smsKeys', data); },
     smsReport(days) { return this.otpCall('smsReport', { days }); },
     // opens an SSLCommerz payment page for a wallet recharge (functions/pay.js)
-    async startRecharge(amount) {
+    async startOrderPay(col, id) {
       const fn = await import(FB + 'firebase-functions.js');
-      try { return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'startRecharge')({ amount })).data.url; }
+      try { return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'startOrderPay')({ col, id })).data.url; }
+      catch (e) { throw new Error(e && e.message && !/^(internal|not-found)$/i.test(e.message) ? e.message : 'পেমেন্ট পাতা খোলা গেল না।'); }
+    },
+    async startRecharge(amount, direct = false) {
+      const fn = await import(FB + 'firebase-functions.js');
+      try { return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'startRecharge')({ amount, direct })).data.url; }
       catch (e) { throw new Error(e && e.message && !/^(internal|not-found)$/i.test(e.message) ? e.message : 'পেমেন্ট পাতা খোলা গেল না।'); }
     },
     // this phone's push address, saved through a server function
@@ -653,14 +659,14 @@ async function firebaseStore() {
     // Pay from the wallet and create what is paid for, all in one step: the order/booking, its time
     // locks, the wallet and the history change together, or nothing changes. Paying twice for the
     // same thing is impossible (the wallet remembers "course_ID" etc.).
-    async purchase({ uid, ref, price, note, coupon, subDays = 0, create = [], locks = [], update = [] }) {
+    async purchase({ uid, ref, price, note, coupon, subDays = 0, create = [], locks = [], update = [], direct = false }) {
       const wRef = doc(db, 'wallets', uid);
       // a wallet must exist before money can leave it
       if (!(await getDoc(wRef)).exists()) await setDoc(wRef, blankWallet());
       return fsM.runTransaction(db, async (t) => {
         const w0 = await t.get(wRef);
         for (const l of locks) { const ld = await t.get(doc(db, 'locks', l.id)); if (ld.exists()) throw new Error('এই সময়টা এইমাত্র অন্য কেউ নিয়ে ফেলেছে। আরেকটা সময় বেছে নাও।'); }
-        const out = applySpend(w0.data(), { kind: 'pay', ref, price, note, coupon, subDays }, now());
+        const out = applySpend(w0.data(), { kind: 'pay', ref, price, note, coupon, subDays, direct }, now());
         if (out.same) throw new Error('এটা আগেই কেনা হয়েছে।');
         for (const c of create) t.set(doc(db, c.col, c.id), { ...c.data, createdAt: now() });
         for (const l of locks) t.set(doc(db, 'locks', l.id), { ...l.data, at: now() });
@@ -1227,11 +1233,11 @@ async function localStore() {
       run(); const iv = setInterval(run, 5000); const on = (e) => { if (e.key === 'orbit_demo_notes') run(); }; addEventListener('storage', on);
       return () => { clearInterval(iv); removeEventListener('storage', on); };
     },
-    async purchase({ uid, ref, price, note, coupon, subDays = 0, create = [], locks = [], update = [] }) {
+    async purchase({ uid, ref, price, note, coupon, subDays = 0, create = [], locks = [], update = [], direct = false }) {
       const run = async () => {
         const L = (await get('col:locks')) || {};
         if (locks.some((l) => L[l.id])) throw new Error('এই সময়টা এইমাত্র অন্য কেউ নিয়ে ফেলেছে। আরেকটা সময় বেছে নাও।');
-        const out = applySpend(await get('wallet:' + uid), { kind: 'pay', ref, price, note, coupon, subDays }, now());
+        const out = applySpend(await get('wallet:' + uid), { kind: 'pay', ref, price, note, coupon, subDays, direct }, now());
         if (out.same) throw new Error('এটা আগেই কেনা হয়েছে।');
         for (const c of create) { const all = (await get('col:' + c.col)) || {}; all[c.id] = { ...c.data, createdAt: now() }; await put('col:' + c.col, all); }
         for (const u of update) { const all = (await get('col:' + u.col)) || {}; all[u.id] = { ...(all[u.id] || {}), ...u.data }; await put('col:' + u.col, all); }

@@ -2,6 +2,7 @@
 // teachers (one-time slots of 15 min to 2 hours, or monthly tuition 3/4 days a week).
 // All payments go through S.purchase(): the thing bought and the wallet change together, once.
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, openVideo, fmtDate, progressBar, courierUrl } from './ui.js';
+import { payDirect, canPayDirect } from './directpay.js';
 import { normalizePhone } from './store.js';
 import * as pixel from './pixel.js';
 import { courseCard, setCardCtx } from './course.js';
@@ -111,12 +112,14 @@ export async function renderOrders() {
     const step = ORDER_STEPS.findIndex(([k]) => k === o.status);
     const items = Array.isArray(o.items) && o.items.length ? o.items : [{ title: o.title, qty: o.qty }];
     return `<div class="card order"><div class="row-between"><div>${items.map((it) => `<b>${esc(it.title)}</b> × ${toBn(it.qty)}`).join('<br>')}</div><b>${fmtTk(o.total)}</b></div>
-      <p class="muted small">${fmtDate(o.createdAt)} · ${o.payment === 'wallet' ? 'ওয়ালেটে পরিশোধিত' : o.payment === 'advance' ? (o.advOk ? 'অগ্রিম পাওয়া গেছে ✅' : 'অগ্রিম — TrxID মিলিয়ে দেখা হচ্ছে ⏳') : 'ক্যাশ অন ডেলিভারি'} · ${esc(o.district || '')}</p>
+      <p class="muted small">${fmtDate(o.createdAt)} · ${o.payment === 'wallet' ? 'ওয়ালেটে পরিশোধিত' : o.payment === 'advance' ? (o.advOk ? (o.paidOnline ? 'অনলাইনে পরিশোধিত ✅' : 'অগ্রিম পাওয়া গেছে ✅') : o.trx === 'ONLINE' ? 'পেমেন্ট বাকি' : 'অগ্রিম — TrxID মিলিয়ে দেখা হচ্ছে ⏳') : 'ক্যাশ অন ডেলিভারি'} · ${esc(o.district || '')}</p>
       ${o.status === 'cancelled' ? `<p class="bad-text">${ic('xCircle')} বাতিল${o.refunded ? ' — টাকা ওয়ালেটে ফেরত এসেছে' : ''}${o.note ? ` · ${esc(o.note)}` : ''}</p>`
         : `<div class="steps">${ORDER_STEPS.map(([, n], i) => `<span class="${i <= step ? 'on' : ''}"><i></i>${n}</span>`).join('')}</div>`}
-      ${o.tracking && o.status !== 'cancelled' ? `<a class="btn block ghost" style="margin-top:10px" href="${esc(courierUrl(o))}" target="_blank" rel="noopener">${ic('send')} কুরিয়ারে ট্র্যাক করো (Steadfast ${esc(o.tracking)})</a>` : ''}</div>`;
+      ${o.payment === 'advance' && !o.advOk && o.trx === 'ONLINE' && o.status === 'new' && C.S.startOrderPay ? `<button class="btn block" data-payo="${esc(o.id)}">${ic('card')} ${fmtTk(o.total)} পেমেন্ট করো</button>` : ''}
+        ${o.tracking && o.status !== 'cancelled' ? `<a class="btn block ghost" style="margin-top:10px" href="${esc(courierUrl(o))}" target="_blank" rel="noopener">${ic('send')} কুরিয়ারে ট্র্যাক করো (Steadfast ${esc(o.tracking)})</a>` : ''}</div>`;
   }).join('') : `<div class="card empty-state"><div class="big">${icon('book')}</div>এখনো কোনো অর্ডার নেই।<div class="spacer"></div><button class="btn" id="toShop">বই ও ম্যাটেরিয়াল দেখো</button></div>`;
   if ($('#toShop')) $('#toShop').onclick = () => C.go('#/shop');
+    $$('[data-payo]').forEach((b) => b.onclick = once(b, async () => { try { location.href = await C.S.startOrderPay('orders', b.dataset.payo); } catch (e) { toast(e.message, 'bad'); } }));
   // a delivered order: rate each book (only real buyers can)
   const cards = [...C.root.querySelectorAll('.card.order')];
   list.forEach((o, i) => {
@@ -247,13 +250,15 @@ export async function renderTutor(id) {
     if (tu.demo) return toast('নমুনা শিক্ষক — শুধু দেখার জন্য, বুক করা যাবে না', 'bad');
     const price = Number(prices[tState.dur]);
     const w = C.wallet();
-    if (!w || w.balance < price) { toast(`ওয়ালেটে ${fmtTk(price - ((w && w.balance) || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
+    const direct = !w || w.balance < price;
+    if (direct && !canPayDirect(C)) { toast(`ওয়ালেটে ${fmtTk(price - ((w && w.balance) || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
     const dt = new Date(tState.date + 'T12:00:00');
-    if (!(await confirmBox(`<b>${esc(tu.name)}</b>-এর সাথে ${WEEK[dt.getDay()]}বার ${fmtDate(dt.getTime())}, ${hhmm(start)} থেকে ${durName(tState.dur)}।<br>${fmtTk(price)} ওয়ালেট থেকে কাটা হবে।`, 'বুক করো', 'না'))) return;
+    if (!direct && !(await confirmBox(`<b>${esc(tu.name)}</b>-এর সাথে ${WEEK[dt.getDay()]}বার ${fmtDate(dt.getTime())}, ${hhmm(start)} থেকে ${durName(tState.dur)}।<br>${fmtTk(price)} ওয়ালেট থেকে কাটা হবে।`, 'বুক করো', 'না'))) return;
     const id2 = C.S.newId('bookings');
     const locksNew = [];
     for (let m = start; m < start + tState.dur; m += 15) locksNew.push({ id: `${tu.id}_${tState.date}_${m}`, data: { tid: tu.id, date: tState.date, min: m, uid: C.user.uid, booking: id2 } });
     const data = { uid: C.user.uid, sname: C.profile.name || '', sphone: C.profile.phone || '', tid: tu.id, tname: tu.name || '', type: 'session', date: tState.date, start, dur: tState.dur, price, status: 'confirmed', meet: tu.meet || '' };
+    if (direct) return void payDirect(C, { price, title: `লাইভ ক্লাস: ${esc(tu.name)}`, back: '#/classes', done: 'ক্লাস বুক হয়েছে!', note: { to: tu.id, title: 'নতুন ক্লাস বুক হয়েছে', body: C.profile.name || 'একজন ছাত্র' }, run: { type: 'purchase', args: { uid: C.user.uid, ref: 'booking_' + id2, price, note: `লাইভ ক্লাস: ${tu.name} (সরাসরি পেমেন্ট)`, create: [{ col: 'bookings', id: id2, data }], locks: locksNew } } });
     try {
       await C.S.purchase({ uid: C.user.uid, ref: 'booking_' + id2, price, note: `লাইভ ক্লাস: ${tu.name}`, create: [{ col: 'bookings', id: id2, data }], locks: locksNew });
       await C.refreshWallet();
@@ -269,10 +274,12 @@ export async function renderTutor(id) {
     const tt = tState.tt || +$('#tuT').value;
     const price = Number(monthly[n]);
     const w = C.wallet();
-    if (!w || w.balance < price) { toast(`ওয়ালেটে ${fmtTk(price - ((w && w.balance) || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
-    if (!(await confirmBox(`<b>${esc(tu.name)}</b>-এর কাছে মাসিক টিউশন: ${tState.wd.map((i) => WEEK[i]).join(', ')} — ${hhmm(tt)}।<br>প্রথম মাসের ${fmtTk(price)} এখন কাটা হবে; শিক্ষক গ্রহণ না করলে ফেরত পাবে।`, 'অনুরোধ পাঠাও', 'না'))) return;
+    const direct = !w || w.balance < price;
+    if (direct && !canPayDirect(C)) { toast(`ওয়ালেটে ${fmtTk(price - ((w && w.balance) || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
+    if (!direct && !(await confirmBox(`<b>${esc(tu.name)}</b>-এর কাছে মাসিক টিউশন: ${tState.wd.map((i) => WEEK[i]).join(', ')} — ${hhmm(tt)}।<br>প্রথম মাসের ${fmtTk(price)} এখন কাটা হবে; শিক্ষক গ্রহণ না করলে ফেরত পাবে।`, 'অনুরোধ পাঠাও', 'না'))) return;
     const id2 = C.S.newId('bookings');
     const data = { uid: C.user.uid, sname: C.profile.name || '', sphone: C.profile.phone || '', tid: tu.id, tname: tu.name || '', type: 'tuition', days: tState.wd, nDays: n, time: tt, dur: tu.tuitionMinutes || 60, start: tt, date: dk(Date.now()), price, status: 'pending', meet: tu.meet || '' };
+    if (direct) return void payDirect(C, { price, title: `মাসিক টিউশন: ${esc(tu.name)}`, back: '#/classes', done: 'অনুরোধ পাঠানো হয়েছে', note: { to: tu.id, title: 'নতুন মাসিক টিউশনের অনুরোধ', body: C.profile.name || 'একজন ছাত্র' }, run: { type: 'purchase', args: { uid: C.user.uid, ref: 'booking_' + id2, price, note: `মাসিক টিউশন: ${tu.name} (সরাসরি পেমেন্ট)`, create: [{ col: 'bookings', id: id2, data }] } } });
     try {
       await C.S.purchase({ uid: C.user.uid, ref: 'booking_' + id2, price, note: `মাসিক টিউশন: ${tu.name}`, create: [{ col: 'bookings', id: id2, data }] });
       await C.refreshWallet();

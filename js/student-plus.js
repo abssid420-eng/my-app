@@ -5,6 +5,7 @@ import { KINDS, phase, eligibility, challengeProgress, rankResults, fmtCountdown
 import { findChapter } from './curriculum.js';
 import { TRACKS, splitBank } from './config.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, fmtTime, fmtDate, questionHtml, explHtml, stimLayout, pickGrouped, spreadTopics, progressBar, ic, icon, rankBadge, once, optionOrder, permuteOpts } from './ui.js';
+import { payDirect, finishDirect, canPayDirect } from './directpay.js';
 
 let C = null; // context from app.js (getters)
 let wallet = null;
@@ -144,6 +145,7 @@ export function showPlans(name = '') {
     <div class="walletline">তোমার ওয়ালেটে আছে <b>${fmtTk(wallet.balance)}</b> <button class="linkbtn" id="toW">রিচার্জ করো →</button></div>`, { wide: true });
   $$('[data-plan]', md.el).forEach((b) => b.onclick = once(b, async () => {
     const p = ps.find((x) => x.id === b.dataset.plan);
+    if (wallet.balance + (wallet.bonus || 0) < p.price && canPayDirect(C)) { md.close(); return void payDirect(C, { price: p.price, title: `${p.name} প্ল্যান`, run: { type: 'spend', op: { kind: 'plan', plan: p.id, price: p.price, days: p.days, note: `${p.name} সাবস্ক্রিপশন (সরাসরি পেমেন্ট)` } } }); }
     if (wallet.balance + (wallet.bonus || 0) < p.price) { toast(`ওয়ালেটে ${fmtTk(p.price - wallet.balance - (wallet.bonus || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); md.close(); C.go('#/wallet'); return; }
     if (!(await confirmBox(`<b>${p.name} প্ল্যান</b> — ${fmtTk(p.price)} ওয়ালেট থেকে কাটা হবে। নিশ্চিত?`, 'কিনুন', 'না'))) return;
     try {
@@ -261,6 +263,9 @@ export async function renderWallet() {
   if (pay) {
     toast(pay === 'ok' ? 'রিচার্জ সফল হয়েছে' : pay === 'review' ? 'পেমেন্ট যাচাই চলছে, একটু পরে দেখো' : 'পেমেন্ট সম্পন্ন হয়নি', pay === 'fail' ? 'bad' : 'ok');
     history.replaceState(null, '', '#/wallet');
+    // something was being bought directly: finish it now
+    const bought = await finishDirect(C.S, C.user.uid, pay);
+    if (bought) { await refresh().catch(() => {}); if (bought === '#/wallet') return renderWallet(); return C.go(bought); }
     const back = localStorage.getItem('orbit_after_pay');
     localStorage.removeItem('orbit_after_pay');
     if (pay === 'ok' && back) return C.go(back);
@@ -277,6 +282,7 @@ export async function renderWallet() {
   const allBuy = () => $$('[data-buy]');
   $$('[data-buy]').forEach((b) => b.onclick = once(b, async () => {
     const p = ps.find((x) => x.id === b.dataset.buy);
+    if (wallet.balance + (wallet.bonus || 0) < p.price && canPayDirect(C)) return void payDirect(C, { price: p.price, title: `${p.name} প্ল্যান`, run: { type: 'spend', op: { kind: 'plan', plan: p.id, price: p.price, days: p.days, note: `${p.name} সাবস্ক্রিপশন (সরাসরি পেমেন্ট)` } } });
     if (wallet.balance + (wallet.bonus || 0) < p.price) return toast(`ওয়ালেটে ${fmtTk(p.price - wallet.balance - (wallet.bonus || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad');
     allBuy().forEach((x) => { x.disabled = true; });
     const ok = await confirmBox(`<b>${p.name} প্ল্যান</b> — ${fmtTk(p.price)} ওয়ালেট থেকে কাটা হবে${active ? `, মেয়াদ ${fmtDate(wallet.planUntil)}-এর পর আরও ${toBn(p.days)} দিন বাড়বে` : ''}। নিশ্চিত?`, 'কিনুন', 'না');
@@ -418,6 +424,7 @@ export async function renderEvent(id) {
 
   $$('[data-go]').forEach((b) => b.onclick = () => C.go(`#/c/${b.dataset.go}/exam`));
   if ($('#join')) $('#join').onclick = once($('#join'), async () => {
+    if (e.fee && wallet.balance + (wallet.bonus || 0) < e.fee && canPayDirect(C)) return void payDirect(C, { price: e.fee, title: e.title, back: `#/ev/${id}`, done: 'তুমি নিবন্ধিত হয়েছ', run: { type: 'spend', op: { kind: 'join', ev: id, price: e.fee, note: e.title } } });
     if (e.fee && wallet.balance + (wallet.bonus || 0) < e.fee) { toast(`ওয়ালেটে ${fmtTk(e.fee - wallet.balance - (wallet.bonus || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
     if (e.fee && !(await confirmBox(`${fmtTk(e.fee)} ওয়ালেট থেকে কাটা হবে। অংশ নেবে?`, 'হ্যাঁ', 'না'))) return;
     try { wallet = await C.S.spend(C.user.uid, { kind: 'join', ev: id, price: e.fee || 0, note: e.title }); toast('তুমি নিবন্ধিত হয়েছ', 'ok'); renderEvent(id); }

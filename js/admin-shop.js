@@ -406,7 +406,7 @@ export async function renderShopAdmin(v) {
   $$('[data-code]', sv).forEach((b) => b.onclick = once(b, async () => { await cardWindow(list.find((x) => x.id === b.dataset.code), prodList, v); }));
   $$('[data-av]', sv).forEach((b) => b.onclick = once(b, async () => {
     const o = list.find((x) => x.id === b.dataset.av);
-    if (!(await confirmBox(`বিকাশ/নগদে ${fmtTk(o.total)} এসেছে তো? TrxID ${esc(o.trx || '')} (${esc(o.payFrom || '')}) মিলিয়ে দেখেছেন?`, 'হ্যাঁ, পেয়েছি'))) return;
+    if (!(await confirmBox(o.trx === 'ONLINE' ? `এই অর্ডারের অনলাইন পেমেন্ট হয়নি। তবু ${fmtTk(o.total)} পেয়েছেন বলে নিশ্চিত করবেন?` : `বিকাশ/নগদে ${fmtTk(o.total)} এসেছে তো? TrxID ${esc(o.trx || '')} (${esc(o.payFrom || '')}) মিলিয়ে দেখেছেন?`, 'হ্যাঁ, পেয়েছি'))) return;
     await S().setOne(o._col || 'orders', o.id, { advOk: true });
     S().notify(o.uid, 'অগ্রিম টাকা পাওয়া গেছে ✅', `${o.title} — শিগগিরই পাঠানো হবে।`, '#/orders');
     toast('অগ্রিম নিশ্চিত — এখন কুরিয়ারে পাঠাতে পারেন', 'ok'); renderShopAdmin(v);

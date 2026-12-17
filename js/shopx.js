@@ -93,7 +93,7 @@ export function renderTrack(code0) {
     const t = await C().S.getOne('track', code).catch(() => null);
     if (!t || t.p2 !== p2) { $('#tkOut').innerHTML = '<p class="bad-text">এই নম্বর আর মোবাইল মিলল না — আবার দেখো।</p>'; return; }
     const at = t.status === 'cancelled' ? -1 : TRACK_ST.findIndex((x) => x[0] === t.status);
-    $('#tkOut').innerHTML = `<div class="trk-res"><b>${esc(t.title)}</b><span class="muted small">মোট ${fmtTk(t.total)} · ক্যাশ অন ডেলিভারি</span>
+    $('#tkOut').innerHTML = `<div class="trk-res"><b>${esc(t.title)}</b><span class="muted small">মোট ${fmtTk(t.total)}</span>
       ${at < 0 ? '<p class="bad-text"><b>অর্ডারটি বাতিল হয়েছে।</b> প্রশ্ন থাকলে আমাদের ফোন করো।</p>' : `<ol class="trk-steps">${TRACK_ST.map(([, e, n], i) => `<li class="${i <= at ? 'on' : ''} ${i === at ? 'now' : ''}"><span>${e}</span>${n}</li>`).join('')}</ol>`}
       ${t.giftCode ? `<p class="sub-perk">${ic('gift')} তোমার ${toBn(t.giftDays || 0)} দিনের ফ্রি অ্যাপ কোড: <b>${esc(t.giftCode)}</b> — <a href="#/gift/${esc(t.giftCode)}">ব্যবহার করো</a></p>` : ''}
       ${t.tracking ? `<a class="btn ghost block" target="_blank" rel="noopener" href="${esc(courierUrl(t))}">${ic('send')} ${courierName(t)}-এ লাইভ ট্র্যাক (${esc(t.tracking)})</a>` : ''}</div>`;

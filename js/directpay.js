@@ -1,0 +1,45 @@
+// Paying for one thing straight through the gateway when the wallet is not enough. The money paid
+// goes in and at once out for that thing, so what was already in the wallet stays as it was; the
+// history keeps both lines as the record. If anything stops in between, the money is safe in the wallet.
+import { confirmBox, toast, toBn, fmtDate } from './ui.js';
+
+const KEY = 'orbit_pay_intent';
+const KEEP = 60 * 60 * 1000;
+
+export const canPayDirect = (C) => !!((C.settings || {}).sslOn && C.S.startRecharge);
+
+// run: { type: 'spend', op } or { type: 'purchase', args } — exactly what would be done with wallet money
+export async function payDirect(C, { price, title, run, back = '#/wallet', done = '', note = null }) {
+  const amount = Math.ceil(price);
+  const ok = await confirmBox(`<b>${title}</b> — ৳${toBn(amount)}<br>বিকাশ, নগদ, রকেট বা কার্ডে সরাসরি পেমেন্ট করবে।<br><span class="small muted">তোমার ওয়ালেটের টাকা যেমন আছে তেমনই থাকবে।</span>`, 'পেমেন্ট করো', 'না');
+  if (!ok) return false;
+  try {
+    const url = await C.S.startRecharge(Math.max(10, amount), true);
+    localStorage.setItem(KEY, JSON.stringify({ uid: C.user.uid, at: Date.now(), run, back, done, note }));
+    location.href = url;
+    return true;
+  } catch (e) { toast(e.message, 'bad'); return false; }
+}
+
+// called when the gateway sends the student back; returns the page to open, or '' when nothing was waiting
+export async function finishDirect(S, uid, result) {
+  let x = null;
+  try { x = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { /* unreadable: nothing to do */ }
+  if (!x) return '';
+  localStorage.removeItem(KEY);
+  if (result !== 'ok' || x.uid !== uid || Date.now() - x.at > KEEP) return '';
+  try {
+    if (x.run.type === 'spend') {
+      const w = await S.spend(uid, { ...x.run.op, direct: true });
+      toast(x.done || `চালু হয়েছে — ${fmtDate(w.planUntil)} পর্যন্ত`, 'ok');
+    } else {
+      await S.purchase({ ...x.run.args, direct: true });
+      toast(x.done || 'কেনা সম্পন্ন হয়েছে', 'ok');
+    }
+    if (x.note) S.notify(x.note.to || uid, x.note.title, x.note.body, x.back).catch(() => {});
+    return x.back;
+  } catch (e) {
+    toast(`টাকা তোমার ওয়ালেটে জমা আছে। কেনা শেষ হয়নি: ${e.message}`, 'bad');
+    return '';
+  }
+}

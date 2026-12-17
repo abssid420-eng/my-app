@@ -1,6 +1,7 @@
 // A course before buying: open to everyone without logging in. The intro video and the free lessons
 // (video, sheet, sample questions) work right here; a locked lesson opens the buying window.
 import { $, $$, esc, toBn, toast, modal, ic, icon, once, embedUrl, fmtDate } from './ui.js';
+import { payDirect } from './directpay.js';
 import { LEVELS, CTYPES, outlineOf, flat, priceNow, oldPrice, couponId } from './course-data.js';
 import * as pixel from './pixel.js';
 import { isReferCode } from './coupon.js';
@@ -132,7 +133,7 @@ export async function salesPage(C, c, reopen) {
         ${priceNow(c) ? `<div class="cp-cpn"><input class="input" id="coC" placeholder="প্রোমো কোড" maxlength="20" value="${esc(coupon ? coupon.code : '')}"><button class="btn small ghost" id="coCgo">প্রয়োগ</button></div>` : ''}
         ${amt ? `<p class="small">ওয়ালেটে আছে <b>${fmtTk(have)}</b></p>` : ''}
         ${!short ? `<button class="btn big block" id="coBuy">${ic('unlock')} ${amt ? `${fmtTk(amt)} দিয়ে কিনে আনলক করুন` : 'ফ্রিতে এনরোল করুন'}</button>`
-          : (C.settings || {}).sslOn && C.S.startRecharge ? `<div class="cp-pay"><button class="btn big block" id="coSsl">${ic('card')} ${fmtTk(Math.max(10, short))} পেমেন্ট করো</button><p class="muted small">বিকাশ · নগদ · কার্ড — পেমেন্টের পর এই কোর্সে ফিরে আসবে।</p></div>`
+          : (C.settings || {}).sslOn && C.S.startRecharge ? `<div class="cp-pay"><button class="btn big block" id="coSsl">${ic('card')} ${fmtTk(amt)} পেমেন্ট করো</button><p class="muted small">বিকাশ · নগদ · রকেট · কার্ড। তোমার ওয়ালেটের টাকা যেমন আছে তেমনই থাকবে।</p></div>`
           : `${waiting.length ? `<div class="cp-wait">${ic('clock')} ${fmtTk(waiting.reduce((a, t) => a + t.amount, 0))} রিচার্জের অনুরোধ যাচাই চলছে। টাকা যোগ হলে নোটিফিকেশন পাবে, তারপর এখানে এসে কিনো।</div>` : ''}
           <div class="cp-pay"><p><b>ধাপ ১:</b> নিচের নম্বরে <b>${fmtTk(short)}</b> পাঠাও</p><div class="payinfo">${info ? esc(info).replace(/\n/g, '<br>') : 'পেমেন্ট নম্বর এখনো দেওয়া হয়নি — আমাদের সাথে যোগাযোগ করো।'}</div>
           <p><b>ধাপ ২:</b> কোথা থেকে পাঠালে জানাও</p>
@@ -141,7 +142,8 @@ export async function salesPage(C, c, reopen) {
           <button class="btn big block" id="coPay">${ic('send')} যাচাইয়ের জন্য পাঠাও</button></div>`}`;
       if ($('#coCgo', body)) $('#coCgo', body).onclick = once($('#coCgo', body), async () => { if (await applyCoupon($('#coC', body).value)) draw(); });
       if ($('#coSsl', body)) $('#coSsl', body).onclick = once($('#coSsl', body), async () => {
-        try { const url = await C.S.startRecharge(Math.ceil(Math.max(10, short))); localStorage.setItem('orbit_after_pay', `#/course/${c.id}`); location.href = url; } catch (e) { toast(e.message, 'bad'); }
+        await payDirect(C, { price: amt, title: esc(c.title), back: `#/course/${c.id}`, done: 'কোর্স খুলে গেছে!', note: { title: 'ভর্তি সম্পন্ন', body: `“${c.title}” খুলে গেছে।` },
+          run: { type: 'purchase', args: { uid: C.user.uid, ref: `course_${c.id}`, price: amt, note: `কোর্স: ${c.title} (সরাসরি পেমেন্ট)`, coupon: (coupon && coupon.code) || null, subDays: freeDays(c), create: coupon && coupon.ref ? [{ col: 'courseRefs', id: `${c.id}_${C.user.uid}`, data: { cid: c.id, uid: C.user.uid, code: coupon.code } }] : [] } } });
       });
       if ($('#coPay', body)) $('#coPay', body).onclick = once($('#coPay', body), async () => {
         const amount = Math.round(+$('#coA', body).value); const trx = $('#coT', body).value.trim(); const from = normalizePhone($('#coF', body).value);

@@ -250,7 +250,7 @@ export async function renderMoney(v) {
         <label class="field"><span>মাসিক দাম (৳)</span><input id="pm" type="number" min="0" value="${ps[0].price}"></label></div>
       <div class="form-row"><label class="field"><span>বাৎসরিক দাম (৳) — খালি রাখলে মাসিক × ৬</span><input id="py" type="number" min="0" value="${(cfg.prices || {}).yearly || ''}" placeholder="${ps[0].price * 6}"></label>
         <span></span></div>
-      <label class="field"><span>রিচার্জের নির্দেশনা (ছাত্রদের ওয়ালেট পেজে দেখাবে)</span><textarea id="pinfo" placeholder="বিকাশ (পার্সোনাল): 01XXXXXXXXX — Send Money করে নিচে TrxID দাও">${esc(cfg.payInfo || cfg.payNote || '')}</textarea></label>
+      <label class="field"><span>হাতে টাকা পাঠানোর নির্দেশনা (শুধু অনলাইন পেমেন্ট বন্ধ থাকলে ওয়ালেট পেজে দেখাবে)</span><textarea id="pinfo" placeholder="বিকাশ (পার্সোনাল): 01XXXXXXXXX — Send Money করে নিচে TrxID দাও">${esc(cfg.payInfo || cfg.payNote || '')}</textarea></label>
       <div class="row-end"><button class="btn" id="psave">সংরক্ষণ</button></div></div>
     <div id="sslSlot"></div><div id="smsSlot"></div>`;
   import('./admin-sms.js').then((m) => m.smsCard($('#smsSlot'), S())).catch(() => {});

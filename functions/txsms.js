@@ -57,10 +57,11 @@ exports.smsWallet = onDocumentCreated(opts('walletTx/{id}'), async (e) => {
   if (!t) return;
   const added = t.kind === 'recharge' && t.amount > 0;
   const course = t.kind === 'pay' && t.amount < 0 && String(t.ref || '').startsWith('course_');
-  if (!added && !course) return;
+  // a book order paid directly has its own order message
+  if (t.order || (!added && !course)) return;
   const db = getFirestore();
   const message = added
-    ? `Orbit Academy: Tk ${taka(t.amount)} added to your wallet. Balance Tk ${taka(t.balance)}.`
+    ? (t.direct ? `Orbit Academy: Payment of Tk ${taka(t.amount)} received. Thank you.` : `Orbit Academy: Tk ${taka(t.amount)} added to your wallet. Balance Tk ${taka(t.balance)}.`)
     : `Orbit Academy: Course purchase successful. Tk ${taka(-t.amount)} paid from your wallet.`;
   await send(db, await phoneOfUser(db, t.uid), message, added ? 'added' : 'course');
 });

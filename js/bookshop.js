@@ -1,7 +1,7 @@
 // Student side of the bookshop: a store front with search, categories and sorting; a page for each
 // book with "look inside" pages, details, price and discount; a cart and one checkout for up to
 // four different books (paid from the wallet, or cash on delivery).
-import { $, $$, esc, toBn, toast, ic, icon, once, openVideo } from './ui.js';
+import { $, $$, esc, toBn, toast, ic, icon, once, openVideo, confirmBox } from './ui.js';
 import { normalizePhone } from './store.js';
 import { shopCtx, visible, demoTag } from './shop.js';
 import { freeDays, freeDaysLine, catOf, catTabs, bySection } from './perks.js';
@@ -270,7 +270,9 @@ export async function renderCart() {
   // books often bought with these (worked out from orders in the admin analytics) — not already in the cart
   const inCart = new Set(cart.map((x) => x.id));
   const sugg = [...new Set(cart.flatMap((x) => x.p.pairs || []))].filter((id) => !inCart.has(id)).map((id) => list.find((p) => p.id === id)).filter((p) => p && p.stock !== 0).slice(0, 4);
-  const adv = cfg.advOn && cfg.advNumber;
+  // with the gateway on, "pay first" is paid right here; otherwise the student sends money and gives the TrxID
+  const online = !!(cfg.advOn && cfg.sslOn && C().S.startOrderPay);
+  const adv = cfg.advOn && (online || cfg.advNumber);
   const payOpt = (v, ico, t, s, on) => `<label><input type="radio" name="pay" value="${v}" ${on ? 'checked' : ''}><span>${ic(ico)} ${t}<small>${s}</small></span></label>`;
   C().root.innerHTML = `<div class="cart-list">${cart.map((x) => `<div class="cart-row" data-id="${esc(x.id)}"><span class="bk-thumb" style="${coverOf(x.p) ? `background-image:url('${esc(coverOf(x.p))}')` : ''}">${coverOf(x.p) ? '' : icon('book')}</span>
       <div class="grow"><b>${esc(x.p.title)}</b><span class="small muted">${esc(x.p.author || TYPES[x.p.type] || '')}</span><span>${x.p.onSale ? '⚡ ' : ''}${fmtTk(x.p.price)}${offPct(x.p) ? ` <s class="small muted">${fmtTk(x.p.mrp)}</s>` : ''}</span></div>
@@ -284,8 +286,8 @@ export async function renderCart() {
       <label class="field"><span>পূর্ণ ঠিকানা (বাড়ি, রোড, এলাকা, থানা)</span><textarea id="oa" rows="2">${esc(last.address || '')}</textarea></label>
       <div class="pay-pick">${C().user ? payOpt('wallet', 'wallet', 'ওয়ালেট থেকে', `ব্যালেন্স ${fmtTk((C().wallet() || {}).balance || 0)}`, true) : ''}
         ${payOpt('cod', 'truck', 'ক্যাশ অন ডেলিভারি', C().user ? 'বই হাতে পেয়ে টাকা দাও' : 'লগইন লাগবে না — বই হাতে পেয়ে টাকা দিন', !C().user)}
-        ${adv ? payOpt('advance', 'send', `বিকাশ/নগদে আগে দাও${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি!' : ''}`, 'টাকা পাঠিয়ে TrxID দাও', false) : ''}</div>
-      ${adv ? `<div class="adv-box hidden" id="advBox"><p>📲 <b>${esc(cfg.advNumber)}</b> নম্বরে (বিকাশ/নগদ — Send Money) <b id="advAmt"></b> পাঠাও, তারপর নিচে দাও:</p>
+        ${adv ? payOpt('advance', 'send', `${online ? 'অনলাইনে আগে পেমেন্ট' : 'বিকাশ/নগদে আগে দাও'}${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি!' : ''}`, online ? 'বিকাশ · নগদ · রকেট · কার্ড' : 'টাকা পাঠিয়ে TrxID দাও', false) : ''}</div>
+      ${adv && !online ? `<div class="adv-box hidden" id="advBox"><p>📲 <b>${esc(cfg.advNumber)}</b> নম্বরে (বিকাশ/নগদ — Send Money) <b id="advAmt"></b> পাঠাও, তারপর নিচে দাও:</p>
         <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input id="advFrom" type="tel" placeholder="01XXXXXXXXX"></label><label class="field"><span>TrxID</span><input id="advTrx" placeholder="যেমন 9A7B6C5D4E" style="text-transform:uppercase"></label></div>
         <p class="small muted">সঠিক TrxID দাও।</p></div>` : ''}
       ${C().user ? '' : `<button class="linkbtn small" id="oLogin" type="button">${ic('wallet')} ওয়ালেট থেকে দিতে চাইলে লগইন করুন</button>`}</div>
@@ -321,10 +323,16 @@ export async function renderCart() {
   // visitors (often from a Facebook ad) order without an account
   if ($('#oLogin')) $('#oLogin').onclick = () => hooks.needLogin && hooks.needLogin('#/cart', 'লগইন করো — তোমার কার্ট রাখা থাকবে');
   $('#oGo').onclick = once($('#oGo'), async () => {
-    const payment = payNow();
-    const fee = feeNow();
+    let payment = payNow();
+    // not enough in the wallet: pay the order directly instead, leaving the wallet as it is
+    if (payment === 'wallet' && online && (((C().wallet() || {}).balance) || 0) < sub + feeNow() - disc - cmbNow()) {
+      if (!(await confirmBox('ওয়ালেটে যথেষ্ট টাকা নেই। সরাসরি পেমেন্ট করবে? তোমার ওয়ালেটের টাকা যেমন আছে তেমনই থাকবে।', 'পেমেন্ট করো', 'না'))) return;
+      payment = 'advance';
+    }
+    const fee = feeFor(sub, cfg, payment, ($('#od') || {}).value);
     let advData = {};
-    if (payment === 'advance') {
+    if (payment === 'advance' && online) advData = { trx: 'ONLINE', payFrom: 'SSLCommerz' };
+    else if (payment === 'advance') {
       const trx = $('#advTrx').value.trim().toUpperCase().replace(/\s/g, '');
       const from = normalizePhone($('#advFrom').value);
       if (trx.length < 6 || !from) return toast('যে নম্বর থেকে পাঠিয়েছ আর TrxID দাও', 'bad');
@@ -334,7 +342,7 @@ export async function renderCart() {
     if (!C().user) {
       const f = { name: $('#on').value.trim(), phone: normalizePhone($('#oph').value), district: $('#od').value.trim(), address: $('#oa').value.trim() };
       const done = await placeGuestOrder({ ...f, items, fee, payment, ...advData, ...cp.get(), combo: cmbNow(), preorder: cart.some((x) => x.p.preorder) });
-      if (done) { setCart([]); orderDone(done); }
+      if (done) { setCart([]); if (payment === 'advance' && online && await goPay('guestOrders', done.id)) return; orderDone(done); }
       return;
     }
     const name = $('#on').value.trim();
@@ -365,12 +373,18 @@ export async function renderCart() {
       an.ordered(total, items, [...(coupon ? ['cpn_' + coupon] : []), 'pay_' + payment]);
       sessionStorage.removeItem('orbit_coupon');
       setCart([]);
+      if (payment === 'advance' && online && await goPay('orders', id)) return;
       toast('অর্ডার হয়েছে! অবস্থা "আমার অর্ডার"-এ দেখবে।', 'ok');
       C().go('#/orders');
     } catch (e) { toast(e.message, 'bad'); }
   });
 }
 
+
+// sends the buyer to the payment page; false (with the reason shown) if it could not open
+export async function goPay(col, id) {
+  try { location.href = await C().S.startOrderPay(col, id); return true; } catch (e) { toast(`${e.message} অর্ডারটি রাখা হয়েছে।`, 'bad'); return false; }
+}
 
 // ---------------- cash on delivery without an account ----------------
 // Used by the cart for visitors and by the product landing pages (Facebook ads). The database
@@ -401,7 +415,7 @@ export function orderDone(o, root = C().root) {
   root.innerHTML = `<div class="card od-done"><div class="od-tick">${icon('check')}</div><h2>অর্ডার হয়েছে, ধন্যবাদ!</h2>
     <p>অর্ডার নম্বর <b class="od-code">${esc(o.code)}</b> <button class="linkbtn small" id="odCopy">${ic('copy')} কপি</button></p>
     <p class="small muted">"অর্ডার ট্র্যাক"-এ অবস্থা দেখা যাবে।</p>
-    <p class="muted"><b>${esc(o.phone)}</b> নম্বরে ফোন করে নিশ্চিত করা হবে${o.payment === 'advance' ? '।' : ' — বই হাতে পেয়ে টাকা দেবেন।'}</p>
+    <p class="muted"><b>${esc(o.phone)}</b> নম্বরে ফোন করে নিশ্চিত করা হবে${o.payment === 'advance' ? (o.trx === 'ONLINE' ? '। অনলাইন পেমেন্ট এখনো বাকি।' : '।') : ' — বই হাতে পেয়ে টাকা দেবেন।'}</p>
     <div class="order-sum">${o.items.map((x) => `<div><span>${esc(x.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.price * x.qty)}</span></div>`).join('')}${o.discount ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(o.discount)}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${o.delivery ? fmtTk(o.delivery) : 'ফ্রি'}</span></div><div><span>সর্বমোট (${o.payment === 'advance' ? 'অগ্রিম — TrxID মিলিয়ে দেখা হচ্ছে' : 'ক্যাশ অন ডেলিভারি'})</span><span>${fmtTk(o.total)}</span></div></div>
     <div class="bk-gift" style="text-align:left">🎁 <span>বইয়ের সাথে অ্যাপ সাবস্ক্রিপশন ফ্রি — অ্যাকাউন্ট থাকলে বই পৌঁছালে নিজে থেকে যোগ হয়, নতুন হলে বইয়ের কোড বসাও (অ্যাপ → ওয়ালেট)।</span></div>
     <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="odTrack">${ic('truck')} অর্ডার ট্র্যাক করুন</button><button class="btn ghost" id="odShop">${ic('book')} আরও বই দেখুন</button></div></div>`;

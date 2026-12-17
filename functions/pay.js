@@ -63,7 +63,7 @@ exports.startRecharge = onCall({ region: REGION, maxInstances: 3 }, async (req) 
   const cfg = await appCfg(db);
   const u = (await db.doc(`users/${uid}`).get()).data() || {};
   const id = 'R' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  await db.doc(`payments/${id}`).set({ uid, amount, status: 'pending', at: Date.now() });
+  await db.doc(`payments/${id}`).set({ uid, amount, status: 'pending', at: Date.now(), ...(req.data.direct ? { direct: true } : {}) });
   const out = await openSession(cfg, await keys(db), id, amount, u);
   if (out.status !== 'SUCCESS' || !out.GatewayPageURL) {
     console.error('SSLCommerz session failed', out.failedreason || out.status);
@@ -84,6 +84,7 @@ async function settle(db, id, valId) {
   const v = await (await fetch(`${host(cfg)}/validator/api/validationserverAPI.php?${q}`)).json();
   const good = ['VALID', 'VALIDATED'].includes(v.status) && v.tran_id === id && v.currency_type === 'BDT' && Math.abs(Number(v.currency_amount) - first.amount) < 0.01;
   if (!good) return 'fail';
+  if (first.kind === 'order') return settleOrder(db, ref, id, v);
   return db.runTransaction(async (t) => {
     const p = (await t.get(ref)).data();
     if (p.status === 'paid') return 'ok';
@@ -101,8 +102,8 @@ async function settle(db, id, valId) {
     const w = { balance: 0, planUntil: 0, plan: '', free: [], joined: {}, lastJoin: '', paid: {}, lastPaid: '', ...old };
     w.balance += p.amount;
     w.updatedAt = at;
-    const note = `SSLCommerz · ${v.card_type || ''}`.trim();
-    t.set(db.doc(`walletTx/${id}`), { uid: p.uid, amount: p.amount, kind: 'recharge', note, by: 'SSLCommerz', balance: w.balance, at });
+    const note = `${p.direct ? 'সরাসরি পেমেন্ট · ' : ''}SSLCommerz · ${v.card_type || ''}`.trim();
+    t.set(db.doc(`walletTx/${id}`), { uid: p.uid, amount: p.amount, kind: 'recharge', note, by: 'SSLCommerz', balance: w.balance, at, ...(p.direct ? { direct: true } : {}) });
     // the one-time bonus promised to students who installed the app
     const bonus = cfg.appMatch ?? 200;
     if (w.appGift && !w.rechargeGift && bonus > 0 && p.amount >= (cfg.appMatchMin ?? 200)) {
@@ -137,5 +138,60 @@ exports.payReturn = onRequest({ region: REGION, maxInstances: 3 }, async (req, r
     console.error('payReturn', id, e);
     out = 'review';
   }
-  res.redirect(303, `${SITE}#/wallet?pay=${out}`);
+  let page = '#/wallet';
+  try {
+    const p = id ? (await getFirestore().doc(`payments/${id}`).get()).data() : null;
+    // an order goes back to the order list, or (no account) to its own confirmation page
+    if (p && p.kind === 'order') {
+      const code = p.col === 'guestOrders' ? ((await getFirestore().doc(`guestOrders/${p.orderId}`).get()).data() || {}).code : '';
+      page = p.col === 'orders' ? '#/orders' : code ? `#/track/${code}` : '#/shop';
+    }
+  } catch (e) { console.error('payReturn page', e); }
+  res.redirect(303, `${SITE}${page}?pay=${out}`);
 });
+
+// Paying for a book order straight through the gateway (also without an account): the wallet is not
+// touched. The amount is the order's own total, which the database rules checked when it was made.
+exports.startOrderPay = onCall({ region: REGION, maxInstances: 3 }, async (req) => {
+  const col = String((req.data && req.data.col) || '');
+  const orderId = String((req.data && req.data.id) || '');
+  if (!['orders', 'guestOrders'].includes(col) || !/^[\w-]{5,60}$/.test(orderId)) throw new HttpsError('invalid-argument', 'অর্ডার পাওয়া যায়নি।');
+  const db = getFirestore();
+  const o = (await db.doc(`${col}/${orderId}`).get()).data();
+  if (!o || o.payment !== 'advance' || o.status !== 'new') throw new HttpsError('failed-precondition', 'এই অর্ডারে অনলাইন পেমেন্ট করা যাবে না।');
+  if (o.advOk) throw new HttpsError('already-exists', 'এই অর্ডারের টাকা আগেই পাওয়া গেছে।');
+  if (col === 'orders' && (!req.auth || req.auth.uid !== o.uid)) throw new HttpsError('permission-denied', 'নিজের অ্যাকাউন্টে লগইন করো।');
+  const amount = Math.round(Number(o.total));
+  if (!(amount >= MIN && amount <= MAX)) throw new HttpsError('failed-precondition', 'এই অঙ্ক অনলাইনে নেওয়া যায় না।');
+  const id = 'R' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  await db.doc(`payments/${id}`).set({ kind: 'order', col, orderId, uid: o.uid || '', amount, status: 'pending', at: Date.now() });
+  const out = await openSession(await appCfg(db), await keys(db), id, amount, { name: o.name, phone: o.phone });
+  if (out.status !== 'SUCCESS' || !out.GatewayPageURL) {
+    console.error('SSLCommerz session failed', out.failedreason || out.status);
+    throw new HttpsError('unavailable', 'পেমেন্ট পাতা খোলা গেল না। একটু পরে চেষ্টা করো।');
+  }
+  return { url: out.GatewayPageURL };
+});
+
+// marks the order as paid and, for an account, writes the two history lines (in and out: balance unchanged)
+async function settleOrder(db, ref, id, v) {
+  return db.runTransaction(async (t) => {
+    const p = (await t.get(ref)).data();
+    if (p.status === 'paid') return 'ok';
+    const oRef = db.doc(`${p.col}/${p.orderId}`);
+    const o = (await t.get(oRef)).data();
+    const w = p.uid ? (await t.get(db.doc(`wallets/${p.uid}`))).data() || {} : {};
+    const at = Date.now();
+    const trx = String(v.bank_tran_id || v.val_id || '').slice(0, 30);
+    const risky = String(v.risk_level) === '1';
+    if (o) t.update(oRef, risky ? { trx, payFrom: 'SSLCommerz (যাচাই দরকার)' } : { trx, payFrom: 'SSLCommerz', advOk: true, paidOnline: p.amount, paidAt: at });
+    t.update(ref, { status: risky ? 'review' : 'paid', trx, paidAt: at });
+    if (p.uid && !risky) {
+      const balance = w.balance || 0;
+      t.set(db.doc(`walletTx/${id}`), { uid: p.uid, amount: p.amount, kind: 'recharge', note: `সরাসরি পেমেন্ট · SSLCommerz · ${v.card_type || ''}`.trim(), by: 'SSLCommerz', direct: true, order: true, balance: balance + p.amount, at });
+      t.set(db.doc(`walletTx/order_${p.orderId}`), { uid: p.uid, amount: -p.amount, kind: 'pay', note: `অর্ডার: ${(o && o.title) || ''}`, ref: `order_${p.orderId}`, balance, at: at + 1 });
+      t.set(db.collection('notes').doc(), { to: p.uid, title: 'পেমেন্ট সফল', body: `${p.amount} টাকা পাওয়া গেছে। অর্ডার শিগগিরই পাঠানো হবে।`, link: '#/orders', read: false, at });
+    }
+    return risky ? 'review' : 'ok';
+  });
+}

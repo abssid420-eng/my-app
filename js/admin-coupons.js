@@ -48,7 +48,7 @@ export async function renderCoupons(v, X) {
     <div class="card"><h3>ডেলিভারি ও অগ্রিম পেমেন্ট</h3>
       <div class="form-row"><label class="field"><span>এত টাকার বেশি অর্ডারে ডেলিভারি ফ্রি (০ = বন্ধ)</span><input id="dFree" type="number" min="0" value="${cfg.freeOver || 0}"></label><label class="field"><span>ডেলিভারি চার্জ — ঢাকার বাইরে / সারাদেশ (৳)</span><input id="dFee2" type="number" min="0" value="${cfg.deliveryFee ?? 60}"></label></div>
       <label class="field"><span>ঢাকার ভেতরে ডেলিভারি চার্জ (৳, ০ = সব জায়গায় একই)</span><input id="dIn" type="number" min="0" value="${cfg.feeIn || 0}"></label>
-      <label class="check"><input type="checkbox" id="aOn" ${cfg.advOn ? 'checked' : ''}> বিকাশ/নগদে অগ্রিম পেমেন্ট চালু (Send Money + TrxID; আপনি মিলিয়ে দেখবেন)</label>
+      <label class="check"><input type="checkbox" id="aOn" ${cfg.advOn ? 'checked' : ''}> বই অর্ডারে অগ্রিম পেমেন্ট চালু (অনলাইন পেমেন্ট চালু থাকলে সরাসরি গেটওয়েতে; বন্ধ থাকলে Send Money + TrxID, আপনি মিলিয়ে দেখবেন)</label>
       <div class="form-row"><label class="field"><span>যে নম্বরে টাকা পাঠাবে (বিকাশ/নগদ)</span><input id="aNum" value="${esc(cfg.advNumber || '')}" placeholder="01XXXXXXXXX"></label><label class="check" style="align-self:end"><input type="checkbox" id="aShip" ${cfg.advFreeShip ? 'checked' : ''}> অগ্রিম দিলে ডেলিভারি ফ্রি (বাতিল কমে)</label></div>
       <div class="row-end"><button class="btn small" id="dSave2">${ic('check')} সংরক্ষণ</button></div></div>
     <div class="card"><div class="row-between"><h3 style="margin:0">বন্ধুকে রেফার করে আয়</h3><label class="switch-row"><input type="checkbox" id="rOn" ${refOn ? 'checked' : ''}> চালু</label></div>
