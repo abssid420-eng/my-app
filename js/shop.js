@@ -47,7 +47,7 @@ export async function renderLearn() {
   const safe = (p) => p.catch(() => []);
   const [courses0, bookings, orders, tutors0, prods0] = await Promise.all([safe(C.S.listCached('courses', 'published', true)), safe(C.S.list('bookings', 'uid', uid)), safe(C.S.list('orders', 'uid', uid)), safe(C.S.list('tutors', 'active', true)), safe(C.S.listCached('products', 'published', true))]);
   const courses = courses0.filter(visible).filter(levelOk).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-  const tutors = tutors0.filter(visible).filter((t) => !t.levels || !t.levels.length || !C.profile.level || t.levels.includes(C.profile.level)).sort((a, b) => isOnline(b) - isOnline(a));
+  const tutors = tutors0.filter((t) => t.kind !== 'counsel').filter(visible).filter((t) => !t.levels || !t.levels.length || !C.profile.level || t.levels.includes(C.profile.level)).sort((a, b) => isOnline(b) - isOnline(a));
   const prods = prods0.filter(visible).filter(levelOk).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
   const mineCourses = courses.filter((c) => owns('course_' + c.id));
   const upcoming = bookings.filter((b) => ['confirmed', 'accepted'].includes(b.status) && (b.type === 'tuition' || b.date >= dk(Date.now()))).length;
@@ -153,7 +153,7 @@ export async function renderTutors() {
   C.root.innerHTML = '<div class="spinner"></div>';
   let list = [];
   try { list = await C.S.list('tutors', 'active', true); } catch (e) { C.root.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
-  list = list.filter(visible).filter((t) => !t.levels || !t.levels.length || !C.profile.level || t.levels.includes(C.profile.level));
+  list = list.filter((t) => t.kind !== 'counsel').filter(visible).filter((t) => !t.levels || !t.levels.length || !C.profile.level || t.levels.includes(C.profile.level));
   const minPrice = (t) => Math.min(...Object.values(t.prices || {}).map(Number).filter((x) => x > 0), Infinity);
   const subjects = [...new Set(list.flatMap(subjList))].sort((a, b) => a.localeCompare(b, 'bn'));
   if (tSubj && !subjects.includes(tSubj)) tSubj = '';
@@ -172,7 +172,7 @@ export async function renderTutors() {
 }
 
 // free start times on a day for a length, every 15 minutes, outside other bookings
-function freeStarts(t, date, dur, taken) {
+export function freeStarts(t, date, dur, taken) {
   const wd = new Date(date + 'T12:00:00').getDay();
   const wins = ((t.avail || {})[wd] || []);
   const nowMin = date === dk(Date.now()) ? new Date().getHours() * 60 + new Date().getMinutes() + 60 : -1;

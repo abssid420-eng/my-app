@@ -462,6 +462,9 @@ const notifyStudent = (b, title, body) => S().notify(b.uid, title, `${b.tname} Â
 export async function renderTutoringAdmin(v) {
   v.innerHTML = '<div class="spinner"></div>';
   const [tutors, bookings, staff, wds, cfg] = await Promise.all([S().list('tutors').catch(() => []), S().list('bookings').catch(() => []), S().listStaff().catch(() => []), S().list('withdrawals').catch(() => []), S().getAppSettings()]);
+  // counsellors have their own page (admin-counsel.js)
+  tutors.splice(0, tutors.length, ...tutors.filter((t) => t.kind !== 'counsel'));
+  bookings.splice(0, bookings.length, ...bookings.filter((b) => b.kind !== 'counsel'));
   const cut = cutOf(cfg);
   const toRefund = bookings.filter((b) => ['declined', 'cancelled'].includes(b.status) && b.price > 0 && !b.refunded);
   const openW = wds.filter((w) => w.status === 'open').sort((a, b) => a.createdAt - b.createdAt);

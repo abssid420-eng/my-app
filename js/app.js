@@ -1,4 +1,5 @@
 import { initStore, normalizePhone, looksLikePhone } from './store.js';
+import { renderCounsel } from './counsel.js';
 import { mark } from './revise.js';
 import { dueCount } from './revise.js';
 import { revisionCardHtml, boardTopicsHtml, keepOffline } from './extras.js';
@@ -752,6 +753,7 @@ function openMenu() {
     <div class="who" style="display:flex;gap:10px;align-items:center">${avatarHtml(40)}<div style="min-width:0"><b>${esc(profile.name || '')}</b><br><span class="muted small">${esc(profile.phone || user.email || '')}</span></div></div>
     <span class="menu-h">পড়াশোনা</span>
     <button data-a="home">${ic('home')} হোম</button>
+    <button data-a="counsel">${ic('video')} কাউন্সেলিং (BUET/মেডিকেল)</button>
     <button data-a="points">${ic('sparkle')} আমার পয়েন্ট (XP)</button>
     <button data-a="ranking">${ic('trophy')} লিডারবোর্ড</button>
     <button data-a="review">${ic('refresh')} রিভিশন</button>
@@ -782,7 +784,7 @@ function openMenu() {
     if (a.dataset.a === 'home') go('#/');
     if (a.dataset.a === 'admin') location.href = `admin.html${location.search}`;
     if (a.dataset.a === 'tickets') go('#/tickets');
-    if (['wallet', 'events', 'hall', 'review', 'growth', 'courses', 'orders', 'points', 'ranking'].includes(a.dataset.a)) go('#/' + a.dataset.a);
+    if (['wallet', 'events', 'hall', 'review', 'growth', 'courses', 'orders', 'points', 'ranking', 'counsel'].includes(a.dataset.a)) go('#/' + a.dataset.a);
     if (a.dataset.a === 'contact') go('#/page/contact');
     if (a.dataset.a === 'profile') go('#/profile');
     if (a.dataset.a === 'theme') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
@@ -876,6 +878,7 @@ function route() {
     case 'tutors': return shop.renderTutors();
     case 'tutor': return shop.renderTutor(parts[1]);
     case 'classes': return shop.renderClasses();
+    case 'counsel': return renderCounsel({ get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get settings() { return settings; }, get staff() { return staffUser; }, root, setTop, go, wallet: () => plus.walletInfo(), refreshWallet: () => plus.refresh() });
     case 'notifs': setTop('নোটিফিকেশন', true); return notes.renderNotes(root);
     case 'review': return study.renderReview();
     case 'revise': return study.renderRevise(parts[1] || 'wrong');
@@ -1024,6 +1027,7 @@ function renderHome() {
     ${guide}
     ${newbie ? '' : revisionCardHtml(dueCount(prog, Object.keys(prog.ch || {}).filter((k) => index[k])))}
     ${newbie ? '' : planCardHtml(profile.examDate, planChapters())}
+    ${newbie ? '' : `<a class="plan-card" href="#/counsel"><span class="plan-ico">${icon('video')}</span><span class="grow"><b>পড়াশোনার পরামর্শ নাও</b><small>BUET ও মেডিকেলের ভাইয়া-আপুর সাথে ১০ মিনিটের ভিডিও কল</small></span>${ic('next')}</a>`}
     ${newbie || !S.weekly ? '' : weeklyCardHtml(prog, profile.level || 'hsc', ((settings.exam || {}).minMcq ?? 100))}
     <div id="winSlot"></div><div id="packSlot"></div>
     ${newbie ? '' : homeToolsHtml({ wrong: study.reviewCounts().w, marked: study.reviewCounts().b })}

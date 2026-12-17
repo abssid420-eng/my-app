@@ -333,3 +333,4 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 .ready-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 7px 0; border-top: 1px solid var(--line); }
 .ready-row > :last-child { grid-column: 1 / -1; }
 #chExtra > .btn { margin-top: 10px; }
+.tutor.on { outline: 2px solid var(--brand); }

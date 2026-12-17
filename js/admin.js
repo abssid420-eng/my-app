@@ -164,7 +164,7 @@ function renderNotAdmin() {
 // ---------------- main ----------------
 // Left menu in groups (a drawer on phones); a red number shows waiting work.
 const NAV = [
-  ['সারসংক্ষেপ', [['dash', 'grid', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে'], ['studio', 'clock', 'লাইভ অ্যানালিটিক্স', 'এখন কে পড়ছে, ৬০ মিনিট থেকে ৯০ দিন', true], ['xp', 'sparkle', 'XP-র নিয়ম', 'পয়েন্টের প্রতিটা নিয়ম বদলান', true], ['exams', 'award', 'পরীক্ষা অনুমোদন', 'আপনার অনুমোদন ছাড়া কোনো পরীক্ষা হবে না', true], ['advice', 'bulb', 'ব্যবসার পরামর্শ', 'ডেটা দেখে কখন কী করবেন', true], ['insight', 'chart', 'অ্যানালিটিক্স ও ট্র্যাকিং', 'ভিজিট, বিক্রির ধাপ, Pixel, প্র্যাকটিস ও পরামর্শ'], ['notifs', 'bell', 'নোটিফিকেশন', 'নতুন বুকিং, রিকোয়েস্ট ও টাকার খবর']]],
+  ['সারসংক্ষেপ', [['dash', 'grid', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে'], ['studio', 'clock', 'লাইভ অ্যানালিটিক্স', 'এখন কে পড়ছে, ৬০ মিনিট থেকে ৯০ দিন', true], ['counsel', 'video', 'কাউন্সেলিং', 'BUET/মেডিকেল কাউন্সেলর ও বুকিং', true], ['xp', 'sparkle', 'XP-র নিয়ম', 'পয়েন্টের প্রতিটা নিয়ম বদলান', true], ['exams', 'award', 'পরীক্ষা অনুমোদন', 'আপনার অনুমোদন ছাড়া কোনো পরীক্ষা হবে না', true], ['advice', 'bulb', 'ব্যবসার পরামর্শ', 'ডেটা দেখে কখন কী করবেন', true], ['insight', 'chart', 'অ্যানালিটিক্স ও ট্র্যাকিং', 'ভিজিট, বিক্রির ধাপ, Pixel, প্র্যাকটিস ও পরামর্শ'], ['notifs', 'bell', 'নোটিফিকেশন', 'নতুন বুকিং, রিকোয়েস্ট ও টাকার খবর']]],
   ['প্রশ্ন ও কনটেন্ট', [
     ['chapters', 'layers', 'অধ্যায় ও আপলোড', 'Word আপলোড, প্রশ্ন দেখা ও এডিট, ভিডিও, পাবলিশ', true],
     ['videos', 'video', 'ভিডিও লেকচার', 'অধ্যায়ের পাশে YouTube ভিডিও — কোনো আপলোড খরচ নেই'],
@@ -212,6 +212,7 @@ async function loadBadges() {
   if (can('shop')) badges.shop += (await safe(S.list('guestOrders', 'status', 'new'))).length;
   if (can('tutoring')) badges.tutoring += (await safe(S.list('withdrawals', 'status', 'open'))).length;
   if (role === 'owner' && S.engage) badges.xp = ((await S.engage({ do: 'claims' }).catch(() => ({}))).claims || []).length;
+  if (tabOk('counsel')) badges.counsel = (await safe(S.list('bookings'))).filter((b) => b.kind === 'counsel' && b.status === 'confirmed' && !b.told).length;
   badges.notifs = notes.unread();
 }
 // while the panel is open, delivered parcels are noticed every half hour
@@ -269,6 +270,7 @@ function render() {
   watchTables(root);
   if (tab === 'dash') { if (role === 'teacher') shopA.renderTeacherDash(v); else plus.renderDashboard(v).then(() => { todayCard(v); if (v.isConnected) { quickGrid(v, navHelpers()); dashExtras(v, { ...navHelpers(), students: () => plus.loadStudents(), openStudent: async (u) => { const w = await S.getOne('wallets', u.uid).catch(() => null); plus.studentDetail(u, w); }, orders: async () => [...await S.list('orders'), ...await S.list('guestOrders')] }); greet(v); } }); }
   else if (tab === 'money') plus.renderMoney(v);
+  else if (tab === 'counsel') import('./admin-counsel.js').then((m) => m.renderCounselAdmin(v, { S, refund: (b) => S.credit(b.uid, b.price, 'refund', `কাউন্সেলিং ফেরত: ${b.tname}`, 'Orbit Academy', { txId: `refund_bookings_${b.id}`, mark: { col: 'bookings', id: b.id, flag: 'refunded', patch: { refunded: true } } }) }));
   else if (tab === 'studio') import('./admin-studio.js').then((m) => m.renderStudio(v, { S, students: () => plus.loadStudents(), chapter: (k) => { const l = findChapter(cur, k); return l && { title: ` · ` }; }, openStudent: async (u) => u && plus.studentDetail(u, await S.getOne('wallets', u.uid).catch(() => null)) }));
   else if (tab === 'xp') import('./admin-xp.js').then((m) => m.renderXpRules(v, { S }));
   else if (tab === 'exams') import('./admin-exams.js').then((m) => m.renderExamDesk(v, { S }));
