@@ -69,7 +69,9 @@ async function lobby(root, ctx, here) {
   root.innerHTML = lobbyHtml({ r, me: ctx.name, prog: ctx.prog, labs: labs.length, sound: soundOn(), current, lastGame: localStorage.getItem('orbit_battle_last') });
   $$('[data-chip]').forEach((x) => { x.onclick = () => {
     $$('[data-chip]').forEach((y) => y.classList.toggle('on', y === x));
-    $$('.gz-sec[data-cat]').forEach((sec) => { sec.hidden = x.dataset.chip !== 'all' && sec.dataset.cat !== x.dataset.chip; });
+    const pick = x.dataset.chip;
+    $$('.gz-sec[data-cat], .gz-again').forEach((el) => { el.hidden = pick === 'duo'; });
+    $('.gz-duel').hidden = pick === 'solo';
   }; });
   const choose = () => pickChapter(playable.map((c) => { const f = formOf(ctx.prog.ch[c.key]); return { ...c, locked: !ctx.access(c.key), mark: f ? `<span class="fa ${f.cls}">${f.mark}</span>` : '' }; }), $('#btCh').value, (c) => {
     localStorage.setItem('orbit_battle_ch', c.key);

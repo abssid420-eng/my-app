@@ -33,7 +33,7 @@ const week = (prog) => {
 };
 
 const card = (x, best, calm) => `<button type="button" class="gz-card ${calm ? 'calm' : ''} ${x.wide ? 'wide' : ''}" ${x.go ? `data-go="${x.go}"` : `data-solo="${x.solo}"`} style="--c:${x.c}">
-  <span class="gz-top"><span class="gz-ic">${art(x.art)}</span><em>${x.tag}</em></span>
+  <span class="gz-top"><span class="gz-ic">${art(x.art)}</span><em>সোলো · ${x.tag}</em></span>
   <b>${x.name}</b><small>${x.note}</small>
   <span class="gz-foot"><span>${(x.solo && best[x.solo]) || 'খেলা শুরু করো'}</span><i>→</i></span></button>`;
 
@@ -75,6 +75,7 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
       <span class="grow"><small>কোন অধ্যায়ে খেলবে</small><b>${current ? `${esc(current.subject)} — ${esc(current.name)}` : 'অধ্যায় বেছে নাও'}</b></span><em>বদলাও</em></button>
 
     <section class="gz-duel">
+      <span class="gz-mode">👥 ডুও · দুইজন</span>
       <div class="gz-duel-art">${art('vs')}</div>
       <h2>বন্ধুর সাথে 1v1</h2>
       <p>একই প্রশ্ন, একই সময়। তাড়াতাড়ি ঠিক দিলে বেশি পয়েন্ট।</p>
@@ -82,9 +83,9 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
       <small><i></i>${r.left ? `আজ আরও ${toBn(r.left)}টি ম্যাচে র‍্যাঙ্ক বাড়বে` : 'আজকের র‍্যাঙ্ক ম্যাচ শেষ'} · প্রতি ম্যাচ ${price}</small>
     </section>
 
-    <nav class="gz-chips" aria-label="খেলার ধরন"><button type="button" data-chip="all" class="on">সব খেলা</button><button type="button" data-chip="hot">⚔️ চ্যালেঞ্জ</button><button type="button" data-chip="calm">🌸 শান্ত</button><button type="button" data-chip="own">🎯 নিজের</button></nav>
+    <nav class="gz-chips" aria-label="একা নাকি দুইজন"><button type="button" data-chip="all" class="on">সব খেলা</button><button type="button" data-chip="solo">👤 সোলো (একা)</button><button type="button" data-chip="duo">👥 ডুও (দুইজন)</button></nav>
     ${recent ? `<button type="button" class="gz-again" data-solo="${recent.solo}"><span class="gz-ic" style="--c:${recent.c}">${art(recent.art)}</span><span class="grow"><small>শেষ খেলেছ</small><b>${recent.name}</b></span><em>আবার খেলো ▶</em></button>` : ''}
-    ${row('চ্যালেঞ্জ', 'সাহস থাকলে', [
+    ${row('সোলো চ্যালেঞ্জ', 'তুমি একা', [
     { solo: 'boss', art: 'boss', name: 'বস ফাইট', note: '৩টা লাইফ, ১০টা প্রশ্ন', tag: price, c: '#f43f5e' },
     { solo: 'survival', art: 'shield', name: 'সারভাইভাল', note: 'এক ভুলেই আউট', tag: price, c: '#8b5cf6' },
     { solo: 'rapid', art: 'bolt', name: 'র‍্যাপিড ফায়ার', note: '৬০ সেকেন্ডের ঝড়', tag: price, c: '#f59e0b' },
@@ -92,13 +93,13 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
     { solo: 'ladder', art: 'ladder', name: 'ল্যাডার', note: '১০ ধাপে চূড়ায়', tag: price, c: '#06b6d4' },
     { solo: 'vault', art: 'chest', name: 'ভল্ট', note: 'থামবে, নাকি ঝুঁকি?', tag: price, c: '#fb923c' },
   ], false, 'hot')}
-    ${row('শান্ত খেলা', 'তাড়া নেই, মন দিয়ে', [
+    ${row('সোলো · শান্ত খেলা', 'একা, তাড়া নেই', [
     { solo: 'match', art: 'cards', name: 'জোড়া মিলাও', note: 'প্রশ্ন আর উত্তর', tag: price, c: '#f472b6' },
     { go: '#/battle/garden', art: 'flower', name: 'আমার বাগান', note: 'পড়লে ফুল ফোটে', tag: 'ফ্রি', c: '#2dd4bf' },
     { solo: 'levels', art: 'map', name: 'লেভেল ম্যাপ', note: 'ধাপে ধাপে এগোও', tag: price, c: '#818cf8' },
     { solo: 'map', art: 'star', name: 'বোর্ড ম্যাপ', note: 'সাল ধরে ৩ তারা', tag: price, c: '#a5b4fc' },
   ], true, 'calm')}
-    ${row('তোমার নিজের', 'নিজেকে ছাড়িয়ে যাও', [
+    ${row('সোলো · তোমার নিজের', 'নিজেকে ছাড়িয়ে যাও', [
     { solo: 'hunt', art: 'ghost', name: 'ভুল শিকার', note: 'নিজের ভুলগুলো', tag: price, c: '#c084fc' },
     { go: '#/battle/card', art: 'badge', name: 'আমার কার্ড', note: 'রেটিং ও শেয়ার', tag: 'ফ্রি', c: '#60a5fa' },
     labs ? { go: '#/battle/lab', art: 'flask', name: 'সাবজেক্ট গেম', note: `${toBn(labs)}টি খেলা`, tag: price, c: '#22d3ee', wide: true } : null,

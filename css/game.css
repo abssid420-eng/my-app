@@ -136,3 +136,8 @@ body.gaming #root:has(.gz-layout) { max-width: 1180px; }
 
 /* on a phone the games come sooner: the three counters stay on the computer's side column */
 @media (max-width: 979px) { .gz-stats { display: none; } }
+
+/* one player or two */
+.gz-mode { display: inline-block; position: relative; margin-bottom: 8px; padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .3); }
+.gz-duel[hidden], .gz-again[hidden] { display: none; }
+.gz-top em { font-size: 10px; padding: 3px 7px; }
