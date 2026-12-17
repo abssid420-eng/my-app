@@ -29,7 +29,7 @@ async function catalog() {
     const cur = saved && saved.json ? JSON.parse(saved.json) : defaultCurriculum();
     const index = ((await docData('index/main')) || {}).chapters || {};
     const out = [];
-    for (const [level, lv] of Object.entries(cur)) {
+    for (const [level, lv] of Object.entries(cur.levels || cur)) {
       for (const s of (lv && lv.subjects) || []) {
         const chapters = (s.chapters || []).map((c, i) => {
           const key = chapterKey(level, s.id, c.id);
