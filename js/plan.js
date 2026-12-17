@@ -39,7 +39,7 @@ export function planCardHtml(examDate, chapters) {
 export function renderPlan(root, { examDate, examName, chapters, go, setDate }) {
   const days = daysLeft(examDate);
   if (days === null || days < 0) {
-    root.innerHTML = `<div class="card empty-state"><div class="big">${icon('calendar')}</div>পরীক্ষার তারিখ দিলে রোজকার পড়ার প্ল্যান বানিয়ে দেব।<div class="spacer"></div><button class="btn" id="cdSet">${ic('calendar')} তারিখ দাও</button></div>`;
+    root.innerHTML = `<div class="card empty-state"><div class="big">${icon('calendar')}</div>পরীক্ষার তারিখ দিলে রোজকার পড়ার প্ল্যান বানিয়ে দেব।<div class="spacer"></div><button class="btn" id="cdSet">${ic('calendar')} তারিখ দাও</button></div>${readinessHtml(chapters)}`;
     setDate();
     return;
   }
