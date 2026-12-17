@@ -37,8 +37,7 @@ export async function renderCounselAdmin(v, ctx) {
     const bk = open.find((x) => x.id === b.dataset.cancel);
     if (!(await confirmBox(`${esc(bk.sname)}-এর বুকিং বাতিল করে ৳${toBn(bk.price)} ওয়ালেটে ফেরত দেবেন?`, 'বাতিল ও ফেরত'))) return;
     try {
-      await S.setOne('bookings', bk.id, { status: 'cancelled' });
-      await refund(bk);
+      await refund(bk); // marks the booking cancelled and returns the money together, or neither
       S.notify(bk.uid, 'কাউন্সেলিং বাতিল হয়েছে', `${when(bk)} — ৳${toBn(bk.price)} ওয়ালেটে ফেরত`, '#/counsel');
       toast('বাতিল ও ফেরত হয়েছে', 'ok');
     } catch (e) { toast(e.message, 'bad'); }

@@ -444,7 +444,7 @@ function recordAnswer(key, q, picked, gapSec) {
   prog.good = prog.good || {};
   prog.good[t] = (prog.good[t] || 0) + (counts ? 1 : 0);
   for (const d of Object.keys(prog.good).sort().slice(0, -120)) delete prog.good[d];
-  if (counts) noteWeek(prog, key, q.id);
+  if (tried) noteWeek(prog, key, q.id); // revising last week's questions still counts for the Friday exam (they are distinct within the week)
   if (!tried && Date.now() - warnedAt > 10 * 60000) { warnedAt = Date.now(); toast('একটু পড়ে উত্তর দাও — খুব দ্রুত আন্দাজে দেওয়া উত্তর পয়েন্টে গোনা হয় না'); }
   const keys = Object.keys(prog.days).sort();
   while (keys.length > 120) delete prog.days[keys.shift()];
@@ -1402,7 +1402,10 @@ function askResume(at, total, title) {
       <p class="muted">"${esc(title)}"-এ তুমি <b>${toBn(at + 1)} নম্বর প্রশ্নে</b> থেমেছিলে (মোট ${toBn(total)}টি)।</p>
       ${progressBar((at / total) * 100)}
       <div class="resume-btns"><button class="btn big" data-r="1">${ic('play')} যেখানে থেমেছিলাম, সেখান থেকে</button>
-        <button class="btn ghost big" data-r="0">${ic('refresh')} শুরু থেকে আবার</button></div></div>`, { onClose: () => { if (!done) resolve(true); } });
+        <button class="btn ghost big" data-r="0">${ic('refresh')} শুরু থেকে আবার</button></div></div>`, { onClose: () => { removeEventListener('hashchange', leave); if (!done) resolve(true); } });
+    // leaving the page closes the box too (answer null: draw nothing)
+    function leave() { done = true; resolve(null); md.close(); }
+    addEventListener('hashchange', leave);
     $$('[data-r]', md.el).forEach((b) => b.onclick = () => { done = true; resolve(b.dataset.r === '1'); md.close(); });
   });
 }
@@ -1444,6 +1447,7 @@ async function renderPractice(key, set) {  const loc = findChapter(cur, key);
   let i = 0;
   if (at > 0) {
     const resume = await askResume(at, list.length, title);
+    if (resume === null) return;
     if (resume) i = at; else { delete c.pp[set]; saveSoon(); }
   }  let sessA = 0, sessC = 0, run = 0;
   const answered = {};

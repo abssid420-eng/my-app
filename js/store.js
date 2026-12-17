@@ -1187,7 +1187,9 @@ async function localStore() {
         if (tx.some((x) => x.id === id)) throw new Error(ALREADY_PAID);
         let marked = null;
         if (mark) {
-          const col = mark.col === 'eventResults' ? 'evres' : mark.col;
+          const own = await get(mark.col);
+          const here = own && (Array.isArray(own) ? own.some((x) => x.id === mark.id) : own[mark.id]);
+          const col = mark.col === 'eventResults' ? 'evres' : here || mark.col === 'topups' ? mark.col : `col:${mark.col}`;
           const all = (await get(col)) || (mark.col === 'topups' ? [] : {});
           const m = Array.isArray(all) ? all.find((x) => x.id === mark.id) : all[mark.id];
           if (!m) throw new Error('রিকোয়েস্টটি আর নেই।');
@@ -1216,7 +1218,8 @@ async function localStore() {
       return field ? all.filter((x) => x[field] === value) : all;
     },
     async getOne(col, id) { const all = (await get('col:' + col)) || {}; return all[id] ? { id, ...all[id] } : null; },
-    async setOne(col, id, data, merge = true) { const all = (await get('col:' + col)) || {}; all[id] = { ...(merge ? all[id] || {} : {}), ...data, updatedAt: now() }; await put('col:' + col, all); return id; },
+    async setOne(col, id, data, merge = true) { const all = (await get('col:' + col)) || {}; const deep = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && v.constructor === Object && a[k] && a[k].constructor === Object ? deep(a[k], v) : v; return o; }; all[id] = { ...(merge ? deep(all[id] || {}, data) : data), updatedAt: now() }; // maps merge like in Firestore
+       await put('col:' + col, all); return id; },
     async delOne(col, id) { const all = (await get('col:' + col)) || {}; delete all[id]; await put('col:' + col, all); },
     async listCached(col, field, value) { return s.list(col, field, value); },
     async notify(to, title, body, link) { if (!to) return; const all = (await get('col:notes')) || {}; all['no' + now().toString(36) + Math.random().toString(36).slice(2, 6)] = { to, title, body: body || '', link: link || '', read: false, at: now() }; await put('col:notes', all); localStorage.setItem('orbit_demo_notes', String(now())); },

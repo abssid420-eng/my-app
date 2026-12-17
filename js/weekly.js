@@ -37,6 +37,9 @@ const solvedIn = (prog, level) => {
 };
 export function weeklyCardHtml(prog, level, NEED = 100) {
   const n = solvedIn(prog, level);
+  // on the exam day nothing more counts for today, unless today's exam is already sat
+  if (!countingFor(prog)) return `<a class="plan-card wk-card" href="#/weekly"><span class="plan-ico">${icon('trophy')}</span>
+    <span class="grow"><b>আজ শুক্রবারের ফ্রি পরীক্ষা</b><small>${n > NEED ? 'তুমি যোগ্য — পরীক্ষা দিতে চাপ দাও' : 'এই সপ্তাহে যোগ্য হওনি — শনিবার থেকে আবার হিসাব শুরু'}</small></span>${ic('next')}</a>`;
   return `<a class="plan-card wk-card" href="#/weekly"><span class="plan-ico">${icon('trophy')}</span>
     <span class="grow"><b>শুক্রবারের ফ্রি পরীক্ষা</b><small>${n > NEED ? `তুমি যোগ্য — ${toBn(n)}টি MCQ হয়েছে` : `পরের পরীক্ষার জন্য ${toBn(n)} / ${toBn(NEED)}টি MCQ`}</small>
       <i class="wk-bar"><u style="width:${Math.min(100, Math.round((n / NEED) * 100))}%"></u></i></span>${ic('next')}</a>`;
@@ -52,7 +55,8 @@ export async function renderWeekly(root, { S, level, save, prog }) {
   if (r.done) { show(r); return; }
   const eligible = r.solved > r.need;
   const open = r.today && (r.approved || r.started);
-  const status = !eligible && !r.started ? `আর ${toBn(r.need + 1 - r.solved)}টি MCQ করলে পরীক্ষা দিতে পারবে।`
+  const missed = r.today && !eligible && !r.started; // today's practice no longer counts
+  const status = missed ? `এই শুক্রবারে যোগ্য হওনি: ${toBn(r.solved)}টি MCQ হয়েছিল, লাগত ${toBn(r.need)}টির বেশি। আজকের প্র্যাকটিস পরীক্ষার হিসাবে যায় না — শনিবার থেকে আবার শুরু করো।` : !eligible && !r.started ? `আর ${toBn(r.need + 1 - r.solved)}টি MCQ করলে পরীক্ষা দিতে পারবে।`
     : open ? 'তোমার পরীক্ষা খোলা আছে।'
       : r.today ? 'এই শুক্রবার পরীক্ষা হচ্ছে না।' : `তুমি যোগ্য। ${day(r.week)} শুক্রবার পরীক্ষা দিতে পারবে।`;
   root.innerHTML = `<section class="plan-hero"><p>শুক্রবার, ${day(r.week)}</p><h1>সাপ্তাহিক পরীক্ষা</h1>

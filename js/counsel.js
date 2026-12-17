@@ -30,7 +30,8 @@ export async function renderCounsel(C) {
   pick.id = t.id;
   const fee = Number(t.prices[DUR]);
   const locks = await C.S.list('locks', 'tid', t.id).catch(() => []);
-  const days = Array.from({ length: 14 }, (_, i) => dk(Date.now() + i * DAY)).filter((d) => ((t.avail || {})[new Date(`${d}T12:00:00`).getDay()] || []).length);
+  // only days that still have a free time
+  const days = Array.from({ length: 14 }, (_, i) => dk(Date.now() + i * DAY)).filter((d) => freeStarts(t, d, DUR, new Set(locks.filter((l) => l.date === d).map((l) => l.min))).length);
   if (!days.includes(pick.date)) pick.date = days[0] || '';
   const taken = new Set(locks.filter((l) => l.date === pick.date).map((l) => l.min));
   const starts = pick.date ? freeStarts(t, pick.date, DUR, taken) : [];
@@ -57,7 +58,7 @@ async function book(C, t, price, start) {
   if (!direct && !(await confirmBox(`<b>${esc(t.name)}</b>-এর সাথে ১০ মিনিট — ${when}।<br>৳${toBn(price)} ওয়ালেট থেকে কাটা হবে।`, 'বুক করো', 'না'))) return;
   const note = ($('#cnNote')?.value || '').trim().slice(0, 500);
   const x = C.S.engage ? await loadXp(C.S, C.user.uid).catch(() => null) : null;
-  const summary = x ? `৩০ দিনে ${x.stats.days30} দিন পড়েছে, ${x.stats.mcq30} MCQ${x.stats.tested ? `, সঠিক ${x.stats.accuracy}%` : ''}, লেভেল ${x.level.n}${x.weak.length ? `; দুর্বল: ${x.weak.map((q) => q.topic).join(', ')}` : ''}` : '';
+  const summary = x ? `৩০ দিনে ${toBn(x.stats.days30)} দিন পড়েছে, ${toBn(x.stats.mcq30)} MCQ${x.stats.tested ? `, সঠিক ${toBn(x.stats.accuracy)}%` : ''}, লেভেল ${toBn(x.level.n)}${x.weak.length ? `; দুর্বল: ${x.weak.map((q) => q.topic).join(', ')}` : ''}` : '';
   const id = C.S.newId('bookings');
   const locks = [{ id: `${t.id}_${pick.date}_${start}`, data: { tid: t.id, date: pick.date, min: start, uid: C.user.uid, booking: id } }];
   const data = { uid: C.user.uid, sname: C.profile.name || '', sphone: C.profile.phone || '', tid: t.id, tname: t.name || '', type: 'session', kind: 'counsel', who: pick.who, note, summary, date: pick.date, start, dur: DUR, price, status: 'confirmed', meet: t.meet || '' };

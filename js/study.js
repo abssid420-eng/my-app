@@ -1,7 +1,7 @@
 // Study helpers on top of chapter practice: a daily 10-question challenge, a revision page with
 // every mistake and bookmark across chapters, a quiz runner for mixed sets, and the exam countdown.
 import { celebrate } from './celebrate.js';
-import { dueIds } from './revise.js';
+import { dueIds, dueCount } from './revise.js';
 import { findChapter } from './curriculum.js';
 import { splitBank } from './config.js';
 import { $, $$, esc, toBn, toast, modal, questionHtml, progressBar, ic, icon, shuffle, fmtDate } from './ui.js';
@@ -111,6 +111,7 @@ export function renderReview() {
       <div class="rev-stat"><b>${toBn(weak.length)}</b><span>দুর্বল টপিক</span></div>
     </section>
     <div class="seg"><button data-rt="wrong" class="${revTab === 'wrong' ? 'on' : ''}">${ic('xCircle')} ভুলগুলো</button><button data-rt="bm" class="${revTab === 'bm' ? 'on' : ''}">${ic('bookmark')} বুকমার্ক</button></div>
+    ${dueCount(C.prog, myKeys()) ? `<a class="plan-card" href="#/revise/due"><span class="plan-ico">${icon('refresh')}</span><span class="grow"><b>আজকের রিভিশন</b><small>আজ ${toBn(Math.min(30, dueCount(C.prog, myKeys())))}টি প্রশ্ন আবার দেখার দিন · ঠিক করলে বাড়তি XP</small></span>${ic('next')}</a>` : ''}
     ${total ? `<button class="continue" id="revAll"><span class="continue-ico">${icon('shuffle')}</span>
       <span class="grow"><span class="continue-k">সব অধ্যায় মিলিয়ে</span><b>${revTab === 'wrong' ? 'সব ভুল আবার করো' : 'সব বুকমার্ক দেখো'}</b>
       <span class="continue-s">${toBn(Math.min(total, 30))}টি প্রশ্ন${total > 30 ? ` (মোট ${toBn(total)}টি থেকে এলোমেলো)` : ''} · ঠিক করলে লিস্ট থেকে সরে যায়</span></span>
