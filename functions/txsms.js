@@ -1,7 +1,7 @@
 // SMS to the customer about money and orders: recharge received, money added, course or book bought.
 // Switched on by config/app.txSms. Limited per number and per day, because anyone can place an order
 // with any phone number and each message costs money.
-const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
 const { getFirestore } = require('firebase-admin/firestore');
 
 const { logSms } = require('./smslog');
@@ -40,6 +40,15 @@ exports.smsTopup = onDocumentCreated(opts('topups/{id}'), async (e) => {
   if (!t || t.status !== 'open') return;
   const db = getFirestore();
   await send(db, await phoneOfUser(db, t.uid), `Orbit Academy: Tk ${taka(t.amount)} recharge request received. Status: pending.`, 'pending');
+});
+
+// the owner turned a recharge request down
+exports.smsTopupRejected = onDocumentUpdated(opts('topups/{id}'), async (e) => {
+  const before = e.data && e.data.before.data();
+  const t = e.data && e.data.after.data();
+  if (!t || t.status !== 'rejected' || (before && before.status === 'rejected')) return;
+  const db = getFirestore();
+  await send(db, await phoneOfUser(db, t.uid), `Orbit Academy: Tk ${taka(t.amount)} recharge request was not approved. Check your TrxID or call 01940397703.`, 'rejected');
 });
 
 // money added (approved request, manual or online recharge), or a course bought from the wallet
