@@ -261,3 +261,14 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 @media (max-width: 420px) { .bk-tabs { gap: 4px; } .bk-tabs button { padding: 6px 11px; font-size: .82rem; } .bk-tabs .bk-share { font-size: 0; padding: 6px 10px; } .bk-tabs .bk-share svg.i { width: 18px; height: 18px; } }
 .bk-tabs .bk-read { display: inline-flex; align-items: center; gap: 6px; background: var(--brand); border-color: var(--brand); color: #fff; }
 .bk-nopeek { margin: 0 4px 10px; }
+
+/* weekly exam */
+.wk-card .plan-ico { background: #92600a; color: #fff; }
+.wk-rules { margin: 8px 0 0; padding-left: 20px; }
+.wk-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.wk-row i { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-style: normal; font-weight: 700; background: var(--brand-soft); color: var(--brand); flex: none; }
+.wk-row span { flex: 1; min-width: 0; display: flex; flex-direction: column; } .wk-row small { color: var(--muted); }
+.wk-row em { font-style: normal; font-weight: 800; font-size: 1.1rem; }
+.wk-row.me { background: var(--brand-soft); border-radius: 12px; padding-left: 8px; padding-right: 8px; }
+.wk-ans { padding-left: 22px; } .wk-ans li { margin-bottom: 10px; } .wk-ans li > b { color: var(--ok, #15803d); }
+.pack-card { border-color: var(--gold); } .pack-card .plan-ico { background: var(--gold); color: #0b2b55; }

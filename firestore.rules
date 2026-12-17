@@ -125,7 +125,7 @@ service cloud.firestore {
     }
     // a friend's refer code takes the refer discount off a course
     function referOk(code, price, spent) {
-      return code.matches('^R[0-9A-Z]{6}$') && appCfg().get('refOn', true) != false && spent == price - appCfg().get('refDisc', 30) && spent > 0
+      return code.matches('^R[0-9A-Z]{6}$') && appCfg().get('refOn', true) != false && spent == price - (appCfg().get('refPct', 0) > 0 ? math.floor(price * appCfg().get('refPct', 0) / 100) : appCfg().get('refDisc', 30)) && spent > 0
         && exists(/databases/$(database)/documents/coupons/$(code))
         && get(/databases/$(database)/documents/coupons/$(code)).data.ref != request.auth.uid
         && get(/databases/$(database)/documents/coupons/$(code)).data.get('active', true) == true;

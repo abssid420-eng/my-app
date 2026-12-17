@@ -132,3 +132,5 @@ exports.smsBalanceAlert = onSchedule({ schedule: 'every day 10:00', timeZone: 'A
 exports.seo = require('./seo').seo;
 // model test marks checked on the server
 Object.assign(exports, require('./exam'));
+// the free weekly exam and its merit list
+Object.assign(exports, require('./weekly'));

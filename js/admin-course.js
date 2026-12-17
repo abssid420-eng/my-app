@@ -52,9 +52,11 @@ export async function renderCourses(v, ctx) {
   }
   $('#cNew', v).onclick = () => editCourse(null, list, reload, staff);
   if ($('#cRef', v)) $('#cRef', v).onclick = once($('#cRef', v), async () => {
-    const cfg = await S().getAppSettings(); const amt = Math.max(0, Math.round(cfg.refReward ?? 30));
+    const cfg = await S().getAppSettings(); const flat = Math.max(0, Math.round(cfg.refReward ?? 30)); const share = Number(cfg.refPct) || 0;
+    const reward = (r) => (share > 0 ? Math.floor((pays.filter((t) => t.ref === `course_${r.cid}` && t.uid === r.uid).reduce((a, t) => a - (t.amount || 0), 0) * share) / 100) : flat);
     let n = 0;
     for (const r of due) {
+      const amt = reward(r);
       const cp = await S().getOne('coupons', r.code).catch(() => null);
       if (!cp || !cp.ref || cp.ref === r.uid || !amt) continue;
       try { await S().credit(cp.ref, amt, 'refer', 'রেফার পুরস্কার — বন্ধু কোর্সে ভর্তি হয়েছে', C.adminName(), { txId: `cref_${r.id}`, mark: { col: 'courseRefs', id: r.id, flag: 'paid', patch: { paid: true } } }); n++; S().notify(cp.ref, 'রেফার পুরস্কার', `বন্ধু তোমার কোডে কোর্সে ভর্তি হয়েছে — ৳${toBn(amt)} ওয়ালেটে যোগ হলো।`, '#/wallet').catch(() => {}); } catch (e) { toast(e.message, 'bad'); }

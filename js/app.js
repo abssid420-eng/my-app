@@ -17,6 +17,7 @@ import * as landing from './landing.js';
 import { homeToolsHtml, bindHomeTools, bindPracticeKeys } from './home-tools.js';
 bindPracticeKeys();
 import { planCardHtml, renderPlan } from './plan.js';
+import { weeklyCardHtml, renderWeekly } from './weekly.js';
 import * as lpage from './lpage.js';
 import * as shopx from './shopx.js';
 import * as growth from './growth.js';
@@ -826,6 +827,7 @@ function route() {
     case 'evx': return plus.renderEventExam(parts[1]);
     case 'hall': return plus.renderHall();
     case 'plan': { setTop('পড়ার প্ল্যান', true); return renderPlan(root, { examDate: profile.examDate, examName: profile.examName, chapters: planChapters(), go, setDate: () => study.bindCountdown(() => route()) }); }
+    case 'weekly': setTop('সাপ্তাহিক পরীক্ষা', true); return renderWeekly(root, { S, level: profile.level || 'hsc' });
     case 'daily': return study.renderDaily();
     case 'learn': return shop.renderLearn();
     case 'courses': return shop.renderCourses(parts[1] === 'mine');
@@ -934,6 +936,15 @@ function planChapters() {
   }));
 }
 
+// a published exam pack (a combo course marked "শেষ প্রস্তুতি") is shown on the home page
+async function packBanner(level) {
+  const list = await S.listCached('courses', 'published', true).catch(() => []);
+  const pack = list.find((c) => c.badge === 'শেষ প্রস্তুতি' && !c.demo && (!c.level || c.level === level));
+  const slot = $('#packSlot');
+  if (!pack || !slot) return;
+  slot.innerHTML = `<a class="plan-card pack-card" href="#/course/${esc(pack.id)}"><span class="plan-ico">${icon('book')}</span><span class="grow"><b>${esc(pack.title)}</b><small>${pack.subDays ? `${toBn(pack.subDays)} দিন সব অধ্যায় ফ্রি সহ` : 'পরীক্ষার আগের পুরো প্রস্তুতি'}</small></span>${ic('next')}</a>`;
+}
+
 function renderHome() {
   $('#topnav').classList.add('hidden');
   setTop(APP_NAME, false);
@@ -990,6 +1001,8 @@ function renderHome() {
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${guide}
     ${newbie ? '' : planCardHtml(profile.examDate, planChapters())}
+    ${newbie || !S.weekly ? '' : weeklyCardHtml()}
+    <div id="packSlot"></div>
     ${newbie ? '' : homeToolsHtml({ wrong: study.reviewCounts().w, marked: study.reviewCounts().b })}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}
     ${newbie ? '' : `<div id="texSlot"></div>${planNotice()}`}
@@ -1010,6 +1023,7 @@ function renderHome() {
     ${newbie ? '' : plus.homeTop()}
     ${newbie ? '' : `<div id="growSlot"></div><div id="pushSlot"></div><div id="instSlot"></div>`}`;
   bindTrackBar(() => renderHome());
+  packBanner(level);
   bindHomeTools({ go, testKey: lastKey, openReview: study.openReview, chapters: subs.flatMap(({ s, chaps }) => chaps.map((c) => { const key = bankKey(chapterKey(level, s.id, c.id), track, curVer()); return { key, name: c.name, subject: s.name, topics: (index[key] || {}).topics }; })) });
   if ($('#guideOff')) {
     $('#guideOff').onclick = () => { localStorage.setItem(`orbit_guide_off_${user.uid}`, '1'); renderHome(); };

@@ -106,7 +106,9 @@ export async function salesPage(C, c, reopen) {
     // a friend's refer code also takes the refer discount off a course
     if (!d && isReferCode(code)) {
       const r = await C.S.getOne('coupons', code).catch(() => null);
-      const cut = Math.round((C.settings || {}).refDisc ?? 30);
+      // a percentage once it is switched on (config/app.refPct, the same sum as the database rule)
+      const share = Number((C.settings || {}).refPct) || 0;
+      const cut = share > 0 ? Math.floor(((c.price || 0) * share) / 100) : Math.round((C.settings || {}).refDisc ?? 30);
       if (r && r.ref && r.ref !== C.user.uid && r.active !== false && (C.settings || {}).refOn !== false && (c.price || 0) > cut) d = { cid: c.id, price: c.price - cut, ref: true };
     }
     if (!d || d.cid !== c.id || (d.until && d.until < Date.now())) { toast('এই কোর্সে কুপনটি চলবে না', 'bad'); return false; }
