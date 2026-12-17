@@ -199,7 +199,7 @@ function engage(data, saved, stored, now = Date.now()) {
 }
 
 // a short message for the guardian, in Bangla or English
-function guardianReport(name, r, lang = 'bn') {
+function guardianReport(name, r, lang = 'bn', phone = '01940397703') {
   const bnl = lang === 'bn';
   const num = (n) => (bnl ? bn(n) : String(n));
   const pick = (x) => (bnl ? x.bn : x.en);
@@ -218,7 +218,7 @@ function guardianReport(name, r, lang = 'bn') {
     r.weak.length ? (bnl ? `• দুর্বল: ${list(r.weak)}` : `• Needs work: ${list(r.weak)}`) : '',
     (bnl ? 'কারণ: ' : 'Why: ') + r.why.map(pick).join('; '),
     (bnl ? 'করণীয়: ' : 'What to do: ') + advice,
-    'ফোন/WhatsApp: 01940397703',
+    `ফোন/WhatsApp: ${phone}`,
   ].filter(Boolean).join('\n');
 }
 

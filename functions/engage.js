@@ -60,8 +60,9 @@ exports.engage = onCall({ region: 'asia-south1', maxInstances: 3 }, async (req) 
   const { ledger, ...r } = xp.engage(data, cfg, stored);
   await ref.set({ ledger, xp: r.xp, level: r.level.n, at: Date.now() });
   if (d.of) {
+    const phone = ((((await db.doc('config/siteinfo').get()).data()) || {}).contact || {}).phone || undefined; // the number set in admin
     const name = user.name || 'আপনার সন্তান';
-    r.report = { bn: xp.guardianReport(name, r, 'bn'), en: xp.guardianReport(user.name || 'your child', r, 'en') };
+    r.report = { bn: xp.guardianReport(name, r, 'bn', phone), en: xp.guardianReport(user.name || 'your child', r, 'en', phone) };
     r.guardianPhone = user.parentPhone || '';
   }
   return r;
