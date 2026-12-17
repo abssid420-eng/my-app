@@ -5,6 +5,7 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getFirestore } = require('firebase-admin/firestore');
 const xp = require('./xp');
+const { gemRules: gems } = require('./gems');
 
 const TIERS = [['ব্রোঞ্জ', 0], ['সিলভার', 100], ['গোল্ড', 250], ['প্লাটিনাম', 450], ['ডায়মন্ড', 700], ['মাস্টার', 1000]];
 const WIN = 25;
@@ -182,6 +183,10 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
   };
   const player = (r) => ({ name, tier: tierOf(r.rp).name, ans: [], mark: Date.now() });
 
+  if (d.do === 'gems') return gems.summary(db, uid, cfg);
+  if (d.do === 'buy') return gems.buy(db, uid, cfg, Number(d.taka));
+  if (d.do === 'pay') return gems.charge(db, uid, cfg, String(d.what || 'খেলা').slice(0, 40));
+
   if (d.do === 'home') {
     const r = await rank();
     if (r.open) {
@@ -193,7 +198,9 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     const mis = now.day === today ? now.mis : { play: 0, win: 0, right: 0, got: [] };
     const top = (await db.collection('ranks').where('season', '==', season()).limit(500).get()).docs.map((x) => x.data())
       .filter((x) => x.level === level && x.played > 0).sort((a, b) => b.rp - a.rp || b.w - a.w);
+    const gem = await gems.summary(db, uid, cfg);
     return {
+      gems: gem.on ? gem.balance : null, gemCost: gem.cost,
       season: season(), rp: now.rp, tier: tierOf(now.rp), w: now.w, l: now.l, d: now.d, streak: now.streak, best: now.best, perfect: now.perfect, played: now.played,
       left: Math.max(0, cfg.battleRanked - (now.day === today ? now.ranked : 0)), log: now.log || [],
       missions: MISSIONS.map(([k, label, need]) => ({ label, need, have: Math.min(need, mis[k] || 0), rp: MISSION_RP, got: mis.got.includes(k) })),
@@ -209,6 +216,10 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     const kind = d.mode === 'friend' ? 'friend' : 'quick';
     if (!/^[\w.-]{5,60}$/.test(key)) bad('অধ্যায় বেছে নাও।', 'invalid-argument');
     if (!(await mayStudy(db, app, uid, key))) bad('এই অধ্যায়টি আগে একবার খোলো, বা প্ল্যান নাও।', 'permission-denied');
+    const bankFirst = await loadBank(db, key);
+    if (!bankFirst || bankFirst.all.filter((q) => q.opts && q.opts.length >= 2 && Number.isInteger(q.ans)).length < 5) bad('এই অধ্যায়ে ব্যাটলের মতো যথেষ্ট প্রশ্ন নেই।');
+    const paid = await gems.charge(db, uid, cfg, '1v1 ম্যাচ');
+    if (!paid.ok) return { short: true, cost: paid.cost, balance: paid.balance };
     const r = await rank();
     if (r.open) await forfeit(db, r.open, uid, cfg).catch(() => {});
     // someone of the same level waiting on the same chapter: join them
@@ -232,7 +243,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
         }
       }
     }
-    const bank = await loadBank(db, key);
+    const bank = bankFirst;
     const usable = bank ? bank.all.filter((q) => q.opts && q.opts.length >= 2 && Number.isInteger(q.ans)) : [];
     if (usable.length < 5) bad('এই অধ্যায়ে ব্যাটলের মতো যথেষ্ট প্রশ্ন নেই।');
     const qs = shuffle(usable.slice()).slice(0, cfg.battleQ).map((q) => ({ id: q.id, stem: q.stem, opts: q.opts, ans: q.ans, expl: q.expl || '', stim: q.stim || '', tags: q.tags || '' }));
@@ -261,7 +272,13 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
       }
     }
     const v = await view(db, id, uid);
-    return v.opp ? v : { ...v, noOne: true };
+    if (v.opp) return v;
+    // nobody to play against: the gems go back, once
+    const now = (await db.doc(`battles/${id}`).get()).data();
+    const first = !now.refunded;
+    await db.doc(`battles/${id}`).update({ refunded: true, open: '' }); // nobody joins an abandoned wait
+    if (first && cfg.onGems && !(await db.doc(`admins/${uid}`).get()).exists) await gems.refund(db, uid, cfg, cfg.gemCost, 'প্রতিপক্ষ পাওয়া যায়নি — ফেরত');
+    return { ...v, noOne: true };
   }
 
   if (d.do === 'join') {
@@ -269,6 +286,9 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     if (b.players[uid]) return view(db, id, uid);
     if (b.kind !== 'friend') bad('এই ম্যাচে আর যোগ দেওয়া যাবে না।');
     if (!(await mayStudy(db, app, uid, b.key))) bad('এই অধ্যায়টি আগে একবার খোলো, বা প্ল্যান নাও।', 'permission-denied');
+    if (Object.keys(b.players).length >= 2) bad('এই চ্যালেঞ্জে আগেই একজন যোগ দিয়েছে।');
+    const paid = await gems.charge(db, uid, cfg, '1v1 চ্যালেঞ্জ');
+    if (!paid.ok) return { short: true, cost: paid.cost, balance: paid.balance };
     const r = await rank();
     if (r.open) await forfeit(db, r.open, uid, cfg).catch(() => {});
     await db.runTransaction(async (t) => {

@@ -52,6 +52,7 @@ export async function labPlay(root, ctx, id, here) {
   if (!p || !TYPES[p.type]) throw new Error('খেলাটি পাওয়া যায়নি।');
   if (JSON.stringify(p.data).includes('$')) await loadKatex();
   if (!here()) return;
+  if (!(await ctx.pay(p.title))) return;
   const d = p.data || {};
   const again = () => labPlay(root, ctx, id, here);
   const end = (pct, why) => {

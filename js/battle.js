@@ -6,6 +6,7 @@ import { sound, soundOn, setSound } from './sound.js';
 import { weakCard } from './weak.js';
 import { boardMap, penalty, playerCard, formOf, survival, levels, hunt, ladder, vault } from './modes.js';
 import { labHome, labPlay, puzzleList } from './lab.js';
+import { gemPage, shortScreen } from './gems.js';
 
 const ICON = { 'ব্রোঞ্জ': '🥉', 'সিলভার': '🥈', 'গোল্ড': '🥇', 'প্লাটিনাম': '💠', 'ডায়মন্ড': '💎', 'মাস্টার': '👑' };
 const REACT = ['ভালো খেলেছ 👏', 'আবার হবে? 🔁', 'দারুণ 🔥', 'কাছাকাছি ছিল 😅'];
@@ -24,7 +25,15 @@ export async function renderBattle(root, ctx, a, b) {
   const here = () => me === run && location.hash.startsWith('#/battle');
   if (!ctx.S.battle) { root.innerHTML = '<div class="card">ব্যাটল এখানে চালু নেই।</div>'; return; }
   root.innerHTML = '<div class="spinner"></div>';
+  // every game asks for its price here, just before it starts
+  ctx.pay = async (what) => {
+    await ctx.flush();
+    const x = await ctx.S.battle({ do: 'pay', what });
+    if (!x.ok && here()) shortScreen(root, ctx, x);
+    return x.ok && here();
+  };
   try {
+    if (a === 'gems') return await gemPage(root, ctx, here);
     if (a === 'join' && b) return await invite(root, ctx, b, here);
     if (a === 'boss' && b) return await bossFight(root, ctx, b, here);
     if (a === 'rapid' && b) return await rapidFire(root, ctx, b, here);
@@ -53,6 +62,7 @@ async function lobby(root, ctx, here) {
   const t = r.tier;
   const toNext = t.next ? Math.min(100, ((r.rp - t.floor) / (t.next - t.floor)) * 100) : 100;
   root.innerHTML = `
+    ${r.gems === null || r.gems === undefined ? '' : `<a class="gm-bar" href="#/battle/gems"><b>💎 ${toBn(r.gems)} জেম</b><span>প্রতি খেলা ${toBn(r.gemCost)} · পড়ে আয় করো বা কিনো</span><em>＋</em></a>`}
     <section class="bt-rank">
       <span class="bt-badge">${ICON[t.name]}</span>
       <div class="grow"><b>${esc(t.name)}</b><small>${toBn(r.rp)} পয়েন্ট${t.next ? ` · ${esc(t.nextName)} হতে আর ${toBn(t.next - r.rp)}` : ''}</small>${progressBar(toNext)}
@@ -95,8 +105,10 @@ async function lobby(root, ctx, here) {
     localStorage.setItem('orbit_battle_ch', key);
     btn.disabled = true;
     try {
+      await ctx.flush();
       const v = await ctx.S.battle({ do: 'start', key, mode });
       if (!here()) return;
+      if (v.short) { shortScreen(root, ctx, v); return; }
       history.replaceState(null, '', `${location.pathname}${location.search}#/battle/${v.id}`);
       await match(root, ctx, v, here, true);
     } catch (e) { toast(e.message, 'bad'); btn.disabled = false; }
@@ -120,7 +132,9 @@ async function invite(root, ctx, id, here) {
   $('#btJoin').onclick = async () => {
     $('#btJoin').disabled = true;
     try {
+      await ctx.flush();
       const v = await ctx.S.battle({ do: 'join', id });
+      if (v.short) { shortScreen(root, ctx, v); return; }
       history.replaceState(null, '', `${location.pathname}${location.search}#/battle/${v.id}`);
       if (here()) await match(root, ctx, v, here, true);
     } catch (e) { toast(e.message, 'bad'); $('#btJoin').disabled = false; }
@@ -152,6 +166,7 @@ async function match(root, ctx, first, here, fresh = false) {
         $('#btSolo').disabled = true;
         try {
           const n = await ctx.S.battle({ do: 'start', key: v.key, mode: 'friend' });
+          if (n.short) { shortScreen(root, ctx, n); return; }
           history.replaceState(null, '', `${location.pathname}${location.search}#/battle/${n.id}`);
           if (here()) await match(root, ctx, n, here, true);
         } catch (e) { toast(e.message, 'bad'); }
@@ -278,7 +293,9 @@ async function result(root, ctx, v, here) {
   $('#btAgain').onclick = async () => {
     $('#btAgain').disabled = true;
     try {
+      await ctx.flush();
       const n = await ctx.S.battle({ do: 'start', key: v.key, mode: 'quick' });
+      if (n.short) { shortScreen(root, ctx, n); return; }
       history.replaceState(null, '', `${location.pathname}${location.search}#/battle/${n.id}`);
       if (here()) await match(root, ctx, n, here, true);
     } catch (e) { toast(e.message, 'bad'); $('#btAgain').disabled = false; }

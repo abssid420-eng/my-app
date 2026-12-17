@@ -1,0 +1,49 @@
+// অরবিট জেম on the phone: the wallet page of gems and the screen shown when there is not enough.
+import { $, $$, esc, toBn, toast, fmtDate, once } from './ui.js';
+import { payDirect, canPayDirect } from './directpay.js';
+
+// shown instead of a game when the gems do not reach
+export function shortScreen(root, ctx, x) {
+  root.innerHTML = `<section class="bt-end"><div class="bt-big">💎</div><h2>জেম কম পড়েছে</h2><p>এই খেলায় ${toBn(x.cost)} জেম লাগে, তোমার আছে ${toBn(Math.max(0, x.balance))}।</p></section>
+    <button type="button" class="btn big block" id="gmStudy">📚 MCQ প্র্যাকটিস করে আয় করো</button>
+    <button type="button" class="btn ghost big block" id="gmBuy">💎 জেম কিনো</button>
+    <a class="btn ghost block" href="#/battle">ফিরে যাও</a>`;
+  $('#gmStudy').onclick = () => ctx.go('#/');
+  $('#gmBuy').onclick = () => ctx.go('#/battle/gems');
+  window.scrollTo(0, 0);
+}
+
+export async function gemPage(root, ctx, here) {
+  await ctx.flush();
+  const g = await ctx.S.battle({ do: 'gems' });
+  if (!here()) return;
+  root.innerHTML = `<section class="bt-rank"><span class="bt-badge">💎</span><div class="grow"><b>${toBn(g.balance)} অরবিট জেম</b><small>${g.on ? `প্রতিটা খেলায় ${toBn(g.cost)} জেম` : 'এখন সব খেলা ফ্রি'}</small></div></section>
+    <div class="card"><h3>📚 পড়ে আয় করো</h3>
+      <p class="small">প্রতিটা প্র্যাকটিস MCQ = <b>${toBn(g.perMcq)} জেম</b> · প্রতিটা মডেল টেস্ট = আরও <b>${toBn(g.perTest)} জেম</b></p>
+      <p class="small muted">আজ পেয়েছ ${toBn(g.today.mcq)}/${toBn(g.cap)} (প্র্যাকটিস) + ${toBn(g.today.test)} (টেস্ট)। আন্দাজে দ্রুত চাপলে বা খেলার ভেতরের উত্তরে জেম আসে না।</p>
+      <button type="button" class="btn block" id="gmStudy">প্র্যাকটিস করতে যাই</button></div>
+    <div class="card"><h3>💎 জেম কিনো</h3><p class="small muted">১ টাকা = ${toBn(g.perTaka)} জেম। ওয়ালেটে আছে ৳${toBn(Math.round(g.wallet))}।</p>
+      <div class="gm-packs">${g.packs.map((p) => `<button type="button" data-taka="${p.taka}"><b>💎 ${toBn(p.gems)}</b><span>৳${toBn(p.taka)}</span></button>`).join('')}</div>
+      <p class="small muted">জেম শুধু খেলার জন্য; টাকায় ফেরত বা অন্যকে পাঠানো যায় না।</p></div>
+    ${g.log.length ? `<div class="card"><h3>হিসাব</h3>${g.log.map((l) => `<div class="bt-row"><span class="grow">${esc(l.what)}<small>${fmtDate(l.at)}</small></span><b class="${l.amount > 0 ? 'ok-text' : ''}">${l.amount > 0 ? '+' : '−'}${toBn(Math.abs(l.amount))}</b></div>`).join('')}</div>` : ''}
+    <a class="btn ghost block" href="#/battle">ফিরে যাও</a>`;
+  $('#gmStudy').onclick = () => ctx.go('#/');
+  $$('[data-taka]').forEach((b) => {
+    b.onclick = once(b, async () => {
+      const taka = Number(b.dataset.taka);
+      const C = ctx.pay_ctx;
+      try {
+        if (g.wallet < taka) {
+          if (!canPayDirect(C)) { toast('ওয়ালেটে টাকা নেই। আগে রিচার্জ করো।', 'bad'); ctx.go('#/wallet'); return; }
+          await payDirect(C, { price: taka, title: `${toBn(taka * g.perTaka)} অরবিট জেম`, run: { type: 'gems', taka }, back: '#/battle/gems', done: 'জেম যোগ হয়েছে' });
+          return;
+        }
+        if (!window.confirm(`ওয়ালেট থেকে ৳${toBn(taka)} কেটে ${toBn(taka * g.perTaka)} জেম নেবে?`)) return;
+        await ctx.S.battle({ do: 'buy', taka });
+        toast('জেম যোগ হয়েছে', 'ok');
+        await ctx.refreshWallet();
+        await gemPage(root, ctx, here);
+      } catch (e) { toast(e.message, 'bad'); }
+    });
+  });
+}

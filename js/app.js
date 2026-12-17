@@ -894,7 +894,7 @@ function route() {
     case 'classes': return shop.renderClasses();
     case 'mock': setTop('মক পরীক্ষা', true); return renderMock(root, { subjects: myBanks(), getQs, access: (k) => !plusReady || plus.access(k).ok, answer: (k, q, p, gap) => { recordAnswer(k, q, p, gap); saveSoon(); } });
     case 'ask': setTop('প্রশ্ন করো', true); return renderAsk(root, { S, user, profile, subjects: myBanks().map((x) => x.name), notifyTeam: (subj) => { for (const tid of ((settings && settings.ticketRoutes) || {})[subj.replace(/\s*(১ম|২য়)\s*পত্র\s*$/, '').trim()] || []) S.notify(tid, 'নতুন প্রশ্ন', `${profile.name || 'একজন ছাত্র'} · ${subj}`, 'tickets'); } });
-    case 'battle': setTop('গেম জোন', true); return renderBattle(root, { S, chapters: planChapters(), access: (key) => !plusReady || plus.access(key).ok, record: recordBattle, prog, save: saveSoon, getQs: (key) => getQs(key), go, topics: (key) => (index[key] || {}).topics || [], flush: () => saveNow(), level: profile.level || 'hsc', name: profile.name }, parts[1], parts[2]);
+    case 'battle': setTop('গেম জোন', true); return renderBattle(root, { S, chapters: planChapters(), access: (key) => !plusReady || plus.access(key).ok, record: recordBattle, prog, save: saveSoon, getQs: (key) => getQs(key), go, topics: (key) => (index[key] || {}).topics || [], flush: () => saveNow(), level: profile.level || 'hsc', name: profile.name, pay_ctx: { S, user, settings }, refreshWallet: () => plus.refresh() }, parts[1], parts[2]);
     case 'arena': setTop('খেলা ও চ্যালেঞ্জ', true); return renderArena(root, { S, uid: user.uid, level: profile.level || 'hsc', prog, chapters: planChapters(), go, save: saveNow, cfg: settings.xp || {} });
     case 'counsel': return renderCounsel({ get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get settings() { return settings; }, get staff() { return staffUser; }, root, setTop, go, wallet: () => plus.walletInfo(), refreshWallet: () => plus.refresh() });
     case 'notifs': setTop('নোটিফিকেশন', true); return notes.renderNotes(root);
@@ -982,7 +982,11 @@ async function recordBattle(key, list) {
   for (const x of list) {
     const q = qs.get(x.id);
     if (!q || x.pick < 0) continue;
+    const t = today();
+    const before = (prog.good || {})[t] || 0;
     const ok = recordAnswer(key, q, x.pick);
+    const counted = ((prog.good || {})[t] || 0) - before;
+    if (counted > 0) { prog.gm = prog.gm || {}; prog.gm[t] = (prog.gm[t] || 0) + counted; }
     const c = chProg(key);
     c.pa++;
     if (ok) c.pc++;

@@ -64,6 +64,13 @@ const DEFAULTS = {
   onDuel: 1,
   onSquad: 1,
   onBattle: 1, // 1v1 battle
+  onGems: 1, // games cost gems
+  gemCost: 5, // one game
+  gemPerMcq: 1, // for a practice MCQ
+  gemDayCap: 200, // most gems from practice in a day
+  gemPerTest: 10, // a model test, once a day for each
+  gemWelcome: 50, // given once
+  gemPerTaka: 10, // buying: 10 gems for one taka
   battleQ: 10, // questions in a match
   battleSec: 20, // seconds for each
   battleRanked: 10, // matches a day that move the rank

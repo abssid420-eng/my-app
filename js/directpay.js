@@ -29,7 +29,10 @@ export async function finishDirect(S, uid, result) {
   localStorage.removeItem(KEY);
   if (result !== 'ok' || x.uid !== uid || Date.now() - x.at > KEEP) return '';
   try {
-    if (x.run.type === 'spend') {
+    if (x.run.type === 'gems') {
+      await S.battle({ do: 'buy', taka: x.run.taka });
+      toast(x.done || 'জেম যোগ হয়েছে', 'ok');
+    } else if (x.run.type === 'spend') {
       const w = await S.spend(uid, { ...x.run.op, direct: true });
       toast(x.done || `চালু হয়েছে — ${fmtDate(w.planUntil)} পর্যন্ত`, 'ok');
     } else {

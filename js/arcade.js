@@ -62,6 +62,7 @@ export async function bossFight(root, ctx, key, here) {
   const wrong = (ctx.prog.ch[key] || {}).w || {};
   const qs = shuffle(all.slice()).sort((a, b) => (wrong[b.id] ? 2 : b.tags ? 1 : 0) - (wrong[a.id] ? 2 : a.tags ? 1 : 0)).slice(0, BOSS_N);
   shuffle(qs);
+  if (!(await ctx.pay('বস ফাইট'))) return;
   let life = 3;
   let hit = 0;
   const missed = [];
@@ -94,6 +95,7 @@ export async function rapidFire(root, ctx, key, here) {
   const qs = shuffle((await ctx.getQs(key)).filter((q) => q.opts && q.opts.length >= 2 && !q.stim));
   if (!here()) return;
   if (qs.length < 5) throw new Error('এই অধ্যায়ে যথেষ্ট প্রশ্ন নেই।');
+  if (!(await ctx.pay('র‍্যাপিড ফায়ার'))) return;
   const end = Date.now() + RAPID_SEC * 1000;
   let score = 0;
   let right = 0;
