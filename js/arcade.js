@@ -2,6 +2,7 @@
 // and playing again the questions just missed. Answers count as ordinary practice.
 import { $, $$, esc, toBn, toast, questionHtml } from './ui.js';
 import { sound } from './sound.js';
+import { weakCard } from './weak.js';
 
 const BOSS_N = 10;
 const BOSS_SEC = 30;
@@ -63,13 +64,14 @@ export async function bossFight(root, ctx, key, here) {
   shuffle(qs);
   let life = 3;
   let hit = 0;
+  const missed = [];
   for (let i = 0; i < qs.length && life > 0; i += 1) {
     const head = `<div class="bt-head"><b>👹 বস</b>${hearts(life)}<span class="grow"></span><b class="bt-sec" id="btSec">${toBn(BOSS_SEC)}</b></div><div class="bt-hp"><u style="width:${100 - hit * 100 / BOSS_N}%"></u></div>`;
     const pick = await ask(root, qs[i], head, BOSS_SEC, here);
     if (pick === null) return;
     const ok = pick === qs[i].ans;
     if (pick >= 0) ctx.record(key, [{ id: qs[i].id, pick }]).catch(() => {});
-    if (ok) hit += 1; else life -= 1;
+    if (ok) hit += 1; else { life -= 1; missed.push(qs[i].id); }
     sound(ok ? 'right' : 'wrong');
     $('#btPts').innerHTML = ok ? '<b class="ok-text">আঘাত লেগেছে!</b>' : '<b class="bad-text">লাইফ গেল</b>';
     $('.bt-hp u', root).style.width = `${100 - hit * 100 / BOSS_N}%`;
@@ -84,6 +86,7 @@ export async function bossFight(root, ctx, key, here) {
     text: won ? `${esc(info.name)} অধ্যায়ের ব্যাজ পেলে${life === 3 ? ' — একটাও ভুল নেই!' : ''}` : `${toBn(hit)}টি সঠিক হয়েছিল। ভুলগুলো রিভিশনে আছে, পড়ে আবার এসো।`,
     again: () => bossFight(root, ctx, key, here),
   });
+  weakCard($('#btAgain'), ctx, key, missed).catch(() => {});
 }
 
 export async function rapidFire(root, ctx, key, here) {
@@ -96,6 +99,7 @@ export async function rapidFire(root, ctx, key, here) {
   let right = 0;
   let combo = 0;
   let best = 0;
+  const missed = [];
   for (let i = 0; i < qs.length && Date.now() < end; i += 1) {
     const head = `<div class="bt-head"><b>⚡ ${toBn(score)}</b>${combo > 1 ? `<span class="bt-x2">🔥 কম্বো ${toBn(combo)}</span>` : ''}<span class="grow"></span><b class="bt-sec" id="btSec"></b></div>`;
     const pick = await ask(root, qs[i], head, (end - Date.now()) / 1000, here);
@@ -105,6 +109,7 @@ export async function rapidFire(root, ctx, key, here) {
     ctx.record(key, [{ id: qs[i].id, pick }]).catch(() => {});
     combo = ok ? combo + 1 : 0;
     best = Math.max(best, combo);
+    if (!ok) missed.push(qs[i].id);
     // a combo pays up to three times; a wrong answer ends it
     if (ok) { right += 1; score += 10 * Math.min(3, Math.ceil(combo / 3)); }
     sound(ok ? (combo > 2 ? 'combo' : 'right') : 'wrong');
@@ -119,6 +124,7 @@ export async function rapidFire(root, ctx, key, here) {
     text: `${toBn(right)}টি সঠিক · সবচেয়ে লম্বা কম্বো ${toBn(best)}${old ? ` · আগের সেরা ${toBn(old)}` : ''}`,
     again: () => rapidFire(root, ctx, key, here),
   });
+  weakCard($('#btAgain'), ctx, key, missed).catch(() => {});
 }
 
 // the questions missed in the match, once more without a clock

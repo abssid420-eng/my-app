@@ -1,9 +1,9 @@
 // Offline support: the app's own files are always checked with the server when online (so a reload
 // shows the newest version at once) and served from cache only when offline. Firebase traffic is not touched (it has its own offline cache).
-const CACHE = 'orbit-v169';
+const CACHE = 'orbit-v170';
 const SHELL = [
   './', 'index.html', 'admin.html', 'teacher.html', 'css/app.css', 'css/theme.css', 'css/landing-page.css', 'css/book-page.css', 'css/dashboard.css', 'css/classroom.css', 'css/polish.css', 'css/admin-nav.css', 'manifest.json', 'icons/logo.png', 'icons/logo-192.png', 'icons/icon-192.png', 'icons/apple-180.png',
-  'js/app.js', 'js/store.js', 'js/config.js', 'js/curriculum.js', 'js/ui.js', 'js/mathfix.js', 'js/course-room.js', 'js/course-quiz.js', 'js/iconize.js', 'js/sources.js', 'js/battle.js', 'js/arcade.js', 'js/sound.js',
+  'js/app.js', 'js/store.js', 'js/config.js', 'js/curriculum.js', 'js/ui.js', 'js/mathfix.js', 'js/course-room.js', 'js/course-quiz.js', 'js/iconize.js', 'js/sources.js', 'js/battle.js', 'js/arcade.js', 'js/sound.js', 'js/weak.js',
   'js/student-plus.js', 'js/campaigns.js', 'js/study.js', 'js/shop.js', 'js/notes.js', 'js/bookshop.js', 'js/fullbook.js', 'js/texam.js', 'js/landing.js', 'js/pixel.js', 'js/admin-pay.js', 'js/admin-sms.js', 'js/pages.js', 'js/directpay.js', 'js/home-tools.js', 'js/plan.js', 'js/engage.js', 'js/honest.js', 'js/revise.js', 'js/counsel.js', 'js/arena.js', 'js/today.js', 'js/mock.js', 'js/ask.js', 'js/extras.js', 'js/ranking.js', 'js/weekly.js', 'js/admin-exams.js', 'js/weekly.js', 'js/admin-nav.js', 'js/admin-advice.js', 'js/admin-pages.js', 'js/admin-smslog.js', 'js/reset-sms.js', 'js/push.js', 'js/lpage.js', 'js/lp-book.js', 'js/redx.js', 'js/pdfpages.js', 'js/invoice.js', 'js/course-dash.js', 'js/course-preview.js', 'js/early.js', 'js/password.js', 'js/perks.js', 'js/cards.js', 'js/leads.js', 'js/admin-course-hub.js', 'js/admin-ads.js', 'js/celebrate.js', 'js/analytics.js', 'js/coupon.js', 'js/shopx.js', 'js/growth.js', 'js/growth-more.js', 'js/trust.js', 'js/parent.js', 'js/giftcode.js', 'js/course.js', 'js/course-data.js', 'js/course-extra.js', 'js/course-more.js', 'js/install.js', 'js/motion.js', 'js/lp-course.js', 'js/admin-landing.js', 'js/admin-course-make.js', 'js/admin-accounts.js', 'js/admin-ledger.js',
 ];
 

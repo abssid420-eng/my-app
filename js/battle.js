@@ -3,6 +3,7 @@
 import { $, $$, esc, toBn, toast, ic, icon, progressBar, questionHtml } from './ui.js';
 import { bossFight, rapidFire, replayWrong } from './arcade.js';
 import { sound, soundOn, setSound } from './sound.js';
+import { weakCard } from './weak.js';
 
 const ICON = { 'ব্রোঞ্জ': '🥉', 'সিলভার': '🥈', 'গোল্ড': '🥇', 'প্লাটিনাম': '💠', 'ডায়মন্ড': '💎', 'মাস্টার': '👑' };
 const REACT = ['ভালো খেলেছ 👏', 'আবার হবে? 🔁', 'দারুণ 🔥', 'কাছাকাছি ছিল 😅'];
@@ -231,6 +232,7 @@ async function result(root, ctx, v, here) {
   window.scrollTo(0, 0);
   if ($('#btShare')) $('#btShare').onclick = () => share(v.id);
   if (res === 'w') sound('win');
+  weakCard($('#btAgain'), ctx, v.key, v.review.filter((q) => q.pick !== q.ans).map((q) => q.id)).catch(() => {});
   if ($('#btFix')) $('#btFix').onclick = () => { const mine = ++run; replayWrong(root, v.review.filter((q) => q.pick !== q.ans), () => mine === run && location.hash.startsWith('#/battle')); };
   $('#btAgain').onclick = async () => {
     $('#btAgain').disabled = true;
