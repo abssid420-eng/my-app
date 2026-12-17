@@ -55,7 +55,7 @@ export async function renderPoints(root, { S, uid, save }) {
 function rewardsHtml(r) {
   if (!(r.rewards || []).length) return '';
   const state = (x) => (x.status === 'paid' ? '<em class="xp-got">পেয়েছ ✓</em>' : x.status === 'open' ? '<em>যাচাই চলছে</em>' : x.status === 'no' ? '<em>অনুমোদন হয়নি</em>' : x.need.length ? '' : `<button type="button" class="btn small" data-claim="${x.level}">পুরস্কার চাই</button>`);
-  return `<div class="card"><h3>${ic('gift')} লেভেল পুরস্কার</h3>${r.rewards.map((x) => `<div class="xp-reward"><span><b>৳${toBn(x.taka)} ওয়ালেট গিফট</b><small>লেভেল ${toBn(x.level)}${!x.status && x.need.length ? ` · ${esc(x.need.join(', '))}` : ''}</small>${!x.status && r.level.n < x.level ? progressBar(Math.min(100, (r.level.n / x.level) * 100)) : ''}</span>${state(x)}</div>`).join('')}</div>`;
+  return `<div class="card"><h3>${ic('gift')} লেভেল পুরস্কার</h3>${r.rewards.map((x) => `<div class="xp-reward"><span><b>৳${toBn(x.taka)} ওয়ালেট গিফট</b><small>লেভেল ${toBn(x.level)}${!x.status && x.need.length ? ` · ${esc(toBn(x.need.join(', ')))}` : ''}</small>${!x.status && r.level.n < x.level ? progressBar(Math.min(100, (r.level.n / x.level) * 100)) : ''}</span>${state(x)}</div>`).join('')}</div>`;
 }
 
 // the same picture inside the team's student report, with the message for the guardian
