@@ -164,7 +164,7 @@ function renderNotAdmin() {
 // ---------------- main ----------------
 // Left menu in groups (a drawer on phones); a red number shows waiting work.
 const NAV = [
-  ['সারসংক্ষেপ', [['dash', 'grid', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে'], ['insight', 'chart', 'অ্যানালিটিক্স ও ট্র্যাকিং', 'ভিজিট, বিক্রির ধাপ, Pixel, প্র্যাকটিস ও পরামর্শ'], ['notifs', 'bell', 'নোটিফিকেশন', 'নতুন বুকিং, রিকোয়েস্ট ও টাকার খবর']]],
+  ['সারসংক্ষেপ', [['dash', 'grid', 'ড্যাশবোর্ড', 'আজ কী হচ্ছে, এক নজরে'], ['advice', 'bulb', 'ব্যবসার পরামর্শ', 'ডেটা দেখে কখন কী করবেন', true], ['insight', 'chart', 'অ্যানালিটিক্স ও ট্র্যাকিং', 'ভিজিট, বিক্রির ধাপ, Pixel, প্র্যাকটিস ও পরামর্শ'], ['notifs', 'bell', 'নোটিফিকেশন', 'নতুন বুকিং, রিকোয়েস্ট ও টাকার খবর']]],
   ['প্রশ্ন ও কনটেন্ট', [
     ['chapters', 'layers', 'অধ্যায় ও আপলোড', 'Word আপলোড, প্রশ্ন দেখা ও এডিট, ভিডিও, পাবলিশ', true],
     ['videos', 'video', 'ভিডিও লেকচার', 'অধ্যায়ের পাশে YouTube ভিডিও — কোনো আপলোড খরচ নেই'],
@@ -268,6 +268,7 @@ function render() {
   watchTables(root);
   if (tab === 'dash') { if (role === 'teacher') shopA.renderTeacherDash(v); else plus.renderDashboard(v).then(() => { todayCard(v); if (v.isConnected) { quickGrid(v, navHelpers()); dashExtras(v, { ...navHelpers(), students: () => plus.loadStudents(), openStudent: async (u) => { const w = await S.getOne('wallets', u.uid).catch(() => null); plus.studentDetail(u, w); }, orders: async () => [...await S.list('orders'), ...await S.list('guestOrders')] }); greet(v); } }); }
   else if (tab === 'money') plus.renderMoney(v);
+  else if (tab === 'advice') import('./admin-advice.js').then((m) => m.renderAdvice(v, { S, students: () => plus.loadStudents(), open: (id) => { tab = id; render(); }, openStudent: async (u) => plus.studentDetail(u, await S.getOne('wallets', u.uid).catch(() => null)) }));
   else if (tab === 'pages') import('./admin-pages.js').then((m) => m.renderPagesAdmin(v, { S }));
   else if (tab === 'smslog') import('./admin-smslog.js').then((m) => m.renderSmsReport(v, { S, openStudent: async (uid) => { const u = (await plus.loadStudents()).find((x) => x.uid === uid); if (!u) return toast('ছাত্রের প্রোফাইল পাওয়া যায়নি', 'bad'); plus.studentDetail(u, await S.getWallet(uid).catch(() => null)); } }));
   else if (tab === 'campaigns') plus.renderCampaigns(v);
