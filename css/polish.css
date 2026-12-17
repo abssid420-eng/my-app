@@ -403,3 +403,12 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 /* a match is played against the clock: nothing slides in */
 #root .bt-game, #root .bt-game * { animation: none !important; }
 #root .bt-pts b { animation: btPop .4s ease-out !important; }
+
+.bt-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
+.bt-modes button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--text); }
+.bt-modes span { font-size: 30px; }
+.bt-modes small { color: var(--muted); }
+.bt-modes button:disabled { opacity: .5; }
+.bt-hearts { letter-spacing: 2px; }
+.bt-hp { height: 12px; border-radius: 9px; background: var(--line); overflow: hidden; margin-bottom: 8px; }
+.bt-hp u { display: block; height: 100%; background: var(--bad); transition: width .5s; }

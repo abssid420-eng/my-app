@@ -146,7 +146,7 @@ async function view(db, id, uid) {
   }
   const out = {
     id, kind: b.kind, key: b.key, title: b.title, sec: b.sec, n: b.qs.length,
-    me: { name: me.name, tier: me.tier, n: me.ans.length, score: total(me), marks: me.ans.map((x) => x.ok), fifty: !!me.fifty },
+    me: { name: me.name, tier: me.tier, n: me.ans.length, score: total(me), marks: me.ans.map((x) => x.ok), fifty: !!me.fifty, more: me.more !== undefined },
     opp, done, result: me.settled || null,
   };
   if (!done && (o || b.kind === 'friend') && b.qs[me.ans.length]) out.q = face(b.qs[me.ans.length]);
@@ -276,7 +276,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     return view(db, id, uid);
   }
 
-  if (d.do === 'answer' || d.do === 'fifty') {
+  if (d.do === 'answer' || d.do === 'fifty' || d.do === 'more') {
     const i = Number(d.i);
     const out = await db.runTransaction(async (t) => {
       const ref = db.doc(`battles/${id}`);
@@ -293,18 +293,26 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
         t.update(ref, { players: b.players });
         return { hide: wrong };
       }
+      if (d.do === 'more') {
+        if (me.more !== undefined) bad('বাড়তি সময় একবারই।');
+        me.more = i; // ten more seconds on this question; the speed bonus is not stretched
+        t.update(ref, { players: b.players });
+        return { ok: true };
+      }
       const spent = Math.max(0, Date.now() - me.mark);
-      const late = spent > (b.sec + 5) * 1000;
+      const late = spent > (b.sec + 5 + (me.more === i ? 10 : 0)) * 1000;
       const pick = !late && Number.isInteger(d.pick) && d.pick >= 0 && d.pick < q.opts.length ? d.pick : -1;
       const ms = Math.min(spent, b.sec * 1000);
       const ok = pick === q.ans;
-      const pts = points(ok, ms, b.sec, i === b.qs.length - 1);
+      // two right ones just before make this a combo
+      const combo = ok && i >= 2 && me.ans[i - 1].ok && me.ans[i - 2].ok ? 30 : 0;
+      const pts = points(ok, ms, b.sec, i === b.qs.length - 1) + combo;
       me.ans.push({ pick, ok, ms, pts });
       me.mark = Date.now() + SHOW;
       t.update(ref, { players: b.players });
       return { ok, right: q.ans, pts, expl: q.expl || '' };
     });
-    if (d.do === 'fifty') return out;
+    if (d.do !== 'answer') return out;
     await finish(db, id, uid, cfg);
     return { ...out, ...(await view(db, id, uid)) };
   }
