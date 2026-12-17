@@ -12,26 +12,35 @@ export function weeklyOpen(settings, level) {
 }
 
 export const weeklyCardHtml = () => `<a class="plan-card wk-card" href="#/weekly"><span class="plan-ico">${icon('trophy')}</span>
-  <span class="grow"><b>শুক্রবারের ফ্রি পরীক্ষা</b><small>সবার জন্য একই প্রশ্ন · মেধাতালিকা</small></span>${ic('next')}</a>`;
+  <span class="grow"><b>শুক্রবারের ফ্রি পরীক্ষা</b><small>বিষয় বেছে পরীক্ষা দাও · মেধাতালিকা</small></span>${ic('next')}</a>`;
 
-export async function renderWeekly(root, { S, level }) {
+// #/weekly lists the open subjects; #/weekly/{subject} is one subject's exam
+export async function renderWeekly(root, { S, level, sid = '', allowed = null, go }) {
   root.innerHTML = '<div class="spinner"></div>';
   let r;
-  try { r = await S.weekly({ level }); } catch (e) { root.innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
-  const gone = () => !location.hash.startsWith('#/weekly');
-  if (gone()) return;
-  if (r.soon) { root.innerHTML = '<div class="card center muted">এই সপ্তাহে কোনো পরীক্ষা খোলা নেই।</div>'; return; }
+  try { r = await S.weekly({ level, sid }); } catch (e) { root.innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
+  if (!location.hash.startsWith('#/weekly')) return;
+  if (!sid) {
+    // only the subjects of the student's own group
+    const list = (r.subjects || []).filter((s) => !allowed || allowed.includes(s.sid));
+    if (!list.length) { root.innerHTML = '<div class="card center muted">এই সপ্তাহে কোনো পরীক্ষা খোলা নেই।</div>'; return; }
+    root.innerHTML = `<section class="plan-hero"><p>${day(r.week)} থেকে এক সপ্তাহ</p><h1>সাপ্তাহিক পরীক্ষা</h1><p>যে বিষয় পড়ো সেটা বেছে নাও। প্রতিটার মেধাতালিকা আলাদা।</p></section>
+      ${list.map((s) => `<button type="button" class="chap" data-ws="${esc(s.sid)}"><span class="no">${s.score === null ? icon('play') : toBn(s.score)}</span>
+        <span class="body"><span class="nm">${esc(s.name)}</span><span class="meta"><span>${toBn(s.n)}টি প্রশ্ন · ${toBn(r.minutes)} মিনিট · ${toBn(s.joined)} জন দিয়েছে${s.score === null ? '' : ' · তোমার দেওয়া শেষ'}</span></span></span>${ic('next')}</button>`).join('')}`;
+    $$('[data-ws]', root).forEach((b) => b.onclick = () => go(`#/weekly/${b.dataset.ws}`));
+    return;
+  }
+  if (r.soon) { root.innerHTML = '<div class="card center muted">এই বিষয়ের পরীক্ষা এই সপ্তাহে খোলা নেই।</div>'; return; }
   if (r.done) { result(root, r); return; }
   root.innerHTML = `<section class="plan-hero"><p>${day(r.week)} থেকে এক সপ্তাহ</p><h1>সাপ্তাহিক পরীক্ষা</h1>
       <div class="plan-stats"><span><b>${toBn(r.n)}</b>প্রশ্ন</span><span><b>${toBn(r.minutes)}</b>মিনিট</span><span><b>${toBn(r.joined)}</b>জন দিয়েছে</span></div></section>
     <div class="card"><b>নিয়ম</b><ul class="wk-rules"><li>একবারই দেওয়া যাবে, শুরু করলে ঘড়ি চলবে</li><li>বেশি নম্বর আগে; সমান হলে যে আগে শেষ করেছে</li><li>জমা দিলে সঠিক উত্তর আর মেধাতালিকা দেখবে</li></ul></div>
     <button type="button" class="btn block big" id="wkGo">${ic('play')} ${r.started ? 'পরীক্ষায় ফিরে যাও' : 'পরীক্ষা শুরু করো'}</button>`;
   $('#wkGo').onclick = once($('#wkGo'), async () => {
-    try { const s = await S.weekly({ level, do: 'start' }); if (s.done) result(root, s); else exam(root, { S, level, s }); } catch (e) { toast(e.message, 'bad'); }
+    try { const s = await S.weekly({ level, sid, do: 'start' }); if (s.done) result(root, s); else exam(root, { S, level, sid, s }); } catch (e) { toast(e.message, 'bad'); }
   });
 }
-
-function exam(root, { S, level, s }) {
+function exam(root, { S, level, sid, s }) {
   const picks = Array(s.questions.length).fill(-1);
   root.innerHTML = `<div class="runbar"><span class="timer" id="wkT">--:--</span><span class="small grow"><b id="wkN">০</b>/${toBn(s.questions.length)} উত্তর</span></div>
     ${s.questions.map((q, i) => `<div id="wq${i}">${questionHtml(q, { number: i + 1, picked: -1 })}</div>`).join('')}
@@ -52,7 +61,7 @@ function exam(root, { S, level, s }) {
     if (sent) return;
     sent = true;
     clearInterval(timer);
-    try { result(root, await S.weekly({ level, do: 'submit', picks: picks.map((p, i) => (p >= 0 ? s.questions[i].opts[p] : null)) })); } catch (e) { sent = false; toast(e.message, 'bad'); }
+    try { result(root, await S.weekly({ level, sid, do: 'submit', picks: picks.map((p, i) => (p >= 0 ? s.questions[i].opts[p] : null)) })); } catch (e) { sent = false; toast(e.message, 'bad'); }
   };
   const tick = () => {
     const el = $('#wkT');

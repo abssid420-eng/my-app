@@ -112,3 +112,5 @@ button.a-row { cursor: pointer; }
 .ex-q small { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; margin-top: 4px; color: var(--muted); }
 .ex-q em { font-style: normal; } .ex-q em.right { color: var(--ok, #15803d); font-weight: 700; }
 .rc-view { width: 100%; max-height: 62vh; object-fit: contain; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+
+.ex-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 11px 0; border-top: 1px solid var(--line); } .ex-sub .grow { flex: 1 1 160px; display: flex; flex-direction: column; } .ex-sub small { color: var(--muted); }
