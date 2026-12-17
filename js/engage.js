@@ -1,0 +1,71 @@
+// "আমার পয়েন্ট": engagement XP, level, streak, today's quests, four pillars and what would raise them.
+// The numbers come from the server (functions/engage.js), the same for the student and the team.
+import { $, esc, toBn, toast, ic, icon, progressBar } from './ui.js';
+
+const PARTS = { practice: 'প্র্যাকটিস', daily: 'রোজ পড়া', test: 'মডেল টেস্ট', accuracy: 'ভালো নম্বর', pass: 'অধ্যায় পাস', weekly: 'শুক্রবারের পরীক্ষা', quest: 'কোয়েস্ট', streak: 'স্ট্রিক বোনাস', consistency: 'নিয়মিততার গুণক', campaign: 'ক্যাম্পেইন', comeback: 'ফিরে আসা' };
+const PILLARS = [['regularity', 'নিয়মিততা'], ['accuracy', 'সঠিকতা'], ['volume', 'প্র্যাকটিস'], ['campaign', 'ক্যাম্পেইন']];
+
+const pillarsHtml = (p) => `<div class="xp-pillars">${PILLARS.map(([k, n]) => `<div><span>${n}<b>${toBn(p[k])}</b></span>${progressBar(p[k])}</div>`).join('')}</div>`;
+const partsHtml = (parts) => Object.entries(parts).sort((a, b) => b[1] - a[1]).map(([k, x]) => `<div class="xp-part"><span>${PARTS[k] || k}</span><b>${toBn(x)}</b></div>`).join('') || '<p class="muted small">এখনো কোনো XP জমেনি।</p>';
+const lines = (list) => `<ul class="wk-rules">${list.map((x) => `<li>${esc(x.bn)}</li>`).join('')}</ul>`;
+
+const KEY = (uid) => `orbit_xp_${uid}`;
+export async function loadXp(S, uid, fresh = false) {
+  if (!fresh) { try { const x = JSON.parse(sessionStorage.getItem(KEY(uid)) || 'null'); if (x && Date.now() - x.at < 5 * 60000) return x.r; } catch (e) { /* ask again */ } }
+  const r = await S.engage({});
+  try { sessionStorage.setItem(KEY(uid), JSON.stringify({ at: Date.now(), r })); } catch (e) { /* private mode */ }
+  return r;
+}
+
+export async function xpCard(slot, { S, uid }) {
+  if (!slot || !S.engage) return;
+  const r = await loadXp(S, uid).catch(() => null);
+  if (!r || !slot.isConnected) return;
+  const done = r.quests.filter((q) => q.done).length;
+  slot.innerHTML = `<a class="xp-card" href="#/points"><div class="xp-lv"><b>${toBn(r.level.n)}</b><small>${r.level.tier}</small></div>
+    <div class="grow"><b>${toBn(r.xp)} XP</b><small>${r.streak.current ? `🔥 টানা ${toBn(r.streak.current)} দিন · ` : ''}আজকের কোয়েস্ট ${toBn(done)}/${toBn(r.quests.length)}</small>${progressBar(r.level.pct)}</div>${ic('next')}</a>`;
+}
+
+export async function renderPoints(root, { S, uid, save }) {
+  root.innerHTML = '<div class="spinner"></div>';
+  let r;
+  try { await save(); r = await loadXp(S, uid, true); } catch (e) { root.innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
+  if (!location.hash.startsWith('#/points')) return;
+  const s = r.stats;
+  const diff = s.week - s.weekBefore;
+  root.innerHTML = `<section class="plan-hero"><p>লেভেল ${toBn(r.level.n)} · ${r.level.tier}</p><h1>${toBn(r.xp)} XP</h1>
+      <div class="plan-stats"><span><b>${toBn(r.streak.current)}</b>দিনের স্ট্রিক</span><span><b>${toBn(r.streak.freezes)}</b>স্ট্রিক বাঁচানো</span><span><b>${r.multiplier > 1 ? `${toBn(r.multiplier)}×` : '১×'}</b>গুণক</span></div>
+      ${r.level.next ? `<p class="small">পরের লেভেলে আর ${toBn(r.level.next - r.xp)} XP</p>${progressBar(r.level.pct)}` : ''}</section>
+    <div class="card"><h3>${ic('target')} আজকের কোয়েস্ট</h3>${r.quests.map((q) => `<div class="xp-quest ${q.done ? 'done' : ''}"><i>${q.done ? ic('check') : ''}</i><span><b>${q.bn}</b>${progressBar((q.have / q.need) * 100)}</span><em>+${toBn(q.xp)}</em></div>`).join('')}<p class="muted small">পূরণ হলে XP নিজে থেকে যোগ হয়।</p></div>
+    <div class="card"><h3>${ic('chart')} চারটি দিক</h3>${pillarsHtml(r.pillars)}</div>
+    <div class="card"><h3>কীভাবে তাড়াতাড়ি বাড়াবে</h3>${lines(r.next)}</div>
+    <div class="card"><h3>এখন কেন এমন</h3>${lines(r.why)}
+      <p class="small">এই ৭ দিনে ${toBn(s.week)}টি MCQ${s.weekBefore || s.week ? ` — আগের ৭ দিনের চেয়ে ${diff >= 0 ? `${toBn(diff)}টি বেশি 👍` : `${toBn(-diff)}টি কম`}` : ''}। এক দিনে সবচেয়ে বেশি: ${toBn(s.bestDay)}টি।</p></div>
+    <div class="card"><h3>XP কোথা থেকে এলো</h3>${partsHtml(r.parts)}</div>
+    <div class="card small muted">XP কখনো কমে না। এটা খরচ করা যায় না — খরচ করা যায় শুক্রবারের পুরস্কার পয়েন্ট।</div>`;
+}
+
+// the same picture inside the team's student report, with the message for the guardian
+export async function teamXpCard(el, { S, uid }) {
+  if (!el || !S.engage) return;
+  let r;
+  try { r = await S.engage({ of: uid }); } catch (e) { return; }
+  const box = document.createElement('div');
+  box.className = 'card sr-noprint';
+  box.innerHTML = `<h3>${icon('target')} এনগেজমেন্ট: ${toBn(r.xp)} XP · লেভেল ${toBn(r.level.n)} (${r.level.tier})</h3>${pillarsHtml(r.pillars)}
+    <p class="small"><b>কেন:</b></p>${lines(r.why)}<p class="small"><b>কী করলে বাড়বে:</b></p>${lines(r.next)}
+    <details><summary>XP কোথা থেকে</summary>${partsHtml(r.parts)}</details>
+    <h4>অভিভাবকের জন্য</h4><div class="metric-tabs"><button type="button" data-lg="bn" class="on">বাংলা</button><button type="button" data-lg="en">English</button></div>
+    <textarea class="input" rows="10" data-rep></textarea>
+    <div class="row-end"><button type="button" class="btn ghost" data-copy>${ic('copy')} কপি</button><a class="btn" target="_blank" rel="noopener" data-wa>${ic('chat')} WhatsApp</a></div>`;
+  el.appendChild(box);
+  const area = box.querySelector('[data-rep]');
+  const wa = box.querySelector('[data-wa]');
+  const phone = String(r.guardianPhone || '').replace(/^\+?88/, '');
+  const link = () => { wa.href = `https://wa.me/${/^01\d{9}$/.test(phone) ? `88${phone}` : ''}?text=${encodeURIComponent(area.value)}`; };
+  const show = (lang) => { area.value = r.report[lang]; box.querySelectorAll('[data-lg]').forEach((b) => b.classList.toggle('on', b.dataset.lg === lang)); link(); };
+  box.querySelectorAll('[data-lg]').forEach((b) => b.onclick = () => show(b.dataset.lg));
+  area.oninput = link;
+  box.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(area.value); toast('কপি হয়েছে', 'ok'); } catch (e) { area.select(); } };
+  show('bn');
+}

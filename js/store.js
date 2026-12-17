@@ -298,6 +298,11 @@ async function firebaseStore() {
     smsKeys(data) { return this.otpCall('smsKeys', data); },
     smsReport(days) { return this.otpCall('smsReport', { days }); },
     // opens an SSLCommerz payment page for a wallet recharge (functions/pay.js)
+    async engage(data) {
+      const fn = await import(FB + 'firebase-functions.js');
+      try { return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'engage')(data)).data; }
+      catch (e) { throw new Error(e && e.message && !/^(internal|not-found)$/i.test(e.message) ? e.message : 'পয়েন্ট আনা গেল না।'); }
+    },
     async weekly(data) {
       const fn = await import(FB + 'firebase-functions.js');
       try { return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), 'weekly')(data)).data; }

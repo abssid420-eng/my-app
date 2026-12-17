@@ -2,6 +2,7 @@
 // courses, and a ready message for the guardian (edit, copy, WhatsApp or print).
 import { $, $$, esc, toBn, toast, modal, fmtDate, ic } from './ui.js';
 import { ORG } from './config.js';
+import { teamXpCard } from './engage.js';
 
 const DAY = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -19,6 +20,7 @@ export async function studentReport(u, w, env) {
   const md = modal('<div class="spinner"></div>', { wide: true });
   md.el.classList.add('sr');
   const x = md.el.querySelector('.modal-x');
+  const xpBox = document.createElement('div'); // engagement, filled once and kept across redraws
   const span = daysBack(60);
   let prog; let tx; let daily; let courses;
   const checked = S.verifyExam ? await S.verifyExam({ of: u.uid }).then((r) => r.tries).catch(() => []) : [];
@@ -205,8 +207,10 @@ export async function studentReport(u, w, env) {
       addEventListener('afterprint', done);
       print();
     };
+    md.el.appendChild(xpBox);
   };
   draw();
+  teamXpCard(xpBox, { S, uid: u.uid });
 }
 
 // for a student who forgot the password: set a new one and send it to them

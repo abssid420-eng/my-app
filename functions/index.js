@@ -134,3 +134,5 @@ exports.seo = require('./seo').seo;
 Object.assign(exports, require('./exam'));
 // the free weekly exam and its merit list
 Object.assign(exports, require('./weekly'));
+// engagement XP
+Object.assign(exports, require('./engage'));

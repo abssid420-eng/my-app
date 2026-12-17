@@ -116,3 +116,5 @@ button.a-row { cursor: pointer; }
 .ex-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 11px 0; border-top: 1px solid var(--line); } .ex-sub .grow { flex: 1 1 160px; display: flex; flex-direction: column; } .ex-sub small { color: var(--muted); }
 
 .ex-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; } .ex-grid.three { grid-template-columns: repeat(3, 1fr); } details.card > summary { cursor: pointer; }
+
+.xp-pillars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 8px; } .xp-pillars span { display: flex; justify-content: space-between; font-size: .86rem; } .xp-part { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }

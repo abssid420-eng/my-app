@@ -305,3 +305,16 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 .ex-badge.gold { border-color: var(--gold); background: rgba(242,182,50,.12); }
 .win-banner { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(110deg, #92600a, #f2b632); color: #fff; text-decoration: none; }
 .win-banner span { font-size: 2.2rem; } .win-banner small { display: block; opacity: .92; }
+
+/* ---------------- engagement XP ---------------- */
+.xp-card { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 13px 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); color: var(--text); text-decoration: none; box-shadow: var(--lift); }
+.xp-card small { display: block; color: var(--muted); } .xp-card .grow { min-width: 0; }
+.xp-lv { flex: none; width: 56px; height: 56px; border-radius: 16px; background: #0b2b55; color: #fff; display: grid; place-content: center; text-align: center; }
+.xp-lv b { color: var(--gold); font-size: 1.3rem; line-height: 1.1; } .xp-lv small { color: #fff; font-size: .62rem; }
+.xp-quest { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.xp-quest i { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-style: normal; }
+.xp-quest.done i { background: #15803d; border-color: #15803d; color: #fff; } .xp-quest i svg.i { width: 15px; height: 15px; }
+.xp-quest span { flex: 1; min-width: 0; } .xp-quest em { font-style: normal; font-weight: 700; color: var(--brand); }
+.xp-pillars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 8px; }
+.xp-pillars span { display: flex; justify-content: space-between; font-size: .86rem; }
+.xp-part { display: flex; justify-content: space-between; padding: 7px 0; border-top: 1px solid var(--line); }

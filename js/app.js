@@ -19,6 +19,7 @@ bindPracticeKeys();
 import { planCardHtml, renderPlan } from './plan.js';
 import { weeklyCardHtml, renderWeekly, noteWeek } from './weekly.js';
 import { renderRanking, winnerBanner, badgesHtml } from './ranking.js';
+import { xpCard, renderPoints } from './engage.js';
 import * as lpage from './lpage.js';
 import * as shopx from './shopx.js';
 import * as growth from './growth.js';
@@ -737,6 +738,8 @@ function openMenu() {
     <div class="who" style="display:flex;gap:10px;align-items:center">${avatarHtml(40)}<div style="min-width:0"><b>${esc(profile.name || '')}</b><br><span class="muted small">${esc(profile.phone || user.email || '')}</span></div></div>
     <span class="menu-h">পড়াশোনা</span>
     <button data-a="home">${ic('home')} হোম</button>
+    <button data-a="points">${ic('sparkle')} আমার পয়েন্ট (XP)</button>
+    <button data-a="ranking">${ic('trophy')} লিডারবোর্ড</button>
     <button data-a="review">${ic('refresh')} রিভিশন</button>
     <button data-a="growth">${ic('target')} আমার প্রোগ্রেস</button>
     <button data-a="hall">${ic('trophy')} সম্মাননা</button>
@@ -765,7 +768,7 @@ function openMenu() {
     if (a.dataset.a === 'home') go('#/');
     if (a.dataset.a === 'admin') location.href = `admin.html${location.search}`;
     if (a.dataset.a === 'tickets') go('#/tickets');
-    if (['wallet', 'events', 'hall', 'review', 'growth', 'courses', 'orders'].includes(a.dataset.a)) go('#/' + a.dataset.a);
+    if (['wallet', 'events', 'hall', 'review', 'growth', 'courses', 'orders', 'points', 'ranking'].includes(a.dataset.a)) go('#/' + a.dataset.a);
     if (a.dataset.a === 'contact') go('#/page/contact');
     if (a.dataset.a === 'profile') go('#/profile');
     if (a.dataset.a === 'theme') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
@@ -831,6 +834,7 @@ function route() {
     case 'plan': { setTop('পড়ার প্ল্যান', true); return renderPlan(root, { examDate: profile.examDate, examName: profile.examName, chapters: planChapters(), go, setDate: () => study.bindCountdown(() => route()) }); }
     case 'weekly': setTop('সাপ্তাহিক পরীক্ষা', true); return renderWeekly(root, { S, level: profile.level || 'hsc', save: saveNow, prog });
     case 'ranking': setTop('লিডারবোর্ড', true); return renderRanking(root, { S, level: profile.level || 'hsc' });
+    case 'points': setTop('আমার পয়েন্ট', true); return renderPoints(root, { S, uid: user.uid, save: saveNow });
     case 'daily': return study.renderDaily();
     case 'learn': return shop.renderLearn();
     case 'courses': return shop.renderCourses(parts[1] === 'mine');
@@ -1048,7 +1052,7 @@ function renderHome() {
   if (!newbie) {
     plus.bindHomeTop();
     tex.fillCard($('#texSlot'));
-    growthCard($('#growSlot'));
+    if (S.engage) xpCard($('#growSlot'), { S, uid: user.uid }); else growthCard($('#growSlot'));
     import('./growth-more.js').then((m) => m.installBanner($('#instSlot'))).catch(() => {});
     import('./push.js').then((m) => m.pushCard($('#pushSlot'), S, user.uid, { ic, toast })).catch(() => {});
     study.bindDaily();

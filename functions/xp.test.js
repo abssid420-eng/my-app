@@ -1,0 +1,38 @@
+// node functions/xp.test.js — three made-up students: regular and accurate, busy but careless, at risk
+const { engage, guardianReport, dayOf, streaks, levelOf } = require('./xp');
+
+const DAY = 86400000;
+const now = Date.now();
+let failed = 0;
+const check = (name, ok) => { if (!ok) { failed += 1; console.log('FAIL', name); } };
+const friday = (back) => { let t = now; while (new Date(t + 6 * 3600000).getUTCDay() !== 5) t -= DAY; return dayOf(t - back * 7 * DAY); };
+const days = (list, n) => Object.fromEntries(list.map((i) => [dayOf(now - i * DAY), n]));
+const range = (n) => Array.from({ length: n }, (_, i) => i);
+
+const people = {
+  'Rafi (regular, accurate)': { days: days(range(28), 35), tests: range(8).map((i) => ({ at: now - i * 3 * DAY, pct: 86 })), passes: [now - 5 * DAY], exams: range(4).map((i) => ({ week: friday(i), pct: 84 })), joins: [{ id: 'a', at: now - 4 * DAY }] },
+  'Nusrat (lots of practice, low accuracy)': { days: days(range(22), 60), tests: range(6).map((i) => ({ at: now - i * 4 * DAY, pct: 48 })), exams: range(3).map((i) => ({ week: friday(i), pct: 52 })), weak: [{ topic: 'ভেক্টর গুণন' }] },
+  'Sadman (at risk)': { days: days([12, 13, 20], 8), tests: [{ at: now - 12 * DAY, pct: 40 }], exams: [] },
+};
+const results = {};
+for (const [name, data] of Object.entries(people)) {
+  const r = engage(data, {}, {});
+  results[name] = r;
+  console.log(`\n== ${name}: XP ${r.xp}, level ${r.level.n}, streak ${r.streak.current}, pillars ${JSON.stringify(r.pillars)}`);
+  console.log(guardianReport(name.split(' ')[0], r, 'en'));
+  check(`${name} integers`, Number.isInteger(r.xp));
+  // old records dropping off must not take XP away
+  const later = engage({ days: {}, tests: [], exams: [] }, {}, r.ledger);
+  check(`${name} never goes down`, later.xp >= r.xp);
+  check(`${name} same twice`, engage(data, {}, r.ledger).xp === r.xp);
+}
+const [a, b, c] = Object.values(results);
+check('regular beats careless beats at-risk', a.xp > b.xp && b.xp > c.xp);
+check('careless is told about accuracy', b.why.some((w) => w.en.includes('accuracy')));
+check('at risk is told about missed exams', c.why.some((w) => w.en.startsWith('Missed 4')));
+check('consistency bonus after 4 Fridays', a.multiplier === 1.25);
+check('a freeze saves one missed day', streaks([...range(7).map((i) => dayOf(now - (9 - i) * DAY)), dayOf(now - 1 * DAY)], dayOf(now)).current === 8);
+check('campaign weight', engage({ joins: [{ id: 'm', at: now }] }, { weight: { m: 3 } }, {}).xp === 90);
+check('levels rise to 50', levelOf(0).n === 1 && levelOf(1e9).n === 50);
+console.log(failed ? `\n${failed} FAILED` : '\nALL PASSED');
+process.exit(failed ? 1 : 0);
