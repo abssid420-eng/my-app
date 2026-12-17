@@ -67,7 +67,7 @@ function rewardsHtml(r) {
   const action = m.taka && !m.need.length ? `<button type="button" class="btn block" data-claim>${ic('gift')} এ মাসের ৳${toBn(m.taka)} পুরস্কার চাই</button>`
     : m.waiting ? `<p class="small"><b>৳${toBn(m.waiting)} যাচাই চলছে</b></p>` : m.got ? `<p class="small xp-got"><b>এ মাসে ৳${toBn(m.got)} পেয়েছ ✓</b> আরও ওপরের লেভেলে উঠলে বাকিটাও চাইতে পারবে।</p>` : '';
   return `<div class="card"><h3>${ic('gift')} প্রতি মাসের লেভেল পুরস্কার</h3>
-    <p class="xp-gift"><b>৳${toBn(m.gift)}</b> লেভেল ${toBn(now)}-এ এ মাসের গিফট · সবচেয়ে ওপরে ৳${toBn(max.taka)}</p>
+    <p class="xp-gift">${m.gift ? `<b>৳${toBn(m.gift)}</b> লেভেল ${toBn(now)}-এ এ মাসের গিফট` : 'লেভেল ২ থেকেই প্রতি মাসে গিফট শুরু'} · সবচেয়ে ওপরে ৳${toBn(max.taka)}</p>
     ${m.need.length && m.gift ? `<p class="small muted">পেতে হলে: ${esc(toBn(m.need.join(', ')))}</p>` : ''}${action}
     ${goal ? `<div class="xp-goal"><b>পরের ধাপ: লেভেল ${toBn(goal.level)} → মাসে ৳${toBn(goal.taka)}</b><p class="small">আর ${toBn(Math.max(0, goal.xp - r.levelXp))} XP লাগবে। এখন তুমি দিনে গড়ে ${toBn(r.perDayNow)} XP পাচ্ছ, ওই লেভেল ধরে রাখতে লাগে ${toBn(goal.perDay)}।</p><p class="small">করণীয়: <b>${esc(goal.plan)}</b></p><a class="btn ghost small" href="#/">এখনই পড়া শুরু</a></div>` : '<p class="small"><b>তুমি সবচেয়ে ওপরের পুরস্কারের লেভেলে! ধরে রাখো।</b></p>'}
     ${next.slice(1).map(step).join('')}
