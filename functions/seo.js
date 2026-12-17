@@ -6,6 +6,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 
 const SITE = 'https://orbitacademyonline.com';
 const SAMPLES = 3;
+const TEST_SIZE = 20; // questions in the open model test: always the same ones, the rest need an account
 const KEEP = 10 * 60 * 1000; // one read of the data serves every visitor for ten minutes
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -51,16 +52,20 @@ async function facts() {
   });
 }
 
-// three plain-text questions of a chapter (no pictures or formulas, which a bare page cannot draw)
-async function samples(key) {
+// question text may carry simple formatting and MathML formulas: those tags pass (without any
+// attributes, except the one that sets a formula on its own line), everything else is shown as text
+const TAGS = 'b|i|u|br|sub|sup|math|mi|mo|mn|mrow|msub|msup|msubsup|mfrac|msqrt|mroot|mover|munder|munderover|mtext|mtable|mtr|mtd|mspace|mstyle';
+const rich = (s) => esc(s).replace(new RegExp(`&lt;(/?)(${TAGS})(?:\\s+display=&quot;block&quot;)?\\s*(/?)&gt;`, 'g'), '<$1$2$3>').replace(/&amp;(#\d+|[a-z]+);/g, '&$1;');
+
+// the questions of a chapter that a bare page can show (no pictures, no shared stem)
+async function questions(key) {
   return cached(`q:${key}`, async () => {
     const d = await docData(`chapters/${key}/parts/0`);
     const all = d && d.json ? JSON.parse(d.json) : [];
-    const plain = (t) => typeof t === 'string' && t.trim() && !/[<$\\^{}]|_\{|data:/.test(t);
-    return all.filter((q) => !q.stim && !q.img && !q.fig && plain(q.stem) && Array.isArray(q.opts) && q.opts.every(plain) && q.opts[q.ans] != null).slice(0, SAMPLES);
+    const plain = (t) => typeof t === 'string' && t.trim() && !/<img|<table|data:|\$|\\\(|\\frac/i.test(t);
+    return all.filter((q) => !q.stim && !q.img && !q.fig && plain(q.stem) && Array.isArray(q.opts) && q.opts.length >= 2 && q.opts.every(plain) && q.opts[q.ans] != null).slice(0, TEST_SIZE);
   });
 }
-
 const CSS = `*{box-sizing:border-box}body{margin:0;font-family:'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif;background:#f5f7fb;color:#16213a;line-height:1.65}
 a{color:#1d4ed8;text-decoration:none}header{background:#0b2b55;color:#fff;padding:14px 16px}header a{color:#fff;font-weight:700}
 .w{max-width:760px;margin:0 auto}main{padding:16px}h1{font-size:1.45rem;margin:.4em 0}h2{font-size:1.1rem;margin:1.2em 0 .5em}
@@ -90,6 +95,7 @@ const subjectNote = (s) => `${bn(s.chapters.length)}টি অধ্যায়
 async function build(path) {
   const { org, published } = await facts();
   const make = (o) => page({ path, org, published, ...o });
+  if (path === '/free-test') return freeTest(make);
 
   if (path === '/contact' || path === '/about') {
     const id = path.slice(1);
@@ -140,18 +146,48 @@ async function build(path) {
   const c = s.chapters.find((x) => x.id === cid);
   if (!c) return null;
   crumbs.push([c.name, path]);
-  const qs = await samples(c.key);
-  const shown = qs.map((q) => `<li><p>${esc(q.stem)}</p>${q.opts.map((o, i) => `<div>${'কখগঘঙ'[i]}) ${esc(o)}</div>`).join('')}<div class="ans">উত্তর: ${'কখগঘঙ'[q.ans]}</div></li>`).join('');
+  const qs = (await questions(c.key)).slice(0, SAMPLES);
+  const shown = qs.map((q) => `<li><p>${rich(q.stem)}</p>${q.opts.map((o, i) => `<div>${'কখগঘঙ'[i]}) ${rich(o)}</div>`).join('')}<div class="ans">উত্তর: ${'কখগঘঙ'[q.ans]}</div></li>`).join('');
   return make({
     title: `${c.name} MCQ — ${ln} ${s.name} অধ্যায় ${bn(c.no)} | Orbit Academy`, desc: `${ln} ${s.name}-এর "${c.name}" অধ্যায়ের ${bn(c.count)}টি MCQ প্রশ্ন, উত্তর ও মডেল টেস্ট।`,
     crumbs, body: `<h1>${esc(c.name)} — MCQ প্রশ্ন</h1><p>${esc(`${ln} · ${s.name} · অধ্যায় ${bn(c.no)} · ${bn(c.count)}টি প্রশ্ন`)}</p>${shown ? `<h2>নমুনা প্রশ্ন</h2><div class="card"><ol>${shown}</ol></div>` : ''}${START}`,
   });
 }
 
+// one model test anyone can take, without an account; the owner picks the chapter in the admin panel
+async function freeTest(make) {
+  const all = await catalog();
+  const chapters = all.flatMap((s) => s.chapters.map((c) => ({ ...c, subject: s })));
+  const wanted = ((await docData('config/siteinfo')) || {}).freeTest;
+  let pick = null;
+  let qs = [];
+  for (const c of [...chapters.filter((x) => x.key === wanted), ...chapters]) {
+    qs = await questions(c.key);
+    if (qs.length >= 5) { pick = c; break; }
+  }
+  if (!pick) return null;
+  const title = `ফ্রি মডেল টেস্ট — ${pick.subject.levelName} ${pick.subject.name}: ${pick.name}`;
+  const list = qs.map((q, i) => `<div class="card q" data-a="${q.ans}"><p>${bn(i + 1)}. ${rich(q.stem)}</p>${q.opts.map((o, j) => `<label><input type="radio" name="q${i}" value="${j}"> <span>${rich(o)}</span></label>`).join('')}</div>`).join('');
+  return make({
+    title: `${title} | Orbit Academy`, desc: `লগইন ছাড়াই ${bn(qs.length)}টি MCQ-এর পরীক্ষা দাও, সাথে সাথে ফল দেখো। ${pick.subject.name} — ${pick.name}।`,
+    crumbs: [['ফ্রি মডেল টেস্ট', '/free-test']],
+    body: `<style>.q label{display:flex;gap:10px;padding:9px 10px;border:1px solid #e3e8f2;border-radius:10px;margin:7px 0;cursor:pointer}.q label.ok{background:#e7f6ec;border-color:#127a3e}.q label.no{background:#fdecec;border-color:#c62828}
+.btn{border:0;width:100%;font:inherit;cursor:pointer}#res{display:none;text-align:center;font-size:1.6rem;font-weight:700}#clock{position:sticky;top:0;background:#0b2b55;color:#fff;text-align:center;padding:8px;border-radius:10px;font-weight:700}</style>
+<h1>${esc(title)}</h1><p>${bn(qs.length)}টি প্রশ্ন · ${bn(qs.length)} মিনিট · লগইন লাগবে না</p><div id="clock"></div>${list}
+<div class="card" id="res"></div><button class="btn" id="go" type="button">জমা দিয়ে ফল দেখো</button><button class="btn wa" id="share" type="button">বন্ধুকে পাঠাও</button>${START}
+<script>(function(){var bn=function(n){return String(n).replace(/\\d/g,function(d){return '০১২৩৪৫৬৭৮৯'[d]})},qs=document.querySelectorAll('.q'),end=Date.now()+qs.length*60000,done=false,t;
+function submit(){if(done)return;done=true;clearInterval(t);var s=0;qs.forEach(function(q){var a=+q.dataset.a;q.querySelectorAll('input').forEach(function(r){r.disabled=true;var l=r.parentNode;if(+r.value===a)l.className='ok';else if(r.checked)l.className='no';if(r.checked&&+r.value===a)s++})});
+var res=document.getElementById('res');res.style.display='block';res.textContent='তোমার নম্বর: '+bn(s)+' / '+bn(qs.length);document.getElementById('go').style.display='none';res.scrollIntoView({behavior:'smooth',block:'center'})}
+function tick(){var left=Math.max(0,Math.round((end-Date.now())/1000));document.getElementById('clock').textContent='বাকি সময় '+bn(Math.floor(left/60))+':'+bn(('0'+left%60).slice(-2));if(!left)submit()}
+t=setInterval(tick,1000);tick();document.getElementById('go').onclick=submit;
+document.getElementById('share').onclick=function(){var u=location.origin+'/free-test',m='Orbit Academy-র ফ্রি মডেল টেস্ট দাও: '+u;if(navigator.share)navigator.share({title:document.title,url:u}).catch(function(){});else location.href='https://wa.me/?text='+encodeURIComponent(m)}})();</script>`,
+  });
+}
+
 async function sitemap() {
   const { published } = await facts();
   const all = await catalog();
-  const urls = ['/', '/classes/', '/contact', ...(published.includes('about') ? ['/about'] : []),
+  const urls = ['/', '/classes/', '/free-test', '/contact', ...(published.includes('about') ? ['/about'] : []),
     ...[...new Set(all.map((s) => `/classes/${s.level}/`))],
     ...all.flatMap((s) => [`/classes/${s.level}/${s.id}/`, ...s.chapters.map((c) => `/classes/${s.level}/${s.id}/${c.id}/`)])];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`;

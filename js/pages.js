@@ -190,9 +190,12 @@ export function footer(el, site) {
   el.querySelector(':scope > .site-foot')?.remove();
   const live = PAGE_IDS.filter((p) => (site.published || []).includes(p));
   const banner = /^(data:image\/|https:\/\/)/.test(site.banner || '') ? `<img class="pay-banner" src="${esc(site.banner)}" alt="পেমেন্ট মাধ্যম">` : '';
+  // the first page has its own footer with the contact details: only add what it does not have
+  const own = !!el.querySelector(':scope > .lp-foot2');
+  if (own && !live.length && !banner && !site.licence) return;
   el.insertAdjacentHTML('beforeend', `<footer class="site-foot">
     ${live.length ? `<nav>${live.map((p) => `<a href="#/page/${p}">${titleOf(p)}</a>`).join('')}</nav>` : ''}
     ${banner}
-    <small>${[site.licence ? `ট্রেড লাইসেন্স: ${esc(site.licence)}` : '', site.email ? `${ic('mail')} ${esc(site.email)}` : ''].filter(Boolean).join(' · ')}</small>
-    <small>© ${new Date().getFullYear()} Orbit Academy</small></footer>`);
+    <small>${[site.licence ? `ট্রেড লাইসেন্স: ${esc(site.licence)}` : '', site.email && !own ? `${ic('mail')} ${esc(site.email)}` : ''].filter(Boolean).join(' · ')}</small>
+    ${own ? '' : `<small>© ${new Date().getFullYear()} Orbit Academy</small>`}</footer>`);
 }

@@ -43,6 +43,10 @@ export async function renderPagesAdmin(v, { S }) {
         <p class="muted small">এখানে বদলালে হেডারের WhatsApp, যোগাযোগ পাতা, পাতার নিচের অংশ — সব জায়গায় বদলে যাবে। পাতার লেখায় {ফোন}, {হোয়াটসঅ্যাপ}, {ইমেইল}, {ঠিকানা}, {সময়} লিখলে সেখানেও নিজে বসবে।</p>
         ${FIELDS.map(([k, label]) => `<label class="field"><span>${label}</span><input data-ct="${k}"></label>`).join('')}
         <div class="row-end"><button type="button" class="btn" id="ctSave">সেভ</button></div></div>
+      <div class="card"><h2>${ic('pencil')} ফ্রি মডেল টেস্ট (লগইন ছাড়া)</h2>
+        <p class="muted small">যে কেউ এই লিংকে পরীক্ষা দিতে পারবে — Facebook-এ শেয়ার করুন। বাছাই করা অধ্যায়ের ২০টি প্রশ্ন দেখানো হবে (ছবিওয়ালা প্রশ্ন বাদ)। বদল দেখা যেতে ১০ মিনিট লাগতে পারে।</p>
+        <label class="field"><span>অধ্যায়</span><select id="ftKey"><option value="">নিজে থেকে (প্রথম অধ্যায়)</option></select></label>
+        <div class="row-end"><a class="btn ghost" href="https://orbitacademyonline.com/free-test" target="_blank" rel="noopener">দেখুন</a><button type="button" class="btn ghost" id="ftCopy">${ic('copy')} লিংক কপি</button><button type="button" class="btn" id="ftSave">সেভ</button></div></div>
       <div class="card"><h2>${ic('tag')} সব পাতার নিচে যা থাকবে</h2>
         <label class="field"><span>ট্রেড লাইসেন্স নম্বর</span><input id="stL"></label>
         <p class="muted small">পেমেন্ট ব্যানার (SSLCommerz যে ছবি দেয়)</p><div id="stB" class="doc-thumbs"></div>
@@ -51,6 +55,22 @@ export async function renderPagesAdmin(v, { S }) {
     $('#pgT', v).value = p.title || '';
     $('#pgB', v).value = p.body || '';
     $('#stL', v).value = site.licence || '';
+    Promise.all([S.getCurriculum(), S.getIndex()]).then(([cur, idx]) => {
+      const sel = $('#ftKey', v);
+      if (!sel) return;
+      for (const [lv, L] of Object.entries(cur.levels || cur)) {
+        for (const s of L.subjects || []) {
+          for (const c of s.chapters) {
+            const key = `${lv}_${s.id}_${c.id}`;
+            if ((idx[key] || {}).count) sel.add(new Option(`${L.name} · ${s.name} · ${c.name}`, key, false, key === site.freeTest));
+          }
+        }
+      }
+    });
+    $('#ftSave', v).onclick = once($('#ftSave', v), async () => {
+      try { site.freeTest = $('#ftKey', v).value; await S.setOne('config', 'siteinfo', { freeTest: site.freeTest }); toast('সংরক্ষণ হয়েছে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
+    });
+    $('#ftCopy', v).onclick = async () => { const u = 'https://orbitacademyonline.com/free-test'; try { await navigator.clipboard.writeText(u); toast('লিংক কপি হয়েছে', 'ok'); } catch { toast(u); } };
     $$('[data-ct]', v).forEach((i) => { i.value = ORG[i.dataset.ct] || ''; });
     $('#ctSave', v).onclick = once($('#ctSave', v), async () => {
       const c = {};

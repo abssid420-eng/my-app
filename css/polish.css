@@ -118,3 +118,30 @@ html[data-theme="dark"] .topbar .wa-top { color: #4ade80; }
 
 /* contact tiles share one row, however many are filled in */
 body .doc-acts { grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); }
+
+/* ---------------- the first page's footer: a navy block, like an app's "about" sheet ---------------- */
+body .lp-foot2 { background: #0b2b55; color: rgba(255,255,255,.78); border: 0; border-radius: 28px 28px 0 0; padding: 34px 20px 24px; margin-top: 28px; }
+body .lp-foot2 .lf-grid { max-width: 1120px; gap: 28px 24px; grid-template-columns: 1.7fr 1fr 1fr 1fr; }
+body .lp-foot2 .lf-id { display: flex; align-items: center; gap: 12px; }
+body .lp-foot2 .lf-id img { width: 46px; height: 46px; border-radius: 14px; background: #fff; }
+body .lp-foot2 .lf-brand b { color: #fff; font-size: 1.25rem; }
+body .lp-foot2 .lf-brand p { margin: 12px 0 16px; max-width: 40ch; }
+body .lp-foot2 .lf-addr { display: grid; gap: 10px; margin: 0 0 18px; font-style: normal; font-size: .9rem; line-height: 1.55; }
+body .lp-foot2 .lf-addr > div { display: flex; gap: 10px; align-items: center; min-width: 0; }
+body .lp-foot2 .lf-addr i { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgba(255,255,255,.09); color: var(--gold); font-style: normal; }
+body .lp-foot2 .lf-addr svg.i { width: 17px; height: 17px; margin: 0; }
+body .lp-foot2 .lf-addr a { display: inline; padding: 0; color: #fff; font-size: inherit; text-decoration: none; overflow-wrap: anywhere; transform: none; }
+body .lp-foot2 .lf-addr [data-org="map"] { color: var(--gold); white-space: nowrap; }
+body .lp-foot2 .lf-social { gap: 10px; }
+body .lp-foot2 .lf-social a { display: inline-flex; align-items: center; gap: 7px; padding: 9px 15px; border-radius: 12px; background: rgba(255,255,255,.09); color: #fff; font-weight: 600; transform: none; }
+body .lp-foot2 .lf-social a[data-org="wa"] { background: #128c4b; }
+body .lp-foot2 .lf-social svg.i { width: 18px; height: 18px; }
+body .lp-foot2 .lf-grid h4 { color: #fff; margin: 4px 0 12px; font-size: 1rem; }
+body .lp-foot2 .lf-grid h4::after { content: ''; display: block; width: 26px; height: 3px; border-radius: 3px; background: var(--gold); margin-top: 6px; }
+body .lp-foot2 .lf-grid > div:not(.lf-brand) > a, body .lp-foot2 .lf-grid > div:not(.lf-brand) > .lf-lnk { color: rgba(255,255,255,.76); padding: 7px 0; font-size: .93rem; text-align: left; }
+body .lp-foot2 .lf-grid > div:not(.lf-brand) > a:hover, body .lp-foot2 .lf-lnk:hover { color: #fff; }
+body .lp-foot2 .lf-bot { max-width: 1120px; border-top-color: rgba(255,255,255,.12); color: rgba(255,255,255,.62); align-items: center; gap: 12px; }
+body .lp-foot2 .lf-pay { display: flex; flex-wrap: wrap; gap: 6px; }
+body .lp-foot2 .lf-pay em { font-style: normal; font-size: .78rem; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18); color: rgba(255,255,255,.85); }
+html[data-theme="dark"] body .lp-foot2 { background: #0a1f3d; }
+@media (max-width: 760px) { body .lp-foot2 .lf-grid { grid-template-columns: 1fr 1fr; } body .lp-foot2 .lf-brand { grid-column: 1 / -1; } body .lp-foot2 { padding-bottom: 32px; } }

@@ -172,14 +172,17 @@ export async function renderLanding(ctx) {
 
   <footer class="lp-foot2">
     <div class="lf-grid">
-      <div class="lf-brand"><b>Orbit Academy</b><p>SSC ও HSC-এর গোছানো বই আর MCQ প্রস্তুতি — এক জায়গায়। ${ORG.since} সাল থেকে সাভারে অফলাইন ক্লাস।</p>
-        <address class="lf-addr">${ic('pin')} <span data-org="address">${esc(ORG.address)}</span><br>${ic('phone')} <a data-org="phone" href="tel:+88${ORG.phone}">${toBn(ORG.phone)}</a> · <a data-org="email" href="mailto:${esc(ORG.email)}" ${ORG.email ? '' : 'hidden'}>${esc(ORG.email)}</a> · <a data-org="map" href="${ORG.map}" target="_blank" rel="noopener">মানচিত্রে দেখো</a></address>
-        <div class="lf-social"><a data-org="facebook" href="${ORG.facebook}" target="_blank" rel="noopener">Facebook</a><a data-org="youtube" href="${ORG.youtube}" target="_blank" rel="noopener">YouTube</a>${st.fbPage ? `<a href="https://m.me/${encodeURIComponent(st.fbPage)}" target="_blank" rel="noopener">Messenger</a>` : ''}<a data-org="wa" href="${waLink()}" target="_blank" rel="noopener">WhatsApp</a></div></div>
+      <div class="lf-brand"><div class="lf-id"><img src="icons/logo-192.png" alt=""><b>Orbit Academy</b></div><p>SSC ও HSC-এর গোছানো বই আর MCQ প্রস্তুতি — এক জায়গায়। ${ORG.since} সাল থেকে সাভারে অফলাইন ক্লাস।</p>
+        <address class="lf-addr">
+          <div><i>${ic('pin')}</i><span><span data-org="address">${esc(ORG.address)}</span> · <a data-org="map" href="${ORG.map}" target="_blank" rel="noopener">মানচিত্রে দেখো</a></span></div>
+          <div><i>${ic('phone')}</i><a data-org="phone" href="tel:+88${ORG.phone}">${toBn(ORG.phone)}</a></div>
+          <div><i>${ic('mail')}</i><a data-org="email" href="mailto:${esc(ORG.email)}" ${ORG.email ? '' : 'hidden'}>${esc(ORG.email)}</a></div></address>
+        <div class="lf-social"><a data-org="wa" href="${waLink()}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a><a data-org="facebook" href="${ORG.facebook}" target="_blank" rel="noopener">${ic('users')}Facebook</a><a data-org="youtube" href="${ORG.youtube}" target="_blank" rel="noopener">${ic('video')}YouTube</a>${st.fbPage ? `<a href="https://m.me/${encodeURIComponent(st.fbPage)}" target="_blank" rel="noopener">${ic('send')}Messenger</a>` : ''}</div></div>
       <div><h4>বই ও কোর্স</h4><a href="#/shop">সব বই</a><a href="#/courses">ভিডিও কোর্স</a><a href="#/gift">বইয়ের গিফট কোড</a></div>
-      <div><h4>MCQ প্রস্তুতি</h4><a href="/classes/">বিষয় ও অধ্যায়</a><a href="#/signup">ফ্রি অ্যাকাউন্ট খোলো</a><a href="#/login">লগইন</a><button class="lf-lnk" data-scroll="price">প্ল্যান ও দাম</button></div>
+      <div><h4>MCQ প্রস্তুতি</h4><a href="/free-test">ফ্রি মডেল টেস্ট</a><a href="/classes/">বিষয় ও অধ্যায়</a><a href="#/signup">ফ্রি অ্যাকাউন্ট খোলো</a><a href="#/login">লগইন</a><button class="lf-lnk" data-scroll="price">প্ল্যান ও দাম</button></div>
       <div><h4>সাহায্য</h4><a href="#/app">অ্যাপ ডাউনলোড</a><a href="#/track">অর্ডার ট্র্যাক</a><a href="#/privacy">গোপনীয়তা নীতি</a><a href="teacher.html">শিক্ষক লগইন</a></div>
     </div>
-    <div class="lf-bot"><small>© ${toBn(new Date().getFullYear())} Orbit Academy</small><small>ক্যাশ অন ডেলিভারি · বিকাশ · নগদ</small></div></footer>`;
+    <div class="lf-bot"><small>© ${toBn(new Date().getFullYear())} Orbit Academy</small><span class="lf-pay">${['বিকাশ', 'নগদ', ...(st.sslOn ? ['রকেট', 'কার্ড'] : []), 'ক্যাশ অন ডেলিভারি'].map((x) => `<em>${x}</em>`).join('')}</span></div></footer>`;
 
   const drawCourses = (k) => {
     if (!$('#hpGrid')) return;

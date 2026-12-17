@@ -1,6 +1,6 @@
 // Offline support: the app's own files are always checked with the server when online (so a reload
 // shows the newest version at once) and served from cache only when offline. Firebase traffic is not touched (it has its own offline cache).
-const CACHE = 'orbit-v129';
+const CACHE = 'orbit-v130';
 const SHELL = [
   './', 'index.html', 'admin.html', 'teacher.html', 'css/app.css', 'css/theme.css', 'css/landing-page.css', 'css/book-page.css', 'css/dashboard.css', 'css/classroom.css', 'css/polish.css', 'manifest.json', 'icons/logo.png', 'icons/logo-192.png', 'icons/icon-192.png',
   'js/app.js', 'js/store.js', 'js/config.js', 'js/curriculum.js', 'js/ui.js', 'js/mathfix.js', 'js/course-room.js', 'js/course-quiz.js', 'js/iconize.js', 'js/sources.js',
@@ -37,7 +37,7 @@ self.addEventListener('fetch', (e) => {
   if (!sameOrigin && !cdn) return;
   if (sameOrigin && url.pathname.includes('/_test/')) return;
   // the search-engine pages come from the server, never from the app's saved files
-  if (sameOrigin && /^\/(classes|about|contact|sitemap\.xml)(\/|$)/.test(url.pathname)) return;
+  if (sameOrigin && /^\/(classes|about|contact|free-test|sitemap\.xml)(\/|$)/.test(url.pathname)) return;
 
   if (cdn) {
     // versioned library files never change: cache first

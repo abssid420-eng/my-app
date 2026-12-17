@@ -7,7 +7,7 @@
     "rewrites": [
       { "source": "/sitemap.xml", "function": { "functionId": "seo", "region": "asia-south1" } },
       { "source": "/classes{,/**}", "function": { "functionId": "seo", "region": "asia-south1" } },
-      { "source": "/{about,contact}{,/}", "function": { "functionId": "seo", "region": "asia-south1" } }
+      { "source": "/{about,contact,free-test}{,/}", "function": { "functionId": "seo", "region": "asia-south1" } }
     ],
     "headers": [
       {
