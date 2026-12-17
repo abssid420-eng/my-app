@@ -4,6 +4,7 @@
 import { $, $$, esc, toBn, ic, progressBar, modal } from './ui.js';
 import { art } from './game-art.js';
 import { dailyStrip } from './daily.js';
+import { buddy } from './fx.js';
 
 const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
 
@@ -40,6 +41,13 @@ const card = (x, best, calm) => `<button type="button" class="gz-card ${calm ? '
 
 const AGAIN = { boss: ['বস ফাইট', 'boss', '#f43f5e'], survival: ['সারভাইভাল', 'shield', '#8b5cf6'], rapid: ['র‍্যাপিড ফায়ার', 'bolt', '#f59e0b'], penalty: ['পেনাল্টি শুটআউট', 'ball', '#10b981'], ladder: ['ল্যাডার', 'ladder', '#06b6d4'], vault: ['ভল্ট', 'chest', '#fb923c'], match: ['জোড়া মিলাও', 'cards', '#f472b6'], truefalse: ['সত্যি না ধোঁকা', 'ask', '#fbbf24'], levels: ['লেভেল ম্যাপ', 'map', '#818cf8'], map: ['বোর্ড ম্যাপ', 'star', '#a5b4fc'], hunt: ['ভুল শিকার', 'ghost', '#c084fc'] };
 
+const greeting = (r) => {
+  if (r.daily && r.daily.score === null) return 'আজকের ডেইলি ৫ এখনো বাকি — চলো খেলি!';
+  if (r.gems !== null && r.gems !== undefined && r.gems < r.gemCost) return 'জেম ফুরিয়েছে! কয়েকটা MCQ করলেই আবার জমবে।';
+  if (r.streak > 1) return `টানা ${toBn(r.streak)}টা জিতেছ, থেমো না!`;
+  return 'জিতলে জেম পাবে। কোনটা দিয়ে শুরু করবে?';
+};
+
 export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
   const g = AGAIN[lastGame];
   const recent = g ? { solo: lastGame, name: g[0], art: g[1], c: g[2] } : null;
@@ -71,6 +79,7 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
   </aside>
 
   <div class="gz-main">
+    <div class="gz-buddy">${buddy(r.daily && r.daily.score === null ? 'wow' : 'happy')}<p><b>${greeting(r)}</b></p></div>
     <input type="hidden" id="btCh" value="${esc(current ? current.key : '')}">
     <button type="button" class="gz-pick ${current ? '' : 'need'}" id="btPick"><span class="gz-pick-ic">${ic('book')}</span>
       <span class="grow"><small>কোন অধ্যায়ে খেলবে</small><b>${current ? `${esc(current.subject)} — ${esc(current.name)}` : 'অধ্যায় বেছে নাও'}</b></span><em>বদলাও</em></button>

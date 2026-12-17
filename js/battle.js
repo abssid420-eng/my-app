@@ -10,6 +10,7 @@ import { gemPage, shortScreen } from './gems.js';
 import { lobbyHtml, pickChapter } from './game-lobby.js';
 import { matchPairs, garden, trueFalse } from './calm.js';
 import { dailyFive } from './daily.js';
+import { initFx } from './fx.js';
 
 const ICON = { 'ব্রোঞ্জ': '🥉', 'সিলভার': '🥈', 'গোল্ড': '🥇', 'প্লাটিনাম': '💠', 'ডায়মন্ড': '💎', 'মাস্টার': '👑' };
 const REACT = ['ভালো খেলেছ 👏', 'আবার হবে? 🔁', 'দারুণ 🔥', 'কাছাকাছি ছিল 😅'];
@@ -22,9 +23,12 @@ const badge = (t) => `<span class="bt-tier">${ICON[t] || ''} ${esc(t || '')}</sp
 const dress = () => document.body.classList.toggle('gaming', location.hash.startsWith('#/battle'));
 window.addEventListener('hashchange', dress);
 
+let lastCtx = null;
 export async function renderBattle(root, ctx, a, b) {
   const me = ++run;
+  lastCtx = ctx;
   dress();
+  initFx(root, () => lastCtx);
   const here = () => me === run && location.hash.startsWith('#/battle');
   if (!ctx.S.battle) { root.innerHTML = '<div class="card">ব্যাটল এখানে চালু নেই।</div>'; return; }
   root.innerHTML = '<div class="spinner"></div>';
@@ -258,9 +262,9 @@ async function result(root, ctx, v, here) {
   const head = { w: ['🏆', 'তুমি জিতেছ!'], l: ['💪', 'এবার হলো না'], d: ['🤝', 'সমান সমান!'], '': ['⏳', 'ফল বাকি'] }[res];
   const right = v.me.marks.filter(Boolean).length;
   const gain = v.result ? v.result.delta + v.result.bonus : 0;
-  root.innerHTML = `<section class="bt-end ${res}"><div class="bt-big">${head[0]}</div><h2>${head[1]}</h2>
+  root.innerHTML = `<section class="bt-end ${res}" ${v.result && v.result.gems ? `data-gems="${v.result.gems}"` : ''}><div class="bt-big">${head[0]}</div><h2>${head[1]}</h2>
       ${right === v.n ? '<span class="bt-mvp">⭐ ক্লিন সুইপ</span>' : res === 'w' && o && v.me.score - o.score <= 150 ? '<span class="bt-mvp">🎯 ক্লাচ জয়</span>' : ''}
-      ${v.result ? `<p>${gain > 0 ? `+${toBn(gain)}` : gain < 0 ? `−${toBn(-gain)}` : '০'} র‍্যাঙ্ক পয়েন্ট${v.result.bonus ? ' (মিশন সহ)' : ''}${!v.result.ranked ? ' · আজকের র‍্যাঙ্ক সীমা শেষ' : ''}</p>` : `<p>${o ? `${esc(o.name)} এখনো খেলছে।` : 'বন্ধুকে লিংক পাঠাও। সে খেললে ফল আর নোটিফিকেশন পাবে।'}</p>`}</section>
+      ${v.result ? `<p>${gain > 0 ? `+${toBn(gain)}` : gain < 0 ? `−${toBn(-gain)}` : '০'} র‍্যাঙ্ক পয়েন্ট${v.result.bonus ? ' (মিশন সহ)' : ''}${!v.result.ranked ? ' · আজকের র‍্যাঙ্ক সীমা শেষ' : ''}</p>${v.result.gems ? `<p class="fx-won">+${toBn(v.result.gems)} জেম জিতেছ 💎</p>` : ''}` : `<p>${o ? `${esc(o.name)} এখনো খেলছে।` : 'বন্ধুকে লিংক পাঠাও। সে খেললে ফল আর নোটিফিকেশন পাবে।'}</p>`}</section>
     <div class="card">${bars(v, (v.n + 1) * 230)}<p class="small muted">${esc(v.title)} · সঠিক ${toBn(right)}/${toBn(v.n)}</p>
       ${o && o.react !== null && o.react !== undefined ? `<p class="bt-said"><b>${esc(o.name)}:</b> ${REACT[o.react]}</p>` : ''}
       ${o && !o.ghost ? `<div class="pills">${REACT.map((x, i) => `<button type="button" data-react="${i}">${x}</button>`).join('')}</div>` : ''}</div>

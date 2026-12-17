@@ -22,6 +22,7 @@ export async function gemPage(root, ctx, here) {
       <p class="small">প্রতিটা প্র্যাকটিস MCQ = <b>${toBn(g.perMcq)} জেম</b> · প্রতিটা মডেল টেস্ট = আরও <b>${toBn(g.perTest)} জেম</b></p>
       <p class="small muted">আজ পেয়েছ ${toBn(g.today.mcq)}/${toBn(g.cap)} (প্র্যাকটিস) + ${toBn(g.today.test)} (টেস্ট)। আন্দাজে দ্রুত চাপলে বা খেলার ভেতরের উত্তরে জেম আসে না।</p>
       <button type="button" class="btn block" id="gmStudy">প্র্যাকটিস করতে যাই</button></div>
+    <div class="card"><h3>🏆 খেলে জেতো</h3><p class="small">একা খেলায় জিতলে <b>${toBn(g.winSolo)} জেম</b> · র‍্যাঙ্ক 1v1 জিতলে <b>${toBn(g.winDuel)} জেম</b></p><p class="small muted">আজ জিতেছ ${toBn(g.winToday)}/${toBn(g.winCap)}। দিনে এর বেশি পুরস্কার নেই।</p></div>
     <div class="card"><h3>💎 জেম কিনো</h3><p class="small muted">১ টাকা = ${toBn(g.perTaka)} জেম। ওয়ালেটে আছে ৳${toBn(Math.round(g.wallet))}।</p>
       <div class="gm-packs">${g.packs.map((p) => `<button type="button" data-taka="${p.taka}"><b>💎 ${toBn(p.gems)}</b><span>৳${toBn(p.taka)}</span></button>`).join('')}</div>
       <p class="small muted">জেম শুধু খেলার জন্য; টাকায় ফেরত বা অন্যকে পাঠানো যায় না।</p></div>

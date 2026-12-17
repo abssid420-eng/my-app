@@ -71,6 +71,9 @@ const DEFAULTS = {
   gemPerTest: 10, // a model test, once a day for each
   gemWelcome: 50, // given once
   gemPerTaka: 10, // buying: 10 gems for one taka
+  gemWinSolo: 3, // prize for winning a game played alone (less than it costs)
+  gemWinDuel: 8, // prize for winning a ranked 1v1
+  gemWinCap: 30, // most prize gems in a day
   battleQ: 10, // questions in a match
   battleSec: 20, // seconds for each
   battleRanked: 10, // matches a day that move the rank

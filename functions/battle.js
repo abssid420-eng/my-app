@@ -36,6 +36,23 @@ const rankRef = (db, uid) => db.doc(`ranks/${season()}_${uid}`);
 
 // one student's result goes into their rank (once: me.settled)
 async function settle(db, id, uid, cfg) {
+  const done = await judge(db, id, uid, cfg);
+  // a ranked win also pays gems
+  if (done && done.res === 'w' && done.ranked) {
+    const got = await gems.duelPrize(db, uid, cfg);
+    if (got) {
+      done.gems = got;
+      const ref = db.doc(`battles/${id}`);
+      await db.runTransaction(async (t) => {
+        const b = (await t.get(ref)).data();
+        b.players[uid].settled.gems = got;
+        t.update(ref, { players: b.players });
+      });
+    }
+  }
+  return done;
+}
+async function judge(db, id, uid, cfg) {
   const ref = db.doc(`battles/${id}`);
   const rRef = rankRef(db, uid);
   return db.runTransaction(async (t) => {
@@ -187,7 +204,8 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
   if (d.do === 'daily') return dailyR.daily(db, uid, cfg, level, String(user.group || 'science').replace(/[^\w-]/g, ''), Array.isArray(d.picks) ? d.picks.slice(0, 5) : null);
   if (d.do === 'gems') return gems.summary(db, uid, cfg);
   if (d.do === 'buy') return gems.buy(db, uid, cfg, Number(d.taka));
-  if (d.do === 'pay') return gems.charge(db, uid, cfg, String(d.what || 'খেলা').slice(0, 40));
+  if (d.do === 'pay') return gems.charge(db, uid, cfg, String(d.what || 'খেলা').slice(0, 40), true);
+  if (d.do === 'win') return gems.win(db, uid, cfg);
 
   if (d.do === 'home') {
     const r = await rank();
