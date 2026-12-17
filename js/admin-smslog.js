@@ -1,8 +1,9 @@
 // Admin page "SMS রিপোর্ট": how many SMS went out for what, to whom, with a way to the student's profile.
-import { $, $$, esc, toBn, ic, toast, empty } from './ui.js';
+import { $, $$, esc, toBn, ic, toast } from './ui.js';
 
 const PURPOSE = { signup: 'অ্যাকাউন্ট খোলার OTP', reset: 'পাসওয়ার্ড ভোলার OTP', pending: 'রিচার্জ অনুরোধ', added: 'টাকা যোগ', course: 'কোর্স কেনা', order: 'বই অর্ডার' };
 const RATE = 0.35; // taka per message
+const empty = (t) => `<p class="muted">${t}</p>`;
 
 export async function renderSmsReport(v, { S, openStudent }) {
   let days = 30;
