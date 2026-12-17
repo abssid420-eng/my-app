@@ -10,7 +10,7 @@ const OPTS = { region: 'asia-south1', maxInstances: 3 };
 const API = 'https://bulksmsbd.net/api';
 const LIFE = 5 * 60000;   // a code works for 5 minutes
 const GAP = 60000;        // one SMS a minute to the same number
-const PER_NUMBER = 4;     // and at most 4 a day
+const PER_NUMBER = 20;    // and at most 20 messages a day, payment messages included
 const PER_DAY = 500;      // all numbers together (about 175 taka)
 const TRIES = 5;
 
@@ -83,10 +83,15 @@ exports.sendOtp = onCall(OPTS, async (req) => {
     const now = Date.now();
     if (o.sentAt && now - o.sentAt < GAP) throw new HttpsError('resource-exhausted', 'এক মিনিট পরে আবার চেষ্টা করো।');
     const n = o.day === today() ? o.n || 0 : 0;
+    const msgs = db.doc(`smsStats/${today()}`);
+    const m = (await t.get(msgs)).data() || { n: 0, to: {} };
+    const mine = (m.to || {})[phone] || 0;
+    if (mine >= PER_NUMBER) throw new HttpsError('resource-exhausted', 'আজ আর SMS পাঠানো যাবে না। 01940397703 নম্বরে WhatsApp করো।');
     if (n >= PER_NUMBER) throw new HttpsError('resource-exhausted', 'আজ আর কোড পাঠানো যাবে না। 01940397703 নম্বরে WhatsApp করো।');
     if (all >= PER_DAY) throw new HttpsError('resource-exhausted', 'এখন কোড পাঠানো যাচ্ছে না। 01940397703 নম্বরে WhatsApp করো।');
     t.set(ref, { hash: hash(code, salt), salt, exp: now + LIFE, tries: 0, sentAt: now, day: today(), n: n + 1 });
     t.set(total, { n: all + 1 });
+    t.set(msgs, { n: m.n || 0, to: { ...(m.to || {}), [phone]: mine + 1 } });
   });
   const body = new URLSearchParams({ api_key: k.apiKey, type: 'text', number: `88${phone}`, senderid: k.senderId, message: String((req.data.signup ? k.msgSignup : k.msgReset) || DEFAULT_MSG.reset).split('{code}').join(code) });
   const out = await fetch(`${API}/smsapi`, { method: 'POST', body }).then((r) => r.json()).catch(() => ({}));

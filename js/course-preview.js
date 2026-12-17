@@ -39,7 +39,7 @@ export async function salesPage(C, c, reopen) {
   };
   const tiles = facts.slice(0, 4).map(([i, t]) => `<div class="cp-tile"><span>${i}</span><b>${t}</b></div>`).join('');
   const freeStrip = free.length ? `<div class="card cp-free"><div class="row-between"><h3>${ic('unlock')} ফ্রিতে দেখে নাও</h3><span class="chip ok">${toBn(free.length)}টি ফ্রি</span></div><p class="small muted">লগইন ছাড়াই দেখো।</p><div class="cp-fs">${free.map((l) => `<button type="button" class="cp-les cp-fc open" data-l="${esc(l.id)}"><span class="st">${l.video ? PLAY : ic('file')}</span><span class="grow"><b>${esc(l.title)}</b><small>${[l.dur ? `<span>${ic('clock')} ${hhmm(l.dur)}</span>` : '', l.hasPdf ? `<span>${ic('file')} শিট</span>` : '', l.hasQuiz ? `<span>${ic('exam')} পরীক্ষা</span>` : ''].join('')}</small></span></button>`).join('')}</div></div>` : '';
-  const steps = !c.demo && priceNow(c) ? `<div class="card cp-steps"><h3>কীভাবে ভর্তি হবে</h3><ol><li><b>১</b><span>"কোর্সটি কিনুন" চাপো। লগইন না থাকলে অ্যাকাউন্ট খুলে নাও।</span></li><li><b>২</b><span>ওয়ালেটে টাকা থাকলে সাথে সাথে কোর্স খুলে যাবে।</span></li><li><b>৩</b><span>টাকা না থাকলে বিকাশ, নগদ বা রকেটে পাঠিয়ে TrxID দাও। যাচাই হলেই নোটিফিকেশন আসবে।</span></li></ol></div>` : '';
+  const steps = !c.demo && priceNow(c) ? `<div class="card cp-steps"><h3>কীভাবে ভর্তি হবে</h3><ol><li><b>১</b><span>"কোর্সটি কিনুন" চাপো। লগইন না থাকলে অ্যাকাউন্ট খুলে নাও।</span></li><li><b>২</b><span>ওয়ালেটে টাকা থাকলে সাথে সাথে কোর্স খুলে যাবে।</span></li><li><b>৩</b><span>${(C.settings || {}).sslOn ? 'টাকা না থাকলে বিকাশ, নগদ বা কার্ডে সরাসরি পেমেন্ট করো।' : 'টাকা না থাকলে বিকাশ, নগদ বা রকেটে পাঠিয়ে TrxID দাও।'}</span></li></ol></div>` : '';
   const buyable = !c.demo;
 
   C.root.innerHTML = `<div class="cp">
@@ -132,6 +132,7 @@ export async function salesPage(C, c, reopen) {
         ${priceNow(c) ? `<div class="cp-cpn"><input class="input" id="coC" placeholder="প্রোমো কোড" maxlength="20" value="${esc(coupon ? coupon.code : '')}"><button class="btn small ghost" id="coCgo">প্রয়োগ</button></div>` : ''}
         ${amt ? `<p class="small">ওয়ালেটে আছে <b>${fmtTk(have)}</b></p>` : ''}
         ${!short ? `<button class="btn big block" id="coBuy">${ic('unlock')} ${amt ? `${fmtTk(amt)} দিয়ে কিনে আনলক করুন` : 'ফ্রিতে এনরোল করুন'}</button>`
+          : (C.settings || {}).sslOn && C.S.startRecharge ? `<div class="cp-pay"><button class="btn big block" id="coSsl">${ic('card')} ${fmtTk(Math.max(10, short))} পেমেন্ট করো</button><p class="muted small">বিকাশ · নগদ · কার্ড — পেমেন্টের পর এই কোর্সে ফিরে আসবে।</p></div>`
           : `${waiting.length ? `<div class="cp-wait">${ic('clock')} ${fmtTk(waiting.reduce((a, t) => a + t.amount, 0))} রিচার্জের অনুরোধ যাচাই চলছে। টাকা যোগ হলে নোটিফিকেশন পাবে, তারপর এখানে এসে কিনো।</div>` : ''}
           <div class="cp-pay"><p><b>ধাপ ১:</b> নিচের নম্বরে <b>${fmtTk(short)}</b> পাঠাও</p><div class="payinfo">${info ? esc(info).replace(/\n/g, '<br>') : 'পেমেন্ট নম্বর এখনো দেওয়া হয়নি — আমাদের সাথে যোগাযোগ করো।'}</div>
           <p><b>ধাপ ২:</b> কোথা থেকে পাঠালে জানাও</p>
@@ -139,6 +140,9 @@ export async function salesPage(C, c, reopen) {
           <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input class="input" id="coF" type="tel" inputmode="tel" placeholder="01XXXXXXXXX"></label><label class="field"><span>TrxID</span><input class="input" id="coT" maxlength="30"></label></div>
           <button class="btn big block" id="coPay">${ic('send')} যাচাইয়ের জন্য পাঠাও</button></div>`}`;
       if ($('#coCgo', body)) $('#coCgo', body).onclick = once($('#coCgo', body), async () => { if (await applyCoupon($('#coC', body).value)) draw(); });
+      if ($('#coSsl', body)) $('#coSsl', body).onclick = once($('#coSsl', body), async () => {
+        try { const url = await C.S.startRecharge(Math.ceil(Math.max(10, short))); localStorage.setItem('orbit_after_pay', `#/course/${c.id}`); location.href = url; } catch (e) { toast(e.message, 'bad'); }
+      });
       if ($('#coPay', body)) $('#coPay', body).onclick = once($('#coPay', body), async () => {
         const amount = Math.round(+$('#coA', body).value); const trx = $('#coT', body).value.trim(); const from = normalizePhone($('#coF', body).value);
         const key = (x) => String(x || '').replace(/\s/g, '').toUpperCase();

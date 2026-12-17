@@ -185,6 +185,7 @@ export async function renderWallet() {
   const cheapest = Math.min(...ps.map((p) => p.price));
   if (!walletTab) walletTab = paywallOn(st) && !active && wallet.balance + (wallet.bonus || 0) >= cheapest ? 'plan' : 'add';
   if (walletTab === 'plan' && !paywallOn(st)) walletTab = 'add';
+  const online = !!(st.sslOn && C.S.startRecharge);
   const chips = [...new Set([100, ...ps.map((p) => p.price)])].filter((n) => n >= 10).sort((a, b) => a - b);
   const reqRow = (t) => `<div class="txrow"><span><b>${fmtTk(t.amount)}</b> · ${esc(t.way || '')} · <span class="code">${esc(t.trx || '')}</span><br><span class="muted small">${fmtDT(t.at)}${t.status === 'rejected' && t.note ? ` · ${esc(t.note)}` : ''}</span></span><span class="chip ${t.status === 'done' ? 'ok' : t.status === 'rejected' ? 'bad' : 'warn'}">${t.status === 'done' ? 'যোগ হয়েছে' : t.status === 'rejected' ? 'বাতিল' : 'যাচাই চলছে'}</span></div>`;
   C.root.innerHTML = `
@@ -202,9 +203,11 @@ export async function renderWallet() {
 
     <div data-panel="add">
       ${wallet.appGift && !wallet.rechargeGift && (st.appMatch ?? 200) > 0 ? `<div class="card bonus-card"><b>${fmtTk(st.appMatchMin ?? 200)} রিচার্জ করো, ${fmtTk(st.appMatch ?? 200)} বোনাস পাও</b></div>` : ''}
-      ${st.sslOn && C.S.startRecharge ? `<div class="card"><h3>${ic('card')} অনলাইনে রিচার্জ</h3>
+      ${online ? `<div class="card wl-step"><h3>${ic('card')} টাকা যোগ করো</h3>
+        <div class="wl-chips">${chips.map((n) => `<button type="button" data-oamt="${n}">${fmtTk(n)}</button>`).join('')}</div>
         <label class="field"><span>কত টাকা</span><input id="oAmt" type="number" min="10" max="20000" inputmode="numeric" placeholder="৫০০"></label>
-        <button class="btn block big" id="oGo">পেমেন্ট করো</button></div>` : ''}
+        <button class="btn block big" id="oGo">পেমেন্ট করো</button>
+        <p class="muted small wl-ways">বিকাশ · নগদ · রকেট · কার্ড — SSLCommerz</p></div>` : `
       <div class="card wl-step"><h3><i>১</i> টাকা পাঠাও</h3>
         ${payNumber ? `<button type="button" class="wl-num" id="copyNum"><span><small>বিকাশ / নগদ · Send Money</small><b>${esc(payNumber)}</b></span><em>${ic('copy')} কপি</em></button>` : ''}
         ${st.payInfo || st.payNote ? `<details class="wl-more"><summary>নির্দেশনা দেখো</summary><div class="payinfo">${esc(st.payInfo || st.payNote).replace(/\n/g, '<br>')}</div></details>` : '<div class="payinfo">নম্বর শিগগিরই দেওয়া হবে।</div>'}
@@ -216,7 +219,7 @@ export async function renderWallet() {
         <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input id="tFrom" type="tel" inputmode="tel" placeholder="01XXXXXXXXX"></label>
           <label class="field"><span>TrxID</span><input id="tTrx" placeholder="যেমন 9A7B6C5D4E"></label></div>
         <button class="btn block big" id="tGo">${ic('send')} অনুরোধ পাঠাও</button>
-      </div>
+      </div>`}
       <div id="giftSlot"></div>
     </div>
 
@@ -251,12 +254,16 @@ export async function renderWallet() {
   };
   $$('[data-wt]').forEach((b) => b.onclick = () => showTab(b.dataset.wt));
   showTab(walletTab);
+  $$('[data-oamt]').forEach((b) => b.onclick = () => { $('#oAmt').value = b.dataset.oamt; $$('[data-oamt]').forEach((x) => x.classList.toggle('on', x === b)); });
   $$('[data-amt]').forEach((b) => b.onclick = () => { $('#tAmt').value = b.dataset.amt; $$('[data-amt]').forEach((x) => x.classList.toggle('on', x === b)); });
   // back from the payment page
   const pay = (location.hash.match(/[?&]pay=(ok|review|fail)/) || [])[1];
   if (pay) {
     toast(pay === 'ok' ? 'রিচার্জ সফল হয়েছে' : pay === 'review' ? 'পেমেন্ট যাচাই চলছে, একটু পরে দেখো' : 'পেমেন্ট সম্পন্ন হয়নি', pay === 'fail' ? 'bad' : 'ok');
     history.replaceState(null, '', '#/wallet');
+    const back = localStorage.getItem('orbit_after_pay');
+    localStorage.removeItem('orbit_after_pay');
+    if (pay === 'ok' && back) return C.go(back);
   }
   if ($('#copyNum')) $('#copyNum').onclick = async () => { try { await navigator.clipboard.writeText(payNumber); toast('নম্বর কপি হয়েছে', 'ok'); } catch { toast(payNumber); } };
   if ($('#oGo')) $('#oGo').onclick = once($('#oGo'), async () => {
@@ -278,7 +285,7 @@ export async function renderWallet() {
     catch (e) { toast(e.message, 'bad'); }
     renderWallet();
   }));
-  $('#tGo').onclick = once($('#tGo'), async () => {
+  if ($('#tGo')) $('#tGo').onclick = once($('#tGo'), async () => {
     const amount = Math.round(+$('#tAmt').value);
     const trx = $('#tTrx').value.trim();
     const from = normalizePhone($('#tFrom').value);

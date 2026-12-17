@@ -5,7 +5,7 @@ const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/
 const { getFirestore } = require('firebase-admin/firestore');
 
 const { logSms } = require('./smslog');
-const PER_NUMBER = 6;  // messages a day to one number
+const PER_NUMBER = 20; // messages a day to one number (codes included)
 const PER_DAY = 300;   // all numbers together
 const opts = (document) => ({ document, region: 'asia-south1', maxInstances: 3 });
 const today = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
