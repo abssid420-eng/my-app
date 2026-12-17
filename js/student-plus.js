@@ -164,6 +164,7 @@ function walletStrip() {
   return `<button class="wallet-strip" id="wStrip"><span class="wico">${ic('wallet')}</span><span class="grow"><b>${fmtTk(wallet.balance)}</b> <span class="muted small">ওয়ালেট</span></span>${sub}</button>`;
 }
 
+let walletTab = ''; // the wallet page's open tab, kept while the app is open
 export async function renderWallet() {
   C.setTop('আমার ওয়ালেট', true);
   C.root.innerHTML = '<div class="spinner"></div>';
@@ -180,48 +181,77 @@ export async function renderWallet() {
   const leftPct = active ? Math.min(100, (daysLeft / curPlan.days) * 100) : 0;
   const freeNames = (wallet.free || []).map((ck) => { const k = Object.keys(C.index).find((x) => splitBank(x).ck === ck) || ck; const l = findChapter(C.cur, k); return l ? l.chapter.name : ''; }).filter(Boolean);
   const openTops = tops.filter((t) => t.status === 'open');
+  // one thing at a time, in the order it is needed: balance, then add money / plan / history
+  const cheapest = Math.min(...ps.map((p) => p.price));
+  if (!walletTab) walletTab = paywallOn(st) && !active && wallet.balance + (wallet.bonus || 0) >= cheapest ? 'plan' : 'add';
+  if (walletTab === 'plan' && !paywallOn(st)) walletTab = 'add';
+  const chips = [...new Set([100, ...ps.map((p) => p.price)])].filter((n) => n >= 10).sort((a, b) => a - b);
+  const reqRow = (t) => `<div class="txrow"><span><b>${fmtTk(t.amount)}</b> · ${esc(t.way || '')} · <span class="code">${esc(t.trx || '')}</span><br><span class="muted small">${fmtDT(t.at)}${t.status === 'rejected' && t.note ? ` · ${esc(t.note)}` : ''}</span></span><span class="chip ${t.status === 'done' ? 'ok' : t.status === 'rejected' ? 'bad' : 'warn'}">${t.status === 'done' ? 'যোগ হয়েছে' : t.status === 'rejected' ? 'বাতিল' : 'যাচাই চলছে'}</span></div>`;
   C.root.innerHTML = `
-    <div class="hero wallet-hero"><div class="row-between"><div><p class="sub">ওয়ালেট ব্যালেন্স</p><h1 style="margin:2px 0">${fmtTk(wallet.balance)}</h1>
-      <p class="sub">${openTops.length ? `${ic('clock')} ${toBn(openTops.length)}টি রিচার্জ অনুরোধ যাচাই চলছে` : ''}</p></div>
-      <div class="wbig">${icon('wallet')}</div></div></div>
-    ${wallet.bonus ? `<div class="card bonus-card"><div class="row-between"><div><b>গিফট বোনাস ${fmtTk(wallet.bonus)}</b><br><span class="small muted">শুধু কোর্স, প্ল্যান ও ক্যাম্পেইনে। বই বা অন্য জিনিস কেনা যাবে না।</span></div><a class="btn small cta" href="#/courses">কোর্স দেখো</a></div></div>` : ''}
-    ${(st.appGift ?? 200) > 0 && !wallet.appGift ? `<div class="card bonus-card"><div class="row-between"><div><b>অ্যাপ ইনস্টল করে ${fmtTk(st.appGift ?? 200)} নাও</b><br><span class="small muted">ইনস্টল করা অ্যাপ থেকে ঢুকলেই ওয়ালেটে যোগ হবে।</span></div><a class="btn small cta" href="#/app">ইনস্টল করো</a></div></div>` : ''}
-    ${wallet.appGift && !wallet.rechargeGift && (st.appMatch ?? 200) > 0 ? `<div class="card bonus-card"><b>${fmtTk(st.appMatchMin ?? 200)} রিচার্জ করো, আরও ${fmtTk(st.appMatch ?? 200)} বোনাস পাও</b><br><span class="small muted">একবারই পাবে। রিচার্জ যাচাই হলে নিজে থেকে যোগ হবে।</span></div>` : ''}
-    ${wallet.unavailable ? '<div class="card" style="background:var(--warn-soft)">ওয়ালেট এখন লোড করা যাচ্ছে না। একটু পরে আবার দেখো।</div>' : ''}
-    ${!paywallOn(st) ? `<div class="sub-card on"><div class="sub-top"><span class="sub-ico">${icon('unlock')}</span><div class="grow"><span class="sub-k">এখন</span><b>সব অধ্যায় ফ্রি</b></div></div></div>`
-      : active ? `<div class="sub-card on">
+    <section class="wl-card">
+      <span class="wl-k">ওয়ালেট ব্যালেন্স</span><b class="wl-amt">${fmtTk(wallet.balance)}</b>
+      <span class="wl-sub">${[wallet.bonus ? `গিফট বোনাস ${fmtTk(wallet.bonus)}` : '', active ? `প্ল্যান: ${toBn(daysLeft)} দিন বাকি` : ''].filter(Boolean).join(' · ')}</span>
+      <div class="wl-acts">
+        <button type="button" data-wt="add">${icon('card')}<span>রিচার্জ</span></button>
+        ${paywallOn(st) ? `<button type="button" data-wt="plan">${icon('unlock')}<span>প্ল্যান</span></button>` : ''}
+        <button type="button" data-wt="log">${icon('list')}<span>ইতিহাস</span></button>
+      </div>
+    </section>
+    ${openTops.length ? `<div class="card wl-pending">${ic('clock')}<span class="grow"><b>${toBn(openTops.length)}টি অনুরোধ যাচাই চলছে</b><small>${fmtTk(openTops.reduce((a, t) => a + t.amount, 0))}</small></span></div>` : ''}
+    ${wallet.unavailable ? '<div class="card" style="background:var(--warn-soft)">ওয়ালেট এখন লোড করা যাচ্ছে না।</div>' : ''}
+
+    <div data-panel="add">
+      ${wallet.appGift && !wallet.rechargeGift && (st.appMatch ?? 200) > 0 ? `<div class="card bonus-card"><b>${fmtTk(st.appMatchMin ?? 200)} রিচার্জ করো, ${fmtTk(st.appMatch ?? 200)} বোনাস পাও</b></div>` : ''}
+      ${st.sslOn && C.S.startRecharge ? `<div class="card"><h3>${ic('card')} অনলাইনে রিচার্জ</h3>
+        <label class="field"><span>কত টাকা</span><input id="oAmt" type="number" min="10" max="20000" inputmode="numeric" placeholder="৫০০"></label>
+        <button class="btn block big" id="oGo">পেমেন্ট করো</button></div>` : ''}
+      <div class="card wl-step"><h3><i>১</i> টাকা পাঠাও</h3>
+        ${payNumber ? `<button type="button" class="wl-num" id="copyNum"><span><small>বিকাশ / নগদ · Send Money</small><b>${esc(payNumber)}</b></span><em>${ic('copy')} কপি</em></button>` : ''}
+        ${st.payInfo || st.payNote ? `<details class="wl-more"><summary>নির্দেশনা দেখো</summary><div class="payinfo">${esc(st.payInfo || st.payNote).replace(/\n/g, '<br>')}</div></details>` : '<div class="payinfo">নম্বর শিগগিরই দেওয়া হবে।</div>'}
+      </div>
+      <div class="card wl-step"><h3><i>২</i> তথ্য দিয়ে অনুরোধ পাঠাও</h3>
+        <div class="wl-chips">${chips.map((n) => `<button type="button" data-amt="${n}">${fmtTk(n)}</button>`).join('')}</div>
+        <div class="form-row"><label class="field"><span>কত টাকা</span><input id="tAmt" type="number" min="10" inputmode="numeric" placeholder="৫০০"></label>
+          <label class="field"><span>মাধ্যম</span><select id="tWay"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option><option>অন্যান্য</option></select></label></div>
+        <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input id="tFrom" type="tel" inputmode="tel" placeholder="01XXXXXXXXX"></label>
+          <label class="field"><span>TrxID</span><input id="tTrx" placeholder="যেমন 9A7B6C5D4E"></label></div>
+        <button class="btn block big" id="tGo">${ic('send')} অনুরোধ পাঠাও</button>
+      </div>
+      <div id="giftSlot"></div>
+    </div>
+
+    ${paywallOn(st) ? `<div data-panel="plan">
+      ${active ? `<div class="sub-card on">
         <div class="sub-top"><span class="sub-ico">${icon('checkCircle')}</span>
           <div class="grow"><span class="sub-k">আমার সাবস্ক্রিপশন</span><b>${esc(curPlan.name)} প্ল্যান</b></div><span class="sub-badge">চালু</span></div>
-        <div class="sub-days"><b>${toBn(daysLeft)}</b> দিন বাকি<span>${fmtDate(wallet.planUntil)} পর্যন্ত সব অধ্যায় খোলা</span></div>
-        ${progressBar(leftPct, daysLeft <= 5 ? '' : 'ok')}
-        ${daysLeft <= 5 ? `<p class="sub-warn">${ic('alert')} মেয়াদ শেষ হয়ে আসছে — নিচ থেকে বাড়িয়ে নাও, বাকি দিনগুলো হারাবে না।</p>` : ''}</div>`
+        <div class="sub-days"><b>${toBn(daysLeft)}</b> দিন বাকি<span>${fmtDate(wallet.planUntil)} পর্যন্ত</span></div>
+        ${progressBar(leftPct, daysLeft <= 5 ? '' : 'ok')}</div>`
       : `<div class="sub-card">
         <div class="sub-top"><span class="sub-ico">${icon('lock')}</span>
-          <div class="grow"><span class="sub-k">আমার সাবস্ক্রিপশন</span><b>এখনো নেওয়া হয়নি</b></div><span class="sub-badge off">ফ্রি</span></div>
-        <div class="sub-days"><b>${toBn(wallet.free.length)}/${toBn(freeLimit(st))}</b> ফ্রি অধ্যায় ব্যবহার হয়েছে<span>${freeNames.length ? esc(freeNames.join(' · ')) : 'যেকোনো অধ্যায় খুললে সেটা ফ্রি অধ্যায় হিসেবে খুলবে'}</span></div>
-        ${progressBar((wallet.free.length / Math.max(1, freeLimit(st))) * 100)}</div>`}
-    ${paywallOn(st) ? `<div class="section-h"><h3>${active ? 'মেয়াদ বাড়াও' : 'প্ল্যান বেছে নাও'}</h3></div><p class="muted small" style="margin:-4px 2px 10px">${active ? 'বাকি দিনগুলো হারাবে না।' : 'সব অধ্যায় খুলে যাবে।'}</p>
-    <p class="plan-only"><b>কোর্স, বই ও লাইভ ক্লাস আলাদা।</b></p>
-    <div class="plan-grid">${ps.map((p) => { const mine = active && p.id === wallet.plan; return `<div class="plan ${p.id === 'yearly' ? 'best' : ''} ${mine ? 'current' : ''}">${mine ? '<span class="ribbon mine">তোমার প্ল্যান</span>' : p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}<h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div>
-      <p class="small muted">${esc(p.note)}</p><button class="btn block ${mine ? '' : 'ghost'}" data-buy="${p.id}">${active ? `+${toBn(p.days)} দিন বাড়াও` : 'কিনুন'}</button></div>`; }).join('')}</div>` : ''}
-    ${st.sslOn && C.S.startRecharge ? `<div class="card"><h3>${ic('card')} অনলাইনে রিচার্জ</h3><p class="muted small">বিকাশ, নগদ বা কার্ড দিয়ে দাও, টাকা সাথে সাথে ওয়ালেটে যোগ হবে।</p>
-      <label class="field"><span>কত টাকা</span><input id="oAmt" type="number" min="10" max="20000" inputmode="numeric" placeholder="৫০০"></label>
-      <button class="btn block big" id="oGo">পেমেন্ট করো</button></div>` : ''}
-    <div class="card"><h3>${ic('card')} ${st.sslOn ? 'টাকা পাঠিয়ে রিচার্জ' : 'রিচার্জ করো'}</h3>
-      <div class="payinfo">${st.payInfo || st.payNote ? esc(st.payInfo || st.payNote).replace(/\n/g, '<br>') : 'বিকাশ/নগদে টাকা পাঠানোর নম্বর শিগগিরই এখানে দেওয়া হবে। আপাতত টিকেট দিয়ে যোগাযোগ করো।'}</div>
-      ${payNumber ? `<button type="button" class="btn ghost block" id="copyNum">${ic('copy')} নম্বর কপি করো: <b>${esc(payNumber)}</b></button>` : ''}
-      <ol class="pay-steps"><li>উপরের নম্বরে <b>Send Money</b> করো</li><li>বিকাশ/নগদের SMS থেকে <b>TrxID</b> কপি করো</li><li>নিচের ঘরগুলো পূরণ করে অনুরোধ পাঠাও</li></ol>
-      <p class="muted small">যাচাই হলে নোটিফিকেশন পাবে।</p>
-      <div class="form-row"><label class="field"><span>কত টাকা</span><input id="tAmt" type="number" min="10" inputmode="numeric" placeholder="৫০০"></label>
-        <label class="field"><span>মাধ্যম</span><select id="tWay"><option>বিকাশ</option><option>নগদ</option><option>রকেট</option><option>অন্যান্য</option></select></label></div>
-      <div class="form-row"><label class="field"><span>যে নম্বর থেকে পাঠিয়েছ</span><input id="tFrom" type="tel" inputmode="tel" placeholder="01XXXXXXXXX"></label>
-        <label class="field"><span>ট্রানজেকশন আইডি (TrxID)</span><input id="tTrx" placeholder="যেমন 9A7B6C5D4E"></label></div>
-      <button class="btn" id="tGo">${ic('send')} রিচার্জের অনুরোধ পাঠাও</button>
+          <div class="grow"><span class="sub-k">ফ্রি অধ্যায়</span><b>${toBn(wallet.free.length)}/${toBn(freeLimit(st))} ব্যবহার হয়েছে</b></div></div>
+        ${progressBar((wallet.free.length / Math.max(1, freeLimit(st))) * 100)}
+        ${freeNames.length ? `<p class="muted small">${esc(freeNames.join(' · '))}</p>` : ''}</div>`}
+      <div class="plan-grid">${ps.map((p) => { const mine = active && p.id === wallet.plan; return `<div class="plan ${p.id === 'yearly' ? 'best' : ''} ${mine ? 'current' : ''}">${mine ? '<span class="ribbon mine">তোমার প্ল্যান</span>' : p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}<h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div>
+        <p class="small muted">${esc(p.note)}</p><button class="btn block ${mine ? '' : 'ghost'}" data-buy="${p.id}">${active ? `+${toBn(p.days)} দিন বাড়াও` : 'কিনুন'}</button></div>`; }).join('')}</div>
+      <p class="plan-only">প্ল্যানে অধ্যায় ও মডেল টেস্ট খোলে। <b>কোর্স, বই ও লাইভ ক্লাস আলাদা।</b></p>
+    </div>` : ''}
+
+    <div data-panel="log">
+      ${tops.length ? `<div class="card"><h3>${ic('clock')} রিচার্জ অনুরোধ</h3>${tops.slice(0, 10).map(reqRow).join('')}</div>` : ''}
+      <div class="card"><h3>${ic('list')} লেনদেন</h3>${tx.length ? tx.map((t) => `<div class="txrow"><span><b>${esc(kindName[t.kind] || t.kind)}</b>${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}</span></span>
+        <span class="amt ${t.amount >= 0 ? 'in' : 'out'}">${t.amount >= 0 ? '+' : '−'}${fmtTk(Math.abs(t.amount))}</span></div>`).join('') : '<p class="muted">এখনো কোনো লেনদেন নেই।</p>'}</div>
     </div>
-    ${tops.length ? `<div class="card"><h3>${ic('clock')} আমার রিচার্জ অনুরোধ</h3>${tops.slice(0, 10).map((t) => `<div class="txrow"><span><b>${fmtTk(t.amount)}</b> · ${esc(t.way || '')} · <span class="code">${esc(t.trx || '')}</span><br><span class="muted small">${fmtDT(t.at)}${t.status === 'rejected' && t.note ? ` · ${esc(t.note)}` : ''}</span></span><span class="chip ${t.status === 'done' ? 'ok' : t.status === 'rejected' ? 'bad' : 'warn'}">${t.status === 'done' ? 'যোগ হয়েছে' : t.status === 'rejected' ? 'বাতিল' : 'যাচাই চলছে'}</span></div>`).join('')}</div>` : ''}
-    <div id="giftSlot"></div><div id="refSlot"></div>
-    <div class="card"><h3>${ic('list')} লেনদেনের ইতিহাস</h3>${tx.length ? tx.map((t) => `<div class="txrow"><span><b>${esc(kindName[t.kind] || t.kind)}</b>${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}</span></span>
-      <span class="amt ${t.amount >= 0 ? 'in' : 'out'}">${t.amount >= 0 ? '+' : '−'}${fmtTk(Math.abs(t.amount))}</span></div>`).join('') : '<p class="muted">এখনো কোনো লেনদেন নেই।</p>'}</div>`;
+
+    ${(st.appGift ?? 200) > 0 && !wallet.appGift ? `<div class="card bonus-card"><div class="row-between"><b>অ্যাপ ইনস্টল করে ${fmtTk(st.appGift ?? 200)} নাও</b><a class="btn small cta" href="#/app">ইনস্টল</a></div></div>` : ''}
+    <div id="refSlot"></div>`;
+  const showTab = (k) => {
+    walletTab = k;
+    $$('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== k; });
+    $$('[data-wt]').forEach((b) => b.classList.toggle('on', b.dataset.wt === k));
+  };
+  $$('[data-wt]').forEach((b) => b.onclick = () => showTab(b.dataset.wt));
+  showTab(walletTab);
+  $$('[data-amt]').forEach((b) => b.onclick = () => { $('#tAmt').value = b.dataset.amt; $$('[data-amt]').forEach((x) => x.classList.toggle('on', x === b)); });
   // back from the payment page
   const pay = (location.hash.match(/[?&]pay=(ok|review|fail)/) || [])[1];
   if (pay) {

@@ -1,0 +1,159 @@
+// Information pages (about, contact, terms, refund ...). The owner edits them in the admin panel;
+// until a page is published, visitors do not see it. Saved as config/page_{id}; the shared facts and
+// the list of published pages are in config/siteinfo.
+import { esc, ic } from './ui.js';
+
+const DRAFT = {
+  about: ['আমাদের সম্পর্কে', `Orbit Academy সাভারের একটি শিক্ষা প্রতিষ্ঠান। ২০২৪ সাল থেকে আমরা HSC ও SSC শিক্ষার্থীদের অফলাইন ক্লাস নিচ্ছি। এই ওয়েবসাইট আমাদের অনলাইন প্ল্যাটফর্ম।
+
+## আমরা কী দিই
+- অধ্যায়ভিত্তিক MCQ প্র্যাকটিস ও ব্যাখ্যা
+- মডেল টেস্ট ও অগ্রগতির হিসাব
+- অনলাইন কোর্স ও ভিডিও ক্লাস
+- বই ও শিক্ষা উপকরণ
+
+## আমাদের লক্ষ্য
+[আপনার ভাষায় ২-৩ লাইন]
+
+## শিক্ষক
+[শিক্ষকদের নাম, বিষয় ও অভিজ্ঞতা]`],
+  contact: ['যোগাযোগ', `যেকোনো প্রশ্ন বা সমস্যায় আমাদের জানাও।
+
+## ঠিকানা
+১৫, মোস্তফা মিয়া প্লাজা, ২৭ চাপাইন রোড, ডগরমুড়া (শাহবাগ ৩ রাস্তার মোড়), সাভার, ঢাকা ১৩৪৩
+
+## ফোন ও WhatsApp
+০১৯৪০৩৯৭৭০৩
+
+## ইমেইল
+[প্রতিষ্ঠানের ইমেইল]
+
+## খোলা থাকে
+প্রতিদিন সকাল ৮টা থেকে রাত ১১টা`],
+  terms: ['ব্যবহারের শর্ত', `এই ওয়েবসাইট বা অ্যাপ ব্যবহার করলে নিচের শর্তগুলো প্রযোজ্য।
+
+## অ্যাকাউন্ট
+- সঠিক নাম ও নিজের মোবাইল নম্বর দিতে হবে।
+- একটি অ্যাকাউন্ট একজনের, একসাথে একটি ডিভাইসে চলে।
+- পাসওয়ার্ড গোপন রাখার দায়িত্ব ব্যবহারকারীর।
+
+## পেমেন্ট
+- সব দাম বাংলাদেশি টাকায়।
+- সাবস্ক্রিপশনে অনুশীলনের অধ্যায় ও মডেল টেস্ট খোলে। কোর্স, বই ও লাইভ ক্লাস আলাদা।
+- ওয়ালেটের গিফট বা বোনাস টাকা শুধু ডিজিটাল পণ্যে খরচ করা যায়।
+
+## কনটেন্ট
+আমাদের প্রশ্ন, ব্যাখ্যা, ভিডিও ও শিট অনুমতি ছাড়া কপি, বিক্রি বা শেয়ার করা যাবে না।
+
+## অ্যাকাউন্ট বন্ধ
+শর্ত ভাঙলে আমরা অ্যাকাউন্ট সাময়িক বা স্থায়ীভাবে বন্ধ করতে পারি।
+
+সর্বশেষ হালনাগাদ: [তারিখ]`],
+  refund: ['রিফান্ড ও রিটার্ন নীতি', `## কোর্স ও সাবস্ক্রিপশন
+ডিজিটাল পণ্য কেনার [কত] দিনের মধ্যে, ব্যবহার শুরু না হলে, টাকা ফেরত চাওয়া যাবে।
+
+## বই
+- ভুল, ছেঁড়া বা ত্রুটিপূর্ণ বই পেলে [কত] দিনের মধ্যে জানালে বদলে দেওয়া হবে।
+- পড়া বা দাগ দেওয়া বই ফেরত নেওয়া হয় না।
+
+## ওয়ালেট
+ভুলে বেশি টাকা পাঠালে যাচাই করে ফেরত দেওয়া হবে।
+
+## টাকা ফেরত
+অনুমোদনের পর [কত] কর্মদিবসের মধ্যে একই মাধ্যমে টাকা পাঠানো হবে।
+
+যোগাযোগ: ০১৯৪০৩৯৭৭০৩`],
+  delivery: ['ডেলিভারি নীতি', `## বই ও উপকরণ
+- কুরিয়ারে সারা বাংলাদেশে পাঠানো হয়।
+- ঢাকার ভেতরে [কত] দিন, বাইরে [কত] দিন।
+- ডেলিভারি চার্জ অর্ডারের সময় দেখানো হয়।
+
+## ডিজিটাল পণ্য
+কোর্স ও সাবস্ক্রিপশন পেমেন্ট নিশ্চিত হলে সাথে সাথে অ্যাকাউন্টে চালু হয়।`],
+  privacy: ['গোপনীয়তা নীতি', `## কী তথ্য নিই
+নাম, মোবাইল নম্বর, ইমেইল (দিলে), পড়ার অগ্রগতি আর অর্ডারের ঠিকানা।
+
+## কেন নিই
+অ্যাকাউন্ট চালানো, পণ্য পৌঁছানো, ফলাফল দেখানো আর দরকারি খবর জানানোর জন্য।
+
+## কার সাথে শেয়ার হয়
+- ডেলিভারির জন্য কুরিয়ার
+- পেমেন্টের জন্য পেমেন্ট গেটওয়ে
+- SMS পাঠাতে SMS সেবাদাতা
+- সাইট চালাতে Google Firebase
+- বিজ্ঞাপনের ফল মাপতে Meta Pixel
+
+আমরা তোমার তথ্য বিক্রি করি না।
+
+## তোমার অধিকার
+তথ্য দেখা, ঠিক করা বা মুছে ফেলার জন্য আমাদের জানাও: ০১৯৪০৩৯৭৭০৩`],
+  faq: ['সাধারণ প্রশ্ন', `## অ্যাকাউন্ট কীভাবে খুলব?
+"নতুন অ্যাকাউন্ট" চেপে নাম, মোবাইল নম্বর ও পাসওয়ার্ড দাও, তারপর SMS-এর কোড বসাও।
+
+## পাসওয়ার্ড ভুলে গেলে?
+লগইন পাতার "পাসওয়ার্ড ভুলে গেছি" চাপো।
+
+## টাকা পাঠানোর পর কী করব?
+ওয়ালেট পাতায় TrxID দিয়ে অনুরোধ পাঠাও। যাচাই হলে SMS পাবে।
+
+## প্ল্যান কিনলে কী খুলবে?
+সব বিষয়ের অনুশীলনের অধ্যায় ও মডেল টেস্ট।`],
+};
+export const PAGE_IDS = Object.keys(DRAFT);
+export const draftOf = (id) => ({ title: DRAFT[id][0], body: DRAFT[id][1], images: [], published: false });
+export const titleOf = (id) => (DRAFT[id] || [id])[0];
+export const hasBlanks = (text) => /\[[^\]]{1,60}\]/.test(String(text || ''));
+
+// plain text: "## " a heading, "- " a list line, an empty line a new paragraph. Everything is escaped.
+export function bodyHtml(body) {
+  return String(body || '').replace(/\r/g, '').split(/\n{2,}/).map((block) => {
+    let html = '';
+    let list = [];
+    let para = [];
+    const flush = () => {
+      if (list.length) { html += `<ul>${list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`; list = []; }
+      if (para.length) { html += `<p>${para.map(esc).join('<br>')}</p>`; para = []; }
+    };
+    for (const line of block.split('\n')) {
+      if (line.startsWith('## ')) { flush(); html += `<h3>${esc(line.slice(3))}</h3>`; } else if (line.startsWith('- ')) { if (para.length) flush(); list.push(line.slice(2)); } else if (line.trim()) { if (list.length) flush(); para.push(line); }
+    }
+    flush();
+    return html;
+  }).join('');
+}
+
+let info = null;
+export async function siteInfo(S, fresh = false) {
+  if (!info || fresh) info = (await S.getOne('config', 'siteinfo').catch(() => null)) || {};
+  return info;
+}
+
+export async function renderPage(S, root, id, { setTop, staff = false }) {
+  if (!DRAFT[id]) { root.innerHTML = '<div class="card">পাতাটি পাওয়া যায়নি।</div>'; return; }
+  const saved = await S.getOne('config', `page_${id}`).catch(() => null);
+  const page = saved || draftOf(id);
+  const site = await siteInfo(S);
+  if (!page.published && !staff) { root.innerHTML = '<div class="card muted">পাতাটি শিগগিরই আসছে।</div>'; return; }
+  setTop(page.title || titleOf(id), true);
+  root.innerHTML = `<article class="doc">
+    ${page.published ? '' : '<div class="card demo-note small">খসড়া — শুধু আপনি দেখছেন। অ্যাডমিন থেকে প্রকাশ করলে সবাই দেখবে।</div>'}
+    <header class="doc-head"><img src="icons/logo-192.png" alt=""><h1>${esc(page.title || titleOf(id))}</h1></header>
+    ${(page.images || []).map((src) => (/^(data:image\/|https:\/\/)/.test(src) ? `<img class="doc-img" src="${esc(src)}" alt="">` : '')).join('')}
+    <div class="card doc-body">${bodyHtml(page.body)}</div>
+    ${id === 'contact' ? '<a class="btn block big" href="https://wa.me/8801940397703" target="_blank" rel="noopener">WhatsApp করো</a>' : ''}
+  </article>`;
+  footer(root.querySelector('.doc'), site);
+}
+
+// links to the published pages, the company facts and the payment methods, under any page
+export function footer(el, site) {
+  if (!el) return;
+  el.querySelector(':scope > .site-foot')?.remove();
+  const live = PAGE_IDS.filter((p) => (site.published || []).includes(p));
+  const banner = /^(data:image\/|https:\/\/)/.test(site.banner || '') ? `<img class="pay-banner" src="${esc(site.banner)}" alt="পেমেন্ট মাধ্যম">` : '';
+  el.insertAdjacentHTML('beforeend', `<footer class="site-foot">
+    ${live.length ? `<nav>${live.map((p) => `<a href="#/page/${p}">${titleOf(p)}</a>`).join('')}</nav>` : ''}
+    ${banner}
+    <small>${[site.licence ? `ট্রেড লাইসেন্স: ${esc(site.licence)}` : '', site.email ? `${ic('mail')} ${esc(site.email)}` : ''].filter(Boolean).join(' · ')}</small>
+    <small>© ${new Date().getFullYear()} Orbit Academy</small></footer>`);
+}

@@ -298,6 +298,7 @@ async function guestRoute() {
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);
     case 'privacy': return shopx.renderPrivacy();
+    case 'page': return import('./pages.js').then((m) => m.renderPage(S, root, parts[1], { setTop, staff: staffUser }));
     case 'parent': return import('./parent.js').then((m) => m.renderParent(parts[1], { S, root, setTop }));
     case 'gift': askLogin('#/' + parts.join('/'), 'গিফট কোড ব্যবহার করতে লগইন করো — অ্যাকাউন্ট না থাকলে এক মিনিটে খুলে নাও'); return;
     default:
@@ -308,7 +309,8 @@ async function guestRoute() {
 }
 function renderPublicHome() {
   setTop(APP_NAME, false);
-  return landing.renderLanding({ S, root, go, settings: guestSettings || {}, courseCard: shop.courseCard, bookMini: shop.bookMini });
+  await landing.renderLanding({ S, root, go, settings: guestSettings || {}, courseCard: shop.courseCard, bookMini: shop.bookMini });
+  return import('./pages.js').then(async (m) => m.footer(root, await m.siteInfo(S))).catch(() => {});
 }
 
 // ---------------- one device at a time ----------------
@@ -684,6 +686,7 @@ function renderAuth(mode = 'login') {
     }
   };
   showable(root);
+  import('./pages.js').then(async (m) => m.footer($('.landing-wrap')?.parentElement, await m.siteInfo(S))).catch(() => {});
   $('#go').onclick = submit;
   bindWa();
   $('#pw').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
@@ -820,6 +823,7 @@ function route() {
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);
     case 'privacy': return shopx.renderPrivacy();
+    case 'page': return import('./pages.js').then((m) => m.renderPage(S, root, parts[1], { setTop, staff: staffUser }));
     case 'parent': return import('./parent.js').then((m) => m.renderParent(parts[1], { S, root, setTop }));
     case 'gift': return import('./giftcode.js').then((m) => m.renderGift(parts[1], { S, root, setTop, user, settings, after: () => plus.refresh() }));
     case 'growth': return growth.renderGrowth();
@@ -958,10 +962,9 @@ function renderHome() {
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${guide}
-    ${newbie ? '' : `<div id="texSlot"></div>${planNotice()}<div id="instSlot"></div><div id="pushSlot"></div><div id="growSlot"></div>${study.dailyCard()}`}
-    ${newbie && track === 'board' ? '' : trackBar()}
-    ${newbie ? '' : plus.homeTop()}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}
+    ${newbie ? '' : `<div id="texSlot"></div>${planNotice()}`}
+    ${newbie && track === 'board' ? '' : trackBar()}
     <div class="section-h" id="subjH"><h3>${newbie ? 'তোমার বিষয়গুলো' : 'বিষয়সমূহ'}</h3><span class="muted small">${esc(TRACKS[track].name)}</span></div>
     ${subs.length ? `<div class="grid subjects">${subs.map(({ s, chaps }, si) => {
       const pct = chaps.reduce((a, c) => a + chapterPct(bankKey(chapterKey(level, s.id, c.id), track, curVer())), 0) / chaps.length;
@@ -970,10 +973,13 @@ function renderHome() {
         <span class="nm">${esc(s.name)}</span>
         <span class="subj-meta"><span>${toBn(chaps.length)}টি অধ্যায়</span><b>${toBn(Math.round(pct))}%</b></span>${progressBar(pct)}</button>`;
     }).join('')}</div>` : `<div class="card empty-state"><div class="big">${icon('book')}</div>${esc(TRACKS[track].name)}-এ তোমার বিভাগের জন্য এখনো কোনো অধ্যায় যোগ হয়নি।<br>শিগগিরই আসছে!</div>`}
+    ${newbie ? '' : study.dailyCard()}
     ${weak.length ? `<div class="section-h"><h3>আজ এগুলোতে জোর দাও</h3></div><div class="card flat">
       
       ${weak.map((w) => `<button class="chap" data-weak="${esc(w.key)}" data-ti="${w.ti}"><span class="no" style="background:var(--bad-soft);color:var(--bad)">${toBn(w.acc)}%</span>
-        <span class="body"><span class="nm">${esc(w.topic)}</span><span class="meta"><span>${esc(w.subject)} · ${esc(w.chapter)}</span></span></span></button>`).join('')}</div>` : ''}`;
+        <span class="body"><span class="nm">${esc(w.topic)}</span><span class="meta"><span>${esc(w.subject)} · ${esc(w.chapter)}</span></span></span></button>`).join('')}</div>` : ''}
+    ${newbie ? '' : plus.homeTop()}
+    ${newbie ? '' : `<div id="growSlot"></div><div id="pushSlot"></div><div id="instSlot"></div>`}`;
   bindTrackBar(() => renderHome());
   if ($('#guideOff')) {
     $('#guideOff').onclick = () => { localStorage.setItem(`orbit_guide_off_${user.uid}`, '1'); renderHome(); };
@@ -2030,6 +2036,7 @@ function renderProfile() {
   $('#pwa').onclick = () => go('#/whatsapp');
   $('#pwal').onclick = () => go('#/wallet');
   $('#ptheme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  import('./pages.js').then(async (m) => m.footer(root, await m.siteInfo(S))).catch(() => {});
   $('#pout').onclick = async () => { if (!(await askLogout())) return; await saveNow(); await S.signOut(); location.hash = ''; };
   $('#pout').insertAdjacentHTML('beforebegin', `<button class="btn ghost block" id="ppass" style="margin-bottom:8px">${ic('lock')} পাসওয়ার্ড বানাও / বদলাও</button>`);
   $('#ppass').onclick = () => passwordWindow(S, user.email);
