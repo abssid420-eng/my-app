@@ -211,9 +211,11 @@ function pageTabs(p) {
   const parts = [['বিবরণ', byTitle(/বিবরণ/)], ['যা থাকছে', byTitle(/যা থাকছে/)], ['তথ্য', byTitle(/তথ্য/)], ['মতামত', $('#rvBox', C().root)]].filter((x) => x[1]);
   const nav = document.createElement('nav');
   nav.className = 'bk-tabs';
-  nav.innerHTML = `${parts.map(([n], i) => `<button type="button" data-j="${i}">${n}</button>`).join('')}<button type="button" class="bk-share" aria-label="শেয়ার">${ic('send')} শেয়ার</button>`;
+  nav.innerHTML = `${p.previewCount || p.previewPdf ? `<button type="button" class="bk-read">${ic('book')} পড়ে দেখুন</button>` : ''}${parts.map(([n], i) => `<button type="button" data-j="${i}">${n}</button>`).join('')}<button type="button" class="bk-share" aria-label="শেয়ার">${ic('send')} শেয়ার</button>`;
   top.after(nav);
   $$('[data-j]', nav).forEach((b) => b.onclick = () => { const el = parts[+b.dataset.j][1]; window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 112, behavior: 'smooth' }); });
+  if ($('.bk-read', nav)) $('.bk-read', nav).onclick = () => openReader(p);
+  if (C().staff && p.type !== 'accessory' && !p.previewCount && !p.previewPdf) nav.insertAdjacentHTML('afterend', '<p class="small muted bk-nopeek">"একটু পড়ে দেখুন" বোতাম আনতে অ্যাডমিনে এই বইয়ের সূচিপত্র বা নমুনা পাতা আপলোড করুন (শুধু আপনি এই লেখা দেখছেন)।</p>');
   $('.bk-share', nav).onclick = async () => {
     const url = `${location.origin}${location.pathname}#/book/${p.id}`;
     try { if (navigator.share) await navigator.share({ title: p.title, url }); else { await navigator.clipboard.writeText(url); toast('লিংক কপি হয়েছে', 'ok'); } } catch (e) { /* closed without sharing */ }

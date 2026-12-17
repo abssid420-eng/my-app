@@ -259,3 +259,5 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 .bk-buybar .bar-cart { flex: none; width: 46px; padding: 0 !important; display: grid; place-items: center; }
 
 @media (max-width: 420px) { .bk-tabs { gap: 4px; } .bk-tabs button { padding: 6px 11px; font-size: .82rem; } .bk-tabs .bk-share { font-size: 0; padding: 6px 10px; } .bk-tabs .bk-share svg.i { width: 18px; height: 18px; } }
+.bk-tabs .bk-read { display: inline-flex; align-items: center; gap: 6px; background: var(--brand); border-color: var(--brand); color: #fff; }
+.bk-nopeek { margin: 0 4px 10px; }
