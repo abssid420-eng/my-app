@@ -129,9 +129,9 @@ export async function siteInfo(S, fresh = false) {
 }
 
 const HERO_LINE = { about: 'HSC ও SSC-এর প্রস্তুতি, সাভার থেকে সারা দেশে', contact: 'আমরা প্রতিদিন সকাল ৮টা থেকে রাত ১১টা পর্যন্ত আছি' };
+const WA_LINK = 'https://wa.me/8801940397703?text=%E0%A6%86%E0%A6%B8%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%AE%E0%A7%81%20%E0%A6%86%E0%A6%B2%E0%A6%BE%E0%A6%87%E0%A6%95%E0%A7%81%E0%A6%AE%2C%20Orbit%20Academy%20%E0%A6%B8%E0%A6%AE%E0%A7%8D%E0%A6%AA%E0%A6%B0%E0%A7%8D%E0%A6%95%E0%A7%87%20%E0%A6%9C%E0%A6%BE%E0%A6%A8%E0%A6%A4%E0%A7%87%20%E0%A6%9A%E0%A6%BE%E0%A6%87%E0%A5%A4';
 const CONTACT = [
   ['phone', 'কল করো', 'tel:01940397703'],
-  ['chat', 'WhatsApp', 'https://wa.me/8801940397703'],
   ['pin', 'ম্যাপ', 'https://maps.app.goo.gl/rNDx8gxpXXptneZU6'],
   ['users', 'Facebook', 'https://www.facebook.com/orbitacademyonline/'],
   ['video', 'YouTube', 'https://www.youtube.com/@OrbitAcademyOnline'],
@@ -161,6 +161,7 @@ export async function renderPage(S, root, id, { setTop, staff = false }) {
   root.innerHTML = `<article class="doc">
     ${page.published ? '' : '<div class="card demo-note small">খসড়া — শুধু আপনি দেখছেন। অ্যাডমিন থেকে প্রকাশ করলে সবাই দেখবে।</div>'}
     ${head}
+    ${id === 'contact' || id === 'about' ? `<a class="wa-big" href="${WA_LINK}" target="_blank" rel="noopener">${ic('chat')}<span><b>WhatsApp-এ মেসেজ দাও</b><small>চাপলেই সরাসরি আমাদের ইনবক্স · ০১৯৪০৩৯৭৭০৩</small></span></a>` : ''}
     ${id === 'about' ? '<div class="doc-stats" id="docStats" hidden></div>' : ''}
     ${id === 'contact' ? `<nav class="doc-acts">${CONTACT.map(([ico, label, href]) => `<a href="${href}" ${href.startsWith('tel:') ? '' : 'target="_blank" rel="noopener"'}><span>${ic(ico)}</span><b>${label}</b></a>`).join('')}</nav>` : ''}
     ${pics}
