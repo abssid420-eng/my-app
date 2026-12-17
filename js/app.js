@@ -1073,12 +1073,36 @@ function renderSubject(level, sid) {
   root.innerHTML = `
     ${trackBar()}
     ${activeLoc ? `<div class="lock-note">${ic('lock')} তুমি এখন <b>${esc(activeLoc.chapter.name)}</b> অধ্যায়ের মডেল টেস্ট দিচ্ছ। ${toBn(rules.questions)}-এ ${toBn(rules.pass)} না পাওয়া পর্যন্ত এই বিষয়ের অন্য অধ্যায়ের মডেল টেস্ট বন্ধ থাকবে। প্র্যাকটিস সবসময় খোলা।</div>` : ''}
-    <div class="card"><h2>${esc(s.name)}</h2><p class="muted small">${TRACKS[track].icon} ${esc(TRACKS[track].name)} · ${toBn(chaps.length)}টি অধ্যায় · যেকোনো অধ্যায় বেছে নাও</p></div>
+    ${subjectHead(s, chaps.map((c) => bankKey(chapterKey(level, s.id, c.id), track, curVer())))}
     ${full.fullCard(level, sid)}
+    ${chaps.length > 3 ? '<div class="st-filter"><button type="button" data-f="all" class="on">সব</button><button type="button" data-f="run">চলছে</button><button type="button" data-f="left">শুরু হয়নি</button><button type="button" data-f="done">শেষ</button></div>' : ''}
     ${chaps.length ? chaps.map((c) => chapterRow(bankKey(chapterKey(level, s.id, c.id), track, curVer()))).join('') : '<div class="card empty-state">এই স্ট্যান্ডার্ডে এই বিষয়ের অধ্যায় এখনো আসেনি।</div>'}`;
   bindTrackBar(() => renderSubject(level, sid));
   bindChapterRows();
   full.bindFullCard(level, sid);
+  bindSubjectTools();
+}
+// which state a chapter is in, for the filter chips
+const chapterState = (key) => (isPassed(key) ? 'done' : chapterPct(key) > 0 ? 'run' : 'left');
+function subjectHead(s, keys) {
+  const live = keys.filter((k) => index[k]);
+  const pct = live.length ? live.reduce((a, k) => a + chapterPct(k), 0) / live.length : 0;
+  const done = live.filter(isPassed).length;
+  // carry on where there is work: a chapter already started, else the first one not passed
+  const next = live.find((k) => chapterState(k) === 'run') || live.find((k) => chapterState(k) === 'left');
+  const loc = next ? findChapter(cur, next) : null;
+  return `<section class="st-head">
+    <div class="st-top"><div class="pct-ring light" style="--p:${pct}"><b>${toBn(Math.round(pct))}%</b></div>
+      <div class="grow"><h2>${esc(s.name)}</h2><p>${toBn(done)}/${toBn(live.length)} অধ্যায় শেষ</p></div></div>
+    ${loc ? `<button type="button" class="st-go" data-next="${esc(next)}"><span><small>${chapterState(next) === 'run' ? 'চালিয়ে যাও' : 'পরের অধ্যায়'}</small><b>${esc(loc.chapter.name)}</b></span>${ic('next')}</button>` : ''}
+  </section>`;
+}
+function bindSubjectTools() {
+  $$('[data-next]').forEach((b) => b.onclick = () => go(`#/c/${b.dataset.next}`));
+  $$('[data-f]').forEach((b) => b.onclick = () => {
+    $$('[data-f]').forEach((x) => x.classList.toggle('on', x === b));
+    $$('.chap[data-key]').forEach((row) => { row.hidden = b.dataset.f !== 'all' && chapterState(row.dataset.key) !== b.dataset.f; });
+  });
 }
 // ---------------- chapter ----------------
 async function renderChapter(key, section = '') {
@@ -1129,9 +1153,10 @@ async function renderChapter(key, section = '') {
       <button data-sec="exam" class="${section === 'exam' ? 'on' : ''}"><span class="big-ico ico-exam">${icon('exam')}</span><span class="t">এক্সাম</span>
         <span class="d">পাস ${toBn(rules.pass)}/${toBn(rules.questions)}</span></button>
     </div>
-    ${section ? '' : '<p class="hint">আগে ভিডিও, তারপর প্র্যাকটিস, শেষে এক্সাম।</p>'}
+    ${section ? '' : nextStep()}
     <div id="chVid"></div>
     <div id="secBox"></div>`;
+  $$('[data-step]').forEach((b) => b.onclick = () => (b.dataset.step === 'exam' || b.dataset.step === 'video' ? go(`#/c/${key}/${b.dataset.step}`) : go(`#/practice/${key}/${b.dataset.step}`)));
   $$('[data-sec]').forEach((b) => b.onclick = () => {
     if (section === b.dataset.sec) return;
     history.replaceState(null, '', `#/c/${key}/${b.dataset.sec}`);
@@ -1146,6 +1171,15 @@ async function renderChapter(key, section = '') {
   else if (section === 'exam') box.innerHTML = examSection();
   bindSection();
   if (section === 'practice') { fillSources(key); $('#sheetBtn').onclick = () => openSheet(key); }
+
+  // one clear suggestion from what the student has done in this chapter so far
+  function nextStep() {
+    const [step, title, note, btn] = wrongN >= 5 ? ['wrong', 'আগে ভুলগুলো ঠিক করো', `${toBn(wrongN)}টি প্রশ্নে ভুল হয়েছিল`, 'ভুল প্র্যাকটিস']
+      : !solved ? ['all', 'প্র্যাকটিস দিয়ে শুরু করো', `${toBn(meta.count)}টি প্রশ্ন, সময়ের চাপ নেই`, 'শুরু করো']
+        : pct < 50 && !testsN ? ['unsolved', 'আরও কিছু প্রশ্ন করো', `এখনো ${toBn(Math.max(0, meta.count - solved))}টি বাকি`, 'চালিয়ে যাও']
+          : ['exam', isPassed(key) ? 'আরও ভালো স্কোর করো' : 'এবার মডেল টেস্ট দাও', `পাস ${toBn(rules.pass)}/${toBn(rules.questions)}${bestEx ? ` · তোমার সেরা ${toBn(bestEx)}` : ''}`, 'টেস্ট দাও'];
+    return `<div class="card next-step"><span class="grow"><small>পরের কাজ</small><b>${title}</b><em>${note}</em></span><button type="button" class="btn" data-step="${step}">${btn}</button></div>`;
+  }
 
   function practiceSection() {
     return `
@@ -1311,7 +1345,7 @@ async function renderPractice(key, set) {  const loc = findChapter(cur, key);
   if (at > 0) {
     const resume = await askResume(at, list.length, title);
     if (resume) i = at; else { delete c.pp[set]; saveSoon(); }
-  }  let sessA = 0, sessC = 0;
+  }  let sessA = 0, sessC = 0, run = 0;
   const answered = {};
 
   const draw = () => {
@@ -1319,7 +1353,7 @@ async function renderPractice(key, set) {  const loc = findChapter(cur, key);
     const picked = answered[q.id] ?? -1;
     const done = picked >= 0;
     root.innerHTML = `
-      <div class="runbar"><span class="small grow"><b>${esc(title)}</b> · ${toBn(i + 1)}/${toBn(list.length)}</span>
+      <div class="runbar"><button type="button" class="q-map grow" id="qmap"><b>${esc(title)}</b> · ${toBn(i + 1)}/${toBn(list.length)} ▾</button>
         <span class="chip ok">${ic('check')} ${toBn(sessC)}</span><span class="chip bad">${ic('close')} ${toBn(sessA - sessC)}</span></div>
       ${progressBar(((i + (done ? 1 : 0)) / list.length) * 100)}
       <div class="spacer"></div>
@@ -1337,6 +1371,23 @@ async function renderPractice(key, set) {  const loc = findChapter(cur, key);
         <button class="btn" id="next">${i === list.length - 1 ? 'শেষ ✔' : done ? 'পরের প্রশ্ন →' : 'বাদ দাও →'}</button>
       </div>`;
     if (done) $('.opts', root).classList.add('locked');
+    const jump = (to) => { if (to < 0 || to >= list.length) return; i = to; if (remember) { c.pp[set] = list[i].id; saveSoon(); } draw(); window.scrollTo(0, 0); };
+    $('#qmap').onclick = () => {
+      // green: right, red: wrong, plain: not answered yet
+      const mark = (x) => (answered[x.id] !== undefined ? (answered[x.id] === x.ans ? 'ok' : 'bad') : c.w[x.id] ? 'bad' : c.s[x.id] ? 'ok' : '');
+      const md = modal(`<h2>প্রশ্নে যাও</h2><div class="qgrid">${list.map((x, n) => `<button type="button" data-j="${n}" class="${mark(x)} ${n === i ? 'cur' : ''}">${toBn(n + 1)}</button>`).join('')}</div>`);
+      $$('[data-j]', md.el).forEach((b) => b.onclick = () => { md.close(); jump(+b.dataset.j); });
+    };
+    let from = null;
+    const box = $('#qbox');
+    box.ontouchstart = (e) => { const t = e.touches[0]; from = e.target.closest('.katex, table, pre, img') ? null : [t.clientX, t.clientY]; };
+    box.ontouchend = (e) => {
+      if (!from) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - from[0];
+      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(t.clientY - from[1]) * 2) jump(i + (dx < 0 ? 1 : -1));
+      from = null;
+    };
     $$('.opt', root).forEach((b) => b.onclick = () => {
       if (answered[q.id] !== undefined) return;
       const p = +b.dataset.opt;
@@ -1344,6 +1395,8 @@ async function renderPractice(key, set) {  const loc = findChapter(cur, key);
       const ok = recordAnswer(key, q, p);
       c.pa++; if (ok) c.pc++;
       sessA++; if (ok) sessC++;
+      run = ok ? run + 1 : 0;
+      if (run && run % 5 === 0) toast(`টানা ${toBn(run)}টা সঠিক! দারুণ চলছে`, 'ok');
       if (remember) c.pp[set] = q.id;
       saveSoon();
       if (navigator.vibrate) navigator.vibrate(ok ? 20 : [40, 40, 40]);

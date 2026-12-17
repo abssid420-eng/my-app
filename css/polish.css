@@ -49,3 +49,23 @@ html:not([data-theme="dark"]) body .hub-grid4 .hub.c2 { background: #e6f6ee !imp
 html:not([data-theme="dark"]) body .hub-grid4 .hub.c3 { background: #fff4d9 !important; }
 html:not([data-theme="dark"]) body .hub-grid4 .hub.c4 { background: #eeeafd !important; }
 html:not([data-theme="dark"]) body .hub-grid4 .hub { border-color: transparent; }
+
+/* subject page head, filters, next step, question map */
+.st-head { background: var(--ink-navy); color: #fff; border-radius: 22px; padding: 16px; margin-bottom: 12px; box-shadow: var(--lift); }
+.st-top { display: flex; gap: 14px; align-items: center; } .st-head h2 { margin: 0; font-size: 19px; color: #fff; } .st-head p { margin: 2px 0 0; color: rgba(255,255,255,.75); font-size: 14px; }
+.st-go { width: 100%; margin-top: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border: 0; border-radius: 14px; background: #fff; color: #0b2b55; padding: 10px 14px; font: inherit; text-align: left; cursor: pointer; }
+.st-go span { display: flex; flex-direction: column; min-width: 0; } .st-go small { font-size: 12px; color: #526077; }
+.st-filter { display: flex; gap: 8px; overflow-x: auto; margin: 4px 0 10px; scrollbar-width: none; }
+.st-filter button { flex: none; padding: 7px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+.st-filter button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.chap[hidden] { display: none !important; }
+.next-step { display: flex; gap: 12px; align-items: center; border-left: 4px solid var(--gold); }
+.next-step span { display: flex; flex-direction: column; min-width: 0; } .next-step small { color: var(--muted); font-size: 12px; } .next-step em { font-style: normal; color: var(--muted); font-size: 13px; }
+.next-step .btn { flex: none; }
+.q-map { text-align: left; background: none; border: 0; color: inherit; font: inherit; font-size: 14px; cursor: pointer; padding: 6px 0; }
+.qgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 8px; max-height: 55vh; overflow: auto; }
+.qgrid button { height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+.qgrid button.ok { background: var(--ok-soft); border-color: var(--ok); } .qgrid button.bad { background: var(--bad-soft); border-color: var(--bad); }
+.qgrid button.cur { outline: 3px solid var(--brand); outline-offset: 1px; }
+.st-head .pct-ring::before, .st-head .pct-ring::after { background: var(--ink-navy); }
+.st-head .pct-ring b { color: #fff; position: relative; z-index: 1; }
