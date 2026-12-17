@@ -1,63 +1,122 @@
-// How the game zone's front page looks: who you are, a big card for playing with a friend, then the
-// games in three rows of picture cards, the season's top three and today's missions.
-import { esc, toBn, ic, progressBar } from './ui.js';
+// The game zone's front page. On a computer it is two columns (the games, and beside them who you
+// are, today's missions and the season); on a phone the same parts stack. Every number shown is the
+// student's own record.
+import { $, $$, esc, toBn, ic, progressBar, modal } from './ui.js';
 import { art } from './game-art.js';
 
-const card = (x, off) => `<button type="button" class="gz-card ${x.wide ? 'wide' : ''}" ${x.go ? `data-go="${x.go}"` : `data-solo="${x.solo}" ${off ? 'disabled' : ''}`} style="--h:${x.h}">
-  <span class="gz-art">${art(x.art)}</span><b>${x.name}</b><small>${x.note}</small></button>`;
+const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
 
-export function lobbyHtml({ r, list, last, me, boss, labs, formMark, sound }) {
+// what this student has already done in each game
+function records(p) {
+  const top = (o) => Math.max(0, ...Object.values(o || {}).filter((x) => typeof x === 'number'));
+  const stars = (o) => Object.values(o || {}).reduce((a, m) => a + sum(m), 0);
+  const n = (v, text) => (v ? text(toBn(v)) : '');
+  return {
+    boss: n(Object.keys(p.boss || {}).length, (v) => `${v}টি ব্যাজ`),
+    survival: n(top(p.surv), (v) => `সেরা ${v}টি টানা`),
+    rapid: n(top(p.rapid), (v) => `সেরা ${v}`),
+    vault: n(top(p.vault), (v) => `সেরা ${v}`),
+    levels: n(stars(p.lv), (v) => `★ ${v}`),
+    map: n(stars(p.map), (v) => `★ ${v}`),
+  };
+}
+
+// the last seven days, today on the right; a lit day is one with real study
+const week = (prog) => {
+  const days = prog.good || prog.days || {};
+  const names = ['র', 'সো', 'ম', 'বু', 'বৃ', 'শু', 'শ'];
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(Date.now() - (6 - i) * 86400000);
+    const on = (days[d.toLocaleDateString('en-CA')] || 0) > 0;
+    return `<li class="${on ? 'on' : ''} ${i === 6 ? 'now' : ''}"><i>${on ? '🔥' : ''}</i><span>${names[d.getDay()]}</span></li>`;
+  }).join('');
+};
+
+const card = (x, best, calm) => `<button type="button" class="gz-card ${calm ? 'calm' : ''} ${x.wide ? 'wide' : ''}" ${x.go ? `data-go="${x.go}"` : `data-solo="${x.solo}"`} style="--c:${x.c}">
+  <span class="gz-top"><span class="gz-ic">${art(x.art)}</span><em>${x.tag}</em></span>
+  <b>${x.name}</b><small>${x.note}</small>
+  <span class="gz-foot"><span>${(x.solo && best[x.solo]) || 'খেলা শুরু করো'}</span><i>→</i></span></button>`;
+
+const AGAIN = { boss: ['বস ফাইট', 'boss', '#f43f5e'], survival: ['সারভাইভাল', 'shield', '#8b5cf6'], rapid: ['র‍্যাপিড ফায়ার', 'bolt', '#f59e0b'], penalty: ['পেনাল্টি শুটআউট', 'ball', '#10b981'], ladder: ['ল্যাডার', 'ladder', '#06b6d4'], vault: ['ভল্ট', 'chest', '#fb923c'], match: ['জোড়া মিলাও', 'cards', '#f472b6'], levels: ['লেভেল ম্যাপ', 'map', '#818cf8'], map: ['বোর্ড ম্যাপ', 'star', '#a5b4fc'], hunt: ['ভুল শিকার', 'ghost', '#c084fc'] };
+
+export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
+  const g = AGAIN[lastGame];
+  const recent = g ? { solo: lastGame, name: g[0], art: g[1], c: g[2] } : null;
   const t = r.tier;
   const toNext = t.next ? Math.min(100, ((r.rp - t.floor) / (t.next - t.floor)) * 100) : 100;
-  const off = !list.length;
-  const row = (title, note, items) => `<section class="gz-sec"><h3>${title}<small>${note}</small></h3><div class="gz-grid">${items.filter(Boolean).map((x) => card(x, off)).join('')}</div></section>`;
+  const best = records(prog);
+  const price = r.gems === null || r.gems === undefined ? 'ফ্রি' : `💎 ${toBn(r.gemCost)}`;
+  const row = (title, note, items, calm, cat) => `<section class="gz-sec" data-cat="${cat}"><h3>${title}<small>${note}</small></h3><div class="gz-grid">${items.filter(Boolean).map((x) => card(x, best, calm)).join('')}</div></section>`;
   const [first, second, third] = r.top;
   const step = (x, n) => (x ? `<div class="gz-step p${n} ${x.me ? 'me' : ''}"><i>${esc(x.name.slice(0, 1))}</i><b>${esc(x.name.split(' ')[0])}</b><small>${toBn(x.rp)}</small><span>${toBn(n)}</span></div>` : `<div class="gz-step p${n} empty"><i>?</i><b>খালি</b><small>—</small><span>${toBn(n)}</span></div>`);
-  return `
-    <header class="gz-hero">
-      <span class="gz-av">${esc(String(me || 'ত').trim().slice(0, 1))}</span>
-      <div class="grow"><b>${esc(String(me || '').split(' ')[0] || 'খেলোয়াড়')}</b><small>${esc(t.name)} · ${toBn(r.rp)} পয়েন্ট${r.streak > 1 ? ` · টানা ${toBn(r.streak)} জয়` : ''}</small></div>
-      ${r.gems === null || r.gems === undefined ? '' : `<a class="gz-gem" href="#/battle/gems">${art('gem')}<b>${toBn(r.gems)}</b><em>+</em></a>`}
-      <div class="gz-next">${progressBar(toNext)}<small>${t.next ? `${esc(t.nextName)} হতে আর ${toBn(t.next - r.rp)}` : 'সবচেয়ে ওপরের র‍্যাঙ্কে আছ'}</small></div>
-    </header>
+  const streak = (prog.streak || {}).n || 0;
 
-    <label class="gz-pick"><span>${ic('book')} কোন অধ্যায়ে খেলবে</span><select id="btCh">${list.length ? list.map((c) => `<option value="${esc(c.key)}" ${c.key === last ? 'selected' : ''}>${esc(c.subject)} — ${esc(c.name)}${formMark(c.key)}</option>`).join('') : '<option value="">আগে একটা অধ্যায় খোলো</option>'}</select></label>
+  return `<div class="gz-layout">
+  <aside class="gz-side">
+    <section class="gz-hero">
+      <div class="gz-who"><span class="gz-ring" style="--p:${Math.round(toNext)}"><span class="gz-av">${esc(String(me || 'ত').trim().slice(0, 1))}</span></span>
+        <div class="grow"><b>${esc(String(me || '').split(' ')[0] || 'খেলোয়াড়')}</b><small>${esc(t.name)} · ${toBn(r.rp)} পয়েন্ট</small></div>
+        ${r.gems === null || r.gems === undefined ? '' : `<a class="gz-gem" href="#/battle/gems" aria-label="জেম">${art('gem')}<b>${toBn(r.gems)}</b><em>+</em></a>`}</div>
+      <div class="gz-next">${progressBar(toNext)}<small>${t.next ? `${esc(t.nextName)} হতে আর ${toBn(t.next - r.rp)} পয়েন্ট` : 'সবচেয়ে ওপরের র‍্যাঙ্কে আছ'}</small></div>
+      <ul class="gz-stats"><li><b>${toBn(r.w)}</b><span>জয়</span></li><li><b>${toBn(r.streak)}</b><span>টানা জয়</span></li><li><b>${toBn(streak)}</b><span>দিনের স্ট্রিক</span></li></ul>
+      <ul class="gz-week" aria-label="গত ৭ দিন">${week(prog)}</ul>
+    </section>
+    <section class="gz-panel gz-mis"><h3>আজকের মিশন</h3>${r.missions.map((m) => `<div class="bt-mis ${m.got ? 'got' : ''}"><span class="grow"><b>${m.got ? '✅ ' : ''}${esc(m.label)}</b>${progressBar((m.have / m.need) * 100, m.got ? 'ok' : '')}</span><em>${toBn(m.have)}/${toBn(m.need)}<br>+${toBn(m.rp)}</em></div>`).join('')}</section>
+    <section class="gz-panel gz-season"><h3>এই মাসের সেরা</h3>
+      <div class="gz-podium">${step(second, 2)}${step(first, 1)}${step(third, 3)}</div>
+      ${r.top.slice(3, 8).map((x, i) => `<div class="bt-row ${x.me ? 'me' : ''}"><em>${toBn(i + 4)}</em><span class="grow">${esc(x.name)}${x.me ? ' (তুমি)' : ''}</span><b>${toBn(x.rp)}</b></div>`).join('')}
+      ${r.myPlace > 8 ? `<p class="small center">তোমার অবস্থান ${toBn(r.myPlace)} নম্বরে।</p>` : ''}</section>
+    ${r.log.length ? `<section class="gz-panel gz-log"><h3>আগের ম্যাচ</h3>${r.log.slice(0, 4).map((x) => `<a class="bt-row" href="#/battle/${esc(x.id)}"><em>${x.res === 'w' ? '🏆' : x.res === 'l' ? '✖' : '🤝'}</em><span class="grow">${esc(x.vs)}<small>${esc(x.title)}</small></span><b>${toBn(x.mine)}–${toBn(x.theirs)}</b></a>`).join('')}</section>` : ''}
+  </aside>
+
+  <div class="gz-main">
+    <input type="hidden" id="btCh" value="${esc(current ? current.key : '')}">
+    <button type="button" class="gz-pick ${current ? '' : 'need'}" id="btPick"><span class="gz-pick-ic">${ic('book')}</span>
+      <span class="grow"><small>কোন অধ্যায়ে খেলবে</small><b>${current ? `${esc(current.subject)} — ${esc(current.name)}` : 'অধ্যায় বেছে নাও'}</b></span><em>বদলাও</em></button>
 
     <section class="gz-duel">
-      <div class="gz-duel-art">${art('duel')}</div>
+      <div class="gz-duel-art">${art('vs')}</div>
       <h2>বন্ধুর সাথে 1v1</h2>
       <p>একই প্রশ্ন, একই সময়। তাড়াতাড়ি ঠিক দিলে বেশি পয়েন্ট।</p>
-      <div class="gz-duel-btns"><button type="button" id="btQuick" ${off ? 'disabled' : ''}>কুইক ম্যাচ</button><button type="button" class="line" id="btFriend" ${off ? 'disabled' : ''}>বন্ধুকে ডাকো</button></div>
-      <small>${r.left ? `আজ আরও ${toBn(r.left)}টি ম্যাচে র‍্যাঙ্ক বাড়বে` : 'আজকের র‍্যাঙ্ক ম্যাচ শেষ'}</small>
+      <div class="gz-duel-btns"><button type="button" id="btQuick">⚡ কুইক ম্যাচ</button><button type="button" class="line" id="btFriend">${ic('users')} বন্ধুকে ডাকো</button></div>
+      <small><i></i>${r.left ? `আজ আরও ${toBn(r.left)}টি ম্যাচে র‍্যাঙ্ক বাড়বে` : 'আজকের র‍্যাঙ্ক ম্যাচ শেষ'} · প্রতি ম্যাচ ${price}</small>
     </section>
 
+    <nav class="gz-chips" aria-label="খেলার ধরন"><button type="button" data-chip="all" class="on">সব খেলা</button><button type="button" data-chip="hot">⚔️ চ্যালেঞ্জ</button><button type="button" data-chip="calm">🌸 শান্ত</button><button type="button" data-chip="own">🎯 নিজের</button></nav>
+    ${recent ? `<button type="button" class="gz-again" data-solo="${recent.solo}"><span class="gz-ic" style="--c:${recent.c}">${art(recent.art)}</span><span class="grow"><small>শেষ খেলেছ</small><b>${recent.name}</b></span><em>আবার খেলো ▶</em></button>` : ''}
     ${row('চ্যালেঞ্জ', 'সাহস থাকলে', [
-    { solo: 'boss', art: 'boss', name: 'বস ফাইট', note: boss ? `${toBn(boss)}টি ব্যাজ পেয়েছ` : '৩টা লাইফ', h: 352 },
-    { solo: 'survival', art: 'shield', name: 'সারভাইভাল', note: 'এক ভুলেই আউট', h: 265 },
-    { solo: 'rapid', art: 'bolt', name: 'র‍্যাপিড ফায়ার', note: '৬০ সেকেন্ড', h: 32 },
-    { solo: 'penalty', art: 'ball', name: 'পেনাল্টি শুটআউট', note: '৫টা শট', h: 150 },
-    { solo: 'ladder', art: 'ladder', name: 'ল্যাডার', note: '১০ ধাপে চূড়ায়', h: 195 },
-    { solo: 'vault', art: 'chest', name: 'ভল্ট', note: 'থামবে, নাকি ঝুঁকি?', h: 18 },
-  ])}
+    { solo: 'boss', art: 'boss', name: 'বস ফাইট', note: '৩টা লাইফ, ১০টা প্রশ্ন', tag: price, c: '#f43f5e' },
+    { solo: 'survival', art: 'shield', name: 'সারভাইভাল', note: 'এক ভুলেই আউট', tag: price, c: '#8b5cf6' },
+    { solo: 'rapid', art: 'bolt', name: 'র‍্যাপিড ফায়ার', note: '৬০ সেকেন্ডের ঝড়', tag: price, c: '#f59e0b' },
+    { solo: 'penalty', art: 'ball', name: 'পেনাল্টি শুটআউট', note: '৫টা শট, ৮ সেকেন্ড', tag: price, c: '#10b981' },
+    { solo: 'ladder', art: 'ladder', name: 'ল্যাডার', note: '১০ ধাপে চূড়ায়', tag: price, c: '#06b6d4' },
+    { solo: 'vault', art: 'chest', name: 'ভল্ট', note: 'থামবে, নাকি ঝুঁকি?', tag: price, c: '#fb923c' },
+  ], false, 'hot')}
     ${row('শান্ত খেলা', 'তাড়া নেই, মন দিয়ে', [
-    { solo: 'match', art: 'cards', name: 'জোড়া মিলাও', note: 'প্রশ্ন আর উত্তর', h: 330 },
-    { go: '#/battle/garden', art: 'flower', name: 'আমার বাগান', note: 'পড়লে ফুল ফোটে', h: 165 },
-    { solo: 'levels', art: 'map', name: 'লেভেল ম্যাপ', note: 'ধাপে ধাপে', h: 215 },
-    { solo: 'map', art: 'star', name: 'বোর্ড ম্যাপ', note: 'সাল ধরে ৩ তারা', h: 46 },
-  ])}
+    { solo: 'match', art: 'cards', name: 'জোড়া মিলাও', note: 'প্রশ্ন আর উত্তর', tag: price, c: '#f472b6' },
+    { go: '#/battle/garden', art: 'flower', name: 'আমার বাগান', note: 'পড়লে ফুল ফোটে', tag: 'ফ্রি', c: '#2dd4bf' },
+    { solo: 'levels', art: 'map', name: 'লেভেল ম্যাপ', note: 'ধাপে ধাপে এগোও', tag: price, c: '#818cf8' },
+    { solo: 'map', art: 'star', name: 'বোর্ড ম্যাপ', note: 'সাল ধরে ৩ তারা', tag: price, c: '#a5b4fc' },
+  ], true, 'calm')}
     ${row('তোমার নিজের', 'নিজেকে ছাড়িয়ে যাও', [
-    { solo: 'hunt', art: 'ghost', name: 'ভুল শিকার', note: 'নিজের ভুলগুলো', h: 285 },
-    { go: '#/battle/card', art: 'badge', name: 'আমার কার্ড', note: 'রেটিং ও শেয়ার', h: 228 },
-    labs ? { go: '#/battle/lab', art: 'flask', name: 'সাবজেক্ট গেম', note: `${toBn(labs)}টি খেলা`, h: 178, wide: true } : null,
-  ])}
+    { solo: 'hunt', art: 'ghost', name: 'ভুল শিকার', note: 'নিজের ভুলগুলো', tag: price, c: '#c084fc' },
+    { go: '#/battle/card', art: 'badge', name: 'আমার কার্ড', note: 'রেটিং ও শেয়ার', tag: 'ফ্রি', c: '#60a5fa' },
+    labs ? { go: '#/battle/lab', art: 'flask', name: 'সাবজেক্ট গেম', note: `${toBn(labs)}টি খেলা`, tag: price, c: '#22d3ee', wide: true } : null,
+  ], false, 'own')}
+    <p class="muted small center"><button type="button" class="linkbtn small" id="btSound">${sound ? '🔊 সাউন্ড চালু' : '🔇 সাউন্ড বন্ধ'}</button></p>
+  </div></div>`;
+}
 
-    <section class="gz-sec"><h3>ডেইলি মিশন<small>রোজ নতুন</small></h3><div class="card">${r.missions.map((m) => `<div class="bt-mis ${m.got ? 'got' : ''}"><span class="grow"><b>${m.got ? '✅ ' : ''}${esc(m.label)}</b>${progressBar((m.have / m.need) * 100, m.got ? 'ok' : '')}</span><em>${toBn(m.have)}/${toBn(m.need)}<br>+${toBn(m.rp)}</em></div>`).join('')}</div></section>
-
-    <section class="gz-sec"><h3>এই মাসের সেরা<small>সিজন</small></h3>
-      <div class="gz-podium">${step(second, 2)}${step(first, 1)}${step(third, 3)}</div>
-      ${r.top.length > 3 ? `<div class="card">${r.top.slice(3).map((x, i) => `<div class="bt-row ${x.me ? 'me' : ''}"><em>${toBn(i + 4)}</em><span class="grow">${esc(x.name)}${x.me ? ' (তুমি)' : ''}</span><b>${toBn(x.rp)}</b></div>`).join('')}</div>` : ''}
-      ${r.myPlace > 10 ? `<p class="small center">তোমার অবস্থান ${toBn(r.myPlace)} নম্বরে।</p>` : ''}</section>
-
-    ${r.log.length ? `<section class="gz-sec"><h3>আগের ম্যাচ<small>ফল দেখো</small></h3><div class="card">${r.log.slice(0, 5).map((x) => `<a class="bt-row" href="#/battle/${esc(x.id)}"><em>${x.res === 'w' ? '🏆' : x.res === 'l' ? '✖' : '🤝'}</em><span class="grow">${esc(x.vs)}<small>${esc(x.title)}</small></span><b>${toBn(x.mine)}–${toBn(x.theirs)}</b></a>`).join('')}</div></section>` : ''}
-    <p class="muted small center"><button type="button" class="linkbtn small" id="btSound">${sound ? '🔊 সাউন্ড চালু' : '🔇 সাউন্ড বন্ধ'}</button></p>`;
+// the chapter chooser: a searchable list, grouped by subject
+export function pickChapter(chapters, current, onPick) {
+  const list = chapters.filter((c) => c.count >= 5);
+  const subjects = [...new Set(list.map((c) => c.subject))];
+  const m = modal(`<h2>${ic('book')} অধ্যায় বেছে নাও</h2><input class="input" id="gzFind" type="search" placeholder="অধ্যায় বা বিষয় খোঁজো" autocomplete="off">
+    <div class="gz-list">${list.length ? subjects.map((s) => `<div class="gz-grp"><h4>${esc(s)}</h4>${list.filter((c) => c.subject === s).map((c) => `<button type="button" data-k="${esc(c.key)}" class="${c.key === current ? 'on' : ''}" data-find="${esc(`${s} ${c.name}`.toLowerCase())}"><span class="grow">${esc(c.name)}</span>${c.mark || ''}<small>${toBn(c.count)} প্রশ্ন</small>${c.locked ? ic('lock') : ''}</button>`).join('')}</div>`).join('') : '<p class="muted">এখনো কোনো অধ্যায়ে প্রশ্ন নেই।</p>'}</div>`);
+  $('#gzFind', m.el).oninput = (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    $$('[data-k]', m.el).forEach((b) => { b.hidden = !!q && !b.dataset.find.includes(q); });
+    $$('.gz-grp', m.el).forEach((g) => { g.hidden = !$$('[data-k]', g).some((b) => !b.hidden); });
+  };
+  $$('[data-k]', m.el).forEach((b) => { b.onclick = () => { m.close(); onPick(list.find((c) => c.key === b.dataset.k)); }; });
 }

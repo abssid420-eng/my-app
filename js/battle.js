@@ -7,7 +7,7 @@ import { weakCard } from './weak.js';
 import { boardMap, penalty, playerCard, formOf, survival, levels, hunt, ladder, vault } from './modes.js';
 import { labHome, labPlay, puzzleList } from './lab.js';
 import { gemPage, shortScreen } from './gems.js';
-import { lobbyHtml } from './game-lobby.js';
+import { lobbyHtml, pickChapter } from './game-lobby.js';
 import { matchPairs, garden } from './calm.js';
 
 const ICON = { 'ব্রোঞ্জ': '🥉', 'সিলভার': '🥈', 'গোল্ড': '🥇', 'প্লাটিনাম': '💠', 'ডায়মন্ড': '💎', 'মাস্টার': '👑' };
@@ -61,17 +61,34 @@ export async function renderBattle(root, ctx, a, b) {
 async function lobby(root, ctx, here) {
   const [r, labs] = await Promise.all([ctx.S.battle({ do: 'home' }), puzzleList(ctx.S, ctx.level)]);
   if (!here()) return;
-  const list = ctx.chapters.filter((c) => c.count >= 5 && ctx.access(c.key)).sort((x, y) => y.solved - x.solved);
+  // a new student has opened nothing yet: every chapter with questions can be chosen, and a locked
+  // one is opened (as a free chapter, or through the plans) at the moment of playing
+  const playable = ctx.chapters.filter((c) => c.count >= 5);
   const last = localStorage.getItem('orbit_battle_ch');
-  root.innerHTML = lobbyHtml({
-    r, list, last, me: ctx.name, labs: labs.length, sound: soundOn(),
-    boss: Object.keys(ctx.prog.boss || {}).length,
-    formMark: (key) => { const f = formOf(ctx.prog.ch[key]); return f ? ` ${f.mark}` : ''; },
+  const current = playable.find((c) => c.key === last) || playable.filter((c) => ctx.access(c.key)).sort((x, y) => y.solved - x.solved)[0] || null;
+  root.innerHTML = lobbyHtml({ r, me: ctx.name, prog: ctx.prog, labs: labs.length, sound: soundOn(), current, lastGame: localStorage.getItem('orbit_battle_last') });
+  $$('[data-chip]').forEach((x) => { x.onclick = () => {
+    $$('[data-chip]').forEach((y) => y.classList.toggle('on', y === x));
+    $$('.gz-sec[data-cat]').forEach((sec) => { sec.hidden = x.dataset.chip !== 'all' && sec.dataset.cat !== x.dataset.chip; });
+  }; });
+  const choose = () => pickChapter(playable.map((c) => { const f = formOf(ctx.prog.ch[c.key]); return { ...c, locked: !ctx.access(c.key), mark: f ? `<span class="fa ${f.cls}">${f.mark}</span>` : '' }; }), $('#btCh').value, (c) => {
+    localStorage.setItem('orbit_battle_ch', c.key);
+    $('#btCh').value = c.key;
+    $('#btPick').classList.remove('need');
+    $('#btPick b').textContent = `${c.subject} — ${c.name}`;
   });
-  const start = async (mode, btn) => {
+  $('#btPick').onclick = choose;
+  // the chapter for a game, opened if need be; '' when the student has not chosen or said no
+  const ready = async () => {
     const key = $('#btCh').value;
-    if (!key) return;
+    if (!key) { choose(); return ''; }
+    if (!ctx.access(key) && !(await ctx.unlock(key))) return '';
     localStorage.setItem('orbit_battle_ch', key);
+    return key;
+  };
+  const start = async (mode, btn) => {
+    const key = await ready();
+    if (!key) return;
     btn.disabled = true;
     try {
       await ctx.flush();
@@ -83,7 +100,7 @@ async function lobby(root, ctx, here) {
     } catch (e) { toast(e.message, 'bad'); btn.disabled = false; }
   };
   $('#btQuick').onclick = () => start('quick', $('#btQuick'));
-  $$('[data-solo]').forEach((x) => { x.onclick = () => { const key = $('#btCh').value; if (!key) return; localStorage.setItem('orbit_battle_ch', key); ctx.go(`#/battle/${x.dataset.solo}/${key}`); }; });
+  $$('[data-solo]').forEach((x) => { x.onclick = async () => { const key = await ready(); if (!key) return; localStorage.setItem('orbit_battle_last', x.dataset.solo); ctx.go(`#/battle/${x.dataset.solo}/${key}`); }; });
   $$('[data-go]').forEach((x) => { x.onclick = () => ctx.go(x.dataset.go); });
   $('#btSound').onclick = () => { setSound(!soundOn()); $('#btSound').textContent = soundOn() ? '🔊 সাউন্ড চালু' : '🔇 সাউন্ড বন্ধ'; sound('right'); };
   $('#btFriend').onclick = () => start('friend', $('#btFriend'));

@@ -27,6 +27,7 @@ const ART = {
   badge: `<rect x="12" y="6" width="40" height="52" rx="8" fill="${W}"/><circle cx="32" cy="24" r="9" fill="${D}"/><path d="M19 46c2-11 24-11 26 0z" fill="${D}"/>${star(46, 12, 9, G)}`,
   flask: `<path d="M24 8h16M27 8v18L12 50c-2 4 0 8 5 8h30c5 0 7-4 5-8L37 26V8" fill="${W}" stroke="${W}" stroke-width="3" stroke-linejoin="round"/><path d="M19 40h26l7 11c1 2 0 4-3 4H15c-3 0-4-2-3-4z" fill="${P}"/><circle cx="28" cy="46" r="3" fill="${W}"/><circle cx="37" cy="50" r="2" fill="${W}"/>`,
   duel: `<circle cx="20" cy="30" r="15" fill="${W}"/><circle cx="44" cy="38" r="15" fill="${G}"/><circle cx="15" cy="28" r="2.5" fill="${D}"/><circle cx="25" cy="28" r="2.5" fill="${D}"/><path d="M14 35q6 5 12 0" stroke="${D}" stroke-width="2.5" fill="none"/><circle cx="39" cy="36" r="2.5" fill="${D}"/><circle cx="49" cy="36" r="2.5" fill="${D}"/><path d="M38 43q6 5 12 0" stroke="${D}" stroke-width="2.5" fill="none"/>${star(50, 12, 8, P)}`,
+  vs: `<circle cx="32" cy="32" r="27" fill="rgba(255,255,255,.1)" stroke="#7dd3fc" stroke-width="2" stroke-dasharray="6 5"/><path d="M20 4 6 30h9l-4 18 19-28h-9z" fill="${G}"/><path d="M50 16 36 40h9l-4 20 19-28h-9z" fill="#38e1ff"/><text x="32" y="40" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="20" font-weight="900" fill="${W}" stroke="#141a3c" stroke-width="4" paint-order="stroke">VS</text>`,
   gem: `<path d="M18 10h28l12 16-26 30L6 26z" fill="#5ad1ff"/><path d="M6 26h52L32 56z" fill="#2aa8f2"/><path d="m18 10 6 16-18 0zM46 10l-6 16h18z" fill="#8be0ff"/>`,
 };
 
