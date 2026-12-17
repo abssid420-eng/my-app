@@ -144,10 +144,10 @@ export async function renderDashboard(v) {
     <div class="rangebar">${Object.keys(ranges).map((r) => `<button data-r="${r}" class="${r === dashRange ? 'on' : ''}">${rangeName[r]}</button>`).join('')}
       <span class="muted small" style="align-self:center">আগের সমান সময়ের সাথে তুলনা ▲▼ · এখন অনলাইন: <b>${toBn(liveNow)}</b></span></div>
     ${todo.tickets + todo.reports + todo.topups + todo.claims ? `<div class="card" style="background:var(--warn-soft)"><b>${ic('sparkle')} আপনার কাজ বাকি:</b>
-      ${todo.topups ? ` <button class="linkbtn" data-tab="money">${ic('card')} রিচার্জ রিকোয়েস্ট ${toBn(todo.topups)}</button> ·` : ''}
-      ${todo.claims ? ` <button class="linkbtn" data-tab="campaigns">${ic('gift')} পুরস্কারের দাবি ${toBn(todo.claims)}</button> ·` : ''}
-      ${todo.tickets ? ` <button class="linkbtn" data-tab="tickets">${ic('ticket')} টিকেট ${toBn(todo.tickets)}</button> ·` : ''}
-      ${todo.reports ? ` <button class="linkbtn" data-tab="reports">${ic('alert')} ভুলের রিপোর্ট ${toBn(todo.reports)}</button>` : ''}</div>` : ''}
+      ${todo.topups ? ` <button class="linkbtn" data-tab="money">${ic('card')} রিচার্জ রিকোয়েস্ট <span class="nbadge">${toBn(todo.topups)}</span></button> ·` : ''}
+      ${todo.claims ? ` <button class="linkbtn" data-tab="campaigns">${ic('gift')} পুরস্কারের দাবি <span class="nbadge">${toBn(todo.claims)}</span></button> ·` : ''}
+      ${todo.tickets ? ` <button class="linkbtn" data-tab="tickets">${ic('ticket')} টিকেট <span class="nbadge">${toBn(todo.tickets)}</span></button> ·` : ''}
+      ${todo.reports ? ` <button class="linkbtn" data-tab="reports">${ic('alert')} ভুলের রিপোর্ট <span class="nbadge">${toBn(todo.reports)}</span></button>` : ''}</div>` : ''}
     <div class="kpis">
       <button class="kpi" data-m="active"><b>${toBn(k.active[0])}</b><span>সক্রিয় ছাত্র</span>${trend(k.active)}</button>
       <button class="kpi" data-m="time"><b>${hm(k.time[0])}</b><span>মোট পড়ার সময়</span>${trend(k.time)}</button>

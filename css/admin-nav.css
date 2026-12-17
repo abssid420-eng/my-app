@@ -158,3 +158,7 @@ button.a-row { cursor: pointer; }
 .st-tip { position: fixed; z-index: 90; padding: 5px 9px; border-radius: 8px; background: #111827; color: #fff; font-size: .78rem; pointer-events: none; white-space: nowrap; }
 .st-chart [hidden] { display: none; }
 #view .ex-grid > .field { align-self: end; }
+/* waiting work: a red count the eye cannot miss */
+.nbadge { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #dc2626; color: #fff; font-size: .76rem; font-weight: 800; line-height: 1; box-shadow: 0 0 0 3px rgba(220,38,38,.18); }
+.side button:has(.nbadge) .l { color: var(--text); font-weight: 700; }
+.abar .nbadge { min-width: 18px; height: 18px; font-size: .68rem; box-shadow: 0 0 0 2px var(--card); }
