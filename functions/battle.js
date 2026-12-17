@@ -7,6 +7,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 const xp = require('./xp');
 const { gemRules: gems } = require('./gems');
 const { dailyRules: dailyR } = require('./daily');
+const { trophyRules: trophy } = require('./trophies');
 
 const TIERS = [['ব্রোঞ্জ', 0], ['সিলভার', 100], ['গোল্ড', 250], ['প্লাটিনাম', 450], ['ডায়মন্ড', 700], ['মাস্টার', 1000]];
 const WIN = 25;
@@ -82,6 +83,7 @@ async function judge(db, id, uid, cfg) {
     if (ranked && res === 'l' && r.shieldDay !== today) { delta = 0; r.shieldDay = today; shield = true; }
     const comeback = ranked && res === 'w' && Date.now() - (r.lostAt || 0) < 30 * 60000;
     if (ranked) r.lostAt = res === 'l' ? Date.now() : 0;
+    if (comeback) r.cb = (r.cb || 0) + 1;
     r[res] += 1;
     r.played += 1;
     r.streak = res === 'w' ? r.streak + 1 : res === 'd' ? r.streak : 0;
@@ -213,6 +215,8 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
   if (d.do === 'pay') return gems.charge(db, uid, cfg, String(d.what || 'খেলা').slice(0, 40), true);
   if (d.do === 'win') return gems.win(db, uid, cfg);
   if (d.do === 'chest') return gems.chest(db, uid, cfg);
+  if (d.do === 'trophies') return trophy.list(db, uid);
+  if (d.do === 'claim') return trophy.claim(db, uid, cfg, String(d.item || ''));
   if (d.do === 'shop') return gems.shop(db, uid, cfg, String(d.item || ''), String(d.kind || ''));
 
   if (d.do === 'home') {
@@ -234,7 +238,10 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
       season: season(), rp: now.rp, tier: tierOf(now.rp), w: now.w, l: now.l, d: now.d, streak: now.streak, best: now.best, perfect: now.perfect, played: now.played,
       left: Math.max(0, cfg.battleRanked - (now.day === today ? now.ranked : 0)), log: now.log || [],
       missions: MISSIONS.map(([k, label, need]) => ({ label, need, have: Math.min(need, mis[k] || 0), rp: MISSION_RP, got: mis.got.includes(k) })),
-      top: top.slice(0, 10).map((x) => ({ name: x.name, rp: x.rp, tier: tierOf(x.rp).name, me: x.uid === uid })),
+      top: await Promise.all(top.slice(0, 8).map(async (x) => ({ name: x.name, rp: x.rp, tier: tierOf(x.rp).name, me: x.uid === uid, ...(await gems.look(db, x.uid)) }))),
+      prizes: gem.on ? trophy.waiting(await trophy.list(db, uid)) : 0,
+      // how far to the place just above
+      above: (() => { const i = top.findIndex((x) => x.uid === uid); return i > 0 ? top[i - 1].rp - top[i].rp + 1 : 0; })(),
       myPlace: top.findIndex((x) => x.uid === uid) + 1,
       speed: now.an ? Math.round(100 * Math.max(0, 1 - now.ms / now.an / ((now.sec || 20) * 1000))) : null,
       clutch: now.cn ? Math.round((100 * now.cr) / now.cn) : null,

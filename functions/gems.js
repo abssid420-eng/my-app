@@ -14,8 +14,14 @@ const SHOP = {
   t_crusher: { kind: 'title', name: 'বোর্ড ক্রাশার', price: 80 },
   t_clutch: { kind: 'title', name: 'ক্লাচ মাস্টার', price: 80 },
   t_unstop: { kind: 'title', name: 'অপ্রতিরোধ্য', price: 150 },
+  f_cosmic: { kind: 'frame', name: 'কসমিক অরবিট', price: 350 },
+  t_speed: { kind: 'title', name: 'স্পিডস্টার', price: 50 },
+  t_physics: { kind: 'title', name: 'ফিজিক্স জিনিয়াস', price: 100 },
+  t_math: { kind: 'title', name: 'ম্যাথ উইজার্ড', price: 100 },
+  e_stars: { kind: 'effect', name: 'সোনালি তারা', price: 180 },
+  e_bolt: { kind: 'effect', name: 'বিদ্যুৎ ঝলক', price: 220 },
 };
-const style = (g) => ({ owned: g.owned || [], frame: g.frame || '', title: (SHOP[g.title] || {}).name || '', titleId: g.title || '', wins3: (g.winCount || 0) % CHEST_EVERY, chests: g.chests || 0 });
+const style = (g) => ({ effect: g.effect || '', owned: g.owned || [], frame: g.frame || '', title: (SHOP[g.title] || {}).name || '', titleId: g.title || '', wins3: (g.winCount || 0) % CHEST_EVERY, chests: g.chests || 0 });
 
 const balanceOf = (g) => (g.welcome || 0) + Object.values(g.days || {}).reduce((a, d) => a + (d.mcq || 0) + (d.test || 0), 0) + Object.values(g.wins || {}).reduce((a, n) => a + n, 0) + (g.bought || 0) - (g.spent || 0);
 const staff = async (db, uid) => (await db.doc(`admins/${uid}`).get()).exists;
@@ -112,7 +118,7 @@ async function shop(db, uid, cfg, id, kind) {
   if (id && !item) throw new HttpsError('invalid-argument', 'জিনিসটি পাওয়া যায়নি।');
   const { g, out } = await update(db, uid, cfg, (x) => {
     x.owned = x.owned || [];
-    if (!id) { if (kind === 'frame') x.frame = ''; else x.title = ''; return 'ok'; }
+    if (!id) { if (['frame', 'title', 'effect'].includes(kind)) x[kind] = ''; return 'ok'; }
     if (!x.owned.includes(id)) {
       if (balanceOf(x) < item.price) return 'short';
       x.spent += item.price;
@@ -175,4 +181,22 @@ async function buy(db, uid, cfg, taka) {
   return summary(db, uid, cfg);
 }
 
-exports.gemRules = { balanceOf, charge, refund, summary, buy, win, duelPrize, chest, shop };
+// a prize that can be taken once ever
+async function claim(db, uid, cfg, id, amount, what) {
+  const { out } = await update(db, uid, cfg, (g) => {
+    g.claimed = g.claimed || [];
+    if (g.claimed.includes(id)) return 0;
+    g.claimed.push(id);
+    g.spent -= amount;
+    note(g, amount, `পুরস্কার: ${what}`);
+    return amount;
+  });
+  return out || 0;
+}
+// what others may see of a student's purchases
+async function look(db, uid) {
+  const g = (await db.doc(`gems/${uid}`).get()).data() || {};
+  return { frame: g.frame || '', title: (SHOP[g.title] || {}).name || '' };
+}
+
+exports.gemRules = { balanceOf, charge, refund, summary, buy, win, duelPrize, chest, shop, claim, look };

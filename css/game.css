@@ -262,3 +262,36 @@ body.gaming .bt-end.l h2 { color: #fb923c; }
 .bt-turn details { padding: 8px 0; border-top: 1px solid var(--line); }
 .bt-turn summary { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { body.clutch::after, .bt-grade { animation: none; } }
+
+/* ---------- trophy room, rank up, shop extras ---------- */
+.gz-trophy { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .1); color: inherit; text-decoration: none; font-size: 13px; }
+.gz-trophy i { font-style: normal; }
+.gz-trophy.ready { border-color: #ffd25e; background: rgba(255, 210, 94, .12); animation: gzNeed 1.4s ease-in-out infinite; }
+.gz-above { color: #38e1ff; font-weight: 700; }
+.gz-step .gm-title { font-size: 9px; padding: 1px 6px; white-space: nowrap; }
+.gz-step i.gz-ring-on { outline: 3px solid; outline-offset: 2px; }
+.gz-step i.f_fire { outline-color: #fb923c; box-shadow: 0 0 18px #f43f5e; }
+.gz-step i.f_gold { outline-color: #ffd25e; box-shadow: 0 0 18px #f2b63d; }
+.gz-step i.f_diamond, .gz-step i.f_cosmic { outline-color: #38e1ff; box-shadow: 0 0 20px #8b7bff; }
+.gz-frame.f_cosmic { position: relative; background: conic-gradient(from var(--spin, 0deg), #ffd25e, #ff8fb1, #8b7bff, #38e1ff, #ffd25e) !important; box-shadow: 0 0 24px rgba(139, 123, 255, .8); padding: 5px; border-radius: 50%; animation: fxHue 3s linear infinite; }
+.gz-frame.f_cosmic .gz-av { border-radius: 50%; }
+.gm-fx { font-size: 34px; line-height: 1.2; }
+.tr-rank, .tr-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); opacity: .65; }
+.tr-rank.done, .tr-row.done { opacity: 1; }
+.tr-rank .crest { width: 42px; height: 42px; flex: none; }
+.tr-rank small, .tr-row small { display: block; color: var(--muted); }
+.tr-rank em, .tr-row em { font-style: normal; white-space: nowrap; color: #ffd25e; font-weight: 700; font-size: 13px; }
+.tr-got { color: var(--ok) !important; }
+.tr-cup { font-size: 26px; }
+.rk-up { position: fixed; inset: 0; z-index: 1150; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 20px; background: rgba(7, 11, 20, .94); color: #fff; }
+.rk-up .fx-rays { top: calc(50% - 250px); width: 380px; height: 380px; }
+.rk-crest { position: relative; animation: fxStar .7s .2s ease-out both; }
+.rk-crest .crest { width: 150px; height: 150px; }
+.rk-up h2 { position: relative; color: #ffd25e; font-size: 36px; margin: 6px 0 0; }
+.rk-up p, .rk-up a, .rk-up button { position: relative; }
+.rk-up a svg { width: 18px; height: 18px; vertical-align: middle; }
+.fx-conf.star { width: auto; height: auto; background: none !important; font-style: normal; font-size: 22px; color: #ffd25e; }
+.fx-bolt { position: fixed; inset: 0; background: linear-gradient(115deg, transparent 40%, rgba(56, 225, 255, .55) 44%, transparent 46%, transparent 55%, rgba(255, 210, 94, .5) 58%, transparent 60%); animation: fxBolt 1.4s steps(6) forwards; }
+@keyframes fxHue { to { filter: hue-rotate(360deg); } }
+@keyframes fxBolt { 0% { opacity: 1; } 30% { opacity: .2; } 50% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .gz-frame.f_cosmic, .gz-trophy.ready, .rk-crest { animation: none; } }

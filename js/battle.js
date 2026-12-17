@@ -12,6 +12,7 @@ import { matchPairs, garden, trueFalse } from './calm.js';
 import { dailyFive } from './daily.js';
 import { crest } from './game-art.js';
 import { initFx } from './fx.js';
+import { trophyRoom, rankUp } from './trophies.js';
 
 const REACT = ['ভালো খেলেছ 👏', 'আবার হবে? 🔁', 'দারুণ 🔥', 'কাছাকাছি ছিল 😅'];
 let run = 0; // a new screen stops the timers of the old one
@@ -41,6 +42,7 @@ export async function renderBattle(root, ctx, a, b) {
   };
   try {
     if (a === 'gems') return await gemPage(root, ctx, here);
+    if (a === 'trophies') return await trophyRoom(root, ctx, here);
     if (a === 'garden') return garden(root, ctx);
     if (a === 'daily') return await dailyFive(root, ctx, here);
     if (a === 'truefalse' && b) return await trueFalse(root, ctx, b, here);
@@ -87,6 +89,8 @@ async function lobby(root, ctx, here) {
     $('#btPick b').textContent = `${c.subject} — ${c.name}`;
   });
   $('#btPick').onclick = choose;
+  localStorage.setItem('orbit_fx', (r.style || {}).effect || '');
+  rankUp(r.tier);
   // the chapter for a game, opened if need be; '' when the student has not chosen or said no
   const ready = async () => {
     const key = $('#btCh').value;

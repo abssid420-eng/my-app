@@ -38,9 +38,13 @@ function sparks(at) {
 
 export function confetti(n = 90) {
   if (calm()) return;
+  // the victory effect bought in the gem shop
+  const effect = localStorage.getItem('orbit_fx');
+  if (effect === 'e_bolt') { const z = document.createElement('div'); z.className = 'fx-bolt'; layer().appendChild(z); drop(z, 1500); }
   for (let i = 0; i < n; i += 1) {
     const s = document.createElement('i');
-    s.className = 'fx-conf';
+    s.className = effect === 'e_stars' ? 'fx-conf star' : 'fx-conf';
+    if (effect === 'e_stars') s.textContent = '★';
     s.style.cssText = `left:${Math.random() * 100}vw;background:${COLOURS[i % COLOURS.length]};animation-delay:${Math.random() * 0.8}s;animation-duration:${2 + Math.random() * 1.6}s;--sway:${(Math.random() - 0.5) * 160}px`;
     layer().appendChild(s);
     drop(s, 4600);

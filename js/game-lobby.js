@@ -57,7 +57,7 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
   const price = r.gems === null || r.gems === undefined ? 'ফ্রি' : `💎 ${toBn(r.gemCost)}`;
   const row = (title, note, items, calm, cat) => `<section class="gz-sec" data-cat="${cat}"><h3>${title}<small>${note}</small></h3><div class="gz-grid">${items.filter(Boolean).map((x) => card(x, best, calm)).join('')}</div></section>`;
   const [first, second, third] = r.top;
-  const step = (x, n) => (x ? `<div class="gz-step p${n} ${x.me ? 'me' : ''}"><i>${esc(x.name.slice(0, 1))}</i><b>${esc(x.name.split(' ')[0])}</b><small>${toBn(x.rp)}</small><span>${toBn(n)}</span></div>` : `<div class="gz-step p${n} empty"><i>?</i><b>সিট ফাঁকা</b><small>তুমি বসো!</small><span>${toBn(n)}</span></div>`);
+  const step = (x, n) => (x ? `<div class="gz-step p${n} ${x.me ? 'me' : ''}"><i class="${x.frame ? `gz-ring-on ${esc(x.frame)}` : ''}">${esc(x.name.slice(0, 1))}</i><b>${esc(x.name.split(' ')[0])}</b>${x.title ? `<em class="gm-title">${esc(x.title)}</em>` : ''}<small>${toBn(x.rp)}</small><span>${toBn(n)}</span></div>` : `<div class="gz-step p${n} empty"><i>?</i><b>সিট ফাঁকা</b><small>তুমি বসো!</small><span>${toBn(n)}</span></div>`);
   const streak = (prog.streak || {}).n || 0;
 
   return `<div class="gz-layout">
@@ -69,12 +69,14 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
       <div class="gz-next gz-tier">${crest(t.name)}<div class="grow">${progressBar(toNext)}<small>${t.next ? `${esc(t.nextName)} হতে আর ${toBn(t.next - r.rp)} পয়েন্ট` : 'সবচেয়ে ওপরের র‍্যাঙ্কে আছ'}</small></div></div>
       <ul class="gz-stats"><li><b>${toBn(r.w)}</b><span>জয়</span></li><li><b>${toBn(r.streak)}</b><span>টানা জয়</span></li><li><b>${toBn(streak)}</b><span>দিনের স্ট্রিক</span></li></ul>
       ${r.style ? `<a class="gz-chest ${r.style.chests ? 'ready' : ''}" href="#/battle/gems">${art('chest')}<span class="grow"><b>${r.style.chests ? `সিন্দুক খোলো! (${toBn(r.style.chests)}টি)` : 'জয়ের সিন্দুক'}</b><i><u style="width:${(r.style.wins3 / 3) * 100}%"></u></i></span><small>${toBn(r.style.wins3)}/৩ জয়</small></a>` : ''}
+      <a class="gz-trophy ${r.prizes ? 'ready' : ''}" href="#/battle/trophies"><span>🏆</span><b class="grow">${r.prizes ? `${toBn(r.prizes)}টি পুরস্কার অপেক্ষায়!` : 'ট্রফি ও র‍্যাঙ্কের রাস্তা'}</b><i>→</i></a>
       <ul class="gz-week" aria-label="গত ৭ দিন">${week(prog)}</ul>
     </section>
     <section class="gz-panel gz-mis"><h3>আজকের মিশন</h3>${r.missions.map((m) => `<div class="bt-mis ${m.got ? 'got' : ''}"><span class="grow"><b>${m.got ? '✅ ' : ''}${esc(m.label)}</b>${progressBar((m.have / m.need) * 100, m.got ? 'ok' : '')}</span><em>${toBn(m.have)}/${toBn(m.need)}<br>+${toBn(m.rp)}</em></div>`).join('')}</section>
     <section class="gz-panel gz-season"><h3>এই মাসের সেরা</h3>
       <div class="gz-podium">${step(second, 2)}${step(first, 1)}${step(third, 3)}</div>
       ${r.top.slice(3, 8).map((x, i) => `<div class="bt-row ${x.me ? 'me' : ''}"><em>${toBn(i + 4)}</em><span class="grow">${esc(x.name)}${x.me ? ' (তুমি)' : ''}</span><b>${toBn(x.rp)}</b></div>`).join('')}
+      ${r.above ? `<p class="small center gz-above">ওপরের জনকে টপকাতে আর মাত্র ${toBn(r.above)} পয়েন্ট!</p>` : ''}
       ${r.myPlace > 8 ? `<p class="small center">তোমার অবস্থান ${toBn(r.myPlace)} নম্বরে।</p>` : ''}</section>
     ${r.log.length ? `<section class="gz-panel gz-log"><h3>আগের ম্যাচ</h3>${r.log.slice(0, 4).map((x) => `<a class="bt-row" href="#/battle/${esc(x.id)}"><em>${x.res === 'w' ? '🏆' : x.res === 'l' ? '✖' : '🤝'}</em><span class="grow">${esc(x.vs)}<small>${esc(x.title)}</small></span><b>${toBn(x.mine)}–${toBn(x.theirs)}</b></a>`).join('')}</section>` : ''}
   </aside>
