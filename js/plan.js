@@ -1,6 +1,7 @@
 // A day-by-day study plan worked out from the exam date: what is left, how much a day, and which
 // chapters to do today. Nothing extra is stored; it follows the student's own progress.
 import { $$, esc, toBn, ic, icon, fmtDate, progressBar } from './ui.js';
+import { readinessHtml } from './extras.js';
 
 const DAY = 86400000;
 const REVISE = 0.15; // the last part of the time is kept for revision and model tests
@@ -50,6 +51,7 @@ export function renderPlan(root, { examDate, examName, chapters, go, setDate }) 
       <div class="plan-stats">${stat(p.mcqPerDay, 'MCQ রোজ')}${stat(p.perWeek, 'অধ্যায় সপ্তাহে')}${stat(p.left, 'অধ্যায় বাকি')}</div>
       <button class="cd-chip" id="cdSet">${ic('calendar')} তারিখ বদলাও</button></section>
     <div class="card"><div class="row-between"><b>অধ্যায় শেষ</b><span class="muted small">${toBn(p.done)} / ${toBn(p.total)}</span></div>${progressBar(p.total ? (p.done / p.total) * 100 : 0)}</div>
+    ${readinessHtml(chapters)}
     ${p.today.length ? `<div class="section-h"><h3>আজ এগুলো পড়ো</h3></div>${p.today.map((c, i) => `<button class="chap" data-pk="${esc(c.key)}">
       <span class="no">${toBn(i + 1)}</span><span class="body"><span class="nm">${esc(c.name)}</span><span class="meta"><span>${esc(c.subject)} · ${toBn(c.solved)}/${toBn(c.count)} MCQ</span></span></span>${ic('next')}</button>`).join('')}` : '<div class="card center">সব অধ্যায় শেষ। এখন মডেল টেস্ট আর ভুলগুলো রিভিশন করো।</div>'}
     <div class="card plan-way"><b>কীভাবে এগোবে</b>

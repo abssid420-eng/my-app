@@ -352,7 +352,7 @@ async function renderExamResults(id) {
   const hard = qstat.filter((x) => x.n).sort((a, b) => a.pct - b.pct).slice(0, 5);
   v.innerHTML = `
     <div class="kpi-mini"><span>পাঠানো <b>${toBn((e.to || []).length)}</b> জন</span><span>জমা <b>${toBn(subs.length)}</b></span><span>গড় MCQ <b>${toBn(avg)}%</b></span><span>সর্বোচ্চ <b>${toBn(best)}%</b></span><span>খাতা বাকি <b>${toBn(subs.filter((s) => s.status === 'submitted').length)}</b></span></div>
-    <div class="card"><div class="row-between"><h3 style="margin:0">${ic('users')} ছাত্ররা</h3><button class="btn small ghost" id="addMore">${ic('plus')} আরও ছাত্রকে পাঠান</button></div>
+    <div class="card"><div class="row-between"><h3 style="margin:0">${ic('users')} ছাত্ররা</h3><button class="btn small ghost" id="printPaper">প্রশ্নপত্র প্রিন্ট</button><button class="btn small ghost" id="addMore">${ic('plus')} আরও ছাত্রকে পাঠান</button></div>
       <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>ছাত্র</th><th>অবস্থা</th><th>MCQ</th>${e.nCq ? '<th>লিখিত</th>' : ''}<th>সময়</th><th></th></tr></thead><tbody>
       ${(e.to || []).map((u) => { const s = byUid[u]; return `<tr><td>${esc((e.names || {})[u] || 'ছাত্র')}</td>
         <td>${s ? (s.status === 'submitted' ? '<span class="chip warn">খাতা দেখা বাকি</span>' : '<span class="chip ok">পুরো</span>') : '<span class="chip">দেয়নি</span>'}</td>
@@ -365,6 +365,22 @@ async function renderExamResults(id) {
     <div class="card small muted">${e.info ? `নির্দেশনা: ${esc(e.info)} · ` : ''}${toBn(e.nMcq || 0)} MCQ${e.nCq ? ` + ${toBn(e.nCq)} লিখিত (${toBn(e.cqMax)} নম্বর)` : ''} · ${toBn(e.minutes)} মিনিট · পাঠানো ${fmtDate(e.createdAt)}${e.due ? ` · শেষ তারিখ ${fmtDate(new Date(e.due + 'T23:59').getTime())}` : ''}</div>`;
   $$('.qa-row .opts', v).forEach((o) => o.classList.add('locked'));
   $('#addMore').onclick = () => addStudents(e, () => renderExamResults(id));
+  $('#printPaper').onclick = () => printPaper(e, qd || {});
+}
+// a clean paper for the class: questions first, the answer key on its own page
+function printPaper(e, qd) {
+  const mcq = qd.mcq || [];
+  const box = document.createElement('div');
+  box.className = 'tx-print';
+  box.innerHTML = `<h2>${esc(e.title)}</h2><p>${esc(myName())} · সময় ${toBn(e.minutes)} মিনিট · পূর্ণমান ${toBn(mcq.length + (e.cqMax || 0))}</p>
+    ${mcq.map((q, i) => `<div class="tx-q"><b>${toBn(i + 1)}.</b>${questionHtml(q)}</div>`).join('')}
+    ${(qd.cq || []).map((c, i) => `<div class="tx-q"><b>লিখিত ${toBn(i + 1)} (${toBn(c.marks || 0)})</b><p>${esc(c.text)}</p>${c.img ? `<img src="${esc(c.img)}" alt="">` : ''}</div>`).join('')}
+    ${mcq.length ? `<div class="tx-key"><h3>উত্তরমালা</h3>${mcq.map((q, i) => `<span>${toBn(i + 1)}. ${'কখগঘঙ'[q.ans]}</span>`).join('')}</div>` : ''}`;
+  document.body.appendChild(box);
+  document.body.classList.add('print-paper');
+  const done = () => { document.body.classList.remove('print-paper'); box.remove(); removeEventListener('afterprint', done); };
+  addEventListener('afterprint', done);
+  print();
 }
 function addStudents(e, done) {
   const md = modal(`<h2>${ic('plus')} আরও ছাত্রকে পাঠান</h2><div class="row"><input class="input" id="aQ" placeholder="মোবাইল নম্বর বা ছাত্র আইডি" style="flex:1"><button class="btn" id="aF">${ic('search')}</button></div><div id="aR"></div>`);

@@ -17,12 +17,16 @@ export async function renderXpRules(v, { S }) {
   v.innerHTML = '<div class="spinner"></div>';
   let cfg;
   let events;
-  try { [cfg, events] = await Promise.all([S.getAppSettings().then((c) => c.xp || {}), S.listEvents().catch(() => [])]); } catch (e) { v.innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
+  let nudge = {};
+  try { [cfg, events] = await Promise.all([S.getAppSettings().then((c) => { nudge = c.nudge || {}; return c.xp || {}; }), S.listEvents().catch(() => [])]); } catch (e) { v.innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
   const weight = cfg.weight || {};
   const tiers = cfg.tiers || TIERS;
   const LADDER = [0, 2, 4, 6, 10, 14, 18, 23, 28, 35, 42, 50, 60, 72, 85, 100, 120, 145, 170, 200];
   const gifts = LADDER.map((x, i) => (cfg.ladder || [])[i] ?? x);
-  v.innerHTML = `<div id="xpClaims"></div>
+  v.innerHTML = `<div id="xpClaims"></div><div id="xpCost"></div>
+    <div class="card"><h3>${ic('bell')} নিজে থেকে নোটিফিকেশন</h3><p class="small muted">ছাত্র যে সময়ে পড়ে সেই সময়ে, অবস্থা দেখে একটা বার্তা যায় (স্ট্রিক, রিভিশন, পরীক্ষা, লেভেল, না আসা)। দিনে সর্বোচ্চ ১টা।</p>
+      <label class="check"><input type="checkbox" id="nudgeOn" ${nudge.on === false ? '' : 'checked'}> চালু</label>
+      <label class="field"><span>সপ্তাহে সর্বোচ্চ কয়টা</span><input type="number" id="nudgeWeek" min="1" max="7" value="${nudge.perWeek || 4}"></label></div>
     <div class="card"><h3>${ic('gift')} লেভেল পুরস্কার</h3><p class="small muted">প্রতি মাসে ছাত্র তার তখনকার লেভেলের গিফট চাইতে পারে; অনুরোধ ওপরে আসবে, আপনি পাঠালে তবেই ওয়ালেটে যাবে (শুধু অ্যাপের ভেতরে খরচযোগ্য)। লেভেল ২০-এর ওপরে শেষ সংখ্যাটাই থাকবে।</p>
       <div class="xp-ladder">${gifts.map((x, i) => `<label class="field"><span>লেভেল ${toBn(i + 1)} ৳</span><input type="number" min="0" max="5000" data-lad data-d="${LADDER[i]}" value="${x}"></label>`).join('')}</div>
       <div class="ex-grid three"><label class="field"><span>অ্যাকাউন্টের বয়স (দিন)</span><input type="number" min="0" data-xp="rewardAccountDays" data-d="30" value="${cfg.rewardAccountDays ?? 30}"></label><label class="field"><span>পরীক্ষায় কমপক্ষে %</span><input type="number" min="0" data-xp="rewardAccuracy" data-d="50" value="${cfg.rewardAccuracy ?? 50}"></label><label class="field"><span>এক ছাত্র মাসে সর্বোচ্চ কত টাকা</span><input type="number" min="0" data-xp="rewardMonthMax" data-d="200" value="${cfg.rewardMonthMax ?? 200}"></label><label class="field"><span>সবাই মিলে মাসে সর্বোচ্চ (০ = সীমা নেই)</span><input type="number" min="0" data-xp="rewardCap" data-d="0" value="${cfg.rewardCap ?? 0}"></label></div></div>
@@ -33,6 +37,7 @@ export async function renderXpRules(v, { S }) {
     ${events.length ? `<div class="card"><h3>কোন ক্যাম্পেইন কত গুরুত্বপূর্ণ</h3>${events.slice(0, 30).map((e) => `<div class="ex-sub"><span class="grow"><b>${esc(e.title || e.id)}</b></span><select data-w="${esc(e.id)}">${[1, 2, 3, 5].map((n) => `<option value="${n}" ${Number(weight[e.id] || 1) === n ? 'selected' : ''}>${toBn(n)}×</option>`).join('')}</select></div>`).join('')}</div>` : ''}
     <div class="row-end"><button type="button" class="btn ghost" id="xpReset">${ic('refresh')} আগের মানে ফেরান</button><button type="button" class="btn" id="xpSave">সেভ</button></div>`;
   claims($('#xpClaims', v), S);
+  if (S.engage) S.engage({ do: 'forecast' }).then((f) => { const el = $('#xpCost', v); if (el) el.innerHTML = `<div class="card"><h3>${ic('chart')} খরচের পূর্বাভাস</h3><p>আজকের লেভেল ধরে <b>${toBn(f.people)} জন</b> এ মাসে চাইতে পারে সর্বোচ্চ <b>৳${toBn(f.taka)}</b>।</p><p class="small muted">হিসাবে আছে ${toBn(f.students)} জন ছাত্র, যারা পয়েন্ট পাতা খুলেছে। শর্ত পূরণ না করলে বা না চাইলে খরচ কম হবে।</p></div>`; }).catch(() => {});
   const val = (k) => Number($(`[data-xp="${k}"]`, v).value) || 0;
   const example = () => {
     const day = Math.floor(Math.min(30, val('mcqCap')) / 10) * val('per10') + (val('dailyMin') <= 30 ? val('daily') : 0) + (val('quest20Need') <= 30 ? val('quest20') : 0) + val('test');
@@ -47,7 +52,7 @@ export async function renderXpRules(v, { S }) {
     xp.ladder = $$('[data-lad]', v).map((i) => Math.max(0, Number(i.value) || 0));
     xp.tiers = $$('[data-tier]', v).map((i) => i.value.trim() || i.dataset.d);
     xp.weight = Object.fromEntries($$('[data-w]', v).map((i) => [i.dataset.w, Number(i.value)]));
-    try { await S.saveAppSettings({ xp }); toast('সেভ হয়েছে — ছাত্ররা পাতা খুললেই নতুন নিয়ম দেখবে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
+    try { await S.saveAppSettings({ xp, nudge: { on: $('#nudgeOn', v).checked, perWeek: Math.min(7, Math.max(1, Number($('#nudgeWeek', v).value) || 4)) } }); toast('সেভ হয়েছে — ছাত্ররা পাতা খুললেই নতুন নিয়ম দেখবে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
   });
 }
 

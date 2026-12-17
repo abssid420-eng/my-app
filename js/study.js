@@ -1,6 +1,7 @@
 // Study helpers on top of chapter practice: a daily 10-question challenge, a revision page with
 // every mistake and bookmark across chapters, a quiz runner for mixed sets, and the exam countdown.
 import { celebrate } from './celebrate.js';
+import { dueIds } from './revise.js';
 import { findChapter } from './curriculum.js';
 import { splitBank } from './config.js';
 import { $, $$, esc, toBn, toast, modal, questionHtml, progressBar, ic, icon, shuffle, fmtDate } from './ui.js';
@@ -126,12 +127,12 @@ export function renderReview() {
   if ($('#revAll')) $('#revAll').onclick = () => C.go(`#/revise/${revTab}`);
 }
 export async function renderRevise(kind) {
-  C.setTop(kind === 'bm' ? 'বুকমার্ক রিভিশন' : 'ভুলগুলো রিভিশন', true);
+  C.setTop(kind === 'bm' ? 'বুকমার্ক রিভিশন' : kind === 'due' ? 'আজকের রিভিশন' : 'ভুলগুলো রিভিশন', true);
   C.root.innerHTML = '<div class="spinner"></div>';
   const items = [];
   for (const key of myKeys()) {
     const c = C.prog.ch[key];
-    const ids = c ? Object.keys(kind === 'bm' ? c.bm || {} : c.w || {}) : [];
+    const ids = !c ? [] : kind === 'due' ? dueIds(c) : Object.keys(kind === 'bm' ? c.bm || {} : c.w || {});
     if (!ids.length) continue;
     let qs;
     try { qs = await C.getQs(key); } catch { continue; }

@@ -2404,3 +2404,14 @@ body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .hub-grid4 .hub b, .hub-grid4 .hub span { color: #13233d; }
 .hub-grid4 .hub .hub-ico { background: #fff; border-radius: 12px; width: 40px; height: 40px; display: grid; place-items: center; }
 .wl-ways { text-align: center; margin: 8px 0 0; }
+
+/* a teacher's printed question paper */
+.tx-print { display: none; }
+@media print {
+  body.print-paper > *:not(.tx-print) { display: none !important; }
+  body.print-paper { background: #fff; color: #000; }
+  body.print-paper .tx-print { display: block; columns: 2; column-gap: 28px; font-size: 12px; }
+  .tx-print h2, .tx-print h2 + p { column-span: all; text-align: center; }
+  .tx-q { break-inside: avoid; margin-bottom: 10px; }
+  .tx-key { break-before: page; column-span: all; } .tx-key span { display: inline-block; min-width: 70px; margin-bottom: 4px; }
+}

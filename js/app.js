@@ -1,4 +1,7 @@
 import { initStore, normalizePhone, looksLikePhone } from './store.js';
+import { mark } from './revise.js';
+import { dueCount } from './revise.js';
+import { revisionCardHtml, boardTopicsHtml, keepOffline } from './extras.js';
 import { paywallOn } from './campaigns.js';
 import { askLogout, passwordWindow, showable } from './password.js';
 import { APP_NAME, TRACKS, GROUPS, VERSIONS, tracksFor, trackExam, bankKey, splitBank, REALTIME_UPDATE, ORG, paintContact } from './config.js';
@@ -444,6 +447,7 @@ function recordAnswer(key, q, picked, gapSec) {
   const keys = Object.keys(prog.days).sort();
   while (keys.length > 120) delete prog.days[keys.shift()];
   prog.tot.a++;
+  if (tried) mark(c, q.id, ok);
   plus.countAnswer(ok, !tried);
   if (ok) {
     prog.tot.c++;
@@ -845,7 +849,7 @@ function route() {
     case 'plan': { setTop('পড়ার প্ল্যান', true); return renderPlan(root, { examDate: profile.examDate, examName: profile.examName, chapters: planChapters(), go, setDate: () => study.bindCountdown(() => route()) }); }
     case 'weekly': setTop('সাপ্তাহিক পরীক্ষা', true); return renderWeekly(root, { S, level: profile.level || 'hsc', save: saveNow, prog });
     case 'ranking': setTop('লিডারবোর্ড', true); return renderRanking(root, { S, level: profile.level || 'hsc' });
-    case 'points': setTop('আমার পয়েন্ট', true); return renderPoints(root, { S, uid: user.uid, save: saveNow });
+    case 'points': setTop('আমার পয়েন্ট', true); return renderPoints(root, { S, uid: user.uid, save: saveNow, name: profile.name });
     case 'daily': return study.renderDaily();
     case 'learn': return shop.renderLearn();
     case 'courses': return shop.renderCourses(parts[1] === 'mine');
@@ -1018,6 +1022,7 @@ function renderHome() {
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${guide}
+    ${newbie ? '' : revisionCardHtml(dueCount(prog, Object.keys(prog.ch || {}).filter((k) => index[k])))}
     ${newbie ? '' : planCardHtml(profile.examDate, planChapters())}
     ${newbie || !S.weekly ? '' : weeklyCardHtml(prog, profile.level || 'hsc', ((settings.exam || {}).minMcq ?? 100))}
     <div id="winSlot"></div><div id="packSlot"></div>
@@ -1142,6 +1147,12 @@ function renderSubject(level, sid) {
   bindTrackBar(() => renderSubject(level, sid));
   bindChapterRows();
   full.bindFullCard(level, sid);
+  const keep = document.createElement('button');
+  keep.type = 'button';
+  keep.className = 'btn ghost block';
+  keep.textContent = 'সব অধ্যায় ফোনে রাখো (অফলাইনে পড়ার জন্য)';
+  root.appendChild(keep);
+  keep.onclick = () => keepOffline(keep, chaps.map((c) => bankKey(chapterKey(level, s.id, c.id), track, curVer())).filter((k) => !plusReady || plus.access(k).ok), getQs);
   bindSubjectTools();
 }
 // which state a chapter is in, for the filter chips
@@ -1232,7 +1243,7 @@ async function renderChapter(key, section = '') {
   if (section === 'practice') box.innerHTML = practiceSection();
   else if (section === 'exam') box.innerHTML = examSection();
   bindSection();
-  if (section === 'practice') { fillSources(key); $('#sheetBtn').onclick = () => openSheet(key); }
+  if (section === 'practice') { fillSources(key); chapterExtras(key); $('#sheetBtn').onclick = () => openSheet(key); }
 
   // one clear suggestion from what the student has done in this chapter so far
   function nextStep() {
@@ -1298,6 +1309,19 @@ async function renderChapter(key, section = '') {
     $$('[data-ex]').forEach((b) => b.onclick = () => startExam(key, b.dataset.ex));
     $$('[data-go]').forEach((b) => b.onclick = () => go(`#/c/${b.dataset.go}/exam`));
   }
+}
+
+// below the practice buttons: what the boards ask most, and a challenge to send a friend
+async function chapterExtras(key) {
+  const at = $('#srcBox');
+  if (!at || !user || $('#chExtra')) return;
+  const box = document.createElement('div');
+  box.id = 'chExtra';
+  at.after(box);
+  let qs;
+  try { qs = await getQs(key); } catch { return; }
+  box.innerHTML = `<button type="button" class="btn ghost block" data-duel>${ic('users')} বন্ধুকে এই অধ্যায়ে চ্যালেঞ্জ করো</button>${boardTopicsHtml(qs)}`;
+  $('[data-duel]', box).onclick = () => growth.makeChallenge(key);
 }
 
 // Practice by source: a year's board questions, all board questions, or school/college questions.

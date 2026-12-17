@@ -1,6 +1,7 @@
 // "আমার পয়েন্ট": engagement XP, level, streak, today's quests, four pillars and what would raise them.
 // The numbers come from the server (functions/engage.js), the same for the student and the team.
 import { $, esc, toBn, toast, ic, icon, progressBar } from './ui.js';
+import { shareMonth } from './extras.js';
 
 const PARTS = { practice: 'প্র্যাকটিস', daily: 'রোজ পড়া', test: 'মডেল টেস্ট', accuracy: 'ভালো নম্বর', pass: 'অধ্যায় পাস', weekly: 'শুক্রবারের পরীক্ষা', quest: 'কোয়েস্ট', streak: 'স্ট্রিক বোনাস', consistency: 'নিয়মিততার গুণক', campaign: 'ক্যাম্পেইন', comeback: 'ফিরে আসা' };
 const PILLARS = [['regularity', 'নিয়মিততা'], ['accuracy', 'সঠিকতা'], ['volume', 'প্র্যাকটিস'], ['campaign', 'ক্যাম্পেইন']];
@@ -26,7 +27,7 @@ export async function xpCard(slot, { S, uid }) {
     <div class="grow"><b>${toBn(r.levelXp ?? r.xp)} XP</b><small>${r.streak.current ? `🔥 টানা ${toBn(r.streak.current)} দিন · ` : ''}আজকের কোয়েস্ট ${toBn(done)}/${toBn(r.quests.length)}</small>${progressBar(r.level.pct)}</div>${ic('next')}</a>`;
 }
 
-export async function renderPoints(root, { S, uid, save }) {
+export async function renderPoints(root, { S, uid, save, name }) {
   root.innerHTML = '<div class="spinner"></div>';
   let r;
   try { await save(); r = await loadXp(S, uid, true); } catch (e) { root.innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
@@ -44,10 +45,12 @@ export async function renderPoints(root, { S, uid, save }) {
     <div class="card"><h3>এখন কেন এমন</h3>${lines(r.why)}
       <p class="small">এই ৭ দিনে ${toBn(s.week)}টি MCQ${s.weekBefore || s.week ? ` — আগের ৭ দিনের চেয়ে ${diff >= 0 ? `${toBn(diff)}টি বেশি 👍` : `${toBn(-diff)}টি কম`}` : ''}। এক দিনে সবচেয়ে বেশি: ${toBn(s.bestDay)}টি।</p></div>
     <div class="card"><h3>XP কোথা থেকে এলো</h3>${partsHtml(r.parts)}</div>
+    <button type="button" class="btn block" data-month>${ic('sparkle')} আমার মাসের কার্ড শেয়ার করো</button>
     <div class="card small muted"><b>নিয়ম</b><br>লেভেল গোনা হয় শেষ ${toBn(r.levelDays)} দিনের XP দিয়ে — ভালো পড়লে ওঠে, ঢিল দিলে নামে। আন্দাজে দেওয়া, একই প্রশ্ন বারবার আর অ্যাপ খুলে ফেলে রাখা গোনা হয় না। XP সরাসরি টাকা নয়; পুরস্কার পেতে অনুরোধ করতে হয়, আমরা যাচাই করে ওয়ালেটে গিফট দিই।</div>`;
+  root.querySelector('[data-month]').onclick = () => shareMonth(name || 'আমি', r);
   root.querySelectorAll('[data-claim]').forEach((b) => b.onclick = async () => {
     b.disabled = true;
-    try { await S.engage({ do: 'claim' }); sessionStorage.removeItem(KEY(uid)); toast('অনুরোধ পাঠানো হয়েছে', 'ok'); renderPoints(root, { S, uid, save }); } catch (e) { toast(e.message, 'bad'); b.disabled = false; }
+    try { await S.engage({ do: 'claim' }); sessionStorage.removeItem(KEY(uid)); toast('অনুরোধ পাঠানো হয়েছে', 'ok'); renderPoints(root, { S, uid, save, name }); } catch (e) { toast(e.message, 'bad'); b.disabled = false; }
   });
 }
 

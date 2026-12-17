@@ -177,7 +177,7 @@ function drawPlan(subjects, prof) {
 
 // ---------------- challenge a friend ----------------
 // challenges/{id}: 10 questions copied from one chapter, and everyone's result in res.{uid}
-async function makeChallenge(key) {
+export async function makeChallenge(key) {
   if (!C.access(key)) return toast('এই অধ্যায় তোমার জন্য খোলা নেই', 'bad');
   let qs = [];
   try { qs = await C.getQs(key); } catch (e) { return toast(e.message, 'bad'); }

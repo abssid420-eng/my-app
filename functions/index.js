@@ -47,18 +47,8 @@ async function sendNotes(db, list) {
   }
 }
 
-exports.dailyReminders = onSchedule({ schedule: 'every day 19:00', timeZone: 'Asia/Dhaka', region: 'asia-south1', maxInstances: 1 }, async () => {
-  const db = getFirestore();
-  const t = Date.now();
-  const notes = [];
-  // stopped studying 3 days ago: the one-day window means each pause is reminded only once
-  const idle = await db.collection('users').where('lastActive', '>=', t - 4 * DAY).where('lastActive', '<', t - 3 * DAY).limit(2000).get();
-  idle.forEach((d) => notes.push({ to: d.id, title: 'পড়া থেমে আছে', body: 'আজ মাত্র ১০টা প্রশ্ন করো, ধারাটা আবার শুরু হবে।', link: '#/' }));
-  // subscription ends in 2 to 3 days
-  const ending = await db.collection('wallets').where('planUntil', '>=', t + 2 * DAY).where('planUntil', '<', t + 3 * DAY).limit(2000).get();
-  ending.forEach((d) => notes.push({ to: d.id, title: 'সাবস্ক্রিপশন শেষ হতে যাচ্ছে', body: 'আর ৩ দিনের কম আছে। চালিয়ে যেতে নবায়ন করো।', link: '#/wallet' }));
-  await sendNotes(db, notes);
-});
+// smart reminders (also the old subscription notice)
+exports.dailyReminders = require('./nudge').dailyReminders;
 
 // ---------- push notifications ----------
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');

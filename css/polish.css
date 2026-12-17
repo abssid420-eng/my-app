@@ -329,3 +329,7 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 .xp-step span { flex: 1; min-width: 0; } .xp-step small { display: block; color: var(--muted); }
 .xp-step.mine i { background: #0b2b55; color: var(--gold); } .xp-step.passed { opacity: .55; }
 .card details summary { cursor: pointer; padding: 10px 0; font-weight: 700; min-height: 44px; }
+.ready-all { font-size: 1.4rem; color: var(--brand); }
+.ready-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 7px 0; border-top: 1px solid var(--line); }
+.ready-row > :last-child { grid-column: 1 / -1; }
+#chExtra > .btn { margin-top: 10px; }

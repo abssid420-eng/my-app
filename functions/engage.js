@@ -108,7 +108,7 @@ exports.engage = onCall({ region: 'asia-south1', maxInstances: 3 }, async (req) 
   const db = getFirestore();
   const d = req.data || {};
   const cfg = ((await db.doc('config/app').get()).data() || {}).xp;
-  if (d.do === 'claims' || d.do === 'decide') return ownerDesk(db, uid, d, cfg);
+  if (d.do === 'claims' || d.do === 'decide' || d.do === 'forecast') return ownerDesk(db, uid, d, cfg);
   let who = uid;
   if (d.of) {
     const me = await db.doc(`admins/${uid}`).get();

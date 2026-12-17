@@ -124,8 +124,11 @@ export async function renderDashboard(v) {
   // split of active students
   const split = (f, names) => { const m = {}; for (const uid of activeSet) { const u = byUid.get(uid) || {}; const key = u[f] || '—'; m[key] = (m[key] || 0) + 1; } return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([key, c]) => [names[key] || key, c]); };
   // students drifting away: active in the 30 days before, not in the last 7
-  const recent = uniq(daysBack(7));
-  const gone = list.filter((u) => u.lastActive && now - u.lastActive > 7 * DAY && now - u.lastActive < 37 * DAY && !recent.has(u.uid)).sort((a, b) => b.lastActive - a.lastActive).slice(0, 12);
+  const recent = uniq(daysBack(3));
+  const lost = list.filter((u) => u.lastActive && now - u.lastActive > 3 * DAY && now - u.lastActive < 37 * DAY && !recent.has(u.uid)).sort((a, b) => b.lastActive - a.lastActive);
+  const gone = lost.slice(0, 12);
+  const away = (u) => Math.floor((now - u.lastActive) / DAY);
+  const awayText = (u) => (away(u) <= 7 ? `প্রিয় ${u.name || 'শিক্ষার্থী'}, ${toBn(away(u))} দিন তোমাকে দেখিনি। আজ ১০টা MCQ দিয়ে আবার শুরু করো 💪` : `প্রিয় ${u.name || 'শিক্ষার্থী'}, অনেক দিন হলো। অল্প করে ফিরে এসো — ফিরলে বাড়তি XP আছে।`);
   // funnel
   const fun = [
     ['অ্যাকাউন্ট খুলেছে', list.length],
@@ -174,12 +177,19 @@ export async function renderDashboard(v) {
     </div>
     <div class="split">
       <div class="card"><h3>${ic('list')} ছাত্রদের যাত্রা</h3><div class="funnel">${hbars(fun)}</div></div>
-      <div class="card"><h3>${ic('alert')} হারিয়ে যাচ্ছে (৭ দিন আসেনি)</h3><p class="muted small">আগে সক্রিয় ছিল, এখন আসছে না — একটা WhatsApp মেসেজ দিন।</p>
-        ${gone.length ? gone.map((u) => `<div class="brow"><span class="grow"><b>${esc(u.name || '—')}</b> <span class="muted small">শেষ ${fmtDate(u.lastActive)}</span></span>${u.whatsapp || u.phone ? `<a class="btn ghost small" target="_blank" rel="noopener" href="https://wa.me/88${esc(u.whatsapp || u.phone)}?text=${encodeURIComponent(`প্রিয় ${u.name || 'শিক্ষার্থী'}, অনেক দিন Orbit Academy-তে তোমাকে দেখিনি! আজ ১০টা MCQ দিয়ে আবার শুরু করো 💪`)}">WhatsApp</a>` : ''}</div>`).join('') : '<p class="muted">কেউ নেই </p>'}</div>
+      <div class="card"><h3>${ic('alert')} হারিয়ে যাচ্ছে (৩ দিন+ আসেনি: ${toBn(lost.length)} জন)</h3><p class="muted small">আগে সক্রিয় ছিল, এখন আসছে না — একটা WhatsApp মেসেজ দিন।</p>${lost.length ? '<button type="button" class="btn small" id="remindAll">সবাইকে অ্যাপে নোটিফিকেশন পাঠান</button>' : ''}
+        ${gone.length ? gone.map((u) => `<div class="brow"><span class="grow"><b>${esc(u.name || '—')}</b> <span class="muted small">শেষ ${fmtDate(u.lastActive)}</span></span>${u.whatsapp || u.phone ? `<a class="btn ghost small" target="_blank" rel="noopener" href="https://wa.me/88${esc(u.whatsapp || u.phone)}?text=${encodeURIComponent(awayText(u))}">WhatsApp</a>` : ''}</div>`).join('') : '<p class="muted">কেউ নেই </p>'}</div>
     </div>`;
   $$('[data-r]', v).forEach((b) => b.onclick = () => { dashRange = b.dataset.r; renderDashboard(v); });
   $$('[data-m]', v).forEach((b) => b.onclick = () => { if (n === 1) return; dashMetric = b.dataset.m; renderDashboard(v); });
   $$('[data-tab]', v).forEach((b) => b.onclick = () => C.goTab(b.dataset.tab));
+  const remind = $('#remindAll', v);
+  if (remind) remind.onclick = async () => {
+    if (!(await confirmBox(`${toBn(lost.length)} জন ছাত্রকে অ্যাপে একটি মনে করিয়ে দেওয়ার নোটিফিকেশন যাবে।`, 'পাঠান'))) return;
+    remind.disabled = true;
+    for (const u of lost) await S().notify(u.uid, 'তোমাকে মনে পড়ছে', awayText(u).slice(0, 400), '#/');
+    toast('পাঠানো হয়েছে', 'ok');
+  };
   const dayList = (dk) => {
     const us = Object.entries(daily[dk] || {}).map(([uid, u]) => ({ uid, ...u })).sort((a, b) => (b.ms || 0) - (a.ms || 0));
     $('#dayList').innerHTML = `<h4 style="margin-top:10px">${fmtDate(new Date(dk + 'T12:00:00').getTime())} — ${toBn(us.length)} জন</h4>
