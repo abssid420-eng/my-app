@@ -4,43 +4,53 @@ import { $, $$, esc, toBn, toast, confirmBox, once, ic, icon, fmtDate, fmtTime, 
 const day = (week) => fmtDate(new Date(`${week}T09:00:00`).getTime());
 const mins = (s) => `${toBn(Math.floor(s / 60))} মি. ${toBn(s % 60)} সে.`;
 
-// the same Friday the server uses (Bangladesh time); the flag is set when the owner approves
-export function weeklyOpen(settings, level) {
+export const NEED = 100; // the server checks the same
+// the Friday that closes the current Saturday–Friday week, in Bangladesh (as on the server)
+function friday() {
   const d = new Date(Date.now() + 6 * 3600000);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 2) % 7));
-  return !!(settings || {})[`weekly_${level === 'ssc' ? 'ssc' : 'hsc'}_${d.toISOString().slice(0, 10)}`];
+  d.setUTCDate(d.getUTCDate() + ((5 - d.getUTCDay() + 7) % 7));
+  return d.toISOString().slice(0, 10);
 }
 
-export const weeklyCardHtml = () => `<a class="plan-card wk-card" href="#/weekly"><span class="plan-ico">${icon('trophy')}</span>
-  <span class="grow"><b>শুক্রবারের ফ্রি পরীক্ষা</b><small>বিষয় বেছে পরীক্ষা দাও · মেধাতালিকা</small></span>${ic('next')}</a>`;
+// called for every answered question: this week's practised questions, by chapter
+export function noteWeek(prog, key, qid) {
+  const id = friday();
+  if (!prog.wk || prog.wk.id !== id) prog.wk = { id, q: {} };
+  const list = prog.wk.q[key] || (prog.wk.q[key] = []);
+  if (!list.includes(qid) && list.length < 400) list.push(qid);
+}
 
-// #/weekly lists the open subjects; #/weekly/{subject} is one subject's exam
-export async function renderWeekly(root, { S, level, sid = '', allowed = null, go }) {
+const solvedIn = (prog, level) => (prog.wk && prog.wk.id === friday() ? Object.entries(prog.wk.q).filter(([k]) => k.startsWith(`${level}_`)).reduce((a, [, x]) => a + x.length, 0) : 0);
+
+export function weeklyCardHtml(prog, level) {
+  const n = solvedIn(prog, level);
+  return `<a class="plan-card wk-card" href="#/weekly"><span class="plan-ico">${icon('trophy')}</span>
+    <span class="grow"><b>শুক্রবারের ফ্রি পরীক্ষা</b><small>${n > NEED ? `তুমি যোগ্য — এ সপ্তাহে ${toBn(n)}টি MCQ` : `এ সপ্তাহে ${toBn(n)} / ${toBn(NEED)}টি MCQ`}</small>
+      <i class="wk-bar"><u style="width:${Math.min(100, Math.round((n / NEED) * 100))}%"></u></i></span>${ic('next')}</a>`;
+}
+
+export async function renderWeekly(root, { S, level, save }) {
   root.innerHTML = '<div class="spinner"></div>';
   let r;
-  try { r = await S.weekly({ level, sid }); } catch (e) { root.innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
+  try { await save(); r = await S.weekly({ level }); } catch (e) { root.innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
   if (!location.hash.startsWith('#/weekly')) return;
-  if (!sid) {
-    // only the subjects of the student's own group
-    const list = (r.subjects || []).filter((s) => !allowed || allowed.includes(s.sid));
-    if (!list.length) { root.innerHTML = '<div class="card center muted">এই সপ্তাহে কোনো পরীক্ষা খোলা নেই।</div>'; return; }
-    root.innerHTML = `<section class="plan-hero"><p>${day(r.week)} থেকে এক সপ্তাহ</p><h1>সাপ্তাহিক পরীক্ষা</h1><p>যে বিষয় পড়ো সেটা বেছে নাও। প্রতিটার মেধাতালিকা আলাদা।</p></section>
-      ${list.map((s) => `<button type="button" class="chap" data-ws="${esc(s.sid)}"><span class="no">${s.score === null ? icon('play') : toBn(s.score)}</span>
-        <span class="body"><span class="nm">${esc(s.name)}</span><span class="meta"><span>${toBn(s.n)}টি প্রশ্ন · ${toBn(r.minutes)} মিনিট · ${toBn(s.joined)} জন দিয়েছে${s.score === null ? '' : ' · তোমার দেওয়া শেষ'}</span></span></span>${ic('next')}</button>`).join('')}`;
-    $$('[data-ws]', root).forEach((b) => b.onclick = () => go(`#/weekly/${b.dataset.ws}`));
-    return;
-  }
-  if (r.soon) { root.innerHTML = '<div class="card center muted">এই বিষয়ের পরীক্ষা এই সপ্তাহে খোলা নেই।</div>'; return; }
   if (r.done) { result(root, r); return; }
-  root.innerHTML = `<section class="plan-hero"><p>${day(r.week)} থেকে এক সপ্তাহ</p><h1>সাপ্তাহিক পরীক্ষা</h1>
-      <div class="plan-stats"><span><b>${toBn(r.n)}</b>প্রশ্ন</span><span><b>${toBn(r.minutes)}</b>মিনিট</span><span><b>${toBn(r.joined)}</b>জন দিয়েছে</span></div></section>
-    <div class="card"><b>নিয়ম</b><ul class="wk-rules"><li>একবারই দেওয়া যাবে, শুরু করলে ঘড়ি চলবে</li><li>বেশি নম্বর আগে; সমান হলে যে আগে শেষ করেছে</li><li>জমা দিলে সঠিক উত্তর আর মেধাতালিকা দেখবে</li></ul></div>
-    <button type="button" class="btn block big" id="wkGo">${ic('play')} ${r.started ? 'পরীক্ষায় ফিরে যাও' : 'পরীক্ষা শুরু করো'}</button>`;
-  $('#wkGo').onclick = once($('#wkGo'), async () => {
-    try { const s = await S.weekly({ level, sid, do: 'start' }); if (s.done) result(root, s); else exam(root, { S, level, sid, s }); } catch (e) { toast(e.message, 'bad'); }
+  const eligible = r.solved > r.need;
+  const open = r.today && (r.approved || r.started);
+  const status = !eligible && !r.started ? `আর ${toBn(r.need + 1 - r.solved)}টি MCQ করলে পরীক্ষা দিতে পারবে।`
+    : open ? 'তোমার পরীক্ষা খোলা আছে।'
+      : r.today ? 'এই শুক্রবার পরীক্ষা হচ্ছে না।' : `তুমি যোগ্য। ${day(r.week)} শুক্রবার পরীক্ষা দিতে পারবে।`;
+  root.innerHTML = `<section class="plan-hero"><p>শুক্রবার, ${day(r.week)}</p><h1>সাপ্তাহিক পরীক্ষা</h1>
+      <div class="plan-stats"><span><b>${toBn(r.solved)}</b>এ সপ্তাহের MCQ</span><span><b>${toBn(r.n)}</b>প্রশ্ন</span><span><b>${toBn(r.minutes)}</b>মিনিট</span></div></section>
+    <div class="card center"><p><b>${status}</b></p></div>
+    <div class="card"><b>নিয়ম</b><ul class="wk-rules"><li>শনিবার থেকে শুক্রবারে ${toBn(r.need)}টির বেশি আলাদা MCQ করতে হবে</li><li>প্রশ্ন আসবে তোমার নিজের পড়া প্রশ্ন থেকে</li><li>শুধু শুক্রবারে, একবারই; শুরু করলে ঘড়ি চলবে</li><li>জমা দিলে সঠিক উত্তর আর মেধাতালিকা দেখবে</li></ul></div>
+    ${open && (eligible || r.started) ? `<button type="button" class="btn block big" id="wkGo">${ic('play')} ${r.started ? 'পরীক্ষায় ফিরে যাও' : 'পরীক্ষা শুরু করো'}</button>` : eligible ? '' : '<a class="btn block big" href="#/">প্র্যাকটিস করো</a>'}`;
+  const go = $('#wkGo');
+  if (go) go.onclick = once(go, async () => {
+    try { const s = await S.weekly({ level, do: 'start' }); if (s.done) result(root, s); else exam(root, { S, level, s }); } catch (e) { toast(e.message, 'bad'); }
   });
 }
-function exam(root, { S, level, sid, s }) {
+function exam(root, { S, level, s }) {
   const picks = Array(s.questions.length).fill(-1);
   root.innerHTML = `<div class="runbar"><span class="timer" id="wkT">--:--</span><span class="small grow"><b id="wkN">০</b>/${toBn(s.questions.length)} উত্তর</span></div>
     ${s.questions.map((q, i) => `<div id="wq${i}">${questionHtml(q, { number: i + 1, picked: -1 })}</div>`).join('')}
@@ -61,7 +71,7 @@ function exam(root, { S, level, sid, s }) {
     if (sent) return;
     sent = true;
     clearInterval(timer);
-    try { result(root, await S.weekly({ level, sid, do: 'submit', picks: picks.map((p, i) => (p >= 0 ? s.questions[i].opts[p] : null)) })); } catch (e) { sent = false; toast(e.message, 'bad'); }
+    try { result(root, await S.weekly({ level, do: 'submit', picks: picks.map((p, i) => (p >= 0 ? s.questions[i].opts[p] : null)) })); } catch (e) { sent = false; toast(e.message, 'bad'); }
   };
   const tick = () => {
     const el = $('#wkT');

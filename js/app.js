@@ -17,7 +17,7 @@ import * as landing from './landing.js';
 import { homeToolsHtml, bindHomeTools, bindPracticeKeys } from './home-tools.js';
 bindPracticeKeys();
 import { planCardHtml, renderPlan } from './plan.js';
-import { weeklyCardHtml, renderWeekly, weeklyOpen } from './weekly.js';
+import { weeklyCardHtml, renderWeekly, noteWeek } from './weekly.js';
 import * as lpage from './lpage.js';
 import * as shopx from './shopx.js';
 import * as growth from './growth.js';
@@ -428,6 +428,7 @@ function recordAnswer(key, q, picked) {
     prog.streak.last = t;
   }
   prog.days[t] = (prog.days[t] || 0) + 1;
+  noteWeek(prog, key, q.id);
   const keys = Object.keys(prog.days).sort();
   while (keys.length > 120) delete prog.days[keys.shift()];
   prog.tot.a++;
@@ -827,7 +828,7 @@ function route() {
     case 'evx': return plus.renderEventExam(parts[1]);
     case 'hall': return plus.renderHall();
     case 'plan': { setTop('পড়ার প্ল্যান', true); return renderPlan(root, { examDate: profile.examDate, examName: profile.examName, chapters: planChapters(), go, setDate: () => study.bindCountdown(() => route()) }); }
-    case 'weekly': setTop('সাপ্তাহিক পরীক্ষা', true); return renderWeekly(root, { S, level: profile.level || 'hsc', sid: parts[1] || '', go, allowed: levelSubjects(profile.level || 'hsc', curTrack()).map((x) => x.s.id) });
+    case 'weekly': setTop('সাপ্তাহিক পরীক্ষা', true); return renderWeekly(root, { S, level: profile.level || 'hsc', save: saveNow });
     case 'daily': return study.renderDaily();
     case 'learn': return shop.renderLearn();
     case 'courses': return shop.renderCourses(parts[1] === 'mine');
@@ -1001,7 +1002,7 @@ function renderHome() {
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${guide}
     ${newbie ? '' : planCardHtml(profile.examDate, planChapters())}
-    ${newbie || !S.weekly || !weeklyOpen(settings, profile.level || 'hsc') ? '' : weeklyCardHtml()}
+    ${newbie || !S.weekly ? '' : weeklyCardHtml(prog, profile.level || 'hsc')}
     <div id="packSlot"></div>
     ${newbie ? '' : homeToolsHtml({ wrong: study.reviewCounts().w, marked: study.reviewCounts().b })}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}

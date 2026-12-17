@@ -277,3 +277,4 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 .rc-view { width: 100%; max-height: 62vh; object-fit: contain; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 .rc-btn { flex: none; width: 36px; height: 36px; margin-left: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--brand); display: grid; place-items: center; cursor: pointer; }
 .rc-btn svg.i { width: 18px; height: 18px; }
+.wk-bar { display: block; height: 6px; margin-top: 6px; border-radius: 99px; background: var(--line); overflow: hidden; } .wk-bar u { display: block; height: 100%; background: var(--gold); }
