@@ -2,7 +2,7 @@
 // are, today's missions and the season); on a phone the same parts stack. Every number shown is the
 // student's own record.
 import { $, $$, esc, toBn, ic, progressBar, modal } from './ui.js';
-import { art } from './game-art.js';
+import { art, crest } from './game-art.js';
 import { dailyStrip } from './daily.js';
 import { buddy } from './fx.js';
 
@@ -63,11 +63,12 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
   return `<div class="gz-layout">
   <aside class="gz-side">
     <section class="gz-hero">
-      <div class="gz-who"><span class="gz-ring" style="--p:${Math.round(toNext)}"><span class="gz-av">${esc(String(me || 'ত').trim().slice(0, 1))}</span></span>
-        <div class="grow"><b>${esc(String(me || '').split(' ')[0] || 'খেলোয়াড়')}</b><small>${esc(t.name)} · ${toBn(r.rp)} পয়েন্ট</small></div>
+      <div class="gz-who"><span class="gz-ring gz-frame ${esc((r.style || {}).frame || '')}" style="--p:${Math.round(toNext)}"><span class="gz-av">${esc(String(me || 'ত').trim().slice(0, 1))}</span></span>
+        <div class="grow"><b>${esc(String(me || '').split(' ')[0] || 'খেলোয়াড়')}</b><small>${(r.style || {}).title ? `<em class="gm-title">${esc(r.style.title)}</em> ` : ''}${esc(t.name)} · ${toBn(r.rp)} পয়েন্ট</small></div>
         ${r.gems === null || r.gems === undefined ? '' : `<a class="gz-gem" href="#/battle/gems" aria-label="জেম">${art('gem')}<b>${toBn(r.gems)}</b><em>+</em></a>`}</div>
-      <div class="gz-next">${progressBar(toNext)}<small>${t.next ? `${esc(t.nextName)} হতে আর ${toBn(t.next - r.rp)} পয়েন্ট` : 'সবচেয়ে ওপরের র‍্যাঙ্কে আছ'}</small></div>
+      <div class="gz-next gz-tier">${crest(t.name)}<div class="grow">${progressBar(toNext)}<small>${t.next ? `${esc(t.nextName)} হতে আর ${toBn(t.next - r.rp)} পয়েন্ট` : 'সবচেয়ে ওপরের র‍্যাঙ্কে আছ'}</small></div></div>
       <ul class="gz-stats"><li><b>${toBn(r.w)}</b><span>জয়</span></li><li><b>${toBn(r.streak)}</b><span>টানা জয়</span></li><li><b>${toBn(streak)}</b><span>দিনের স্ট্রিক</span></li></ul>
+      ${r.style ? `<a class="gz-chest ${r.style.chests ? 'ready' : ''}" href="#/battle/gems">${art('chest')}<span class="grow"><b>${r.style.chests ? `সিন্দুক খোলো! (${toBn(r.style.chests)}টি)` : 'জয়ের সিন্দুক'}</b><i><u style="width:${(r.style.wins3 / 3) * 100}%"></u></i></span><small>${toBn(r.style.wins3)}/৩ জয়</small></a>` : ''}
       <ul class="gz-week" aria-label="গত ৭ দিন">${week(prog)}</ul>
     </section>
     <section class="gz-panel gz-mis"><h3>আজকের মিশন</h3>${r.missions.map((m) => `<div class="bt-mis ${m.got ? 'got' : ''}"><span class="grow"><b>${m.got ? '✅ ' : ''}${esc(m.label)}</b>${progressBar((m.have / m.need) * 100, m.got ? 'ok' : '')}</span><em>${toBn(m.have)}/${toBn(m.need)}<br>+${toBn(m.rp)}</em></div>`).join('')}</section>

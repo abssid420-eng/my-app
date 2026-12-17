@@ -64,6 +64,17 @@ function shout(text) {
   drop(el, 1200);
 }
 
+// shake the box, then the prize
+export async function openChest(S, box) {
+  box?.classList.add('opening');
+  sound('combo');
+  const out = await S.battle({ do: 'chest' }).catch(() => null);
+  await new Promise((r) => setTimeout(r, 900));
+  box?.classList.remove('opening', 'ready');
+  if (out && out.gems) { confetti(60); gemRain(out.gems); }
+  return out;
+}
+
 export function gemRain(amount) {
   if (!amount) return;
   const el = document.createElement('div');
@@ -73,6 +84,20 @@ export function gemRain(amount) {
   drop(el, 2600);
   sound('combo');
   if (calm()) return;
+  // gems fly to a little purse in the corner
+  const purse = document.createElement('div');
+  purse.className = 'fx-purse';
+  purse.innerHTML = `💎 <b>+${toBn(amount)}</b>`;
+  layer().appendChild(purse);
+  drop(purse, 2800);
+  for (let i = 0; i < 8; i += 1) {
+    const f = document.createElement('i');
+    f.className = 'fx-fly';
+    f.textContent = '💎';
+    f.style.cssText = `--sx:${(Math.random() - 0.5) * 140}px;animation-delay:${0.5 + i * 0.09}s`;
+    layer().appendChild(f);
+    drop(f, 2600);
+  }
   for (let i = 0; i < Math.min(10, amount + 4); i += 1) {
     const s = document.createElement('i');
     s.className = 'fx-gem';
@@ -86,17 +111,19 @@ export function gemRain(amount) {
 let started = false;
 let combo = 0;
 let tapped = 0;
+let shown = 0;
 
 export function initFx(root, ctx) {
   if (started) return;
   started = true;
   const inGame = () => location.hash.startsWith('#/battle');
   root.addEventListener('click', (e) => { if (e.target.closest('.opt')) tapped = Date.now(); }, true);
-  window.addEventListener('hashchange', () => { combo = 0; document.getElementById('fxLayer')?.replaceChildren(); });
+  window.addEventListener('hashchange', () => { combo = 0; document.body.classList.remove('fever', 'clutch'); document.getElementById('fxLayer')?.replaceChildren(); });
 
   const answered = () => {
     const box = root.querySelector('#btQ');
     if (!box || box.dataset.fx) return;
+    if (!box.dataset.seen) { box.dataset.seen = '1'; shown = Date.now(); }
     const good = box.querySelector('.opt.correct');
     const bad = box.querySelector('.opt.wrong');
     if (!good && !bad) return;
@@ -104,11 +131,14 @@ export function initFx(root, ctx) {
     if (!bad && Date.now() - tapped < 6000) {
       combo += 1;
       sparks(good);
-      if (combo >= 3) { shout(`🔥 ${toBn(combo)} কম্বো!`); say('wow', pick(RIGHT)); } else say('happy', pick(RIGHT));
+      sound('right', combo);
+      if (combo === 4) { document.body.classList.add('fever'); shout('🔥 ফিভার!'); say('wow', 'আগুন ঝরাচ্ছ!'); } else if (combo >= 3) { shout(`🔥 ${toBn(combo)} কম্বো!`); say('wow', pick(RIGHT)); } else say('happy', pick(RIGHT));
     } else {
       combo = 0;
+      document.body.classList.remove('fever');
       if (!calm()) box.classList.add('fx-shake');
-      say('sad', pick(WRONG));
+      // a wrong tap in the first three seconds is a guess: say so, kindly
+      say(tapped && tapped - shown < 3000 ? 'think' : 'sad', tapped && tapped - shown < 3000 ? 'তাড়াহুড়ো নয়, ভেবে দাও!' : pick(WRONG));
     }
     tapped = 0;
   };
@@ -124,9 +154,16 @@ export function initFx(root, ctx) {
     document.getElementById('fxLayer')?.replaceChildren();
     const face = document.createElement('div');
     face.className = 'fx-face';
-    face.innerHTML = `${won ? '<i class="fx-rays"></i>' : ''}${buddy(won ? 'wow' : lost ? 'sad' : 'think')}<p>${pick(won ? WIN : LOSE)}</p>`;
+    face.innerHTML = `${won ? '<i class="fx-rays"></i>' : ''}${buddy(won ? 'wow' : 'think')}<p>${pick(won ? WIN : LOSE)}</p>`;
     end.prepend(face);
     if (won) confetti();
+    document.body.classList.remove('fever');
+    if (won) {
+      const stars = document.createElement('div');
+      stars.className = 'fx-stars';
+      stars.innerHTML = '<i>★</i><i>★</i><i>★</i>';
+      face.appendChild(stars);
+    }
     if (end.dataset.gems) { gemRain(Number(end.dataset.gems)); return; }
     // a solo game that was paid for: ask the server for the prize (once, and only up to the day's limit)
     if (!won || /#\/battle\/[a-z0-9]{8,}$/i.test(location.hash)) return;

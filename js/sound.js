@@ -5,7 +5,7 @@ const TUNES = { right: [[660, 0], [880, 0.08]], wrong: [[200, 0]], combo: [[660,
 export const soundOn = () => localStorage.getItem('orbit_sound') !== '0';
 export const setSound = (on) => localStorage.setItem('orbit_sound', on ? '1' : '0');
 
-export function sound(name) {
+export function sound(name, step = 0) {
   if (!soundOn()) return;
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
@@ -13,7 +13,8 @@ export function sound(name) {
       const o = ac.createOscillator();
       const g = ac.createGain();
       o.type = name === 'wrong' ? 'triangle' : 'sine';
-      o.frequency.value = freq;
+      // a longer streak climbs the scale
+      o.frequency.value = freq * 2 ** (Math.min(step, 8) / 12);
       g.gain.setValueAtTime(0.08, ac.currentTime + at);
       g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + at + 0.18);
       o.connect(g).connect(ac.destination);

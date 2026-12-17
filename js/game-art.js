@@ -35,3 +35,11 @@ const ART = {
 export const art = (name) => svg(ART[name] || ART.star);
 export const plant = (petal) => svg(`<path d="M32 34v26" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/><path d="M32 52c-13 0-15-9-15-9s13-3 15 9zM32 48c13 0 15-10 15-10s-14-3-15 10z" fill="#4ade80"/>${flower(petal, G, 32, 24, 11)}`);
 export const sprout = (stage) => svg(`<ellipse cx="32" cy="58" rx="20" ry="5" fill="#8b5a3c"/><path d="M32 58V${56 - stage * 26}" stroke="#4ade80" stroke-width="4" stroke-linecap="round"/><path d="M32 ${58 - stage * 18}c-12 0-13-9-13-9s12-2 13 9zM32 ${58 - stage * 22}c12 0 13-10 13-10s-12-2-13 10z" fill="#4ade80"/>`);
+
+// metal rank crests: a cut hexagon with the tier's colours; more stars the higher the tier
+const METAL = { 'ব্রোঞ্জ': ['#f0b27a', '#a45a24', 1], 'সিলভার': ['#f1f5f9', '#7c8aa0', 2], 'গোল্ড': ['#ffe58a', '#c58a12', 3], 'প্লাটিনাম': ['#c9fbf4', '#2f9e96', 3], 'ডায়মন্ড': ['#bfe9ff', '#3b6fe0', 4], 'মাস্টার': ['#f3c6ff', '#8b2fd6', 5] };
+export function crest(tier) {
+  const [light, dark, n] = METAL[tier] || METAL['ব্রোঞ্জ'];
+  const stars = Array.from({ length: n }, (_, i) => star(32 + (i - (n - 1) / 2) * 8, 50, 3.6, '#fff')).join('');
+  return `<svg class="crest" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 2 58 17v30L32 62 6 47V17z" fill="${dark}"/><path d="M32 7 53 19v26L32 57 11 45V19z" fill="${light}"/><path d="M32 7 53 19 32 32 11 19z" fill="#fff" opacity=".45"/><path d="M32 32 53 45 32 57z" fill="${dark}" opacity=".35"/><path d="M32 16 44 28 32 44 20 28z" fill="${dark}"/><path d="M32 16 44 28H20z" fill="#fff" opacity=".55"/>${stars}</svg>`;
+}

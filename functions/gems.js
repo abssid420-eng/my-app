@@ -5,6 +5,17 @@ const xp = require('./xp');
 
 const START = '2026-12-17'; // study before gems existed does not count
 const PACKS = [10, 20, 50, 100]; // taka
+const CHEST_EVERY = 3; // prize wins for one chest
+// looks only: nothing here makes a game easier
+const SHOP = {
+  f_fire: { kind: 'frame', name: 'নিওন ফায়ার', price: 100 },
+  f_gold: { kind: 'frame', name: 'গোল্ডেন', price: 200 },
+  f_diamond: { kind: 'frame', name: 'ডায়মন্ড', price: 300 },
+  t_crusher: { kind: 'title', name: 'বোর্ড ক্রাশার', price: 80 },
+  t_clutch: { kind: 'title', name: 'ক্লাচ মাস্টার', price: 80 },
+  t_unstop: { kind: 'title', name: 'অপ্রতিরোধ্য', price: 150 },
+};
+const style = (g) => ({ owned: g.owned || [], frame: g.frame || '', title: (SHOP[g.title] || {}).name || '', titleId: g.title || '', wins3: (g.winCount || 0) % CHEST_EVERY, chests: g.chests || 0 });
 
 const balanceOf = (g) => (g.welcome || 0) + Object.values(g.days || {}).reduce((a, d) => a + (d.mcq || 0) + (d.test || 0), 0) + Object.values(g.wins || {}).reduce((a, n) => a + n, 0) + (g.bought || 0) - (g.spent || 0);
 const staff = async (db, uid) => (await db.doc(`admins/${uid}`).get()).exists;
@@ -72,9 +83,47 @@ const refund = (db, uid, cfg, amount, what) => update(db, uid, cfg, (g) => { g.s
 function addWin(g, cfg, amount, what) {
   const day = xp.dayOf(Date.now());
   g.wins = g.wins || {};
-  const got = Math.max(0, Math.min(amount, cfg.gemWinCap - (g.wins[day] || 0)));
-  if (got) { g.wins[day] = (g.wins[day] || 0) + got; note(g, got, what); }
+  // the first win of a day pays double
+  const first = !g.wins[day];
+  const got = Math.max(0, Math.min(first ? amount * 2 : amount, cfg.gemWinCap - (g.wins[day] || 0)));
+  if (got) {
+    g.wins[day] = (g.wins[day] || 0) + got;
+    note(g, got, first ? `${what} (দিনের প্রথম, ২ গুণ)` : what);
+    g.winCount = (g.winCount || 0) + 1;
+    if (g.winCount % CHEST_EVERY === 0) g.chests = (g.chests || 0) + 1;
+  }
   return got;
+}
+// a chest earned by winning (never bought): 10 to 25 gems
+async function chest(db, uid, cfg) {
+  const { g, out } = await update(db, uid, cfg, (x) => {
+    if (!cfg.onGems || !(x.chests > 0)) return 0;
+    x.chests -= 1;
+    const n = 10 + Math.floor(Math.random() * 16);
+    x.spent -= n;
+    note(x, n, 'জয়ের সিন্দুক');
+    return n;
+  });
+  return { gems: out || 0, chests: g.chests || 0, balance: balanceOf(g) };
+}
+// buy a frame or a title, or put on one already owned (an empty id takes it off)
+async function shop(db, uid, cfg, id, kind) {
+  const item = SHOP[id];
+  if (id && !item) throw new HttpsError('invalid-argument', 'জিনিসটি পাওয়া যায়নি।');
+  const { g, out } = await update(db, uid, cfg, (x) => {
+    x.owned = x.owned || [];
+    if (!id) { if (kind === 'frame') x.frame = ''; else x.title = ''; return 'ok'; }
+    if (!x.owned.includes(id)) {
+      if (balanceOf(x) < item.price) return 'short';
+      x.spent += item.price;
+      x.owned.push(id);
+      note(x, -item.price, item.name);
+    }
+    x[item.kind] = id;
+    return 'ok';
+  });
+  if (out === 'short') throw new HttpsError('failed-precondition', 'জেম কম আছে।');
+  return { balance: balanceOf(g), ...style(g) };
 }
 // the prize for the solo game just paid for (the ticket is used up, won or not)
 async function win(db, uid, cfg) {
@@ -84,7 +133,8 @@ async function win(db, uid, cfg) {
     g.ticket = 0;
     return fresh ? addWin(g, cfg, cfg.gemWinSolo, 'জেতার পুরস্কার') : 0;
   });
-  return { gems: out || 0 };
+  const { g } = await update(db, uid, cfg);
+  return { gems: out || 0, ...style(g) };
 }
 // the prize for a ranked 1v1 the server itself judged
 async function duelPrize(db, uid, cfg) {
@@ -97,7 +147,7 @@ async function summary(db, uid, cfg) {
   const { g } = await update(db, uid, cfg);
   const today = g.days[xp.dayOf(Date.now())] || { mcq: 0, test: 0 };
   const w = (await db.doc(`wallets/${uid}`).get()).data() || {};
-  return { on: !!cfg.onGems, winToday: (g.wins || {})[xp.dayOf(Date.now())] || 0, winCap: cfg.gemWinCap, winSolo: cfg.gemWinSolo, winDuel: cfg.gemWinDuel, balance: balanceOf(g), today, cap: cfg.gemDayCap, perMcq: cfg.gemPerMcq, perTest: cfg.gemPerTest, cost: cfg.gemCost, perTaka: cfg.gemPerTaka, packs: PACKS.map((taka) => ({ taka, gems: taka * cfg.gemPerTaka })), wallet: (w.balance || 0) + (w.bonus || 0), log: g.log || [] };
+  return { ...style(g), shop: Object.entries(SHOP).map(([id, x]) => ({ id, ...x })), on: !!cfg.onGems, winToday: (g.wins || {})[xp.dayOf(Date.now())] || 0, winCap: cfg.gemWinCap, winSolo: cfg.gemWinSolo, winDuel: cfg.gemWinDuel, balance: balanceOf(g), today, cap: cfg.gemDayCap, perMcq: cfg.gemPerMcq, perTest: cfg.gemPerTest, cost: cfg.gemCost, perTaka: cfg.gemPerTaka, packs: PACKS.map((taka) => ({ taka, gems: taka * cfg.gemPerTaka })), wallet: (w.balance || 0) + (w.bonus || 0), log: g.log || [] };
 }
 
 // gems for wallet money (the gift bonus is used first: it is only good for digital things)
@@ -125,4 +175,4 @@ async function buy(db, uid, cfg, taka) {
   return summary(db, uid, cfg);
 }
 
-exports.gemRules = { balanceOf, charge, refund, summary, buy, win, duelPrize };
+exports.gemRules = { balanceOf, charge, refund, summary, buy, win, duelPrize, chest, shop };

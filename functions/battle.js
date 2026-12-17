@@ -26,7 +26,7 @@ const tierOf = (rp) => {
   return { i, name: TIERS[i][0], floor: TIERS[i][1], next: TIERS[i + 1] ? TIERS[i + 1][1] : 0, nextName: TIERS[i + 1] ? TIERS[i + 1][0] : '' };
 };
 // 100 for a right answer, up to 100 more for speed; the last question counts double
-const points = (ok, ms, sec, last) => (ok ? (100 + Math.round(100 * Math.max(0, 1 - ms / (sec * 1000)))) * (last ? 2 : 1) : 0);
+const points = (ok, ms, sec, last) => (ok ? (100 + Math.round(100 * Math.max(0, 1 - ms / (sec * 1000)))) * (last ? 1.5 : 1) : 0);
 const total = (p) => p.ans.reduce((a, x) => a + x.pts, 0);
 const rights = (p) => p.ans.filter((x) => x.ok).length;
 const season = () => xp.dayOf(Date.now()).slice(0, 7);
@@ -37,6 +37,8 @@ const rankRef = (db, uid) => db.doc(`ranks/${season()}_${uid}`);
 // one student's result goes into their rank (once: me.settled)
 async function settle(db, id, uid, cfg) {
   const done = await judge(db, id, uid, cfg);
+  // a comeback gives the entry back
+  if (done && done.comeback && cfg.onGems && !(await db.doc(`admins/${uid}`).get()).exists) await gems.refund(db, uid, cfg, cfg.gemCost, 'কামব্যাক — এন্ট্রি জেম ফেরত');
   // a ranked win also pays gems
   if (done && done.res === 'w' && done.ranked) {
     const got = await gems.duelPrize(db, uid, cfg);
@@ -76,6 +78,10 @@ async function judge(db, id, uid, cfg) {
       r.ranked += 1;
       r.vs[otherId] = (r.vs[otherId] || 0) + 1;
     }
+    let shield = false;
+    if (ranked && res === 'l' && r.shieldDay !== today) { delta = 0; r.shieldDay = today; shield = true; }
+    const comeback = ranked && res === 'w' && Date.now() - (r.lostAt || 0) < 30 * 60000;
+    if (ranked) r.lostAt = res === 'l' ? Date.now() : 0;
     r[res] += 1;
     r.played += 1;
     r.streak = res === 'w' ? r.streak + 1 : res === 'd' ? r.streak : 0;
@@ -97,7 +103,7 @@ async function judge(db, id, uid, cfg) {
     r.level = b.level;
     if (r.open === id) r.open = '';
     r.log = [{ id, at: Date.now(), vs: other.name, mine, theirs, res, delta: delta + bonus, title: b.title }, ...(r.log || [])].slice(0, 10);
-    me.settled = { res, delta, bonus, ranked };
+    me.settled = { res, delta, bonus, ranked, shield, comeback };
     t.set(rRef, r);
     t.update(ref, { players: b.players });
     return me.settled;
@@ -206,6 +212,8 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
   if (d.do === 'buy') return gems.buy(db, uid, cfg, Number(d.taka));
   if (d.do === 'pay') return gems.charge(db, uid, cfg, String(d.what || 'খেলা').slice(0, 40), true);
   if (d.do === 'win') return gems.win(db, uid, cfg);
+  if (d.do === 'chest') return gems.chest(db, uid, cfg);
+  if (d.do === 'shop') return gems.shop(db, uid, cfg, String(d.item || ''), String(d.kind || ''));
 
   if (d.do === 'home') {
     const r = await rank();
@@ -222,6 +230,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     return {
       gems: gem.on ? gem.balance : null, gemCost: gem.cost,
       daily: await dailyR.today(db, uid),
+      style: gem.on ? { frame: gem.frame, title: gem.title, wins3: gem.wins3, chests: gem.chests } : null,
       season: season(), rp: now.rp, tier: tierOf(now.rp), w: now.w, l: now.l, d: now.d, streak: now.streak, best: now.best, perfect: now.perfect, played: now.played,
       left: Math.max(0, cfg.battleRanked - (now.day === today ? now.ranked : 0)), log: now.log || [],
       missions: MISSIONS.map(([k, label, need]) => ({ label, need, have: Math.min(need, mis[k] || 0), rp: MISSION_RP, got: mis.got.includes(k) })),
@@ -357,7 +366,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
       const combo = ok && i >= 2 && me.ans[i - 1].ok && me.ans[i - 2].ok ? 30 : 0;
       // "I am sure": a hundred more when right, a hundred less when wrong
       const bet = d.sure === true && pick >= 0 ? (ok ? 100 : -100) : 0;
-      const pts = points(ok, ms, b.sec, i === b.qs.length - 1) + combo + bet;
+      const pts = Math.round(points(ok, ms, b.sec, i >= b.qs.length - 2)) + combo + bet;
       me.ans.push({ pick, ok, ms, pts });
       me.mark = Date.now() + SHOW;
       t.update(ref, { players: b.players });

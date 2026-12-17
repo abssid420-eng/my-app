@@ -10,14 +10,14 @@ import { gemPage, shortScreen } from './gems.js';
 import { lobbyHtml, pickChapter } from './game-lobby.js';
 import { matchPairs, garden, trueFalse } from './calm.js';
 import { dailyFive } from './daily.js';
+import { crest } from './game-art.js';
 import { initFx } from './fx.js';
 
-const ICON = { 'ব্রোঞ্জ': '🥉', 'সিলভার': '🥈', 'গোল্ড': '🥇', 'প্লাটিনাম': '💠', 'ডায়মন্ড': '💎', 'মাস্টার': '👑' };
 const REACT = ['ভালো খেলেছ 👏', 'আবার হবে? 🔁', 'দারুণ 🔥', 'কাছাকাছি ছিল 😅'];
 let run = 0; // a new screen stops the timers of the old one
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const badge = (t) => `<span class="bt-tier">${ICON[t] || ''} ${esc(t || '')}</span>`;
+const badge = (t) => `<span class="bt-tier">${crest(t)} ${esc(t || '')}</span>`;
 
 // the whole section wears the game look; it comes off on leaving
 const dress = () => document.body.classList.toggle('gaming', location.hash.startsWith('#/battle'));
@@ -184,12 +184,12 @@ async function question(root, ctx, v, here) {
   if (!q) { v = await ctx.S.battle({ do: 'poll', id: v.id }); await sleep(1500); return question(root, ctx, v, here); }
   const i = v.me.n;
   const max = (v.n + 1) * 230;
-  const last = i === v.n - 1;
+  document.body.classList.toggle('clutch', i >= v.n - 2);
   let limit = v.sec;
   const streak = v.me.marks.length - 1 - v.me.marks.lastIndexOf(false);
   root.innerHTML = `<div class="bt-game">
     <div class="bt-board" id="btBoard">${bars(v, max)}</div>
-    <div class="bt-head"><b>${toBn(i + 1)}/${toBn(v.n)}</b>${last ? '<span class="bt-x2">২ গুণ</span>' : streak > 1 ? `<span class="bt-x2">🔥 টানা ${toBn(streak)}</span>` : ''}<span class="grow"></span><button type="button" class="bt-fifty" id="btMore" ${v.me.more ? 'disabled' : ''}>+১০ সে.</button><button type="button" class="bt-fifty" id="btFifty" ${v.me.fifty ? 'disabled' : ''}>৫০:৫০</button><b class="bt-sec" id="btSec">${toBn(v.sec)}</b></div>
+    <div class="bt-head"><b>${toBn(i + 1)}/${toBn(v.n)}</b>${i >= v.n - 2 ? '<span class="bt-clutch">⚡ ক্লাচ জোন · ১.৫x</span>' : streak > 1 ? `<span class="bt-x2">🔥 টানা ${toBn(streak)}</span>` : ''}<span class="grow"></span><button type="button" class="bt-fifty" id="btMore" ${v.me.more ? 'disabled' : ''}>+১০ সে.</button><button type="button" class="bt-fifty" id="btFifty" ${v.me.fifty ? 'disabled' : ''}>৫০:৫০</button><b class="bt-sec" id="btSec">${toBn(v.sec)}</b></div>
     <div class="bt-time"><u id="btTime"></u></div>
     <label class="bt-sure"><input type="checkbox" id="btSure"><span>আমি নিশ্চিত — ঠিক হলে +১০০, ভুল হলে −১০০</span></label>
     <div id="btQ">${questionHtml(q)}</div>
@@ -259,18 +259,32 @@ async function result(root, ctx, v, here) {
   const o = v.opp;
   const waiting = !o || !o.finished;
   const res = v.result ? v.result.res : waiting ? '' : v.me.score > o.score ? 'w' : v.me.score < o.score ? 'l' : 'd';
-  const head = { w: ['🏆', 'তুমি জিতেছ!'], l: ['💪', 'এবার হলো না'], d: ['🤝', 'সমান সমান!'], '': ['⏳', 'ফল বাকি'] }[res];
+  document.body.classList.remove('clutch');
   const right = v.me.marks.filter(Boolean).length;
+  const gapPts = o ? Math.abs(o.score - v.me.score) : 0;
+  const lateWin = o && v.me.marks.slice(-2).every(Boolean) && gapPts <= 300;
+  const head = { w: ['🏆', right === v.n ? 'নিখুঁত জয়!' : lateWin ? 'অবিশ্বাস্য কামব্যাক!' : 'দারুণ জয়!'], l: ['🔥', gapPts <= 300 ? 'একটুর জন্য মিস!' : 'এবার ঘুরে দাঁড়াও!'], d: ['🤝', 'সমান সমান!'], '': ['⏳', 'ফল বাকি'] }[res];
+  const share100 = right / v.n;
+  const grade = share100 === 1 ? 'S+' : share100 >= 0.9 ? 'S' : share100 >= 0.7 ? 'A' : 'B';
+  const missed = v.review.filter((q) => q.pick !== q.ans);
+  const gapQ = o ? Math.max(1, o.marks.filter(Boolean).length - right) : 1;
+  const near = res === 'l' && o ? `<div class="bt-near"><p><b>${o.marks.filter(Boolean).length > right ? (gapQ <= 2 ? `মাত্র ${toBn(gapQ)}টি প্রশ্নের ব্যবধান!` : `${toBn(gapQ)}টি প্রশ্নের ব্যবধান — ভুলগুলো ধরলেই পারবে`) : 'উত্তরে সমান, গতিতে পিছিয়ে!'}</b></p>
+      <div class="bt-gap"><span>তুমি</span><i><u style="width:${Math.min(100, (v.me.score / Math.max(1, o.score)) * 100)}%"></u></i><b>${toBn(v.me.score)}</b></div>
+      <div class="bt-gap them"><span>${esc(o.name.split(' ')[0])}</span><i><u style="width:100%"></u></i><b>${toBn(o.score)}</b></div></div>
+      ${missed.length ? `<div class="card bt-turn"><h3>ম্যাচ ঘোরানো ভুল</h3>${missed.slice(-2).map((q) => `<details><summary>${q.stem}</summary><p><b class="ok-text">ঠিক উত্তর:</b> ${q.opts[q.ans]}</p>${q.expl ? `<p class="small">${q.expl}</p>` : ''}</details>`).join('')}</div>` : ''}` : '';
   const gain = v.result ? v.result.delta + v.result.bonus : 0;
   root.innerHTML = `<section class="bt-end ${res}" ${v.result && v.result.gems ? `data-gems="${v.result.gems}"` : ''}><div class="bt-big">${head[0]}</div><h2>${head[1]}</h2>
-      ${right === v.n ? '<span class="bt-mvp">⭐ ক্লিন সুইপ</span>' : res === 'w' && o && v.me.score - o.score <= 150 ? '<span class="bt-mvp">🎯 ক্লাচ জয়</span>' : ''}
+      ${res ? `<span class="bt-grade g-${grade[0]}">${grade}</span>` : ''}
+      ${v.result && v.result.comeback ? '<span class="bt-mvp">🔥 কামব্যাক চ্যাম্পিয়ন — এন্ট্রি জেম ফেরত</span>' : ''}
+      ${v.result && v.result.shield ? '<span class="bt-mvp">🛡️ আজকের প্রথম হার: র‍্যাঙ্ক পয়েন্ট কাটেনি</span>' : ''}
       ${v.result ? `<p>${gain > 0 ? `+${toBn(gain)}` : gain < 0 ? `−${toBn(-gain)}` : '০'} র‍্যাঙ্ক পয়েন্ট${v.result.bonus ? ' (মিশন সহ)' : ''}${!v.result.ranked ? ' · আজকের র‍্যাঙ্ক সীমা শেষ' : ''}</p>${v.result.gems ? `<p class="fx-won">+${toBn(v.result.gems)} জেম জিতেছ 💎</p>` : ''}` : `<p>${o ? `${esc(o.name)} এখনো খেলছে।` : 'বন্ধুকে লিংক পাঠাও। সে খেললে ফল আর নোটিফিকেশন পাবে।'}</p>`}</section>
+    ${near}
     <div class="card">${bars(v, (v.n + 1) * 230)}<p class="small muted">${esc(v.title)} · সঠিক ${toBn(right)}/${toBn(v.n)}</p>
       ${o && o.react !== null && o.react !== undefined ? `<p class="bt-said"><b>${esc(o.name)}:</b> ${REACT[o.react]}</p>` : ''}
       ${o && !o.ghost ? `<div class="pills">${REACT.map((x, i) => `<button type="button" data-react="${i}">${x}</button>`).join('')}</div>` : ''}</div>
     ${v.kind === 'friend' && !o ? `<button type="button" class="btn big block" id="btShare">${ic('send')} বন্ধুকে লিংক পাঠাও</button>` : ''}
     ${right < v.n ? `<button type="button" class="btn ghost big block" id="btFix">📘 ভুল ${toBn(v.n - right)}টি আবার খেলো</button>` : ''}
-    <button type="button" class="btn ${v.kind === 'friend' && !o ? 'ghost ' : ''}big block" id="btAgain">🔁 আরেক ম্যাচ</button>
+    <button type="button" class="btn ${v.kind === 'friend' && !o ? 'ghost ' : ''}big block" id="btAgain">${res === 'l' ? '⚔️ রিভেঞ্জ ম্যাচ — জিতলে এন্ট্রি জেম ফেরত' : '🔁 আরেক ম্যাচ'}</button>
     <a class="btn ghost block" href="#/battle">${icon('trophy')} ব্যাটল পাতা</a>
     <details class="card sec"><summary>প্রশ্ন ও ব্যাখ্যা দেখো${v.n - right ? ` (${toBn(v.n - right)}টি ভুল রিভিশনে গেল)` : ''}</summary>${v.review.map((q, i) => questionHtml(q, { number: i + 1, picked: q.pick, reveal: true, showExpl: true })).join('')}</details>`;
   window.scrollTo(0, 0);
