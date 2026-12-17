@@ -1,6 +1,7 @@
 // 👤 One student's full report for the admin: activity, progress by subject and chapter, exams,
 // courses, and a ready message for the guardian (edit, copy, WhatsApp or print).
 import { $, $$, esc, toBn, toast, modal, fmtDate, ic } from './ui.js';
+import { ORG } from './config.js';
 
 const DAY = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -112,7 +113,7 @@ export async function studentReport(u, w, env) {
       '',
       `মন্তব্য: ${verdict(cur, n)[1]}`,
       u.parentToken ? `সবসময়ের হালনাগাদ দেখতে: https://orbitacademyonline.com/#/parent/${u.parentToken}` : '',
-      '— Orbit Academy, 01940397703',
+      `— Orbit Academy, ${ORG.phone}`,
     ];
     return lines.filter((l, i) => l !== '' || lines[i - 1] !== '').join('\n');
   };

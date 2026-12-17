@@ -1,8 +1,22 @@
 // Admin page "ওয়েবসাইটের পাতা": write and publish About, Contact, Terms, Refund ... with pictures.
 import { $, $$, esc, toast, once, ic, compressImage } from './ui.js';
-import { PAGE_IDS, draftOf, titleOf, hasBlanks, siteInfo } from './pages.js';
+import { PAGE_IDS, draftOf, titleOf, hasBlanks, siteInfo, fill } from './pages.js';
+import { ORG } from './config.js';
 
 const MAX_IMAGES = 3;
+// [key, label, kind]
+const FIELDS = [
+  ['phone', 'ফোন নম্বর (কল)', 'num'],
+  ['whatsapp', 'WhatsApp নম্বর', 'num'],
+  ['email', 'ইমেইল', 'email'],
+  ['address', 'ঠিকানা', 'text'],
+  ['hours', 'কখন খোলা থাকে', 'text'],
+  ['map', 'Google Map লিংক', 'url'],
+  ['facebook', 'Facebook পেজ লিংক', 'url'],
+  ['youtube', 'YouTube চ্যানেল লিংক', 'url'],
+];
+// "০১৯৪০-৩৯৭৭০৩" or "+8801940397703" → "01940397703"
+const cleanNum = (v) => v.replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[\s-]/g, '').replace(/^\+?88/, '');
 
 export async function renderPagesAdmin(v, { S }) {
   v.innerHTML = '<div class="spinner"></div>';
@@ -25,16 +39,36 @@ export async function renderPagesAdmin(v, { S }) {
         <label class="btn small ghost">${ic('image')} ছবি যোগ করুন<input type="file" id="pgFile" accept="image/*" hidden></label>
         <label class="check"><input type="checkbox" id="pgOn" ${p.published ? 'checked' : ''}> প্রকাশ করুন (ছাত্র ও ভিজিটর দেখবে)</label>
         <div class="row-end"><a class="btn ghost" href="index.html#/page/${open}" target="_blank" rel="noopener">দেখুন</a><button type="button" class="btn" id="pgSave">সেভ</button></div></div>
+      <div class="card"><h2>${ic('phone')} যোগাযোগের তথ্য</h2>
+        <p class="muted small">এখানে বদলালে হেডারের WhatsApp, যোগাযোগ পাতা, পাতার নিচের অংশ — সব জায়গায় বদলে যাবে। পাতার লেখায় {ফোন}, {হোয়াটসঅ্যাপ}, {ইমেইল}, {ঠিকানা}, {সময়} লিখলে সেখানেও নিজে বসবে।</p>
+        ${FIELDS.map(([k, label]) => `<label class="field"><span>${label}</span><input data-ct="${k}"></label>`).join('')}
+        <div class="row-end"><button type="button" class="btn" id="ctSave">সেভ</button></div></div>
       <div class="card"><h2>${ic('tag')} সব পাতার নিচে যা থাকবে</h2>
         <label class="field"><span>ট্রেড লাইসেন্স নম্বর</span><input id="stL"></label>
-        <label class="field"><span>প্রতিষ্ঠানের ইমেইল</span><input id="stE" type="email"></label>
         <p class="muted small">পেমেন্ট ব্যানার (SSLCommerz যে ছবি দেয়)</p><div id="stB" class="doc-thumbs"></div>
         <label class="btn small ghost">${ic('image')} ব্যানার বাছুন<input type="file" id="stFile" accept="image/*" hidden></label>
         <div class="row-end"><button type="button" class="btn" id="stSave">সেভ</button></div></div>`;
     $('#pgT', v).value = p.title || '';
     $('#pgB', v).value = p.body || '';
     $('#stL', v).value = site.licence || '';
-    $('#stE', v).value = site.email || '';
+    $$('[data-ct]', v).forEach((i) => { i.value = ORG[i.dataset.ct] || ''; });
+    $('#ctSave', v).onclick = once($('#ctSave', v), async () => {
+      const c = {};
+      for (const [k, label, kind] of FIELDS) {
+        let val = $(`[data-ct="${k}"]`, v).value.trim();
+        if (kind === 'num') { val = cleanNum(val); if (!/^01\d{9}$/.test(val)) return toast(`${label}: ১১ সংখ্যার মোবাইল নম্বর দিন`, 'bad'); }
+        if (kind === 'url' && val && !/^https:\/\//.test(val)) return toast(`${label}: https:// দিয়ে শুরু হতে হবে`, 'bad');
+        if (kind === 'email' && val && !/^\S+@\S+\.\S+$/.test(val)) return toast('ইমেইলটা ঠিক নেই', 'bad');
+        c[k] = val;
+      }
+      try {
+        const { email, ...contact } = c;
+        await S.setOne('config', 'siteinfo', { email, contact });
+        await siteInfo(S, true);
+        Object.assign(site, { email, contact });
+        toast('সংরক্ষণ হয়েছে', 'ok');
+      } catch (e) { toast(e.message, 'bad'); }
+    });
     const thumbs = () => {
       $('#pgImgs', v).innerHTML = images.map((src, i) => `<span><img src="${esc(src)}" alt=""><button type="button" data-x="${i}" aria-label="ছবি সরান">×</button></span>`).join('');
       $$('[data-x]', v).forEach((b) => b.onclick = () => { images.splice(+b.dataset.x, 1); thumbs(); });
@@ -56,7 +90,7 @@ export async function renderPagesAdmin(v, { S }) {
     };
     $('#pgSave', v).onclick = once($('#pgSave', v), async () => {
       const data = { title: $('#pgT', v).value.trim() || titleOf(open), body: $('#pgB', v).value.trim(), images, published: $('#pgOn', v).checked };
-      if (data.published && hasBlanks(data.body)) return toast('[ ] জায়গাগুলো পূরণ করে তারপর প্রকাশ করুন', 'bad');
+      if (data.published && hasBlanks(fill(data.body))) return toast('[ ] জায়গাগুলো পূরণ করে তারপর প্রকাশ করুন', 'bad');
       try {
         await S.setOne('config', `page_${open}`, data, false);
         saved[open] = data;
@@ -68,8 +102,8 @@ export async function renderPagesAdmin(v, { S }) {
     });
     $('#stSave', v).onclick = once($('#stSave', v), async () => {
       try {
-        Object.assign(site, { licence: $('#stL', v).value.trim(), email: $('#stE', v).value.trim(), banner });
-        await S.setOne('config', 'siteinfo', { licence: site.licence, email: site.email, banner });
+        Object.assign(site, { licence: $('#stL', v).value.trim(), banner });
+        await S.setOne('config', 'siteinfo', { licence: site.licence, banner });
         toast('সংরক্ষণ হয়েছে', 'ok');
       } catch (e) { toast(e.message, 'bad'); }
     });

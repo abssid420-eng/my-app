@@ -2,6 +2,7 @@
 // until a page is published, visitors do not see it. Saved as config/page_{id}; the shared facts and
 // the list of published pages are in config/siteinfo.
 import { esc, ic, toBn } from './ui.js';
+import { ORG, CONTACT_KEYS, applyContact, paintContact, waLink } from './config.js';
 
 const DRAFT = {
   about: ['আমাদের সম্পর্কে', `Orbit Academy সাভারের একটি শিক্ষা প্রতিষ্ঠান। ২০২৪ সাল থেকে আমরা HSC ও SSC শিক্ষার্থীদের অফলাইন ক্লাস নিচ্ছি। এই ওয়েবসাইট আমাদের অনলাইন প্ল্যাটফর্ম।
@@ -20,16 +21,16 @@ const DRAFT = {
   contact: ['যোগাযোগ', `যেকোনো প্রশ্ন বা সমস্যায় আমাদের জানাও।
 
 ## ঠিকানা
-১৫, মোস্তফা মিয়া প্লাজা, ২৭ চাপাইন রোড, ডগরমুড়া (শাহবাগ ৩ রাস্তার মোড়), সাভার, ঢাকা ১৩৪৩
+{ঠিকানা}
 
 ## ফোন ও WhatsApp
-০১৯৪০৩৯৭৭০৩
+{ফোন}
 
 ## ইমেইল
-[প্রতিষ্ঠানের ইমেইল]
+{ইমেইল}
 
 ## খোলা থাকে
-প্রতিদিন সকাল ৮টা থেকে রাত ১১টা`],
+{সময়}`],
   terms: ['ব্যবহারের শর্ত', `এই ওয়েবসাইট বা অ্যাপ ব্যবহার করলে নিচের শর্তগুলো প্রযোজ্য।
 
 ## অ্যাকাউন্ট
@@ -62,7 +63,7 @@ const DRAFT = {
 ## টাকা ফেরত
 অনুমোদনের পর [কত] কর্মদিবসের মধ্যে একই মাধ্যমে টাকা পাঠানো হবে।
 
-যোগাযোগ: ০১৯৪০৩৯৭৭০৩`],
+যোগাযোগ: {ফোন}`],
   delivery: ['ডেলিভারি নীতি', `## বই ও উপকরণ
 - কুরিয়ারে সারা বাংলাদেশে পাঠানো হয়।
 - ঢাকার ভেতরে [কত] দিন, বাইরে [কত] দিন।
@@ -86,7 +87,7 @@ const DRAFT = {
 আমরা তোমার তথ্য বিক্রি করি না।
 
 ## তোমার অধিকার
-তথ্য দেখা, ঠিক করা বা মুছে ফেলার জন্য আমাদের জানাও: ০১৯৪০৩৯৭৭০৩`],
+তথ্য দেখা, ঠিক করা বা মুছে ফেলার জন্য আমাদের জানাও: {ফোন}`],
   faq: ['সাধারণ প্রশ্ন', `## অ্যাকাউন্ট কীভাবে খুলব?
 "নতুন অ্যাকাউন্ট" চেপে নাম, মোবাইল নম্বর ও পাসওয়ার্ড দাও, তারপর SMS-এর কোড বসাও।
 
@@ -124,19 +125,29 @@ export function bodyHtml(body) {
 
 let info = null;
 export async function siteInfo(S, fresh = false) {
-  if (!info || fresh) info = (await S.getOne('config', 'siteinfo').catch(() => null)) || {};
+  if (!info || fresh) {
+    info = (await S.getOne('config', 'siteinfo').catch(() => null)) || {};
+    const values = { ...(info.contact || {}), email: info.email || '' };
+    applyContact(values);
+    try { localStorage.setItem('orbit_contact', JSON.stringify(Object.fromEntries(CONTACT_KEYS.map((k) => [k, ORG[k]])))); } catch (e) { /* private mode */ }
+    paintContact();
+  }
   return info;
 }
 
-const HERO_LINE = { about: 'HSC ও SSC-এর প্রস্তুতি, সাভার থেকে সারা দেশে', contact: 'আমরা প্রতিদিন সকাল ৮টা থেকে রাত ১১টা পর্যন্ত আছি' };
-const WA_LINK = 'https://wa.me/8801940397703?text=%E0%A6%86%E0%A6%B8%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%AE%E0%A7%81%20%E0%A6%86%E0%A6%B2%E0%A6%BE%E0%A6%87%E0%A6%95%E0%A7%81%E0%A6%AE%2C%20Orbit%20Academy%20%E0%A6%B8%E0%A6%AE%E0%A7%8D%E0%A6%AA%E0%A6%B0%E0%A7%8D%E0%A6%95%E0%A7%87%20%E0%A6%9C%E0%A6%BE%E0%A6%A8%E0%A6%A4%E0%A7%87%20%E0%A6%9A%E0%A6%BE%E0%A6%87%E0%A5%A4';
-const CONTACT = [
-  ['phone', 'কল করো', 'tel:01940397703'],
-  ['pin', 'ম্যাপ', 'https://maps.app.goo.gl/rNDx8gxpXXptneZU6'],
-  ['users', 'Facebook', 'https://www.facebook.com/orbitacademyonline/'],
-  ['video', 'YouTube', 'https://www.youtube.com/@OrbitAcademyOnline'],
-];
-// real numbers from the question bank: they grow on their own as questions are added
+const HERO_LINE = () => ({ about: 'HSC ও SSC-এর প্রস্তুতি, সাভার থেকে সারা দেশে', contact: `আমরা ${ORG.hours} আছি` });
+const tiles = () => [
+  ['phone', 'কল করো', `tel:+88${ORG.phone}`],
+  ['mail', 'ইমেইল', ORG.email && `mailto:${ORG.email}`],
+  ['pin', 'ম্যাপ', ORG.map],
+  ['users', 'Facebook', ORG.facebook],
+  ['video', 'YouTube', ORG.youtube],
+].filter((t) => t[2]);
+// words in a page's text that always show the current contact details
+export const fill = (text) => {
+  const v = { 'ফোন': toBn(ORG.phone), 'হোয়াটসঅ্যাপ': toBn(ORG.whatsapp), 'ইমেইল': ORG.email || '[ইমেইল]', 'ঠিকানা': ORG.address, 'সময়': ORG.hours };
+  return String(text || '').replace(/\{([^{}]{1,20})\}/g, (m, k) => v[k] || m);
+};// real numbers from the question bank: they grow on their own as questions are added
 async function showStats(S, el) {
   const idx = await S.getIndex().catch(() => null);
   if (!el || !idx) return;
@@ -154,16 +165,16 @@ export async function renderPage(S, root, id, { setTop, staff = false }) {
   const site = await siteInfo(S);
   if (!page.published && !staff) { root.innerHTML = '<div class="card muted">পাতাটি শিগগিরই আসছে।</div>'; return; }
   setTop(page.title || titleOf(id), true);
-  const head = `<header class="doc-hero"><img src="icons/logo-192.png" alt=""><h1>${esc(page.title || titleOf(id))}</h1>${HERO_LINE[id] ? `<p>${HERO_LINE[id]}</p>` : ''}</header>`;
+  const head = `<header class="doc-hero"><img src="icons/logo-192.png" alt=""><h1>${esc(page.title || titleOf(id))}</h1>${HERO_LINE()[id] ? `<p>${esc(HERO_LINE()[id])}</p>` : ''}</header>`;
   // each "## " part gets its own card
-  const cards = String(page.body || '').replace(/\r/g, '').split(/\n(?=## )/).filter((s) => s.trim()).map((s) => `<section class="card doc-body">${bodyHtml(s)}</section>`).join('');
+  const cards = fill(page.body).replace(/\r/g, '').split(/\n(?=## )/).filter((s) => s.trim()).map((s) => `<section class="card doc-body">${bodyHtml(s)}</section>`).join('');
   const pics = (page.images || []).map((src) => (/^(data:image\/|https:\/\/)/.test(src) ? `<img class="doc-img" src="${esc(src)}" alt="">` : '')).join('');
   root.innerHTML = `<article class="doc">
     ${page.published ? '' : '<div class="card demo-note small">খসড়া — শুধু আপনি দেখছেন। অ্যাডমিন থেকে প্রকাশ করলে সবাই দেখবে।</div>'}
     ${head}
-    ${id === 'contact' || id === 'about' ? `<a class="wa-big" href="${WA_LINK}" target="_blank" rel="noopener">${ic('chat')}<span><b>WhatsApp-এ মেসেজ দাও</b><small>চাপলেই সরাসরি আমাদের ইনবক্স · ০১৯৪০৩৯৭৭০৩</small></span></a>` : ''}
+    ${id === 'contact' || id === 'about' ? `<a class="wa-big" href="${waLink()}" target="_blank" rel="noopener">${ic('chat')}<span><b>WhatsApp-এ মেসেজ দাও</b><small>চাপলেই সরাসরি আমাদের ইনবক্স · ${toBn(ORG.whatsapp)}</small></span></a>` : ''}
     ${id === 'about' ? '<div class="doc-stats" id="docStats" hidden></div>' : ''}
-    ${id === 'contact' ? `<nav class="doc-acts">${CONTACT.map(([ico, label, href]) => `<a href="${href}" ${href.startsWith('tel:') ? '' : 'target="_blank" rel="noopener"'}><span>${ic(ico)}</span><b>${label}</b></a>`).join('')}</nav>` : ''}
+    ${id === 'contact' ? `<nav class="doc-acts">${tiles().map(([ico, label, href]) => `<a href="${esc(href)}" ${href.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}><span>${ic(ico)}</span><b>${label}</b></a>`).join('')}</nav>` : ''}
     ${pics}
     ${cards}
     ${id === 'about' ? '<a class="btn block big" href="#/">প্র্যাকটিস শুরু করো</a>' : ''}

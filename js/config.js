@@ -102,4 +102,30 @@ export const ORG = {
   map: 'https://maps.app.goo.gl/rNDx8gxpXXptneZU6',
   facebook: 'https://www.facebook.com/orbitacademyonline/',
   youtube: 'https://www.youtube.com/@OrbitAcademyOnline',
+  email: '',
+  hours: 'প্রতিদিন সকাল ৮টা থেকে রাত ১১টা',
 };
+
+// The values above are only the starting ones: the owner changes them in admin → ওয়েবসাইটের পাতা
+// (saved in config/siteinfo). The last saved values are remembered for the next visit.
+export const CONTACT_KEYS = ['phone', 'whatsapp', 'email', 'address', 'hours', 'map', 'facebook', 'youtube'];
+const WA_TEXT = encodeURIComponent('আসসালামু আলাইকুম, Orbit Academy সম্পর্কে জানতে চাই।');
+export const waLink = () => `https://wa.me/88${ORG.whatsapp}?text=${WA_TEXT}`;
+const bn = (s) => String(s).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[d]);
+
+// fills every [data-org] place on the screen with the current values
+export function paintContact(el = document) {
+  el.querySelectorAll('[data-org]').forEach((n) => {
+    const k = n.dataset.org;
+    if (k === 'wa') n.href = waLink();
+    else if (k === 'phone') { n.href = `tel:+88${ORG.phone}`; n.textContent = bn(ORG.phone); }
+    else if (k === 'email') { n.hidden = !ORG.email; n.href = `mailto:${ORG.email}`; n.textContent = ORG.email; }
+    else if (k === 'address') n.textContent = ORG.address;
+    else if (ORG[k]) n.href = ORG[k];
+  });
+}
+
+export function applyContact(values) {
+  for (const k of CONTACT_KEYS) if (values && typeof values[k] === 'string' && values[k]) ORG[k] = values[k];
+}
+try { applyContact(JSON.parse(localStorage.getItem('orbit_contact') || 'null')); } catch (e) { /* first visit */ }

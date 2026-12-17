@@ -115,3 +115,6 @@ body .hello .goal-ring div span { color: #526077 !important; }
 html[data-theme="dark"] body .hello .goal-ring div b { color: #fff !important; }
 html[data-theme="dark"] body .hello .goal-ring div span { color: #cbd5e1 !important; }
 html[data-theme="dark"] .topbar .wa-top { color: #4ade80; }
+
+/* contact tiles share one row, however many are filled in */
+body .doc-acts { grid-template-columns: repeat(auto-fit, minmax(56px, 1fr)); }

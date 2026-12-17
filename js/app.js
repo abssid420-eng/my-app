@@ -1,7 +1,7 @@
 import { initStore, normalizePhone, looksLikePhone } from './store.js';
 import { paywallOn } from './campaigns.js';
 import { askLogout, passwordWindow, showable } from './password.js';
-import { APP_NAME, TRACKS, GROUPS, VERSIONS, tracksFor, trackExam, bankKey, splitBank, REALTIME_UPDATE } from './config.js';
+import { APP_NAME, TRACKS, GROUPS, VERSIONS, tracksFor, trackExam, bankKey, splitBank, REALTIME_UPDATE, ORG, paintContact } from './config.js';
 // exam rules of a standard (admin may override them in settings)
 const EXAM = (mode) => trackExam(mode, settings);
 import { chapterKey, findChapter } from './curriculum.js';
@@ -180,6 +180,8 @@ notes.bellBadge($('#bellBtn'), 0);
     return;
   }
   if (S.mode === 'local') $('#demoBanner').classList.remove('hidden');
+  paintContact();
+  import('./pages.js').then((m) => m.siteInfo(S)).catch(() => {});
   S.onAuth(async (u) => {
     user = u;
     $('#menuBtn').classList.toggle('hidden', !u);
@@ -699,7 +701,7 @@ function renderAuth(mode = 'login') {
     if (!em) return toast('আগে ইমেইল বা মোবাইল নম্বর লেখো', 'bad');
     try {
       const to = await toEmail(em);
-      if (to.endsWith(PHONE_DOMAIN)) return toast('এই অ্যাকাউন্টে ইমেইল নেই। 01940397703 নম্বরে WhatsApp করো।', 'bad');
+      if (to.endsWith(PHONE_DOMAIN)) return toast(`এই অ্যাকাউন্টে ইমেইল নেই। ${ORG.whatsapp} নম্বরে WhatsApp করো।`, 'bad');
       await S.resetPassword(to); toast('পাসওয়ার্ড রিসেটের লিংক ইমেইলে পাঠানো হয়েছে', 'ok'); } catch (e) { toast(e.message, 'bad'); }
   };
   if ($('#gg')) $('#gg').onclick = async () => { try { await S.signInGoogle(); } catch (e) { toast(e.message, 'bad'); } };
