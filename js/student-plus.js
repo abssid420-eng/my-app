@@ -547,6 +547,7 @@ async function reviewEventExam(e) {
 }
 
 // ---------------- "আমাদের সাফল্য" on the profile ----------------
+const SUCC_KINDS = [['exact', 'হুবহু কমন', '#16a34a'], ['pattern', 'প্যাটার্ন কমন', '#2563eb'], ['concept', 'কনসেপ্ট কমন', '#7c3aed'], ['topic', 'টপিক কমন', '#d97706']];
 export function successHtml() {
   const items = Object.entries(success || {}).map(([id, v]) => ({ id, ...v }))
     .filter((x) => (!x.level || x.level === C.profile.level) && (!x.ver || x.ver === (C.profile.ver === 'en' ? 'en' : 'bn')))
@@ -566,7 +567,9 @@ export function successHtml() {
         }
       }
       return `<div class="succ"><div class="pct-ring" style="--p:${x.pct || 0}"><b>${toBn(x.pct || 0)}%</b></div>
-        <div class="grow"><b>${esc(x.title)}</b><p class="small">${esc(x.subjectName || '')} — মোট ${toBn(x.total)}টি প্রশ্নের <b>${toBn(x.matched)}টি</b> আমাদের প্রশ্নব্যাংকে আগে থেকেই ছিল।</p>
+        <div class="grow"><b>${esc(x.title)}</b><p class="small">${esc(x.subjectName || '')} — মোট ${toBn(x.total)}টি প্রশ্নের <b>${toBn(x.matched)}টি</b> আমাদের প্রশ্নব্যাংকের সাথে মিলেছে।</p>
+        ${x.byKind ? `<p class="small succ-kinds">${SUCC_KINDS.filter(([k]) => x.byKind[k]).map(([k, n, col]) => `<span style="border:1.5px solid ${col};color:${col};border-radius:99px;padding:1px 8px;margin:2px 4px 2px 0;display:inline-block">${n} ${toBn(x.byKind[k])}</span>`).join('')}</p>` : ''}
+        ${x.bySub && Object.keys(x.bySub).length > 1 ? `<p class="small muted">${Object.entries(x.bySub).map(([n, v]) => `${esc(n)} ${toBn(v.matched)}/${toBn(v.total)}`).join(' · ')}</p>` : ''}
         ${practiced || examed ? `<p class="small me-line">তুমি এর <b>${toBn(practiced)}টি</b> আগেই প্র্যাকটিস করেছিলে${examed ? `, <b>${toBn(examed)}টি</b> মডেল টেস্টে পেয়েছিলে` : ''}। </p>` : ''}</div></div>`;
     }).join('')}</div>`;
 }

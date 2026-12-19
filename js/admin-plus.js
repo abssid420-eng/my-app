@@ -6,6 +6,32 @@ import { chapterKey, findChapter } from './curriculum.js';
 const chName = (key) => { const l = findChapter(C.cur, key); return l ? `${l.subject.name} · ${l.chapter.name}` : key; };
 // exam questions are kept without pictures (a Firestore document holds at most 1 MB)
 const noImg = (h) => (h || '').replace(/<img[^>]*>/g, '🖼');
+// an admission/medical paper is by subject, not by paper: "পদার্থবিজ্ঞান ১ম পত্র" + "২য় পত্র" = "পদার্থবিজ্ঞান"
+const baseName = (n) => String(n || '').replace(/\s*(১ম|২য়|1st|2nd)\s*(পত্র|paper)\s*$/i, '').trim();
+const subOfKey = (key) => { const l = findChapter(C.cur, key); return l ? l.subject : null; };
+// how an exam question matches ours: 4 kinds, the strongest first
+export const MATCH_KINDS = [
+  ['exact', 'হুবহু কমন', 'প্রশ্ন, সংখ্যা ও অপশন প্রায় একদম এক', '#16a34a'],
+  ['pattern', 'প্যাটার্ন কমন', 'শুধু সংখ্যা/নাম/ভাষা একটু ভিন্ন, নিয়ম ও সমাধান এক', '#2563eb'],
+  ['concept', 'কনসেপ্ট কমন', 'প্রশ্ন ভিন্ন, কিন্তু একই সূত্র/বিক্রিয়া/তথ্য দিয়ে উত্তর', '#7c3aed'],
+  ['topic', 'টপিক কমন', 'অধ্যায়ের ঠিক ওই অংশ থেকেই প্রশ্ন', '#d97706'],
+];
+const kindOf = (score) => (score >= 90 ? 'exact' : score >= 75 ? 'pattern' : score >= 60 ? 'concept' : 'topic');
+// totals of a checked exam: all matches, by kind, by subject (old exams had no kind: they were "হুবহু")
+export function examTotals(items) {
+  const byKind = { exact: 0, pattern: 0, concept: 0, topic: 0 };
+  const bySub = {};
+  let matched = 0;
+  for (const it of items) {
+    const s = it.sub || 'অন্যান্য';
+    bySub[s] = bySub[s] || { total: 0, matched: 0 };
+    bySub[s].total++;
+    if (it.pick >= 0) { matched++; bySub[s].matched++; byKind[it.kind || 'exact']++; }
+  }
+  return { matched, pct: Math.round((matched / Math.max(1, items.length)) * 100), byKind, bySub };
+}
+const kindLine = (bk) => MATCH_KINDS.filter(([k]) => bk && bk[k]).map(([k, n]) => `${n} ${toBn(bk[k])}`).join(' · ');
+const subLine = (bs) => Object.entries(bs || {}).map(([n, v]) => `${n} ${toBn(v.matched)}/${toBn(v.total)}`).join(' · ');
 import { TRACKS, VERSIONS, GROUPS, tracksFor, trackExam, bankKey } from './config.js';
 import { KINDS, phase, rankResults, plans, freeLimit, paywallOn, DAY, dayKey } from './campaigns.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, questionHtml, fmtDate, fmtTime, ic, rankBadge, once } from './ui.js';
@@ -689,21 +715,44 @@ export async function renderSuccess(v) {
       <div class="form-row"><label class="field"><span>লেভেল</span><select id="xL">${lvl.map((l) => `<option value="${l}">${esc(levelName(l))}</option>`).join('')}</select></label>
         <label class="field"><span>ভার্সন</span><select id="xV">${Object.values(VERSIONS).map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></label></div>
       <div class="form-row"><label class="field"><span>কোন স্ট্যান্ডার্ডের প্রশ্নব্যাংকে খুঁজবে</span><select id="xTr"></select></label>
-        <label class="field"><span>বিষয়</span><select id="xS"></select></label></div>
+        <label class="field"><span>কীভাবে বিষয় বাছবেন</span><select id="xM"><option value="sub">শুধু বিষয় (১ম+২য় পত্র একসাথে) — ভর্তি/মেডিকেল</option><option value="paper">পত্র ধরে — বোর্ড পরীক্ষা</option></select></label></div>
+      <div class="field"><span>বিষয় <span class="muted small">(একাধিক বাছা যায়; সব বিষয়ের প্রশ্ন এক Word-এ দিলেও কোনটা কোন বিষয়ের, তা নিজেই মিলিয়ে নেবে)</span></span>
+        <div class="row" id="xS" style="flex-wrap:wrap;gap:6px;margin-top:6px"></div>
+        <p class="small" style="margin-top:6px"><a href="#" id="xSAll">সব বাছুন</a> · <a href="#" id="xSNone">সব বাদ</a></p></div>
       <div class="row-end"><button class="btn" id="xGo">${ic('upload')} পরীক্ষার Word দিন</button></div></div>
     ${exams.map((x) => `<div class="card"><div class="row-between"><div><b>${esc(x.title)}</b> ${pub[x.id] ? '<span class="chip ok">পাবলিশড</span>' : ''}<br>
-      <span class="small muted">${esc(x.subjectName || '')} · ${fmtDate(x.createdAt)} · ${x.confirmed ? `নিশ্চিত: <b>${toBn(x.matched)}/${toBn(x.total)} (${toBn(x.pct)}%)</b>` : 'মিলানো বাকি'}</span></div></div>
+      <span class="small muted">${esc(x.subjectName || '')} · ${fmtDate(x.createdAt)} · ${x.confirmed ? `মোট মিল: <b>${toBn(x.matched)}/${toBn(x.total)} (${toBn(x.pct)}%)</b>` : 'মিলানো বাকি'}</span>
+      ${x.confirmed && x.byKind ? `<br><span class="small">${esc(kindLine(x.byKind))}</span>` : ''}${x.confirmed && x.bySub && Object.keys(x.bySub).length > 1 ? `<br><span class="small muted">${esc(subLine(x.bySub))}</span>` : ''}</div></div>
       <div class="share-row" style="margin-top:8px"><button class="btn small ghost" data-xo="${esc(x.id)}">${ic('search')} মিলান/দেখুন</button>
         ${x.confirmed ? `<button class="btn small ghost" data-xp="${esc(x.id)}">${pub[x.id] ? 'পাবলিশ বন্ধ' : 'ছাত্রদের দেখান'}</button><button class="btn small ghost" data-xs="${esc(x.id)}">${ic('megaphone')} রিপোর্ট শেয়ার</button>` : ''}
         <button class="btn small bad" data-xd="${esc(x.id)}">মুছুন</button></div></div>`).join('')}`;
   const fillTr = () => { const l = $('#xL', v).value; $('#xTr', v).innerHTML = tracksFor(l).map((t) => `<option value="${t.id}">${esc(t.short)}</option>`).join(''); };
-  const fillS = () => { const l = $('#xL', v).value; $('#xS', v).innerHTML = C.cur.levels[l].subjects.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join(''); };
-  $('#xL', v).onchange = () => { fillTr(); fillS(); };
-  fillTr(); fillS();
+  // each choice is a list of subject ids: one paper, or both papers of a subject
+  const choices = () => {
+    const subs = C.cur.levels[$('#xL', v).value].subjects;
+    if ($('#xM', v).value === 'paper') return subs.map((s) => ({ name: s.name, ids: [s.id] }));
+    const g = new Map();
+    for (const s of subs) { const n = baseName(s.name); if (!g.has(n)) g.set(n, []); g.get(n).push(s.id); }
+    return [...g].map(([name, ids]) => ({ name, ids }));
+  };
+  const fillS = () => {
+    $('#xS', v).innerHTML = choices().map((c, i) => `<label class="chip" style="cursor:pointer"><input type="checkbox" value="${i}" ${i === 0 ? 'checked' : ''}> ${esc(c.name)}</label>`).join('');
+  };
+  const autoMode = () => { $('#xM', v).value = $('#xTr', v).value === 'board' ? 'paper' : 'sub'; };
+  $('#xL', v).onchange = () => { fillTr(); autoMode(); fillS(); };
+  $('#xTr', v).onchange = () => { autoMode(); fillS(); };
+  $('#xM', v).onchange = fillS;
+  $('#xSAll', v).onclick = (e) => { e.preventDefault(); $$('#xS input', v).forEach((x) => { x.checked = true; }); };
+  $('#xSNone', v).onclick = (e) => { e.preventDefault(); $$('#xS input', v).forEach((x) => { x.checked = false; }); };
+  fillTr(); autoMode(); fillS();
   $('#xGo', v).onclick = () => {
     const title = $('#xT', v).value.trim();
     if (!title) return toast('পরীক্ষার নাম দিন', 'bad');
-    const scope = { level: $('#xL', v).value, ver: $('#xV', v).value, track: $('#xTr', v).value, subject: $('#xS', v).value };
+    const picked = $$('#xS input:checked', v).map((x) => choices()[+x.value]);
+    if (!picked.length) return toast('অন্তত একটা বিষয় বাছুন', 'bad');
+    const by = $('#xM', v).value;
+    const ids = picked.flatMap((c) => c.ids);
+    const scope = { level: $('#xL', v).value, ver: $('#xV', v).value, track: $('#xTr', v).value, subject: ids[0], subjects: ids, by };
     const inp = document.createElement('input');
     inp.type = 'file';
     inp.accept = '.docx';
@@ -713,9 +762,11 @@ export async function renderSuccess(v) {
       const md = modal('<h2>পরীক্ষার প্রশ্ন পড়া ও মিল খোঁজা হচ্ছে…</h2><div class="spinner"></div><p class="muted small" id="xp"></p>');
       try {
         const res = await parseDocx(await f.arrayBuffer());
-        const subj = C.cur.levels[scope.level].subjects.find((s) => s.id === scope.subject);
-        const keys = subj.chapters.map((c) => bankKey(chapterKey(scope.level, subj.id, c.id), scope.track, scope.ver)).filter((k) => (C.metas[k] || {}).count);
-        if (!keys.length) throw new Error('এই বিষয়ের এই স্ট্যান্ডার্ডে আমাদের কোনো প্রশ্ন নেই');
+        const subjs = C.cur.levels[scope.level].subjects.filter((s) => scope.subjects.includes(s.id));
+        const keys = subjs.flatMap((subj) => subj.chapters.map((c) => bankKey(chapterKey(scope.level, subj.id, c.id), scope.track, scope.ver))).filter((k) => (C.metas[k] || {}).count);
+        if (!keys.length) throw new Error('এই বিষয়গুলোর এই স্ট্যান্ডার্ডে আমাদের কোনো প্রশ্ন নেই');
+        // the name a match is counted under: the subject (admission) or the paper (board)
+        const subName = (key) => { const s = subOfKey(key); return s ? (by === 'sub' ? baseName(s.name) : s.name) : 'অন্যান্য'; };
         const bank = [];
         for (const k of keys) { $('#xp', md.el).textContent = `${chName(k)} লোড হচ্ছে…`; for (const q of await S().getQuestions(k)) bank.push({ key: k, q, fp: fingerprint(q) }); }
         $('#xp', md.el).textContent = `${toBn(res.questions.length)}টি প্রশ্ন × ${toBn(bank.length)}টি প্রশ্নব্যাংক মিলানো হচ্ছে…`;
@@ -723,9 +774,12 @@ export async function renderSuccess(v) {
         const items = res.questions.map((q, i) => {
           const fp = fingerprint(q);
           const cands = bank.map((b) => ({ key: b.key, qid: b.q.id, score: similarity(fp, b.fp) })).sort((a, b) => b.score - a.score).slice(0, 4).map((c) => ({ ...c, score: Math.round(c.score * 100) }));
-          return { i, q: { stim: noImg(q.stim), stem: noImg(q.stem), opts: q.opts.map(noImg), ans: q.ans, grp: q.grp || '' }, cands, pick: cands[0] && cands[0].score >= 85 ? 0 : -1 };
+          const top = cands[0];
+          // which subject the exam question is from: our closest question tells
+          return { i, q: { stim: noImg(q.stim), stem: noImg(q.stem), opts: q.opts.map(noImg), ans: q.ans, grp: q.grp || '' }, cands: cands.map((c) => ({ ...c, sub: subName(c.key) })), sub: top ? subName(top.key) : 'অন্যান্য', pick: top && top.score >= 85 ? 0 : -1, kind: top ? kindOf(top.score) : 'topic', note: '' };
         });
-        const id = await S().saveExam(null, { title, ...scope, subjectName: subj.name, total: items.length, items, confirmed: false, matched: 0, pct: 0 });
+        const names = [...new Set(picked.map((c) => c.name))];
+        const id = await S().saveExam(null, { title, ...scope, subjectName: names.join(', '), total: items.length, items, confirmed: false, matched: 0, pct: 0 });
         md.close();
         openExam(id, () => renderSuccess(v));
       } catch (e) { md.close(); toast(e.message, 'bad'); }
@@ -740,13 +794,15 @@ export async function renderSuccess(v) {
     else {
       const qids = {};
       for (const it of x.items) if (it.pick >= 0) { const c = it.cands[it.pick]; (qids[c.key] = qids[c.key] || []).push(c.qid); }
-      await S().publishSuccess(x.id, { title: x.title, subjectName: x.subjectName, level: x.level, ver: x.ver, track: x.track, total: x.total, matched: x.matched, pct: x.pct, qids, at: Date.now() });
+      await S().publishSuccess(x.id, { title: x.title, subjectName: x.subjectName, level: x.level, ver: x.ver, track: x.track, total: x.total, matched: x.matched, pct: x.pct, byKind: x.byKind || null, bySub: x.bySub || null, qids, at: Date.now() });
     }
     renderSuccess(v);
   });
   $$('[data-xs]', v).forEach((b) => b.onclick = () => {
     const x = byId(b.dataset.xs);
-    shareModal(x.title, `🎉 ${x.title}\nমোট ${toBn(x.total)}টি প্রশ্নের ${toBn(x.matched)}টি (${toBn(x.pct)}%) হুবহু বা প্রায় হুবহু Orbit Academy-এর প্রশ্নব্যাংকে আগে থেকেই ছিল!\nযারা নিয়মিত প্র্যাকটিস করেছ — অভিনন্দন {নাম}! নিজের হিসাব দেখতে অ্যাপের প্রোফাইলে "আমাদের সাফল্য" দেখো।`, { level: x.level, ver: x.ver });
+    const kl = x.byKind ? kindLine(x.byKind) : '';
+    const sl = x.bySub && Object.keys(x.bySub).length > 1 ? subLine(x.bySub) : '';
+    shareModal(x.title, `🎉 ${x.title}\nমোট ${toBn(x.total)}টি প্রশ্নের ${toBn(x.matched)}টি (${toBn(x.pct)}%) Orbit Academy-এর প্রশ্নব্যাংকের সাথে মিলেছে!${kl ? `\n${kl}` : ''}${sl ? `\nবিষয়ভিত্তিক: ${sl}` : ''}\nযারা নিয়মিত প্র্যাকটিস করেছ — অভিনন্দন {নাম}! নিজের হিসাব দেখতে অ্যাপের প্রোফাইলে "আমাদের সাফল্য" দেখো।`, { level: x.level, ver: x.ver });
   });
   $$('[data-xd]', v).forEach((b) => b.onclick = async () => {
     const x = byId(b.dataset.xd);
@@ -768,10 +824,17 @@ async function openExam(id, done) {
   };
   // highest match first
   const order = x.items.map((it, k) => k).sort((a, b) => ((x.items[b].cands[0] || {}).score || 0) - ((x.items[a].cands[0] || {}).score || 0));
-  const md = modal(`<h2>${ic('search')} ${esc(x.title)}</h2><p class="muted small">প্রতিটা পরীক্ষার প্রশ্নের নিচে আমাদের সবচেয়ে কাছের প্রশ্ন। যেটা আসলেই একই প্রশ্ন সেটা বাছুন, না মিললে "কোনোটাই না"। ৮৫%+ মিল আগে থেকে বাছাই করা আছে।</p>
-    <div class="row-between"><b id="xsum"></b><span class="row"><button class="btn ghost small" id="xAll0">সব "কোনোটাই না"</button><button class="btn" id="xSave">${ic('check')} নিশ্চিত করে সেভ</button></span></div>
+  for (const it of x.items) { if (!it.kind) it.kind = 'exact'; if (it.sub === undefined) it.sub = x.subjectName || 'অন্যান্য'; }
+  const md = modal(`<h2>${ic('search')} ${esc(x.title)}</h2><p class="muted small">প্রতিটা পরীক্ষার প্রশ্নের নিচে আমাদের সবচেয়ে কাছের প্রশ্ন। যেটার সাথে মিল আছে সেটা বাছুন, তারপর মিলের ধরন ঠিক করুন; না মিললে "কোনোটাই না"। ৮৫%+ মিল আগে থেকে বাছাই করা আছে।</p>
+    <div class="small" style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px">${MATCH_KINDS.map(([, n, d, col]) => `<span style="border:1.5px solid ${col};color:${col};border-radius:99px;padding:2px 9px" title="${esc(d)}"><b>${n}</b> — ${esc(d)}</span>`).join('')}</div>
+    <div class="row-between"><div><b id="xsum"></b><div class="small" id="xkind"></div><div class="small muted" id="xsub"></div></div><span class="row"><button class="btn ghost small" id="xAll0">সব "কোনোটাই না"</button><button class="btn" id="xSave">${ic('check')} নিশ্চিত করে সেভ</button></span></div>
     <div id="xlist" style="margin-top:10px"></div>`, { wide: true });
-  const sumUp = () => { const m = x.items.filter((it) => it.pick >= 0).length; $('#xsum', md.el).textContent = `কমন: ${toBn(m)}/${toBn(x.items.length)} (${toBn(Math.round((m / Math.max(1, x.items.length)) * 100))}%)`; };
+  const sumUp = () => {
+    const t = examTotals(x.items);
+    $('#xsum', md.el).textContent = `মোট মিল: ${toBn(t.matched)}/${toBn(x.items.length)} (${toBn(t.pct)}%)`;
+    $('#xkind', md.el).innerHTML = MATCH_KINDS.map(([k, n, , col]) => `<span style="color:${col}"><b>${n}</b> ${toBn(t.byKind[k])}</span>`).join(' · ');
+    $('#xsub', md.el).textContent = Object.keys(t.bySub).length > 1 ? `বিষয়ভিত্তিক: ${subLine(t.bySub)}` : '';
+  };
   const list = $('#xlist', md.el);
   let shown = 0;
   const more = async () => {
@@ -781,14 +844,25 @@ async function openExam(id, done) {
       const it = x.items[k];
       const box = document.createElement('div');
       box.className = 'card';
-      box.innerHTML = `<p class="small muted">পরীক্ষার প্রশ্ন ${toBn(it.i + 1)}</p>${questionHtml({ id: 'x' + k, ...it.q, opts: it.q.opts || [] }, { reveal: true })}<div class="cands">লোড হচ্ছে…</div>`;
+      box.innerHTML = `<p class="small muted">পরীক্ষার প্রশ্ন ${toBn(it.i + 1)} <span class="chip">${esc(it.sub || '')}</span></p>${questionHtml({ id: 'x' + k, ...it.q, opts: it.q.opts || [] }, { reveal: true })}<div class="cands">লোড হচ্ছে…</div>`;
       list.appendChild(box);
       const qs = await Promise.all(it.cands.map((c) => getQ(c.key, c.qid)));
       $('.cands', box).innerHTML = it.cands.map((c, ci) => `<label class="cand" style="display:block;border:1.5px solid var(--line);border-radius:10px;padding:8px;margin:6px 0">
           <input type="radio" name="p${k}" value="${ci}" ${it.pick === ci ? 'checked' : ''}> <b style="color:${c.score >= 85 ? 'var(--ok)' : c.score >= 60 ? 'var(--warn)' : 'var(--muted)'}">${toBn(c.score)}% মিল</b> <span class="small muted">${esc(chName(c.key))}</span>
           <div class="small">${qs[ci] ? qs[ci].stem : '<i>প্রশ্নটি আর নেই</i>'}</div></label>`).join('')
-        + `<label class="cand" style="display:block;padding:4px 8px"><input type="radio" name="p${k}" value="-1" ${it.pick < 0 ? 'checked' : ''}> কোনোটাই না</label>`;
-      $$(`input[name=p${k}]`, box).forEach((r) => r.onchange = () => { it.pick = +r.value; sumUp(); });
+        + `<label class="cand" style="display:block;padding:4px 8px"><input type="radio" name="p${k}" value="-1" ${it.pick < 0 ? 'checked' : ''}> কোনোটাই না</label>
+        <div class="xk" style="display:${it.pick >= 0 ? 'block' : 'none'};margin-top:6px"><span class="small muted">মিলের ধরন:</span>
+          <span style="display:inline-flex;flex-wrap:wrap;gap:5px;margin-left:4px">${MATCH_KINDS.map(([kk, n, d, col]) => `<button type="button" data-kk="${kk}" title="${esc(d)}" style="font:inherit;font-size:.85rem;font-weight:700;padding:4px 11px;border-radius:99px;cursor:pointer;border:1.5px solid ${col};${it.kind === kk ? `background:${col};color:#fff` : `background:transparent;color:${col}`}">${n}</button>`).join('')}</span>
+          <input class="input small" data-note placeholder="মিলের নোট (ঐচ্ছিক) — যেমন: শুধু বেগ ২০ এর বদলে ৩০" value="${esc(it.note || '')}" style="width:100%;margin-top:6px"></div>`;
+      const paintKinds = () => $$('[data-kk]', box).forEach((b2) => { const col = MATCH_KINDS.find(([kk]) => kk === b2.dataset.kk)[3]; const on = it.kind === b2.dataset.kk; b2.style.background = on ? col : 'transparent'; b2.style.color = on ? '#fff' : col; });
+      $$(`input[name=p${k}]`, box).forEach((r) => r.onchange = () => {
+        it.pick = +r.value;
+        if (it.pick >= 0) { const c = it.cands[it.pick]; it.kind = kindOf(c.score); if (c.sub) it.sub = c.sub; }
+        $('.xk', box).style.display = it.pick >= 0 ? 'block' : 'none';
+        paintKinds(); sumUp();
+      });
+      $$('[data-kk]', box).forEach((b2) => b2.onclick = () => { it.kind = b2.dataset.kk; paintKinds(); sumUp(); });
+      $('[data-note]', box).oninput = (e) => { it.note = e.target.value.slice(0, 200); };
     }
     if (shown < order.length) {
       const b = document.createElement('button');
@@ -802,10 +876,9 @@ async function openExam(id, done) {
   more();
   $('#xAll0', md.el).onclick = () => { x.items.forEach((it) => { it.pick = -1; }); $$('input[value="-1"]', md.el).forEach((r) => { r.checked = true; }); sumUp(); };
   $('#xSave', md.el).onclick = async () => {
-    const matched = x.items.filter((it) => it.pick >= 0).length;
-    const pct = Math.round((matched / Math.max(1, x.items.length)) * 100);
+    const { matched, pct, byKind, bySub } = examTotals(x.items);
     const { id: _id, ...rest } = x;
-    await S().saveExam(id, { ...rest, matched, pct, confirmed: true });
+    await S().saveExam(id, { ...rest, matched, pct, byKind, bySub, confirmed: true });
     toast(`সেভ হয়েছে: ${toBn(pct)}% কমন`, 'ok');
     md.close();
     done();
