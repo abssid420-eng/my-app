@@ -281,8 +281,21 @@ function paragraphBlock(p, ctx) {
     else isNum = true;
   }
 
-  const raw = [];
+  let raw = [];
   walkInline(p, ctx, raw, pFont);
+  // "(", "ক", ") text" in separate runs: join them so the label is seen
+  let k = 0;
+  while (k < raw.length && k < 5 && raw[k].t === 'text') k++;
+  if (k > 1) {
+    const lead = raw.slice(0, k).map((t) => t.s).join('');
+    const m = lead.match(/^\s*\(?\s*[কখগঘ]\s*[\)\.]/);
+    if (m) {
+      let n = 0;
+      let len = 0;
+      while (n < k && len < m[0].length) { len += raw[n].s.length; n++; }
+      if (n > 1) raw = [{ ...raw[n - 1], s: raw.slice(0, n).map((t) => t.s).join('') }, ...raw.slice(n)];
+    }
+  }
   const toks = splitTextLabels(raw);
   let plain = plainOf(toks);
   // a typed number like "১." is removed later, only if the line really starts a question
@@ -477,8 +490,17 @@ export async function parseDocx(arrayBuffer, { onProgress, keepDom = false } = {
   const collect = (node) => {
     for (const c of node.children) {
       if (c.localName === 'p') blocks.push({ ...paragraphBlock(c, ctx), el: c });
-      else if (c.localName === 'tbl') blocks.push({ ...tableBlock(c, ctx), el: c });
-      else if (c.localName === 'sdt') { const sc = kid(c, 'sdtContent'); if (sc) collect(sc); }
+      else if (c.localName === 'tbl') {
+        const cells = kids(c, 'tr').flatMap((tr) => kids(tr, 'tc'));
+        const cellText = (tc) => (tc.textContent || '').trim();
+        // a question in a box (one cell holding the question, its options, "উত্তর:" and the explanation):
+        // read what is inside the box as if it were on the page
+        if (cells.length === 1 && kids(cells[0], 'p').some((p) => RE.answer.test((p.textContent || '').trim()))) { collect(cells[0]); continue; }
+        // options laid out in a grid: (ক) (খ) / (গ) (ঘ), one per cell -> one option line each
+        const lab = cells.map((tc) => (cellText(tc).match(/^\(?\s*([কখগঘ])\s*[)\.।]/) || [])[1]).filter(Boolean);
+        if (cells.length === 4 && lab.join('') === LABELS.join('')) { for (const tc of cells) collect(tc); continue; }
+        blocks.push({ ...tableBlock(c, ctx), el: c });
+      } else if (c.localName === 'sdt') { const sc = kid(c, 'sdtContent'); if (sc) collect(sc); }
     }
   };
   collect(body);
@@ -726,7 +748,16 @@ function buildQuestions(blocks) {
       }
       case 'qstart':
         if (b.numId === 'text') {
-          for (const t of b.toks) { if (t.t !== 'text') continue; t.s = t.s.replace(RE.textNum, ''); break; }
+          // the typed number may be split over runs ("১", ".", tab): remove that many characters from the start
+          const m = b.plain.match(RE.textNum);
+          let cut = m ? m[0].length : 0;
+          while (cut > 0 && b.toks.length) {
+            const t = b.toks[0];
+            if (t.t === 'tab' || t.t === 'br') { b.toks.shift(); cut--; continue; }
+            if (t.t !== 'text') break;
+            if (t.s.length <= cut) { cut -= t.s.length; b.toks.shift(); continue; }
+            t.s = t.s.slice(cut); cut = 0;
+          }
           b.plain = plainOf(b.toks);
         }
         if (phase === 'ans') flushBufToExpl();
