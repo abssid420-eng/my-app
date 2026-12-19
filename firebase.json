@@ -25,6 +25,14 @@
       {
         "source": "/{icons,fonts}/**",
         "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }]
+      },
+      {
+        "source": "/start.json",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, s-maxage=300" }]
+      },
+      {
+        "source": "/og/**",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, s-maxage=86400" }]
       }
     ]
   }
