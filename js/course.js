@@ -9,6 +9,7 @@ import { isReferCode } from './coupon.js';
 import { qText, qOpt, qExpl, qKey, wrongList, mistakeBook, planCard, askPlan, calendarFile, lockedMap, topicsOf } from './course-extra.js';
 import { renderQuiz } from './course-quiz.js';
 import { courseCard, setOwns } from './course-card.js';
+import { itemJson } from './cdn.js';
 import { heroHtml, resumeHtml, statsHtml, statsOf, curriculumHtml, overviewHtml, filesHtml, notesText, reviewsHtml, sideList, nextCard, hhmm } from './course-room.js';
 
 let C = null; // the shop context from app.js
@@ -104,7 +105,9 @@ function saveProg(p, now = false) {
 // ---------------- one course ----------------
 export async function renderCourse(ctx, id, lesson) {
   C = ctx; C.setTop('কোর্স', true); set('<div class="sk" aria-hidden="true"><div class="sk-hero"></div><div class="sk-line w70"></div><div class="sk-line w40"></div><div class="sk-row"><i></i><i></i><i></i></div><div class="sk-card"></div><div class="sk-card"></div></div>'); stopPlayer(); document.body.classList.remove('qz-on');
-  const c = await C.S.getOne('courses', id).catch(() => null);
+  // a visitor gets the course from the CDN, its pictures by address (lighter than the database copy)
+  const ready = !C.user && !C.staff ? await itemJson('c', id) : null;
+  const c = ready ? ready.item : await C.S.getOne('courses', id).catch(() => null);
   if (!c || !c.published || !visible(c)) return set('<div class="card">কোর্সটি পাওয়া যায়নি।</div>');
   if (C.user && (has(c) || C.staff)) {
     const content = await C.S.getOne('courseContent', id).catch(() => null);
@@ -117,7 +120,7 @@ export async function renderCourse(ctx, id, lesson) {
   const { salesPage } = await import('./course-preview.js');
   // the preview page draws itself; after buying it asks for this page again
   const ctx2 = Object.create(C, { reload: { value: () => renderCourse(C, c.id) } });
-  return salesPage(ctx2, c, sessionStorage.getItem('orbit_buy') === c.id);
+  return salesPage(ctx2, c, sessionStorage.getItem('orbit_buy') === c.id, ready && ready.reviews);
 }
 
 // ---------- classroom (enrolled) ----------

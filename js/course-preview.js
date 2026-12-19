@@ -15,11 +15,11 @@ const stars = (n) => `<span class="stars">${'â˜…'.repeat(Math.round(n))}<i>${'â˜
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const canPlay = (l) => l.free && (l.video || l.pdfUrl || (l.quiz || []).length);
 
-export async function salesPage(C, c, reopen) {
+export async function salesPage(C, c, reopen, readyReviews) {
   pixel.viewProduct({ ...c, price: priceNow(c) }, 'course');
   const secs = outlineOf(c);
   const all = flat(secs);
-  const [reviews, others] = await Promise.all([C.S.list('courseReviews', 'cid', c.id).catch(() => []), c.includes && c.includes.length ? C.S.listCached('courses', 'published', true).catch(() => []) : []]);
+  const [reviews, others] = await Promise.all([readyReviews ? Promise.resolve(readyReviews) : C.S.list('courseReviews', 'cid', c.id).catch(() => []), c.includes && c.includes.length ? C.S.listCached('courses', 'published', true).catch(() => []) : []]);
   const rv = reviews.filter((r) => !r.hidden).sort((a, b) => b.at - a.at);
   const avg = rv.length ? rv.reduce((a, r) => a + r.stars, 0) / rv.length : 0;
   const inc = (c.includes || []).map((i) => others.find((x) => x.id === i)).filter(Boolean);

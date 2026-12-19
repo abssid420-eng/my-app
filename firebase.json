@@ -7,6 +7,7 @@
     "rewrites": [
       { "source": "/sitemap.xml", "function": { "functionId": "seo", "region": "asia-south1" } },
       { "source": "/start.json", "function": { "functionId": "seo", "region": "asia-south1" } },
+      { "source": "/item/**", "function": { "functionId": "seo", "region": "asia-south1" } },
       { "source": "/{c,b,og}/**", "function": { "functionId": "seo", "region": "asia-south1" } },
       { "source": "/classes{,/**}", "function": { "functionId": "seo", "region": "asia-south1" } },
       { "source": "/{about,contact,free-test}{,/}", "function": { "functionId": "seo", "region": "asia-south1" } }
@@ -27,7 +28,7 @@
         "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }]
       },
       {
-        "source": "/start.json",
+        "source": "/{start.json,item/**}",
         "headers": [{ "key": "Cache-Control", "value": "public, max-age=60, s-maxage=300" }]
       },
       {

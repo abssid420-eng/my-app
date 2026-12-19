@@ -6,8 +6,14 @@ if (/[?&]go=app\b/.test(location.search) && !location.hash) location.replace(loc
 // A visitor who has never logged in on this phone: the home page's data is asked for now, in one request
 // (index.html has already started it), so fast.js can draw the page without waiting for the database.
 try {
-  if (!localStorage.getItem('orbit_seen_user') && !(navigator.serviceWorker && navigator.serviceWorker.controller) && !location.hash.replace(/^#\/?/, '')) {
-    window.__start = fetch('/start.json', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+  var hash = location.hash.replace(/^#\/?/, '').split('?')[0];
+  var page = hash.match(/^(course|book)\/([\w-]+)$/);
+  if (!localStorage.getItem('orbit_seen_user') && (!hash || page)) {
+    var get = function (u) { return fetch(u, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+    // the home page's data (and the settings every visitor's page needs)
+    if (!(navigator.serviceWorker && navigator.serviceWorker.controller) || page) window.__start = get('/start.json');
+    // a course or a book opened from an ad or a shared link
+    if (page) window.__item = { key: (page[1] === 'course' ? 'c/' : 'b/') + page[2], p: get('/item/' + (page[1] === 'course' ? 'c/' : 'b/') + page[2] + '.json') };
   }
 } catch (e) { /* private mode: the app draws the page itself */ }
 // The fonts load without holding up the first screen (the text shows at once in the phone's own font, then switches).

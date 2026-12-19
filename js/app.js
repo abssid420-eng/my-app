@@ -335,7 +335,7 @@ async function guestRoute() {
   root.className = 'wrap';
   hideNav();
   window.scrollTo(0, 0);
-  if (!guestSettings) guestSettings = window.__startSettings || await S.getAppSettings().catch(() => ({}));
+  if (!guestSettings) guestSettings = window.__startSettings || ((window.__start && await window.__start) || {}).settings || await S.getAppSettings().catch(() => ({}));
   pixel.initPixel(guestSettings.metaPixel, { am: !!guestSettings.pxAM });
   trust.setTrust(S, guestSettings);
   pixel.pageView();

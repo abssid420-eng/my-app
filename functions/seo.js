@@ -222,15 +222,41 @@ async function sharePage(req, res, kind, id) {
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}/${kind}/${id}"><meta property="og:image" content="${esc(img)}">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
-<script src="/js/go.js" data-to="${esc(to)}" defer></script></head>
+<link rel="preload" href="/item/${kind}/${id}.json" as="fetch" crossorigin="anonymous"><script src="/js/go.js" data-to="${esc(to)}" defer></script></head>
 <body style="font-family:sans-serif;max-width:520px;margin:30px auto;padding:0 16px;text-align:center">
 <h1 style="font-size:1.3rem">${esc(x.title)}</h1><p>${esc(desc)}</p><p><a href="${esc(to)}">${KIND[kind][2]}টি দেখুন →</a></p></body></html>`);
 }
-async function shareImage(res, kind, id) {
+async function shareImage(res, kind, id, field = 'cover') {
   const x = await item(kind, id);
-  const m = x && String(x.cover || '').match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+  const [f, n] = String(field).split('.');
+  const raw = x && (n === undefined ? x[f] : (x[f] || [])[Number(n)]);
+  const m = x && /^[a-zA-Z]{1,30}$/.test(f) && String(raw || '').match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
   if (!m) { res.redirect(302, '/icons/share-1200x630.jpg'); return; }
   res.set('Cache-Control', 'public, max-age=86400').type(m[1]).send(Buffer.from(m[2], 'base64'));
+}
+
+// a record's pictures (stored inside it) are given as addresses, so the data itself stays small
+function pictures(kind, id, x) {
+  const out = { ...x };
+  const url = (f) => `/og/${kind}/${id}.jpg?f=${f}&v=${x.updatedAt || 0}`;
+  for (const [k, v] of Object.entries(x)) {
+    if (typeof v === 'string' && v.startsWith('data:image/')) out[k] = url(k);
+    else if (Array.isArray(v) && v.some((s) => typeof s === 'string' && s.startsWith('data:image/'))) out[k] = v.map((s, i) => (typeof s === 'string' && s.startsWith('data:image/') ? url(`${k}.${i}`) : s));
+  }
+  return out;
+}
+// /item/c/ID.json and /item/b/ID.json: one course or book for a visitor's page (from an ad, mostly)
+async function itemJson(kind, id) {
+  return cached(`item:${kind}:${id}`, async () => {
+    const x = await item(kind, id);
+    if (!x) return null;
+    const out = { item: pictures(kind, id, { id, ...x }) };
+    if (kind === 'c') {
+      const rv = await getFirestore().collection('courseReviews').where('cid', '==', id).limit(200).get();
+      out.reviews = rv.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => !r.hidden);
+    }
+    return JSON.stringify(out);
+  });
 }
 
 // ---------- /start.json: everything a visitor's home page shows, in one small answer that the CDN keeps,
@@ -248,7 +274,7 @@ async function start() {
       cover: pic('c', x.id, x),
     }));
     const products = ps.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => !x.demo).map((x) => ({
-      ...pick(x, ['id', 'title', 'author', 'type', 'price', 'mrp', 'salePrice', 'saleUntil', 'featured', 'createdAt', 'stock']),
+      ...pick(x, ['id', 'title', 'author', 'type', 'price', 'mrp', 'salePrice', 'saleFrom', 'saleUntil', 'featured', 'createdAt', 'stock', 'subject', 'level', 'pairs', 'includes', 'preorder', 'published', 'publisher', 'freeDays', 'sold', 'subDays', 'release', 'previewCount']),
       cover: pic('b', x.id, x),
     }));
     const index = Object.fromEntries(Object.entries((idx && idx.chapters) || {}).map(([k, v]) => [k, { count: (v && v.count) || 0 }]));
@@ -265,7 +291,14 @@ exports.seo = onRequest({ region: 'asia-south1', maxInstances: 2, invoker: 'publ
     const share = path.match(/^\/(c|b)\/([\w-]+)\/?$/);
     if (share) { await sharePage(req, res, share[1], share[2]); return; }
     const pic = path.match(/^\/og\/(c|b)\/([\w-]+)\.jpg$/);
-    if (pic) { await shareImage(res, pic[1], pic[2]); return; }
+    if (pic) { await shareImage(res, pic[1], pic[2], String(req.query.f || 'cover')); return; }
+    const one = path.match(/^\/item\/(c|b)\/([\w-]+)\.json$/);
+    if (one) {
+      const body = await itemJson(one[1], one[2]);
+      if (!body) { res.status(404).set('Cache-Control', 'public, max-age=60').type('application/json').send('null'); return; }
+      res.set('Cache-Control', 'public, max-age=60, s-maxage=300').type('application/json').send(body);
+      return;
+    }
     // one address for each page: /classes/... ends with a slash, /about and /contact do not
     const want = path.startsWith('/classes') ? path.replace(/\/*$/, '/') : path.replace(/(.)\/+$/, '$1');
     if (want !== path) { res.redirect(301, want); return; }

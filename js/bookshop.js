@@ -11,6 +11,7 @@ import { couponBox, effective, feeFor, freeShipBar, saleOn, comboOf, comboHint, 
 import { askRestock, drawReviews, askBulk, watchPrice, showChat } from './shopx.js';
 import { buyNote } from './trust.js';
 import { giftText } from './giftcode.js';
+import { itemJson, startJson } from './cdn.js';
 // the gift code card comes inside printed books, sets, notes and test papers (not stationery)
 // (a book from another publisher has no Orbit code inside: its free days are set to 0)
 const hasGift = (p) => freeDays(p) > 0 && ['book', 'bundle', 'notes', 'paper'].includes((p && p.type) || 'book');
@@ -28,7 +29,9 @@ let state = { q: '', type: '', subj: '', sort: 'pop' };
 
 async function products(force) {
   if (!cache || force) {
-    const all = await C().S.listCached('products', 'published', true);
+    // a visitor browsing gets the list from the CDN (covers by address); the cart and orders read the database
+    const fast = !force && !C().user && !C().staff ? await startJson() : null;
+    const all = fast && fast.products ? fast.products : await C().S.listCached('products', 'published', true);
     // every class is listed; the student's own comes first (perks.js sections)
     cache = all.filter(visible).map(effective).map((p) => (p.preorder ? { ...p, stock: -1 } : p)); // a pre-order book can always be ordered
     // a set is sold out when any of its books is
@@ -141,8 +144,9 @@ export async function renderShop() {
 export async function renderBook(id) {
   C().setTop('বই', true);
   C().root.innerHTML = '<div class="spinner"></div>';
-  const list = await products().catch(() => []);
-  const p = list.find((x) => x.id === id) || effective(await C().S.getOne('products', id).catch(() => null));
+  const guest = !C().user && !C().staff;
+  const [list, ready] = await Promise.all([products().catch(() => []), guest ? itemJson('b', id) : null]);
+  const p = ready && ready.item ? effective(ready.item) : guest ? effective(await C().S.getOne('products', id).catch(() => null)) : list.find((x) => x.id === id) || effective(await C().S.getOne('products', id).catch(() => null));
   if (!p || (!p.published && !C().staff)) { C().root.innerHTML = '<div class="card">বইটা পাওয়া যায়নি।</div>'; return; }
   C().setTop(TYPES[p.type] || 'বই', true);
   pixel.viewProduct(p);
