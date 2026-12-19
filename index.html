@@ -7,6 +7,10 @@
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+  <link rel="preload" href="/start.json" as="fetch" crossorigin="anonymous" fetchpriority="high">
+  <link rel="modulepreload" href="js/fast.js" fetchpriority="high">
+  <link rel="modulepreload" href="js/landing.js" fetchpriority="high">
+  <link rel="modulepreload" href="js/course-card.js" fetchpriority="high">
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin>
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
   <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
@@ -45,10 +49,10 @@
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/landing-page.css">
   <link rel="stylesheet" href="css/book-page.css">
-  <link rel="stylesheet" href="css/dashboard.css">
-  <link rel="stylesheet" href="css/classroom.css">
+  <link rel="stylesheet" href="css/dashboard.css" media="print" data-late>
+  <link rel="stylesheet" href="css/classroom.css" media="print" data-late>
 <link rel="stylesheet" href="css/polish.css">
-<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/game.css" media="print" data-late>
   <script>if (location.protocol === 'file:') document.addEventListener('DOMContentLoaded', function () { document.body.innerHTML = '<div style="font-family:sans-serif;max-width:520px;margin:60px auto;padding:20px;border:2px solid #062b58;border-radius:12px"><h2>এভাবে খোলা যাবে না</h2><p>এই ফাইলটা সরাসরি কম্পিউটার থেকে খুললে অ্যাপ চলে না। ইন্টারনেট লিংক দিয়ে খুলুন:</p><p><a href="https://abssid420-eng.github.io/my-app/">https://abssid420-eng.github.io/my-app/</a></p></div>'; });</script>
 </head>
 <body>
@@ -73,42 +77,39 @@
     <button data-nav="#/wallet" data-k="wallet"></button>
     <button data-nav="#/profile" data-k="profile"></button>
   </nav>
-  <!-- fetch every module in parallel instead of one level at a time -->
-  <link rel="modulepreload" href="js/store.js">
-  <link rel="modulepreload" href="js/config.js">
-  <link rel="modulepreload" href="js/curriculum.js">
-  <link rel="modulepreload" href="js/campaigns.js">
-  <link rel="modulepreload" href="js/password.js">
-  <link rel="modulepreload" href="js/ui.js">
-  <link rel="modulepreload" href="js/mathfix.js">
-  <link rel="modulepreload" href="js/iconize.js">
-  <link rel="modulepreload" href="js/course-room.js">
-  <link rel="modulepreload" href="js/course-quiz.js">
-  <link rel="modulepreload" href="js/sources.js">
-  <link rel="modulepreload" href="js/student-plus.js">
-  <link rel="modulepreload" href="js/study.js">
-  <link rel="modulepreload" href="js/celebrate.js">
-  <link rel="modulepreload" href="js/shop.js">
-  <link rel="modulepreload" href="js/pixel.js">
-  <link rel="modulepreload" href="js/course.js">
-  <link rel="modulepreload" href="js/course-data.js">
-  <link rel="modulepreload" href="js/perks.js">
-  <link rel="modulepreload" href="js/course-more.js">
-  <link rel="modulepreload" href="js/course-extra.js">
-  <link rel="modulepreload" href="js/lp-course.js">
-  <link rel="modulepreload" href="js/coupon.js">
-  <link rel="modulepreload" href="js/notes.js">
-  <link rel="modulepreload" href="js/bookshop.js">
-  <link rel="modulepreload" href="js/analytics.js">
-  <link rel="modulepreload" href="js/shopx.js">
-  <link rel="modulepreload" href="js/trust.js">
-  <link rel="modulepreload" href="js/giftcode.js">
-  <link rel="modulepreload" href="js/fullbook.js">
-  <link rel="modulepreload" href="js/texam.js">
-  <link rel="modulepreload" href="js/landing.js">
-  <link rel="modulepreload" href="js/lpage.js">
-  <link rel="modulepreload" href="js/leads.js">
-  <link rel="modulepreload" href="js/growth.js">
+  <!-- the visitor's home page first (fast.js), then the rest of the app in parallel -->
+  <link rel="modulepreload" href="js/store.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/config.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/curriculum.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/campaigns.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/password.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/ui.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/mathfix.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/iconize.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/course-data.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/perks.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/student-plus.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/honest.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shop.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/pixel.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/course.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/course-more.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/course-extra.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/course-room.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/course-quiz.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/lp-course.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/coupon.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/bookshop.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/analytics.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/shopx.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/trust.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/giftcode.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/lpage.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/leads.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/directpay.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/invoice.js" fetchpriority="low">
+  <link rel="modulepreload" href="js/form.js" fetchpriority="low">
+  <script type="module" src="js/fast.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

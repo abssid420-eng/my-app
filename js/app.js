@@ -1,43 +1,62 @@
 import { initStore, normalizePhone, looksLikePhone } from './store.js';
-import { todayCardHtml, todayItems, moreRowHtml, battleCardHtml } from './today.js';
-import { renderMock } from './mock.js';
-import { renderAsk } from './ask.js';
-import { renderArena } from './arena.js';
-import { renderBattle } from './battle.js';
-import { formHtml } from './modes.js';
-import { renderCounsel } from './counsel.js';
-import { mark } from './revise.js';
-import { dueCount } from './revise.js';
-import { revisionCardHtml, boardTopicsHtml, keepOffline } from './extras.js';
+import { formHtml } from './form.js';
 import { paywallOn } from './campaigns.js';
 import { askLogout, passwordWindow, showable } from './password.js';
 import { APP_NAME, TRACKS, GROUPS, VERSIONS, tracksFor, trackExam, bankKey, splitBank, REALTIME_UPDATE, ORG, paintContact } from './config.js';
 // exam rules of a standard (admin may override them in settings)
 const EXAM = (mode) => trackExam(mode, settings);
 import { chapterKey, findChapter } from './curriculum.js';
-import { sourceSummary, inSource } from './sources.js';
 import * as plus from './student-plus.js';
-import * as study from './study.js';
 import * as shop from './shop.js';
-import * as notes from './notes.js';
 import * as bookshop from './bookshop.js';
-import * as full from './fullbook.js';
-import * as tex from './texam.js';
 import * as landing from './landing.js';
-import { homeToolsHtml, bindHomeTools, bindPracticeKeys } from './home-tools.js';
-bindPracticeKeys();
-import { planTodo, renderPlan } from './plan.js';
-import { weeklyTodo, renderWeekly, noteWeek } from './weekly.js';
-import { renderRanking, winnerBanner, badgesHtml } from './ranking.js';
-import { xpCard, renderPoints } from './engage.js';
 import { judge, firstToday, learnedLately, screenShown } from './honest.js';
 import * as lpage from './lpage.js';
 import * as shopx from './shopx.js';
-import * as growth from './growth.js';
 import * as trust from './trust.js';
 import * as an from './analytics.js';
 import * as pixel from './pixel.js';
-import { celebrate, celebrateOnce } from './celebrate.js';
+// The student's side of the app (study, games, wallet pages…) is loaded once someone is logged in, so a
+// visitor's first screen waits only for what it shows. Pages that are rarely opened come on their first visit.
+let todayCardHtml, todayItems, moreRowHtml, battleCardHtml, mark, dueCount, revisionCardHtml, boardTopicsHtml, keepOffline;
+let sourceSummary, inSource, study, notes, full, tex, homeToolsHtml, bindHomeTools, planTodo, renderPlan, weeklyTodo, renderWeekly, noteWeek;
+let renderRanking, winnerBanner, badgesHtml, xpCard, renderPoints, growth, celebrate, celebrateOnce;
+const later = (file, name) => (...a) => import(file).then((m) => m[name](...a));
+const renderMock = later('./mock.js', 'renderMock');
+const renderAsk = later('./ask.js', 'renderAsk');
+const renderArena = later('./arena.js', 'renderArena');
+const renderBattle = later('./battle.js', 'renderBattle');
+const renderCounsel = later('./counsel.js', 'renderCounsel');
+let memberP = null;
+let memberOk = false;
+function loadMember() {
+  if (memberP) return memberP;
+  memberP = Promise.all(['./today.js', './revise.js', './extras.js', './sources.js', './study.js', './notes.js', './fullbook.js', './texam.js', './home-tools.js', './plan.js', './weekly.js', './ranking.js', './engage.js', './growth.js', './celebrate.js'].map((f) => import(f)))
+    .then(([t, rv, ex, so, st, no, fu, te, ht, pl, we, ra, en, gr, ce]) => {
+      ({ todayCardHtml, todayItems, moreRowHtml, battleCardHtml } = t);
+      ({ mark, dueCount } = rv);
+      ({ revisionCardHtml, boardTopicsHtml, keepOffline } = ex);
+      ({ sourceSummary, inSource } = so);
+      study = st; notes = no; full = fu; tex = te; growth = gr;
+      ({ homeToolsHtml, bindHomeTools } = ht);
+      ({ planTodo, renderPlan } = pl);
+      ({ weeklyTodo, renderWeekly, noteWeek } = we);
+      ({ renderRanking, winnerBanner, badgesHtml } = ra);
+      ({ xpCard, renderPoints } = en);
+      ({ celebrate, celebrateOnce } = ce);
+      ht.bindPracticeKeys();
+      setMemberCtx();
+      notes.bellBadge($('#bellBtn'), 0);
+      memberOk = true;
+      // the pages a student opens next are fetched while they look at the home page
+      const warm = () => ['./battle.js', './game-lobby.js', './game-art.js', './fx.js', './arena.js', './mock.js', './ask.js', './counsel.js', './growth-more.js'].forEach((f) => {
+        const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = new URL(f, import.meta.url).href; document.head.appendChild(l);
+      });
+      if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 4000 }); else setTimeout(warm, 2000);
+    });
+  memberP.catch(() => { memberP = null; });
+  return memberP;
+}
 // never run inside another site's frame (clickjacking)
 if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw new Error('framed'); }
 import {
@@ -67,6 +86,17 @@ shop.setShopCtx({
   needLogin: (back, why) => { if (user) return false; askLogin(back, why); return true; },
 });
 bookshop.setGuestHooks({ needLogin: (back, why) => { if (user) return false; askLogin(back, why); return true; } });
+// the small card on the home page
+function growthCard(el) {
+  if (!el || !prog) return;
+  const st = growth.statsOf(prog);
+  const lv = growth.levelOf(st);
+  el.innerHTML = `<button class="gr-card" id="grGo"><span class="gr-lv sm"><span>লেভেল</span><b>${toBn(lv.n)}</b></span><span class="grow"><b>${esc(lv.name)} · ${toBn(lv.xp)} XP</b><span class="gr-xp"><i style="width:${lv.pct}%"></i></span><small>🔥 ${toBn(st.streak)} দিন · এই সপ্তাহে ${toBn(st.week)} MCQ · 🏆 লিডারবোর্ড, ব্যাজ ও পরীক্ষার প্ল্যান</small></span><span class="continue-go">→</span></button>`;
+  $('#grGo').onclick = () => go('#/growth');
+  growth.checkBadges();
+  growth.pushWeek();
+}
+function setMemberCtx() {
 // what the study module may see and do
 study.setStudyCtx({
   get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get prog() { return prog; },
@@ -93,16 +123,6 @@ import('./growth-more.js').then((m) => m.setMoreCtx({
   access: (key) => !plusReady || plus.access(key).ok, getQs: (key) => getQs(key), weekId: () => growth.weekId(),
   go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), saveNow: () => saveNow(),
 }));
-// the small card on the home page
-function growthCard(el) {
-  if (!el || !prog) return;
-  const st = growth.statsOf(prog);
-  const lv = growth.levelOf(st);
-  el.innerHTML = `<button class="gr-card" id="grGo"><span class="gr-lv sm"><span>লেভেল</span><b>${toBn(lv.n)}</b></span><span class="grow"><b>${esc(lv.name)} · ${toBn(lv.xp)} XP</b><span class="gr-xp"><i style="width:${lv.pct}%"></i></span><small>🔥 ${toBn(st.streak)} দিন · এই সপ্তাহে ${toBn(st.week)} MCQ · 🏆 লিডারবোর্ড, ব্যাজ ও পরীক্ষার প্ল্যান</small></span><span class="continue-go">→</span></button>`;
-  $('#grGo').onclick = () => go('#/growth');
-  growth.checkBadges();
-  growth.pushWeek();
-}
 // full-book exam: the study context plus what an exam needs
 full.setFullCtx({
   get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get prog() { return prog; },
@@ -119,6 +139,7 @@ tex.setTexCtx({
   get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get root() { return root; },
   go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), setLeave: (fn) => { leaveGuard = fn; },
 });
+}
 const plusCtx = {
   get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get prog() { return prog; },
   get settings() { return settings; }, get cur() { return cur; }, get index() { return index; }, get root() { return root; },
@@ -132,6 +153,7 @@ import('./motion.js').then((m) => m.initMotion($('#root'))).catch(() => {});
 // opened from the installed icon and signed in: the install gift goes to the wallet, once
 async function claimInstallGift() {
   const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (!user || !memberOk) return;
   const amount = (settings || {}).appGift ?? 200;
   const w = plus.walletInfo();
   if (!installed || !user || staffUser || !(amount > 0) || !w || w.unavailable || w.appGift) return;
@@ -193,7 +215,6 @@ $('#backBtn').onclick = () => { if (history.length > 1) history.back(); else go(
 $('#menuBtn').onclick = openMenu;
 $('#loginBtn').onclick = () => go('#/login');
 $('#bellBtn').onclick = () => go('#/notifs');
-notes.bellBadge($('#bellBtn'), 0);
 
 // ---------------- boot ----------------
 (async function main() {
@@ -212,15 +233,18 @@ notes.bellBadge($('#bellBtn'), 0);
     plusReady = false;
     if (!u) {
       stopSessionGuard(true);
-      notes.stopNotes();
+      if (notes) notes.stopNotes();
       prog = null; profile = null;
       guestRoute();
       if (kickedOut) { const k = kickedOut; kickedOut = false; showKicked(k); }
       return;
     }
     root.innerHTML = '<div class="spinner"></div>';
+    try { localStorage.setItem('orbit_seen_user', '1'); } catch { /* private mode */ }
+    const memberReady = loadMember();
     await startSessionGuard(u);
     if (!user) return;
+    try { await memberReady; } catch (e) { root.innerHTML = `<div class="card"><h2>লোড হয়নি</h2><p>ইন্টারনেট সংযোগ দেখে পাতাটি আবার খোলো।</p></div>`; return; }
     const staffRole = await S.isAdmin(u).catch(() => null);
     staffUser = !!staffRole; // staff also see sample items (marked নমুনা)
     an.markStaff(!!staffRole);
@@ -269,7 +293,7 @@ notes.bellBadge($('#bellBtn'), 0);
   });
 })();
 
-window.addEventListener('hashchange', () => { if (user) route(); else if (S) guestRoute(); });
+window.addEventListener('hashchange', () => { if (user) { if (memberOk) route(); } else if (S) guestRoute(); });
 
 // ---------------- visitors (not logged in) ----------------
 // The same site is a shop: anyone can browse courses and books without an account. Login is a page
@@ -289,13 +313,29 @@ function askLogin(back, why) {
 }
 async function guestRoute() {
   if (user) return;
+  window.__orbitApp = true;
+  const keep = !location.hash.replace(/^#\/?/, '').split('?')[0] && landing.isUp();
+  if (keep) {
+    if (!guestSettings) guestSettings = window.__startSettings || await S.getAppSettings().catch(() => ({}));
+    landing.attach({ S, go, settings: guestSettings, courseCard: shop.courseCard });
+    pixel.initPixel(guestSettings.metaPixel, { am: !!guestSettings.pxAM });
+    trust.setTrust(S, guestSettings);
+    pixel.pageView();
+    rememberCoupon();
+    an.page([]);
+    $('#loginBtn').classList.remove('hidden');
+    $('#topnav').classList.remove('hidden');
+    setTop(APP_NAME, false);
+    import('./pages.js').then(async (m) => m.footer($('.lp-foot2')?.parentElement || root, await m.siteInfo(S))).catch(() => {});
+    return;
+  }
   landing.stopLanding();
   lpage.stopLp();
   document.body.classList.remove('landing');
   root.className = 'wrap';
   hideNav();
   window.scrollTo(0, 0);
-  if (!guestSettings) guestSettings = await S.getAppSettings().catch(() => ({}));
+  if (!guestSettings) guestSettings = window.__startSettings || await S.getAppSettings().catch(() => ({}));
   pixel.initPixel(guestSettings.metaPixel, { am: !!guestSettings.pxAM });
   trust.setTrust(S, guestSettings);
   pixel.pageView();
@@ -816,6 +856,8 @@ function openMenu() {
 // ---------------- router ----------------
 let leaveGuard = null;
 function route() {
+  window.__orbitApp = true;
+  if (!memberOk) return;
   if (leaveGuard) { const g = leaveGuard; leaveGuard = null; g(); }
   landing.stopLanding();
   lpage.stopLp();

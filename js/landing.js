@@ -18,16 +18,22 @@ let X = null; // { S, root, go, settings, courseCard, bookMini }
 let timers = [];
 const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
 const every = (fn, ms) => { const t = setInterval(fn, ms); timers.push(t); return t; };
-export function stopLanding() { timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); timers = []; }
+export function stopLanding() { timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); timers = []; if (X && X.root) delete X.root.dataset.lp; }
 
 export async function renderLanding(ctx) {
   X = ctx;
   stopLanding();
   const { S, root } = X;
   root.className = 'lp-root';
-  root.innerHTML = '<div class="spinner"></div>';
   const safe = (p, d) => p.catch(() => d);
-  const [index, courses, prods] = await Promise.all([safe(S.getIndex(), {}), safe(S.listCached('courses', 'published', true), []), safe(S.listCached('products', 'published', true), [])]);
+  let index, courses, prods;
+  // fast.js hands the data over ready (one request to the server); otherwise it is read here
+  if (X.data) ({ index = {}, courses = [], products: prods = [] } = X.data);
+  else {
+    root.innerHTML = '<div class="spinner"></div>';
+    [index, courses, prods] = await Promise.all([safe(S.getIndex(), {}), safe(S.listCached('courses', 'published', true), []), safe(S.listCached('products', 'published', true), [])]);
+  }
+  root.dataset.lp = '1';
   const st = X.settings || {};
   // real numbers from the question bank
   const keys = Object.keys(index || {});
@@ -201,8 +207,17 @@ export async function renderLanding(ctx) {
   phoneDemo(still);
   sampleQuiz();
   reveal(still);
-  import('./trust.js').then((m) => { m.setTrust(S, X.settings); return m.storiesSection(document.getElementById('hpStories'), 'আমাদের ছাত্রদের সাফল্য'); }).catch(() => {});
+  stories();
 }
+// the success stories need the database; on a page fast.js drew, they come when the app takes over
+function stories() {
+  const el = document.getElementById('hpStories');
+  if (!X.S || !el || el.dataset.done) return;
+  el.dataset.done = '1';
+  import('./trust.js').then((m) => { m.setTrust(X.S, X.settings); return m.storiesSection(el, 'আমাদের ছাত্রদের সাফল্য'); }).catch(() => {});
+}
+export const isUp = () => !!(X && X.root && X.root.dataset.lp && X.root.classList.contains('lp-root') && X.root.isConnected);
+export function attach(ctx) { Object.assign(X, ctx); stories(); }
 
 // the phone in the hero answers its own questions, like a real test
 function phoneDemo(still) {

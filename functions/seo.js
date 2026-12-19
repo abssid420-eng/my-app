@@ -233,11 +233,35 @@ async function shareImage(res, kind, id) {
   res.set('Cache-Control', 'public, max-age=86400').type(m[1]).send(Buffer.from(m[2], 'base64'));
 }
 
+// ---------- /start.json: everything a visitor's home page shows, in one small answer that the CDN keeps,
+// so a new visitor does not wait for the database. Pictures stay out of it (they come by address). ----------
+async function start() {
+  return cached('start', async () => {
+    const db = getFirestore();
+    const [app, idx, cs, ps] = await Promise.all([docData('config/app'), docData('index/main'), db.collection('courses').where('published', '==', true).get(), db.collection('products').where('published', '==', true).get()]);
+    const pic = (kind, id, x) => (String(x.cover || '').startsWith('data:image/') ? `/og/${kind}/${id}.jpg?v=${x.updatedAt || 0}` : /^https:/.test(x.cover || '') ? x.cover : '');
+    const pick = (x, keys) => Object.fromEntries(keys.filter((k) => x[k] !== undefined).map((k) => [k, x[k]]));
+    const courses = cs.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => !x.demo).map((x) => ({
+      ...pick(x, ['id', 'title', 'subject', 'level', 'type', 'badge', 'teacher', 'price', 'mrp', 'salePrice', 'saleUntil', 'createdAt', 'lessonsCount', 'inBundles']),
+      teacherBio: String(x.teacherBio || '').split('\n')[0].slice(0, 120),
+      outline: (x.outline || []).map((s) => ({ l: ((s && s.l) || []).map((l) => ({ ...(l.p ? { p: 1 } : {}), ...(l.q ? { q: 1 } : {}) })) })),
+      cover: pic('c', x.id, x),
+    }));
+    const products = ps.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => !x.demo).map((x) => ({
+      ...pick(x, ['id', 'title', 'author', 'type', 'price', 'mrp', 'salePrice', 'saleUntil', 'featured', 'createdAt', 'stock']),
+      cover: pic('b', x.id, x),
+    }));
+    const index = Object.fromEntries(Object.entries((idx && idx.chapters) || {}).map(([k, v]) => [k, { count: (v && v.count) || 0 }]));
+    return JSON.stringify({ at: Date.now(), settings: app || {}, index, courses, products });
+  });
+}
+
 exports.seo = onRequest({ region: 'asia-south1', maxInstances: 2, invoker: 'public' }, async (req, res) => {
   try {
     let path = req.path;
     res.set('Cache-Control', 'public, max-age=600');
     if (path === '/sitemap.xml') { res.type('application/xml').send(await sitemap()); return; }
+    if (path === '/start.json') { res.set('Cache-Control', 'public, max-age=60, s-maxage=300').type('application/json').send(await start()); return; }
     const share = path.match(/^\/(c|b)\/([\w-]+)\/?$/);
     if (share) { await sharePage(req, res, share[1], share[2]); return; }
     const pic = path.match(/^\/og\/(c|b)\/([\w-]+)\.jpg$/);

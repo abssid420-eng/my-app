@@ -5,18 +5,11 @@ import { ask } from './arcade.js';
 import { sound } from './sound.js';
 
 const DAY = 86400000;
+import { formOf } from './form.js';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// how a chapter is going: green up (keep it up), yellow, red down (needs revision)
-export function formOf(c) {
-  if (!c || !c.t1 || !c.pa) return null;
-  const acc = (c.pc || 0) / c.pa;
-  if (Date.now() - c.t1 > 7 * DAY || acc < 0.5) return { cls: 'down', mark: '▼', text: 'রিভিশন দরকার' };
-  if (acc >= 0.7) return { cls: 'up', mark: '▲', text: 'ভালো ফর্ম' };
-  return { cls: 'mid', mark: '●', text: 'মাঝারি' };
-}
-export const formHtml = (c) => { const f = formOf(c); return f ? `<span class="fa ${f.cls}" title="${f.text}">${f.mark}</span>` : ''; };
+export { formOf, formHtml } from './form.js';
 
 const done = (root, { icon, title, text, again, back, cls = '' }) => {
   root.innerHTML = `<section class="bt-end ${cls}"><div class="bt-big">${icon}</div><h2>${title}</h2><p>${text}</p></section>

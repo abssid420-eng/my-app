@@ -8,6 +8,7 @@ import { badgeCard, badgesOf, weekBest, cardsOf, flashcards, formulaSheet } from
 import { isReferCode } from './coupon.js';
 import { qText, qOpt, qExpl, qKey, wrongList, mistakeBook, planCard, askPlan, calendarFile, lockedMap, topicsOf } from './course-extra.js';
 import { renderQuiz } from './course-quiz.js';
+import { courseCard, setOwns } from './course-card.js';
 import { heroHtml, resumeHtml, statsHtml, statsOf, curriculumHtml, overviewHtml, filesHtml, notesText, reviewsHtml, sideList, nextCard, hhmm } from './course-room.js';
 
 let C = null; // the shop context from app.js
@@ -23,17 +24,8 @@ const myName = () => String((C.profile || {}).name || '').trim().slice(0, 40) ||
 const set = (html) => { C.root.innerHTML = html; };
 const spin = () => set('<div class="spinner"></div>');
 
-export const courseCard = (c) => {
-  const p = priceNow(c); const old = oldPrice(c); const off = old ? Math.round(((old - p) / old) * 100) : 0;
-  const all = (c.outline || []).flatMap((x) => (x && x.l) || []);
-  const meta = [`${toBn(all.length || c.lessonsCount || 0)}টি ক্লাস`, all.filter((l) => l.p).length ? `${toBn(all.filter((l) => l.p).length)}টি শিট` : '', all.filter((l) => l.q).length ? `${toBn(all.filter((l) => l.q).length)}টি পরীক্ষা` : ''].filter(Boolean);
-  const who = [c.teacher, String(c.teacherBio || '').split('\n')[0]].filter(Boolean).join(' · ');
-  return `<button class="course" data-c="${esc(c.id)}">
-  <span class="course-cover" style="${c.cover ? `background-image:url('${esc(c.cover)}')` : ''}">${c.cover ? '' : icon('video')}${c.level ? `<span class="lvl">${esc(LEVELS[c.level] || c.level)}</span>` : ''}${c.badge ? `<span class="cbadge">${esc(c.badge)}</span>` : ''}${c.demo ? '<span class="demo-tag">নমুনা</span>' : ''}</span>
-  <span class="course-body"><span class="cc-tag">${esc([c.subject, c.type && c.type !== 'recorded' ? CTYPES[c.type] : ''].filter(Boolean).join(' · ') || 'কোর্স')}</span><b>${esc(c.title)}</b><span class="cc-teacher">${esc(who || 'Orbit Academy')}</span>
-  <span class="cc-meta">${meta.map((x) => `<span>${x}</span>`).join('')}</span>
-  <span class="cc-foot">${has(c) ? '<span class="chip ok">কেনা হয়েছে</span>' : `<span><b>${p ? fmtTk(p) : 'ফ্রি'}</b>${old ? `<s>${fmtTk(old)}</s><em class="cc-off">${toBn(off)}%</em>` : ''}</span>`}<span class="cc-go">ডিটেইলস দেখুন</span></span></span></button>`;
-};
+export { courseCard };
+setOwns((c) => !!C && has(c));
 const bindCards = () => $$('[data-c]', C.root).forEach((b) => b.onclick = () => C.go(`#/course/${b.dataset.c}`));
 
 // ---------------- catalogue ----------------
