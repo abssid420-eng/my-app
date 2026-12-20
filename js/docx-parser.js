@@ -676,6 +676,15 @@ function buildQuestions(blocks) {
 
   // Pre-pass: which numbering lists hold the questions? (Explanations can have their own numbered lists.)
   blocks.forEach((b) => { b.kind = classify(b); });
+  // "Solution: ⓓ …" right after the options is the answer line (some books write the answer that way)
+  blocks.forEach((b, i) => {
+    if (b.kind !== 'expl' || !/^[\s►▶•*]*(সমাধান|Solution)\s*[:ঃ\-–]/i.test(b.plain)) return;
+    let k = i - 1;
+    while (k >= 0 && blocks[k].kind === 'empty') k--;
+    if (k < 0 || blocks[k].kind !== 'option') return;
+    const rest = b.plain.replace(RE.expl, '').trim();
+    if (/^(\(?[কখগঘa-dA-D]\)|[ⓐ-ⓓⒶ-Ⓓ])/.test(rest)) b.kind = 'answer';
+  });
   const hits = {};
   blocks.forEach((b, i) => {
     if (b.kind !== 'qstart') return;
@@ -812,7 +821,7 @@ function buildQuestions(blocks) {
           const afterIdx = b.toks.findIndex((t) => t.t === 'label');
           if (afterIdx >= 0) ans = LABELS.indexOf(b.toks[afterIdx].ch);
           if (ans < 0) {
-            const txt = b.plain.replace(RE.answer, '').trim();
+            const txt = b.plain.replace(RE.answer, '').replace(RE.expl, '').trim();
             const m = txt.match(/^\(?([কখগঘ])(?=[\s\)\.।:]|$)/) || txt.match(/^([ⓐ-ⓓⒶ-Ⓓ])/) || txt.match(/^\(?([a-dA-D])(?=[\s\)\.:]|$)/);
             if (m) ans = LABELS.indexOf(LABELS.includes(m[1]) ? m[1] : LATIN_MAP[m[1]]);
             if (ans < 0 && txt) {
