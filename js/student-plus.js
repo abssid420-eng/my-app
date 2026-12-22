@@ -219,18 +219,19 @@ export async function renderWallet() {
   C.root.innerHTML = `
     <section class="wl-card">
       <span class="wl-k">ওয়ালেট ব্যালেন্স</span><b class="wl-amt">${fmtTk(wallet.balance)}</b>
-      <span class="wl-sub">${[wallet.bonus ? `গিফট বোনাস ${fmtTk(wallet.bonus)}` : '', active ? `প্ল্যান: ${toBn(daysLeft)} দিন বাকি` : ''].filter(Boolean).join(' · ')}</span>
+      <span class="wl-sub">${paywallOn(st) ? (active ? `${icon('checkCircle')} ${esc(curPlan.name)} প্ল্যান · ${toBn(daysLeft)} দিন বাকি` : `${icon('lock')} প্ল্যান নেই · ফ্রি অধ্যায় ${toBn(wallet.free.length)}/${toBn(freeLimit(st))}`) : ''}${wallet.bonus ? ` · গিফট বোনাস ${fmtTk(wallet.bonus)}` : ''}</span>
       <div class="wl-acts">
-        <button type="button" data-wt="add">${icon('card')}<span>${paywallOn(st) ? 'রিচার্জ ও প্ল্যান' : 'রিচার্জ'}</span></button>
-        <button type="button" data-wt="log">${icon('list')}<span>লেনদেনের ইতিহাস</span></button>
+        <button type="button" data-jump="wlTop">${icon('plus')}<span>টাকা যোগ</span></button>
+        ${paywallOn(st) ? `<button type="button" data-jump="wlPlans">${icon('unlock')}<span>${active ? 'মেয়াদ বাড়াও' : 'প্ল্যান নাও'}</span></button>` : ''}
+        <button type="button" data-wt="log">${icon('list')}<span>ইতিহাস</span></button>
       </div>
     </section>
     ${openTops.length ? `<div class="card wl-pending">${ic('clock')}<span class="grow"><b>${toBn(openTops.length)}টি রিকোয়েস্ট চেক চলছে</b><small>${fmtTk(openTops.reduce((a, t) => a + t.amount, 0))}</small></span></div>` : ''}
     ${wallet.unavailable ? '<div class="card" style="background:var(--warn-soft)">ওয়ালেট এখন লোড করা যাচ্ছে না।</div>' : ''}
 
     <div data-panel="add">
-    ${paywallOn(st) ? `<section class="wl-sec wl-plan">
-      <h3 class="wl-h"><span class="wl-n">১</span>${active ? 'তোমার প্ল্যান' : 'প্ল্যান বেছে নাও'}<small>${active ? 'চাইলে আগেই মেয়াদ বাড়াও' : 'সব অধ্যায় আর মডেল টেস্ট খুলে যাবে'}</small></h3>
+    ${paywallOn(st) ? `<section class="wl-sec wl-plan" id="wlPlans">
+      <h3 class="wl-h">${active ? 'আমার প্ল্যান' : 'প্ল্যান বেছে নাও'}<small>${active ? 'চাইলে আগেই মেয়াদ বাড়াতে পারো — দিন যোগ হবে' : 'প্ল্যান নিলে সব অধ্যায় আর মডেল টেস্ট খুলে যাবে'}</small></h3>
       ${active ? `<div class="sub-card on">
         <div class="sub-top"><span class="sub-ico">${icon('checkCircle')}</span>
           <div class="grow"><span class="sub-k">আমার সাবস্ক্রিপশন</span><b>${esc(curPlan.name)} প্ল্যান</b></div><span class="sub-badge">চালু</span></div>
@@ -241,21 +242,26 @@ export async function renderWallet() {
           <div class="grow"><span class="sub-k">ফ্রি অধ্যায়</span><b>${toBn(wallet.free.length)}/${toBn(freeLimit(st))} ব্যবহার হয়েছে</b></div></div>
         ${progressBar((wallet.free.length / Math.max(1, freeLimit(st))) * 100)}
         ${freeNames.length ? `<p class="muted small">${esc(freeNames.join(' · '))}</p>` : ''}</div>`}
-      <div class="plan-grid">${ps.map((p) => { const mine = active && p.id === wallet.plan; return `<div class="plan ${p.id === 'yearly' ? 'best' : ''} ${mine ? 'current' : ''}">${mine ? '<span class="ribbon mine">তোমার প্ল্যান</span>' : p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}<h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div>
-        <p class="small muted">${esc(p.note)}</p><button class="btn block ${mine ? '' : 'ghost'}" data-buy="${p.id}">${active ? `+${toBn(p.days)} দিন বাড়াও` : 'কিনুন'}</button></div>`; }).join('')}</div>
+      <div class="wl-plans">${ps.map((p) => { const mine = active && p.id === wallet.plan; return `<div class="wl-pl ${p.id === 'yearly' ? 'best' : ''} ${mine ? 'current' : ''}">
+        <span class="wl-pl-i">${icon(p.id === 'yearly' ? 'star' : 'calendar')}</span>
+        <span class="grow"><b>${esc(p.name)} ${mine ? '<em class="wl-tag mine">তোমার প্ল্যান</em>' : p.id === 'yearly' ? '<em class="wl-tag">সেরা দাম</em>' : ''}</b><small>${esc(p.note)}</small></span>
+        <span class="wl-pl-r"><b>${fmtTk(p.price)}</b><button class="btn small" data-buy="${p.id}">${active ? `+${toBn(p.days)} দিন` : 'কিনুন'}</button></span></div>`; }).join('')}</div>
       <p class="plan-only">প্ল্যানে অধ্যায় ও মডেল টেস্ট খোলে। <b>কোর্স, বই ও লাইভ ক্লাস আলাদা।</b> <a class="rules-link" href="#/rules/free">নিয়ম দেখে নাও →</a></p>
     </section>` : ''}
 
       ${wallet.appGift && !wallet.rechargeGift && (st.appMatch ?? 200) > 0 ? `<div class="card bonus-card"><b>${fmtTk(st.appMatchMin ?? 200)} রিচার্জ করো, ${fmtTk(st.appMatch ?? 200)} বোনাস পাও</b></div>` : ''}
-      ${online ? `<div class="card wl-step"><h3 class="wl-h">${paywallOn(st) ? '<span class="wl-n">২</span>' : ''}ওয়ালেটে টাকা যোগ করো<small>প্ল্যান, কোর্স, বই আর জেম — সব এই টাকা দিয়ে</small></h3>
+      ${online ? `<div class="card wl-step" id="wlTop"><h3 class="wl-h">ওয়ালেটে টাকা যোগ করো<small>একটা পরিমাণ বাছো বা লেখো — প্ল্যান, কোর্স, বই আর জেম সব এই টাকা দিয়ে</small></h3>
         <div class="wl-chips">${chips.map((n) => `<button type="button" data-oamt="${n}">${fmtTk(n)}</button>`).join('')}</div>
         <label class="field"><span>কত টাকা</span><input id="oAmt" type="number" min="10" max="20000" inputmode="numeric" placeholder="৫০০"></label>
         <button class="btn block big" id="oGo">পেমেন্ট করো</button>
-        <p class="muted small wl-ways">বিকাশ · নগদ · রকেট · কার্ড — SSLCommerz</p></div>` : '<div class="card wl-step"><p>অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।</p></div>'}
+        <p class="wl-ways"><span>বিকাশ</span><span>নগদ</span><span>রকেট</span><span>কার্ড</span><small>নিরাপদ পেমেন্ট — SSLCommerz</small></p></div>` : '<div class="card wl-step"><p>অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।</p></div>'}
       <div id="giftSlot"></div>
+      ${tx.length ? `<section class="wl-sec"><h3 class="wl-h">সাম্প্রতিক লেনদেন <button type="button" class="linkbtn wl-all" data-wt="log">সব দেখো →</button></h3>
+        <div class="card wl-recent">${tx.slice(0, 3).map((t) => `<div class="wl-tx"><span class="wl-tx-i ${t.amount >= 0 ? 'in' : 'out'}">${icon(t.amount >= 0 ? 'plus' : 'minus')}</span><span class="grow"><b>${esc(kindName[t.kind] || t.kind)}</b><small>${fmtDT(t.at)}</small></span><span class="amt ${t.amount >= 0 ? 'in' : 'out'}">${t.amount >= 0 ? '+' : '−'}${fmtTk(Math.abs(t.amount))}</span></div>`).join('')}</div></section>` : ''}
     </div>
 
     <div data-panel="log">
+      <button type="button" class="linkbtn wl-back" data-wt="add">← ওয়ালেটে ফিরে যাও</button>
       ${tops.length ? `<div class="card"><h3>${ic('clock')} চেকে থাকা ও আগের রিকোয়েস্ট</h3>${tops.slice(0, 10).map(reqRow).join('')}</div>` : ''}
       <div class="card"><h3>${ic('list')} ট্রানজেকশন</h3>${tx.length ? tx.map((t, i) => `<div class="txrow"><span><b>${esc(kindName[t.kind] || t.kind)}</b>${t.note ? ` · ${esc(t.note)}` : ''}<br><span class="muted small">${fmtDT(t.at)}</span></span>
         <span class="amt ${t.amount >= 0 ? 'in' : 'out'}">${t.amount >= 0 ? '+' : '−'}${fmtTk(Math.abs(t.amount))}</span>${['recharge', 'pay', 'plan', 'join'].includes(t.kind) && t.amount ? `<button type="button" class="rc-btn" data-rc="${i}" aria-label="রসিদ">${ic('download')}</button>` : ''}</div>`).join('') : '<p class="muted">এখনো কোনো ট্রানজেকশন নেই।</p>'}</div>
@@ -268,7 +274,8 @@ export async function renderWallet() {
     $$('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== k; });
     $$('[data-wt]').forEach((b) => b.classList.toggle('on', b.dataset.wt === k));
   };
-  $$('[data-wt]').forEach((b) => b.onclick = () => showTab(b.dataset.wt));
+  $$('[data-wt]').forEach((b) => b.onclick = () => { showTab(b.dataset.wt); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  $$('[data-jump]').forEach((b) => b.onclick = () => { showTab('add'); const el = $('#' + b.dataset.jump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   showTab(walletTab);
   $$('[data-oamt]').forEach((b) => b.onclick = () => { $('#oAmt').value = b.dataset.oamt; $$('[data-oamt]').forEach((x) => x.classList.toggle('on', x === b)); });
   // back from the payment page
