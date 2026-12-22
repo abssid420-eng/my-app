@@ -812,6 +812,7 @@ function openMenu() {
     <button data-a="review">${ic('refresh')} রিভিশন</button>
     <button data-a="growth">${ic('target')} আমার প্রোগ্রেস</button>
     <button data-a="hall">${ic('trophy')} সম্মাননা</button>
+    <button data-a="rules">${ic('book')} নিয়মকানুন</button>
     <span class="menu-h">কেনা ও পেমেন্ট</span>
     <button data-a="wallet">${ic('wallet')} ওয়ালেট ও সাবস্ক্রিপশন</button>
     <button data-a="courses">${ic('play')} কোর্স</button>
@@ -837,7 +838,7 @@ function openMenu() {
     if (a.dataset.a === 'home') go('#/');
     if (a.dataset.a === 'admin') location.href = `admin.html${location.search}`;
     if (a.dataset.a === 'tickets') go('#/tickets');
-    if (['wallet', 'events', 'hall', 'review', 'growth', 'courses', 'orders', 'points', 'ranking', 'counsel', 'arena', 'mock', 'ask'].includes(a.dataset.a)) go('#/' + a.dataset.a);
+    if (['wallet', 'events', 'hall', 'review', 'growth', 'courses', 'orders', 'points', 'ranking', 'counsel', 'arena', 'mock', 'ask', 'rules'].includes(a.dataset.a)) go('#/' + a.dataset.a);
     if (a.dataset.a === 'contact') go('#/page/contact');
     if (a.dataset.a === 'profile') go('#/profile');
     if (a.dataset.a === 'theme') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
@@ -925,6 +926,7 @@ function route() {
     case 'parent': return import('./parent.js').then((m) => m.renderParent(parts[1], { S, root, setTop }));
     case 'gift': return import('./giftcode.js').then((m) => m.renderGift(parts[1], { S, root, setTop, user, settings, after: () => plus.refresh() }));
     case 'growth': return growth.renderGrowth();
+    case 'rules': return Promise.all([import('./rules.js'), import('./campaigns.js')]).then(([m, cp]) => m.renderRules({ root, setTop, EXAM, TRACKS, tracksFor, profile, settings, freeLimit: cp.freeLimit, S }, parts[1] || ''));
     case 'ch': return growth.renderChallenge(parts[1]);
     case 'qr': { const [lv, sid, ...rest] = String(parts[1] || '').split('_'); return go('#/c/' + bankKey(chapterKey(lv, sid, rest.join('_')), curTrack(), curVer())); }
     case 'focus': return import('./growth-more.js').then((m) => m.renderFocus());
@@ -1234,7 +1236,7 @@ function renderSubject(level, sid) {
   const keys = chaps.map((c) => bankKey(chapterKey(level, s.id, c.id), track, curVer()));
   root.innerHTML = `
     ${trackBar()}
-    ${activeLoc ? `<div class="lock-note">${ic('lock')} তুমি এখন <b>${esc(activeLoc.chapter.name)}</b> অধ্যায়ের মডেল টেস্ট দিচ্ছ। ${toBn(rules.questions)}-এ ${toBn(rules.pass)} না পাওয়া পর্যন্ত এই বিষয়ের অন্য অধ্যায়ের মডেল টেস্ট বন্ধ থাকবে। প্র্যাকটিস সবসময় খোলা।</div>` : ''}
+    ${activeLoc ? `<div class="lock-note">${ic('lock')} তুমি এখন <b>${esc(activeLoc.chapter.name)}</b> অধ্যায়ের মডেল টেস্ট দিচ্ছ। ${toBn(rules.questions)}-এ ${toBn(rules.pass)} না পাওয়া পর্যন্ত এই বিষয়ের অন্য অধ্যায়ের মডেল টেস্ট বন্ধ থাকবে। প্র্যাকটিস সবসময় খোলা। <a class="rules-link" href="#/rules/lock">নিয়ম দেখে নাও →</a></div>` : ''}
     ${subjectHead(s, keys, subjectHue(level, s))}
     ${full.fullCard(level, sid)}
     ${chaps.length ? `<div class="sx-listhead"><h3>অধ্যায়গুলো</h3>${chaps.length > 3 ? '<div class="st-filter"><button type="button" data-f="all" class="on">সব</button><button type="button" data-f="run">চলছে</button><button type="button" data-f="left">শুরু হয়নি</button><button type="button" data-f="done">শেষ</button></div>' : ''}</div>
@@ -1409,7 +1411,8 @@ async function renderChapter(key, section = '') {
     <div class="cx-card">
       <h3 class="cx-h">মডেল টেস্ট কীভাবে হয়?</h3>
       <ul class="cx-how"><li>এই অধ্যায় থেকে ${toBn(rules.questions)}টি প্রশ্ন, সময় ${toBn(rules.minutes)} মিনিট — আসল পরীক্ষার মতো।</li><li>শেষ হলে তবেই উত্তর ও ব্যাখ্যা দেখবে।</li><li>${toBn(rules.questions)}-এ ${toBn(rules.pass)} পেলে অধ্যায় <b>পাস</b>, পরের অধ্যায়ে যাওয়া যাবে।</li></ul>
-      ${lockLoc ? `<div class="lock-note" style="margin-top:10px">${ic('lock')} আগে <b>${esc(lockLoc.chapter.name)}</b> অধ্যায়ে ${toBn(rules.questions)}-এ ${toBn(rules.pass)} পাও, তারপর এই অধ্যায়ের মডেল টেস্ট খুলবে। <button class="linkbtn" data-go="${esc(lock)}">ওই অধ্যায়ে যাও</button></div>` : ''}
+      <p class="small" style="margin:-4px 0 10px"><a class="rules-link" href="#/rules/exam">নিয়ম দেখে নাও →</a></p>
+      ${lockLoc ? `<div class="lock-note" style="margin-top:10px">${ic('lock')} আগে <b>${esc(lockLoc.chapter.name)}</b> অধ্যায়ে ${toBn(rules.questions)}-এ ${toBn(rules.pass)} পাও, তারপর এই অধ্যায়ের মডেল টেস্ট খুলবে। <button class="linkbtn" data-go="${esc(lock)}">ওই অধ্যায়ে যাও</button> <a class="rules-link" href="#/rules/lock">নিয়ম দেখে নাও →</a></div>` : ''}
       <div class="spacer"></div>
       ${modes.map((m) => {
         const e = exProg(key, m.id);

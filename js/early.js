@@ -20,7 +20,7 @@ try {
 (function () {
   var l = document.createElement('link');
   l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@600;700&family=Noto+Sans+Bengali:wght@400..700&display=swap';
+  l.href = 'https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@600..800&family=Hind+Siliguri:wght@600;700&family=Noto+Sans+Bengali:wght@400..700&display=swap';
   document.head.appendChild(l);
 })();
 

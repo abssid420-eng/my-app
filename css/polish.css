@@ -951,3 +951,72 @@ html[data-theme="dark"] #root .admin-jump b, html[data-theme="dark"] #root .admi
 #root .hello2 .hb-goal .goal-ring span { color: #6b6790 !important; }
 #root .bt-home em { color: #17142a !important; }
 html[data-theme="dark"] #root .bk-off { background: #ffd66b !important; color: #17142a !important; }
+
+/* ===== নিয়মকানুন page + "নিয়ম দেখে নাও" links (2026-12-22) ===== */
+.rules-link { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; font-weight: 700; font-size: 13px; color: var(--o-lav); text-decoration: none; white-space: nowrap; }
+html[data-theme="dark"] .rules-link { color: #b4abff; }
+.rules-link:hover { text-decoration: underline; }
+.rl-hero { padding: 18px; border-radius: 24px; margin-bottom: 12px; color: #fff; background: radial-gradient(circle at 90% 0%, rgba(255,255,255,.22), transparent 40%), linear-gradient(150deg, var(--o-lav), var(--o-lav2)); }
+.rl-hero h2 { display: flex; align-items: center; gap: 8px; color: #fff; font-size: 22px; }
+.rl-hero h2 svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; }
+.rl-hero p { color: rgba(255,255,255,.88); margin-top: 4px; font-size: 14px; }
+.rl-index { position: sticky; top: 56px; z-index: 5; display: flex; gap: 8px; overflow-x: auto; padding: 8px 2px; margin: 0 -2px 8px; background: var(--o-bg); scrollbar-width: none; }
+.rl-index a { flex: none; padding: 7px 12px; border-radius: 999px; background: var(--card); color: var(--o-ink); font-size: 13px; font-weight: 600; text-decoration: none; box-shadow: 0 4px 12px -10px rgba(23, 20, 42, .6); }
+.rl-sec { scroll-margin-top: 110px; background: var(--card); border-radius: 22px; padding: 16px; margin-bottom: 12px; box-shadow: 0 8px 22px -18px rgba(23, 20, 42, .5); border: 2px solid transparent; transition: border-color .3s, box-shadow .3s; }
+html[data-theme="dark"] .rl-sec { background: #1b1833; }
+.rl-sec.hit { border-color: var(--o-lav); box-shadow: 0 0 0 4px color-mix(in srgb, var(--o-lav) 18%, transparent); animation: rlPulse 1.6s ease 1; }
+@keyframes rlPulse { 0%, 100% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--o-lav) 18%, transparent); } 50% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--o-lav) 8%, transparent); } }
+.rl-sec h3 { display: flex; align-items: center; gap: 10px; font-size: 17px; color: var(--o-ink); margin-bottom: 8px; }
+.rl-i { width: 36px; height: 36px; flex: none; border-radius: 12px; display: grid; place-items: center; background: hsl(var(--rh) 85% 93%); color: hsl(var(--rh) 60% 38%); }
+html[data-theme="dark"] .rl-i { background: hsl(var(--rh) 40% 22%); color: hsl(var(--rh) 85% 80%); }
+.rl-i svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 2; }
+.rl-list { margin: 0; padding-left: 20px; display: grid; gap: 7px; font-size: 14.5px; line-height: 1.6; color: var(--o-ink); }
+.rl-list li::marker { color: var(--o-lav); }
+
+/* ===================================================================================================
+   Dark theme v2 (2026-12-22), from the most-viewed dark-mode shots: a tinted near-black base (never pure
+   black), surfaces that get a little lighter the higher they sit (instead of shadows), soft off-white text,
+   lighter/softer accents, pastel tiles as deep tinted surfaces with light text, hairline borders.
+   =================================================================================================== */
+html[data-theme="dark"] {
+  --bg: #0e0d14; --card: #17161f; --text: #f2f1f7; --muted: #a3a1b3; --line: #2a2836;
+  --brand: #a59bff; --brand2: #ffd66b; --brand-soft: #252242; --brand-deep: #a59bff;
+  --ok: #4ade80; --ok-soft: #10261b; --bad: #fb7185; --bad-soft: #2d1621; --warn: #fbbf24; --warn-soft: #2e2716;
+  --o-bg: #0e0d14; --o-ink: #f2f1f7; --o-lav: #8b7cff; --o-lav2: #a59bff; --o-lav-s: #221f3d; --o-but-s: #2e2716;
+  --o-mint-s: #132a22; --o-mint: #6ee7b7; --o-peach-s: #2e1c14; --o-peach: #fdba74; --o-sky-s: #14233a; --o-sky: #93c5fd; --o-rose-s: #2d1621; --o-rose: #fda4af;
+  --surface2: #1f1d2a; --hair: rgba(255, 255, 255, .06);
+}
+html[data-theme="dark"] body:not(.gaming):not(.landing) { background: #0e0d14 !important; }
+/* every card-like surface: one elevation step above the page, a hairline instead of a shadow */
+html[data-theme="dark"] #root .card, html[data-theme="dark"] #root .cx-card, html[data-theme="dark"] #root .psec .card, html[data-theme="dark"] #root .wl-step,
+html[data-theme="dark"] #root .course, html[data-theme="dark"] #root .h-scroll > *, html[data-theme="dark"] #root .rl-sec, html[data-theme="dark"] #root .sx-row,
+html[data-theme="dark"] #root .continue, html[data-theme="dark"] #root .td-card, html[data-theme="dark"] #root .daily, html[data-theme="dark"] #root .seg,
+html[data-theme="dark"] #root .home-find label, html[data-theme="dark"] #root .sub-card, html[data-theme="dark"] #root .full-card ~ .card {
+  background: var(--card) !important; border: 1px solid var(--hair) !important; box-shadow: none !important;
+}
+html[data-theme="dark"] #root .cx-mode, html[data-theme="dark"] #root .cx-next { border: 1px solid var(--hair) !important; box-shadow: none !important; }
+html[data-theme="dark"] #root .cx-mode:has(.prac) { background: linear-gradient(150deg, #1d2a45, #24204a) !important; }
+html[data-theme="dark"] #root .cx-mode:has(.exam) { background: linear-gradient(150deg, #3a1726, #33240f) !important; }
+html[data-theme="dark"] #root .cx-next { background: linear-gradient(120deg, #2a1f10, #2e2716) !important; }
+/* top bar and the floating bottom menu: glass over the page */
+html[data-theme="dark"] .topbar, html[data-theme="dark"] header.top, html[data-theme="dark"] #top { background: rgba(14, 13, 20, .82) !important; backdrop-filter: blur(12px); border-bottom: 1px solid var(--hair) !important; }
+html[data-theme="dark"] .bnav { background: rgba(23, 22, 31, .9) !important; backdrop-filter: blur(12px); border: 1px solid var(--hair) !important; }
+html[data-theme="dark"] .bnav button.on { color: #c4bcff !important; }
+html[data-theme="dark"] .bnav button.on::before { background: #252242 !important; }
+/* inputs */
+html[data-theme="dark"] #root input:not([type=checkbox]):not([type=radio]), html[data-theme="dark"] #root select, html[data-theme="dark"] #root textarea { background: var(--surface2) !important; border-color: var(--line) !important; color: var(--text) !important; }
+/* heroes keep colour but a deeper, calmer gradient so white text sits on it softly */
+html[data-theme="dark"] .hb-goal, html[data-theme="dark"] #root .learn-hero2, html[data-theme="dark"] body #root .hero.profile-hero, html[data-theme="dark"] .rl-hero {
+  background: radial-gradient(circle at 90% 0%, rgba(165, 155, 255, .35), transparent 45%), linear-gradient(150deg, #3b2f9e, #5b4bd6) !important;
+}
+html[data-theme="dark"] #root .sx-hero, html[data-theme="dark"] #root .cx-hero { --c1: hsl(var(--h, 210) 55% 26%); --c2: hsl(calc(var(--h, 210) + 40) 50% 34%); }
+html[data-theme="dark"] .rl-index { background: #0e0d14; }
+html[data-theme="dark"] .rl-index a { background: var(--card); border: 1px solid var(--hair); }
+
+/* type: a modern Bangla display face for titles across the app (body text stays as it is) */
+#root h1, #root h2, #root h3, #root .hz-h b, #root .hello-name, #root .sx-name, #root .cx-mt b, #root .wl-amt, #root .ax-form h2, #root .bt-home b, .menu b, .rl-sec h3 {
+  font-family: "Anek Bangla", "Hind Siliguri", var(--font, sans-serif); letter-spacing: -.005em;
+}
+html[data-theme="dark"] #root .cat-tabs button.on, html[data-theme="dark"] #root .st-filter button.on, html[data-theme="dark"] #root .seg button.on, html[data-theme="dark"] #root .trackbar button.on { background: #6d5df6 !important; color: #fff !important; border-color: #6d5df6 !important; }
+html[data-theme="dark"] #root .btn:not(.ghost):not(.ok):not(.bad):not(.warn):not(.linkbtn):not(.light):not(.ax-gg) { background: #6d5df6 !important; }
+#root .bt-home .bt-ico { color: #17142a !important; }

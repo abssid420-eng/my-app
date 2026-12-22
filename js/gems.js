@@ -30,7 +30,7 @@ export async function gemPage(root, ctx, here) {
     <div class="card"><h3>🏆 খেলে জেতো</h3><p class="small">দিনের প্রথম জয়ে <b>দ্বিগুণ</b> জেম!</p><p class="small">একা খেলায় জিতলে <b>${toBn(g.winSolo)} জেম</b> · র‍্যাঙ্ক 1v1 জিতলে <b>${toBn(g.winDuel)} জেম</b></p><p class="small muted">আজ জিতেছ ${toBn(g.winToday)}/${toBn(g.winCap)}। দিনে এর বেশি পুরস্কার নেই।</p></div>
     <div class="card"><h3>💎 জেম কিনো</h3><p class="small muted">১ টাকা = ${toBn(g.perTaka)} জেম। ওয়ালেটে আছে ৳${toBn(Math.round(g.wallet))}।</p>
       <div class="gm-packs">${g.packs.map((p) => `<button type="button" data-taka="${p.taka}"><b>💎 ${toBn(p.gems)}</b><span>৳${toBn(p.taka)}</span></button>`).join('')}</div>
-      <p class="small muted">জেম শুধু খেলার জন্য; টাকায় ফেরত বা অন্যকে পাঠানো যায় না।</p></div>
+      <p class="small muted">জেম শুধু খেলার জন্য; টাকায় ফেরত বা অন্যকে পাঠানো যায় না। <a class="rules-link" href="#/rules/gems">নিয়ম দেখে নাও →</a></p></div>
     ${g.log.length ? `<div class="card"><h3>হিসাব</h3>${g.log.map((l) => `<div class="bt-row"><span class="grow">${esc(l.what)}<small>${fmtDate(l.at)}</small></span><b class="${l.amount > 0 ? 'ok-text' : ''}">${l.amount > 0 ? '+' : '−'}${toBn(Math.abs(l.amount))}</b></div>`).join('')}</div>` : ''}
     <a class="btn ghost block" href="#/battle">ফিরে যাও</a>`;
   $('#gmStudy').onclick = () => ctx.go('#/');
