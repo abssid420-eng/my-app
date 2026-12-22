@@ -1745,7 +1745,10 @@ function sheetHtml(loc, list, opt) {
     .sh-key { break-before: page; }
     .sh-keygrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px 8px; margin-top: 6px; }
     .sh-ex { margin-bottom: 6px; break-inside: avoid; text-align: justify; }
-    img { max-width: 100%; } table { border-collapse: collapse; margin: 3px 0; } td, th { border: 1px solid #000; padding: 1px 6px; }
+    /* pictures keep their Word size; one without a size never grows past a book-like figure */
+    img { max-width: 100%; height: auto; } img:not([data-pt]) { max-width: 62%; max-height: 4.2cm; object-fit: contain; }
+    .sh-opts img:not([data-pt]) { max-width: 90%; max-height: 2.2cm; } .sh-stim img:not([data-pt]) { max-height: 5cm; }
+    table { border-collapse: collapse; margin: 3px 0; } td, th { border: 1px solid #000; padding: 1px 6px; }
     .sh-foot { margin-top: 10px; border-top: 1px solid #000; padding-top: 4px; font-size: 9pt; text-align: center; }
   </style></head><body>
   <div class="sh-head"><img src="${base}icons/logo.png" alt="">

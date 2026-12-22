@@ -770,3 +770,80 @@ html[data-theme="dark"] #root .hello2 .hb-s.s2, html[data-theme="dark"] #root .h
 html[data-theme="dark"] #root .hello2 .hb-s.s3, html[data-theme="dark"] #root .hello2 .hb-s.s3 * { color: #fda4af !important; }
 #root .hello2 .hb-goal .goal-ring > div { background: rgba(255,255,255,.95); }
 #root .hello2 .hb-goal .goal-ring b { color: #4338ca !important; }
+
+/* ===== home colour system (2026-12-22): one calm family instead of a rainbow — after the most-viewed edtech
+   shots: soft neutral base, lavender as the brand colour, butter yellow as the one warm accent, mint/peach/sky
+   pastels for tiles, dark ink for text and the strongest buttons (60 % neutral · 30 % lavender · 10 % accent). ===== */
+:root { --o-bg: #f6f5fb; --o-ink: #17142a; --o-lav: #6d5df6; --o-lav2: #8b7cff; --o-lav-s: #ecebff; --o-but: #ffd66b; --o-but-s: #fff4cc; --o-mint-s: #dcf5e8; --o-mint: #157a52; --o-peach-s: #ffe6d9; --o-peach: #b4471b; --o-sky-s: #e1efff; --o-sky: #1f5fcf; --o-rose-s: #ffe3ec; --o-rose: #b3294f; }
+html[data-theme="dark"] { --o-bg: #0f0d1a; --o-ink: #f3f1ff; --o-lav-s: #24204a; --o-but-s: #3a3010; --o-mint-s: #0f2e22; --o-mint: #7fe0b5; --o-peach-s: #3a1d10; --o-peach: #ffb08a; --o-sky-s: #13284a; --o-sky: #9cc3ff; --o-rose-s: #3a1424; --o-rose: #ff9bbb; }
+html:not(:has(#root[data-lp])) body:has(#root .hello2) { background: var(--o-bg) !important; }
+
+/* top */
+#root .hello2 .hello-av .av, #root .hello2 .hello-av > * { box-shadow: 0 0 0 3px #fff, 0 6px 14px -8px rgba(23, 20, 42, .5); }
+#root .hello2 .hh-pill { background: var(--o-but-s) !important; color: #8a5a00 !important; box-shadow: none; }
+html[data-theme="dark"] #root .hello2 .hh-pill { color: #ffd66b !important; }
+.hb-goal { background: linear-gradient(150deg, var(--o-lav), var(--o-lav2)); box-shadow: 0 16px 30px -18px rgba(109, 93, 246, .9); }
+#root .hello2 .hb-s.s1 { background: var(--o-mint-s); } #root .hello2 .hb-s.s1, #root .hello2 .hb-s.s1 * { color: var(--o-mint) !important; }
+#root .hello2 .hb-s.s2 { background: var(--o-but-s); } #root .hello2 .hb-s.s2, #root .hello2 .hb-s.s2 * { color: #8a5a00 !important; }
+#root .hello2 .hb-s.s3 { background: var(--o-peach-s); } #root .hello2 .hb-s.s3, #root .hello2 .hb-s.s3 * { color: var(--o-peach) !important; }
+html[data-theme="dark"] #root .hello2 .hb-s.s2, html[data-theme="dark"] #root .hello2 .hb-s.s2 * { color: #ffd66b !important; }
+#root .hello2 .hb-goal .goal-ring b { color: var(--o-lav) !important; }
+
+/* continue + search */
+#root .continue-ico { background: var(--o-ink); }
+html[data-theme="dark"] #root .continue-ico { background: var(--o-lav); }
+#root .continue .pbar > div { background: var(--o-lav); }
+
+/* game zone: dark ink card with a butter accent (one strong block, not a second rainbow) */
+#root .bt-home { background: radial-gradient(circle at 88% 0%, rgba(139, 124, 255, .55), transparent 45%), linear-gradient(135deg, #1b1733, #2a2350); box-shadow: 0 16px 30px -18px rgba(23, 20, 42, .9); }
+#root .bt-home .bt-ico { background: var(--o-but); color: var(--o-ink); }
+#root .bt-home .bt-k { color: var(--o-but); }
+#root .bt-home small { color: #cfcbea; }
+#root .bt-home em { background: var(--o-but); color: var(--o-ink); }
+
+/* sections: ink chips */
+#root .hz-i { background: var(--o-ink) !important; box-shadow: none; }
+html[data-theme="dark"] #root .hz-i { background: var(--o-lav) !important; }
+#root .hz-tag { background: var(--o-lav-s); color: var(--o-lav); }
+#root .hz-more { color: var(--o-lav); }
+
+/* subject cards: soft pastels from one family, ink text */
+#root .grid.subjects .subj { color: var(--o-ink); box-shadow: none; background: var(--o-lav-s); }
+#root .grid.subjects .subj:nth-child(6n+2) { background: var(--o-sky-s); }
+#root .grid.subjects .subj:nth-child(6n+3) { background: var(--o-mint-s); }
+#root .grid.subjects .subj:nth-child(6n+4) { background: var(--o-but-s); }
+#root .grid.subjects .subj:nth-child(6n+5) { background: var(--o-peach-s); }
+#root .grid.subjects .subj:nth-child(6n+6) { background: var(--o-rose-s); }
+#root .grid.subjects .subj::after { background: rgba(255,255,255,.45); }
+html[data-theme="dark"] #root .grid.subjects .subj::after { background: rgba(255,255,255,.05); }
+#root .grid.subjects .subj .ico { background: #fff; color: var(--o-ink); box-shadow: 0 6px 14px -10px rgba(23, 20, 42, .6); }
+html[data-theme="dark"] #root .grid.subjects .subj .ico { background: rgba(255,255,255,.1); color: var(--o-ink); }
+#root .grid.subjects .subj .nm, #root .grid.subjects .subj .subj-meta, #root .grid.subjects .subj .subj-meta b { color: var(--o-ink); }
+#root .grid.subjects .subj .subj-meta span { opacity: .7; }
+#root .grid.subjects .subj .pbar { background: rgba(23, 20, 42, .1); }
+#root .grid.subjects .subj .pbar > div { background: var(--o-ink); }
+html[data-theme="dark"] #root .grid.subjects .subj .pbar { background: rgba(255,255,255,.12); }
+html[data-theme="dark"] #root .grid.subjects .subj .pbar > div { background: var(--o-lav2); }
+
+/* shortcut tiles: the same pastel family, in order */
+#root .hz .qa-tile { background: var(--o-lav-s); color: var(--o-ink); box-shadow: none; }
+#root .hz .qa-tile:nth-child(4n+2) { background: var(--o-peach-s); }
+#root .hz .qa-tile:nth-child(4n+3) { background: var(--o-but-s); }
+#root .hz .qa-tile:nth-child(4n+4) { background: var(--o-mint-s); }
+#root .hz .qa-tile span { background: #fff; color: var(--o-ink); box-shadow: none; }
+#root .hz .qa-tile small { color: var(--muted); }
+html[data-theme="dark"] #root .hz .qa-tile span { background: rgba(255,255,255,.1); color: var(--o-ink); }
+
+/* today rows + daily */
+#root .td-row .td-ico, #root .td-row:nth-child(2) .td-ico, #root .td-row:nth-child(3) .td-ico { background: var(--o-lav-s); color: var(--o-lav); }
+#root .td-row:nth-child(2) .td-ico { background: var(--o-but-s); color: #8a5a00; }
+#root .td-row:nth-child(3) .td-ico { background: var(--o-mint-s); color: var(--o-mint); }
+#root .daily { background: var(--card) !important; }
+#root .btn:not(.ghost):not(.ok):not(.bad):not(.warn):not(.linkbtn) { background: var(--o-lav); box-shadow: 0 8px 18px -12px rgba(109, 93, 246, .9); }
+#root .hz .btn:not(.ghost), #root #instSlot .btn:not(.ghost), #root .daily .btn:not(.ghost) { background: var(--o-lav) !important; background-image: none !important; color: #fff !important; border: 0 !important; box-shadow: 0 8px 16px -12px rgba(109, 93, 246, .9) !important; }
+#root #growSlot .gr-lv { background: var(--o-lav) !important; color: #fff !important; }
+#root #growSlot .pbar > div, #root #growSlot [class*="bar"] > div, #root #growSlot [class*="bar"] > i { background: var(--o-lav) !important; }
+#root .daily .daily-ico { background: var(--o-ink) !important; color: var(--o-but) !important; }
+#root .mini-note { background: var(--o-but-s) !important; color: #6b4600 !important; border: 0 !important; }
+html[data-theme="dark"] #root .mini-note { color: #ffd66b !important; }
+#root #instSlot .card, #root #instSlot > * { border: 0; }

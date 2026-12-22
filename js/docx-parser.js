@@ -191,6 +191,15 @@ function imageTok(el, ctx, toks, vml) {
   let target = ctx.rels[id];
   const path = target.startsWith('/') ? target.slice(1) : 'word/' + target.replace(/^\.\//, '');
   const tok = { t: 'img', path, src: null, bad: false, vml: !!vml };
+  // the size the picture has in Word (points), so a sheet prints it as big as the book does
+  const ext = desc(el, 'extent')[0];
+  if (ext && +ext.getAttribute('cx') > 0) { tok.w = Math.round(+ext.getAttribute('cx') / 12700); tok.h = Math.round(+ext.getAttribute('cy') / 12700); }
+  else {
+    const sh = desc(el, 'shape')[0];
+    const st = (sh && sh.getAttribute('style')) || '';
+    const pt = (k) => { const m = st.match(new RegExp(k + '\\s*:\\s*([\\d.]+)(pt|in|px)?', 'i')); if (!m) return 0; const v = +m[1]; return Math.round(m[2] === 'in' ? v * 72 : m[2] === 'px' ? v * 0.75 : v); };
+    if (pt('width')) { tok.w = pt('width'); tok.h = pt('height'); }
+  }
   ctx.images.push(tok);
   toks.push(tok);
 }
@@ -342,7 +351,7 @@ function tokHtml(t) {
   if (t.t === 'label') return `(${t.ch})`;
   if (t.t === 'br') return '<br>';
   if (t.t === 'img') {
-    if (t.src) return `<img src="${t.src}" alt="">`;
+    if (t.src) return t.w ? `<img src="${t.src}" alt="" data-pt="${t.w}" style="width:${t.w}pt;max-width:100%;height:auto">` : `<img src="${t.src}" alt="">`;
     return '<span class="img-missing">[ছবি দেখানো যাচ্ছে না]</span>';
   }
   return '';
