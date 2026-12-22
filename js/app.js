@@ -699,38 +699,31 @@ function renderAuth(mode = 'login') {
   root.className = '';
   root.innerHTML = `<a class="back-shop" href="#/">${ic('back')} কোর্স ও বইয়ের পাতায় ফিরে যাও</a>
     ${sessionStorage.getItem(AFTER_LOGIN) ? `<div class="card demo-note small" style="max-width:520px;margin:0 auto 12px">${ic('lock')} কেনা বা বুক করতে লগইন লাগবে। লগইন করলে তুমি যে পাতায় ছিলে সেখানেই ফিরে যাবে।</div>` : ''}
-    <div class="au">
-    <section class="au-hero"><i class="au-b1"></i><i class="au-b2"></i><i class="au-b3"></i>
-      <div class="au-logo"><img src="icons/logo-192.png" alt="Orbit Academy"></div>
-      <h1>${APP_NAME}</h1>
-      <p class="au-tag">MCQ-তে হও সেরা</p>
-      <p class="au-lead">SSC ও HSC-এর অধ্যায়ভিত্তিক MCQ প্র্যাকটিস আর মডেল টেস্ট — এক জায়গায়।</p>
-      <div class="au-feats">
-        <span>${icon('book')}অধ্যায় ধরে প্র্যাকটিস</span>
-        <span>${icon('exam')}বোর্ড মানের মডেল টেস্ট</span>
-        <span>${icon('check')}প্রতিটি উত্তরের ব্যাখ্যা</span>
-        <span>${icon('chart')}নিজের অগ্রগতি দেখো</span>
-      </div>
-    </section>
-    <div class="auth-card au-card">
-      <h2>${mode === 'signup' ? 'নতুন অ্যাকাউন্ট খোলো' : 'আবার স্বাগতম '}</h2>
-      
-      <div class="tabs" style="box-shadow:none;padding:0;margin-bottom:12px">
-        <button data-m="login" class="${mode === 'login' ? 'on' : ''}">লগইন</button>
-        <button data-m="signup" class="${mode === 'signup' ? 'on' : ''}">নতুন অ্যাকাউন্ট</button>
-      </div>
-      ${mode === 'signup' ? `<label class="field"><span>তোমার নাম</span><input id="nm" autocomplete="name"></label>
-      <label class="field"><span>মোবাইল নম্বর</span><input id="mb" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></label>${WA_PICK}` : ''}
-      ${mode === 'login' ? `<label class="field"><span>মোবাইল নম্বর (বা ইমেইল)</span><input id="em" type="text" inputmode="tel" autocomplete="username" placeholder="01XXXXXXXXX"></label>` : ''}
-      <label class="field"><span>পাসওয়ার্ড ${mode === 'signup' ? '(কমপক্ষে ৬ অক্ষর)' : ''}</span><input id="pw" type="password" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}"></label>
+    <div class="ax">
+    <div class="ax-form">
+      <div class="ax-brand"><img src="icons/logo-192.png" alt=""><b>${APP_NAME}</b></div>
+      <h2>${mode === 'signup' ? 'নতুন অ্যাকাউন্ট খোলো' : 'আবার স্বাগতম 👋'}</h2>
+      <p class="ax-sub">${mode === 'signup' ? 'এক মিনিটেই শুরু — নাম, মোবাইল নম্বর আর একটা পাসওয়ার্ড দাও।' : 'মোবাইল নম্বর আর পাসওয়ার্ড দিয়ে ঢোকো।'}</p>
+      ${mode === 'signup' ? `<label class="field ax-f"><span>তোমার নাম</span><span class="ax-in">${ic('user')}<input id="nm" autocomplete="name" placeholder="পুরো নাম"></span></label>
+      <label class="field ax-f"><span>মোবাইল নম্বর</span><span class="ax-in">${ic('phone')}<input id="mb" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></span></label>${WA_PICK}` : ''}
+      ${mode === 'login' ? `<label class="field ax-f"><span>মোবাইল নম্বর (বা ইমেইল)</span><span class="ax-in">${ic('phone')}<input id="em" type="text" inputmode="tel" autocomplete="username" placeholder="01XXXXXXXXX"></span></label>` : ''}
+      <label class="field ax-f"><span>পাসওয়ার্ড ${mode === 'signup' ? '<small>(কমপক্ষে ৬ অক্ষর)</small>' : ''}</span><span class="ax-in">${ic('lock')}<input id="pw" type="password" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}" placeholder="••••••"></span></label>
+      ${mode === 'login' ? '<div class="ax-forgot"><button type="button" class="linkbtn" id="forgot">পাসওয়ার্ড ভুলে গেছি?</button></div>' : ''}
       ${mode === 'signup' ? `<details class="auth-more"><summary>ইমেইল যোগ করো (ইচ্ছা হলে)</summary>
-        <label class="field"><span>ইমেইল</span><input id="em" type="email" autocomplete="email"></label>
+        <label class="field ax-f"><span>ইমেইল</span><span class="ax-in">${ic('mail')}<input id="em" type="email" autocomplete="email" placeholder="name@example.com"></span></label>
         </details>` : ''}
-      <button class="btn block big" id="go">${mode === 'signup' ? 'অ্যাকাউন্ট খুলুন' : 'লগইন'}</button>
-      ${mode === 'login' ? '<div class="row-end" style="margin-top:6px"><button class="linkbtn" id="forgot">পাসওয়ার্ড ভুলে গেছি</button></div>' : ''}
-      ${S.mode === 'firebase' ? (inAppView() ? `<div class="or">অথবা</div><div class="gg-note"><b>Google লগইন এই ব্রাউজারে চলে না</b><span>Facebook বা Messenger-এর ভেতরের ব্রাউজারে Google সাইন-ইন বন্ধ থাকে। ইমেইল দিয়ে অ্যাকাউন্ট খুলুন, অথবা Chrome-এ খুলে Google দিয়ে ঢুকুন।</span><button class="btn ghost block" id="ggOpen">Chrome-এ খুলুন</button></div>` : '<div class="or">অথবা</div><button class="btn ghost block" id="gg">Google দিয়ে চালিয়ে যান</button>') : ''}
-      
+      <button class="btn block big ax-go" id="go">${mode === 'signup' ? 'অ্যাকাউন্ট খুলুন' : 'লগইন'}</button>
+      ${S.mode === 'firebase' ? (inAppView() ? `<div class="ax-or"><span>অথবা</span></div><div class="gg-note"><b>Google লগইন এই ব্রাউজারে চলে না</b><span>Facebook বা Messenger-এর ভেতরের ব্রাউজারে Google সাইন-ইন বন্ধ থাকে। ইমেইল দিয়ে অ্যাকাউন্ট খুলুন, অথবা Chrome-এ খুলে Google দিয়ে ঢুকুন।</span><button class="btn ghost block" id="ggOpen">Chrome-এ খুলুন</button></div>` : `<div class="ax-or"><span>অথবা</span></div><button class="btn ghost block ax-gg" id="gg"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Google দিয়ে চালিয়ে যাও</button>`) : ''}
+      <p class="ax-switch">${mode === 'signup' ? 'আগেই অ্যাকাউন্ট আছে?' : 'অ্যাকাউন্ট নেই?'} <button type="button" class="linkbtn" data-m="${mode === 'signup' ? 'login' : 'signup'}">${mode === 'signup' ? 'লগইন করো' : 'নতুন অ্যাকাউন্ট খোলো'}</button></p>
     </div>
+    <aside class="ax-side" aria-hidden="true">
+      <div class="ax-side-in">
+        <img src="icons/logo-192.png" alt="">
+        <h3>MCQ-তে হও সেরা</h3>
+        <p>SSC ও HSC-এর অধ্যায়ভিত্তিক প্র্যাকটিস আর মডেল টেস্ট — এক জায়গায়।</p>
+        <ul><li>${ic('check')}অধ্যায় ও টপিক ধরে প্র্যাকটিস</li><li>${ic('check')}বোর্ড মানের মডেল টেস্ট</li><li>${ic('check')}প্রতিটি উত্তরের ব্যাখ্যা</li><li>${ic('check')}নিজের অগ্রগতি দেখো</li></ul>
+      </div>
+    </aside>
   </div>
   <p class="foot">© ${new Date().getFullYear()} Orbit Academy</p>`;
   $$('[data-m]').forEach((b) => b.onclick = () => go('#/' + b.dataset.m));
@@ -1094,19 +1087,20 @@ function renderHome() {
     <button type="button" class="linkbtn small" id="guideOff">বুঝেছি, আর দেখিও না</button></section>`;
   root.innerHTML = `
     ${staffUser ? `<a class="card admin-jump" href="admin.html${location.search}">${ic('sliders')}<span class="grow"><b>অ্যাডমিন প্যানেল খুলুন</b><small>বই, কোর্স, অর্ডার, ছাত্র ও হিসাব</small></span>${ic('next')}</a>` : ''}
-    <section class="hello">
-      <div class="hello-top">
+    <section class="hello hello2">
+      <div class="hh">
         <div class="hello-av">${avatarHtml(46)}</div>
-        <div class="grow"><span class="hello-greet">${greet},</span><b class="hello-name">${esc((profile.name || '').split(' ')[0])}</b></div>
-        ${streak ? `<span class="streak" title="টানা ${toBn(streak)} দিন">${icon('fire')}<b>${toBn(streak)}</b></span>` : ''}
+        <div class="grow"><span class="hello-greet">${greet},</span><b class="hello-name">${esc((profile.name || '').split(' ')[0])} 👋</b></div>
+        ${streak ? `<span class="streak hh-pill" title="টানা ${toBn(streak)} দিন">${icon('fire')}<b>${toBn(streak)}</b> দিন</span>` : ''}
       </div>
-      <div class="today ${newbie ? 'hidden' : ''}">
-        <div class="goal-ring big" style="--p:${goalPct}"><div><b>${toBn(todayN)}</b><span>/${toBn(goal)}</span></div></div>
-        <div class="grow">
-          <b class="today-h">${todayN >= goal ? `আজকের লক্ষ্য পূরণ! ${ic('sparkle', 'gold')}` : todayN ? `আর ${toBn(goal - todayN)}টি MCQ বাকি` : `আজ ${toBn(goal)}টি MCQ — শুরু করো!`}</b>
-          <div class="today-stats"><span><b>${toBn(acc)}%</b> সঠিক</span><span><b>${toBn(summary().passed)}</b> অধ্যায় শেষ</span><span><b>${toBn(prog.tot.t)}</b> টেস্ট</span></div>
-          ${study.countdownChip()}
+      <div class="hb ${newbie ? 'hidden' : ''}">
+        <div class="hb-goal">
+          <div class="goal-ring big" style="--p:${goalPct}"><div><b>${toBn(todayN)}</b><span>/${toBn(goal)}</span></div></div>
+          <div class="hb-gt"><small>আজকের লক্ষ্য</small><b class="today-h">${todayN >= goal ? `লক্ষ্য পূরণ! ${ic('sparkle', 'gold')}` : todayN ? `আর ${toBn(goal - todayN)}টি MCQ বাকি` : `আজ ${toBn(goal)}টি MCQ করো`}</b>${study.countdownChip()}</div>
         </div>
+        <div class="hb-s s1"><b>${toBn(acc)}%</b><span>সঠিক উত্তর</span></div>
+        <div class="hb-s s2"><b>${toBn(summary().passed)}</b><span>অধ্যায় পাস</span></div>
+        <div class="hb-s s3"><b>${toBn(prog.tot.t)}</b><span>মডেল টেস্ট</span></div>
       </div>
     </section>
     ${lastLoc ? `<button class="continue" data-key="${esc(lastKey)}">
