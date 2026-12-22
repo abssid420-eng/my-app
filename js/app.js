@@ -699,19 +699,20 @@ function renderAuth(mode = 'login') {
   root.className = '';
   root.innerHTML = `<a class="back-shop" href="#/">${ic('back')} কোর্স ও বইয়ের পাতায় ফিরে যাও</a>
     ${sessionStorage.getItem(AFTER_LOGIN) ? `<div class="card demo-note small" style="max-width:520px;margin:0 auto 12px">${ic('lock')} কেনা বা বুক করতে লগইন লাগবে। লগইন করলে তুমি যে পাতায় ছিলে সেখানেই ফিরে যাবে।</div>` : ''}
-    <div class="landing landing-wrap">
-    <div>
-      <div class="hero-logo"><img src="icons/logo-192.png" alt="Orbit Academy"></div>
-      <h1>${APP_NAME}<br><span>MCQ-তে হও সেরা</span></h1>
-      <p class="lead">SSC ও HSC-এর MCQ প্র্যাকটিস আর মডেল টেস্ট।</p>
-      <div class="feat">
-        <div>${icon('book')}অধ্যায় ও টপিকভিত্তিক প্র্যাকটিস</div>
-        <div>${icon('exam')}বোর্ড ও ভর্তি মানের মডেল টেস্ট</div>
-        <div>${icon('video')}ভিডিও ক্লাস ও প্রতিটি প্রশ্নের সমাধান</div>
-        <div>${icon('chart')}প্রতিটি অধ্যায়ের প্রোগ্রেস ট্র্যাকিং</div>
+    <div class="au">
+    <section class="au-hero"><i class="au-b1"></i><i class="au-b2"></i><i class="au-b3"></i>
+      <div class="au-logo"><img src="icons/logo-192.png" alt="Orbit Academy"></div>
+      <h1>${APP_NAME}</h1>
+      <p class="au-tag">MCQ-তে হও সেরা</p>
+      <p class="au-lead">SSC ও HSC-এর অধ্যায়ভিত্তিক MCQ প্র্যাকটিস আর মডেল টেস্ট — এক জায়গায়।</p>
+      <div class="au-feats">
+        <span>${icon('book')}অধ্যায় ধরে প্র্যাকটিস</span>
+        <span>${icon('exam')}বোর্ড মানের মডেল টেস্ট</span>
+        <span>${icon('check')}প্রতিটি উত্তরের ব্যাখ্যা</span>
+        <span>${icon('chart')}নিজের অগ্রগতি দেখো</span>
       </div>
-    </div>
-    <div class="auth-card">
+    </section>
+    <div class="auth-card au-card">
       <h2>${mode === 'signup' ? 'নতুন অ্যাকাউন্ট খোলো' : 'আবার স্বাগতম '}</h2>
       
       <div class="tabs" style="box-shadow:none;padding:0;margin-bottom:12px">
@@ -1114,6 +1115,7 @@ function renderHome() {
         <b>${esc(lastLoc.chapter.name)}</b><span class="continue-s">${esc(lastLoc.subject.name)} · ${toBn(Math.round(chapterPct(lastKey)))}% সমাধান</span>
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
+    ${newbie || !S.battle || (settings.xp || {}).onBattle === 0 ? '' : battleCardHtml()}
     ${guide}
     ${newbie ? '' : homeFindHtml()}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}
@@ -1140,7 +1142,6 @@ function renderHome() {
     ${tilesHtml([['test', 'clock', 'মডেল টেস্ট', 'সময় ধরে', 220], ['wrong', 'refresh', 'ভুল রিভিশন', study.reviewCounts().w ? `${toBn(study.reviewCounts().w)}টি` : 'খালি', 8], ['bm', 'bookmark', 'বুকমার্ক', study.reviewCounts().b ? `${toBn(study.reviewCounts().b)}টি` : 'খালি', 40], ['#/mock', 'exam', 'মক পরীক্ষা', 'পুরো সিলেবাস', 262]])}
     <div id="texSlot"></div>${planNotice()}`)}
     ${newbie ? '' : zone(268, 'trophy', 'খেলা ও সাহায্য', 'খেলতে খেলতে শেখো, আটকে গেলে জিজ্ঞেস করো', '', `
-    ${!S.battle || (settings.xp || {}).onBattle === 0 ? '' : battleCardHtml()}
     ${tilesHtml([['#/arena', 'trophy', 'খেলা', 'কুইজ খেলা', 268], ['#/ask', 'chat', 'প্রশ্ন করো', 'শিক্ষককে', 190], ['#/counsel', 'video', 'পরামর্শ', 'ভর্তি গাইড', 330], ['#/plan', 'calendar', 'প্ল্যান', 'পড়ার রুটিন', 150]])}`)}
     ${newbie ? '' : zone(145, 'medal', 'তোমার অগ্রগতি', 'লেভেল, ব্যাজ ও লিডারবোর্ড', '<a class="hz-more" href="#/growth">সব দেখো</a>', '<div id="growSlot"></div>')}
     ${newbie ? '' : '<div id="pushSlot"></div><div id="instSlot"></div>'}`;
