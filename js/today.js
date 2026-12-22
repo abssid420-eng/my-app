@@ -3,9 +3,9 @@
 import { esc, toBn, ic, icon } from './ui.js';
 
 // items: [{ href, icon, title, note }], already in order of importance
-export function todayCardHtml(items) {
+export function todayCardHtml(items, bare = false) {
   const list = items.filter(Boolean).slice(0, 3);
-  return `<section class="card td-card"><h3>${ic('target')} আজ কী করব</h3>${list.length
+  return `<section class="card td-card">${bare ? '' : `<h3>${ic('target')} আজ কী করব</h3>`}${list.length
     ? list.map((x, i) => `<a class="td-row ${i ? '' : 'first'}" href="${esc(x.href)}"><span class="td-ico">${icon(x.icon)}</span><span class="grow"><b>${esc(x.title)}</b><small>${esc(x.note)}</small></span>${ic('next')}</a>`).join('')
     : '<p class="muted small">আজকের সব কাজ শেষ। চাইলে যেকোনো অধ্যায় থেকে আরও পড়ো।</p>'}</section>`;
 }

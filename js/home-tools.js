@@ -4,6 +4,14 @@ import { $, $$, esc, toBn, ic, icon } from './ui.js';
 
 const flat = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 
+export const homeFindHtml = () => `<div class="home-find"><label>${ic('search')}<input id="hfQ" type="search" placeholder="অধ্যায় বা টপিক খোঁজো" autocomplete="off" enterkeyhint="search"></label><div id="hfOut" hidden></div></div>`;
+// a row of shortcut tiles; a tile is [id or #link, icon, label, note, hue]
+export function tilesHtml(list) {
+  return `<nav class="qa-row" aria-label="শর্টকাট">${list.map(([id, ico, label, note, hue]) => (id.startsWith('#')
+    ? `<a class="qa-tile" href="${id}" style="--h:${hue}"><span>${icon(ico)}</span><b>${label}</b><small>${note}</small></a>`
+    : `<button type="button" class="qa-tile" data-qa="${id}" style="--h:${hue}"><span>${icon(ico)}</span><b>${label}</b><small>${note}</small></button>`)).join('')}</nav>`;
+}
+
 export function homeToolsHtml({ wrong, marked }) {
   const tile = (id, ico, label, note, hue) => `<button type="button" class="qa-tile" data-qa="${id}" style="--h:${hue}"><span>${icon(ico)}</span><b>${label}</b><small>${note}</small></button>`;
   return `<div class="home-find"><label>${ic('search')}<input id="hfQ" type="search" placeholder="অধ্যায় বা টপিক খোঁজো" autocomplete="off" enterkeyhint="search"></label><div id="hfOut" hidden></div></div>

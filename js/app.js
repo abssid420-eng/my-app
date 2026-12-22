@@ -19,7 +19,7 @@ import * as pixel from './pixel.js';
 // The student's side of the app (study, games, wallet pages…) is loaded once someone is logged in, so a
 // visitor's first screen waits only for what it shows. Pages that are rarely opened come on their first visit.
 let todayCardHtml, todayItems, moreRowHtml, battleCardHtml, mark, dueCount, revisionCardHtml, boardTopicsHtml, keepOffline;
-let sourceSummary, inSource, study, notes, full, tex, homeToolsHtml, bindHomeTools, planTodo, renderPlan, weeklyTodo, renderWeekly, noteWeek;
+let sourceSummary, inSource, study, notes, full, tex, homeToolsHtml, homeFindHtml, tilesHtml, bindHomeTools, planTodo, renderPlan, weeklyTodo, renderWeekly, noteWeek;
 let renderRanking, winnerBanner, badgesHtml, xpCard, renderPoints, growth, celebrate, celebrateOnce;
 const later = (file, name) => (...a) => import(file).then((m) => m[name](...a));
 const renderMock = later('./mock.js', 'renderMock');
@@ -38,7 +38,7 @@ function loadMember() {
       ({ revisionCardHtml, boardTopicsHtml, keepOffline } = ex);
       ({ sourceSummary, inSource } = so);
       study = st; notes = no; full = fu; tex = te; growth = gr;
-      ({ homeToolsHtml, bindHomeTools } = ht);
+      ({ homeToolsHtml, homeFindHtml, tilesHtml, bindHomeTools } = ht);
       ({ planTodo, renderPlan } = pl);
       ({ weeklyTodo, renderWeekly, noteWeek } = we);
       ({ renderRanking, winnerBanner, badgesHtml } = ra);
@@ -1058,6 +1058,8 @@ async function packBanner(level) {
   slot.innerHTML = `<a class="plan-card pack-card" href="#/course/${esc(pack.id)}"><span class="plan-ico">${icon('book')}</span><span class="grow"><b>${esc(pack.title)}</b><small>${pack.subDays ? `${toBn(pack.subDays)} দিন সব অধ্যায় ফ্রি সহ` : 'পরীক্ষার আগের পুরো প্রস্তুতি'}</small></span>${ic('next')}</a>`;
 }
 
+// one coloured part of the home page: a title that says what it is for, then its things
+const zone = (hue, ico, title, note, right, body) => `<section class="hz" style="--zc:${hue}"><header class="hz-h"><span class="hz-i">${icon(ico)}</span><span class="grow"><b>${title}</b><small>${note}</small></span>${right}</header>${body}</section>`;
 function renderHome() {
   $('#topnav').classList.add('hidden');
   setTop(APP_NAME, false);
@@ -1113,29 +1115,35 @@ function renderHome() {
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${guide}
-    ${newbie ? '' : todayCardHtml(todayItems({ due: dueCount(prog, Object.keys(prog.ch || {}).filter((k) => index[k])), weekly: S.weekly ? weeklyTodo(prog, profile.level || 'hsc', ((settings.exam || {}).minMcq ?? 100)) : null, plan: planTodo(profile.examDate, planChapters()) }))}
-    ${newbie || !S.battle || (settings.xp || {}).onBattle === 0 ? '' : battleCardHtml()}
-    ${newbie ? '' : moreRowHtml()}
-    <div id="winSlot"></div><div id="packSlot"></div>
-    ${newbie ? '' : homeToolsHtml({ wrong: study.reviewCounts().w, marked: study.reviewCounts().b })}
+    ${newbie ? '' : homeFindHtml()}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}
-    ${newbie ? '' : `<div id="texSlot"></div>${planNotice()}`}
+    <div id="winSlot"></div><div id="packSlot"></div>
+    ${zone(210, 'book', newbie ? 'তোমার বিষয়গুলো' : 'পড়ার বিষয়', 'বিষয়ে চাপ দিলে অধ্যায়গুলো দেখবে', `<span class="hz-tag">${esc(TRACKS[track].name)}</span>`, `
     ${newbie && track === 'board' ? '' : trackBar()}
-    <div class="section-h" id="subjH"><h3>${newbie ? 'তোমার বিষয়গুলো' : 'বিষয়সমূহ'}</h3><span class="muted small">${esc(TRACKS[track].name)}</span></div>
+    <div id="subjH"></div>
     ${subs.length ? `<div class="grid subjects">${subs.map(({ s, chaps }, si) => {
       const pct = chaps.reduce((a, c) => a + chapterPct(bankKey(chapterKey(level, s.id, c.id), track, curVer())), 0) / chaps.length;
       const hue = [210, 165, 30, 340, 260, 190, 120, 15][si % 8];
       return `<button class="subj" data-s="${esc(s.id)}" style="--h:${hue}"><span class="ico">${esc(monogram(s.name))}</span>
         <span class="nm">${esc(s.name)}</span>
         <span class="subj-meta"><span>${toBn(chaps.length)}টি অধ্যায়</span><b>${toBn(Math.round(pct))}%</b></span>${progressBar(pct)}</button>`;
-    }).join('')}</div>` : `<div class="card empty-state"><div class="big">${icon('book')}</div>${esc(TRACKS[track].name)}-এ তোমার বিভাগের জন্য এখনো কোনো অধ্যায় যোগ হয়নি।<br>শিগগিরই আসছে!</div>`}
-    ${newbie ? '' : study.dailyCard()}
-    ${weak.length ? `<div class="section-h"><h3>আজ এগুলোতে জোর দাও</h3></div><div class="card flat">
+    }).join('')}</div>` : `<div class="card empty-state"><div class="big">${icon('book')}</div>${esc(TRACKS[track].name)}-এ তোমার বিভাগের জন্য এখনো কোনো অধ্যায় যোগ হয়নি।<br>শিগগিরই আসছে!</div>`}`)}
+    ${newbie ? '' : zone(35, 'target', 'আজকের কাজ', 'আজ এগুলো করলেই যথেষ্ট', '', `
+    ${todayCardHtml(todayItems({ due: dueCount(prog, Object.keys(prog.ch || {}).filter((k) => index[k])), weekly: S.weekly ? weeklyTodo(prog, profile.level || 'hsc', ((settings.exam || {}).minMcq ?? 100)) : null, plan: planTodo(profile.examDate, planChapters()) }), true)}
+    ${study.dailyCard()}
+    ${weak.length ? `<p class="hz-sub">দুর্বল টপিক — এগুলোতে জোর দাও</p><div class="card flat">
       
       ${weak.map((w) => `<button class="chap" data-weak="${esc(w.key)}" data-ti="${w.ti}"><span class="no" style="background:var(--bad-soft);color:var(--bad)">${toBn(w.acc)}%</span>
         <span class="body"><span class="nm">${esc(w.topic)}</span><span class="meta"><span>${esc(w.subject)} · ${esc(w.chapter)}</span></span></span></button>`).join('')}</div>` : ''}
-    ${newbie ? '' : plus.homeTop()}
-    ${newbie ? '' : `<div id="growSlot"></div><div id="pushSlot"></div><div id="instSlot"></div>`}`;
+    ${plus.homeTop()}`)}
+    ${newbie ? '' : zone(350, 'refresh', 'রিভিশন ও পরীক্ষা', 'ভুল ঠিক করো, সময় ধরে নিজেকে যাচাই করো', '', `
+    ${tilesHtml([['test', 'clock', 'মডেল টেস্ট', 'সময় ধরে', 220], ['wrong', 'refresh', 'ভুল রিভিশন', study.reviewCounts().w ? `${toBn(study.reviewCounts().w)}টি` : 'খালি', 8], ['bm', 'bookmark', 'বুকমার্ক', study.reviewCounts().b ? `${toBn(study.reviewCounts().b)}টি` : 'খালি', 40], ['#/mock', 'exam', 'মক পরীক্ষা', 'পুরো সিলেবাস', 262]])}
+    <div id="texSlot"></div>${planNotice()}`)}
+    ${newbie ? '' : zone(268, 'trophy', 'খেলা ও সাহায্য', 'খেলতে খেলতে শেখো, আটকে গেলে জিজ্ঞেস করো', '', `
+    ${!S.battle || (settings.xp || {}).onBattle === 0 ? '' : battleCardHtml()}
+    ${tilesHtml([['#/arena', 'trophy', 'খেলা', 'কুইজ খেলা', 268], ['#/ask', 'chat', 'প্রশ্ন করো', 'শিক্ষককে', 190], ['#/counsel', 'video', 'পরামর্শ', 'ভর্তি গাইড', 330], ['#/plan', 'calendar', 'প্ল্যান', 'পড়ার রুটিন', 150]])}`)}
+    ${newbie ? '' : zone(145, 'medal', 'তোমার অগ্রগতি', 'লেভেল, ব্যাজ ও লিডারবোর্ড', '<a class="hz-more" href="#/growth">সব দেখো</a>', '<div id="growSlot"></div>')}
+    ${newbie ? '' : '<div id="pushSlot"></div><div id="instSlot"></div>'}`;
   bindTrackBar(() => renderHome());
   packBanner(level);
   winnerBanner($('#winSlot'), { S, uid: user.uid });
