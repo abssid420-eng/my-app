@@ -82,7 +82,7 @@ export async function unitCard(slot, { S, profile, go }) {
     <b class="uc-name">${esc(e.name)}</b>
     <small class="uc-meta">${esc(e.time || '')}${e.seats ? ` · আসন ${esc(e.seats)}` : ''}</small>
     <div class="uc-acts">
-      ${buyable ? `<a class="btn" href="#/course/${esc(course.id)}">${icon('target')} প্রস্তুতি নাও · ৳${toBn(course.price)}</a>` : '<span class="uc-soon">প্রস্তুতি প্যাকেজ শীঘ্রই</span>'}
+      ${buyable ? `<a class="btn" href="#/course/${esc(course.id)}">${icon('target')} প্রস্তুতি কোর্স · ৳${toBn(course.salePrice && course.saleUntil > Date.now() ? course.salePrice : course.price)}</a>` : ''}
       <a class="btn ghost" href="#/admission/e/${esc(e.id)}">${icon('list')} মানবণ্টন ও সার্কুলার</a>
     </div></section>`;
   void go;

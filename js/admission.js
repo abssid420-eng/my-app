@@ -127,6 +127,7 @@ export async function renderAdmission(C, sub = '', id = '') {
 
 function drawCal(C, el, exams) {
   const body = () => {
+    const um = unitMap || new Map();
     const q = ST.q.trim().toLowerCase();
     const g = ST.okOnly ? myGpa() : null;
     const me = myGpa();
@@ -142,7 +143,7 @@ function drawCal(C, el, exams) {
         <span class="ad-tags">${tags(e)}</span>
         <b class="ad-name">${esc(e.name)}</b>
         <span class="ad-time">পরীক্ষার সময়: ${esc(e.time || '—')}</span>
-        <span class="ad-foot"><span class="ad-loc">${icon('pin')} ${esc(e.centres || '—')}</span>${leftChip(e)}</span>${saved().has(e.id) ? `<span class="ad-star">${icon('star')}</span>` : ''}${me && canApply(e, me) ? `<span class="ad-ok">${icon('check')} তুমি আবেদন করতে পারবে</span>` : ''}</a>`).join('')}</section>`).join('')
+        <span class="ad-foot"><span class="ad-loc">${icon('pin')} ${esc(e.centres || '—')}</span>${leftChip(e)}</span>${saved().has(e.id) ? `<span class="ad-star">${icon('star')}</span>` : ''}${me && canApply(e, me) ? `<span class="ad-ok">${icon('check')} তুমি আবেদন করতে পারবে</span>` : ''}${um.has(e.id) ? `<span class="ad-course">${icon('target')} প্রস্তুতি কোর্স · ${taka(um.get(e.id).salePrice && um.get(e.id).saleUntil > Date.now() ? um.get(e.id).salePrice : um.get(e.id).price)}</span>` : ''}</a>`).join('')}</section>`).join('')
       || `<div class="card empty-state"><div class="big">${icon(ST.mine ? 'star' : 'calendar')}</div>${ST.mine ? 'এখনো কোনো পরীক্ষা লিস্টে রাখোনি — পরীক্ষার পাতায় "লিস্টে রাখো" চাপো' : exams.length ? 'এই খোঁজে কোনো পরীক্ষা নেই' : 'ক্যালেন্ডার শীঘ্রই আসছে'}</div>`}
       ${list.length > ST.show ? `<button type="button" class="btn ghost block" id="adMore">আরও ${toBn(list.length - ST.show)}টি দেখো</button>` : ''}`;
   };
@@ -160,6 +161,7 @@ function drawCal(C, el, exams) {
     <div id="adList">${body()}</div>`;
   const refresh = () => { $('#adList', el).innerHTML = body(); const m = $('#adMore', el); if (m) m.onclick = () => { ST.show += 20; refresh(); }; };
   refresh();
+  if (!unitMap) unitCourses(C).then(() => { if ($('#adList', el)) refresh(); }).catch(() => {});
   $$('[data-m]', el).forEach((b) => b.onclick = () => { ST.mine = b.dataset.m === '1'; drawCal(C, el, exams); });
   if ($('#adOk', el)) $('#adOk', el).onchange = (ev) => { ST.okOnly = ev.target.checked; refresh(); };
   if ($('#adGoElig', el)) $('#adGoElig', el).onclick = () => { const b = document.querySelector('[data-tab="elig"]'); if (b) b.click(); };
@@ -215,12 +217,27 @@ function drawElig(C, el, exams, showInCalendar) {
 async function prepCourses(C) {
   try { return (await C.S.listCached('courses', 'published', true)).filter((c) => c.level === 'admission' && !c.hidden); } catch { return []; }
 }
+// exam id -> its published unit course (only units the team launched a course for)
+let unitMap = null;
+async function unitCourses(C) {
+  if (unitMap) return unitMap;
+  const all = await prepCourses(C);
+  unitMap = new Map(all.filter((c) => c.admExam).map((c) => [c.admExam, c]));
+  return unitMap;
+}
+const taka = (n) => `৳${toBn(Math.round(n || 0))}`;
 async function drawPrep(C, el, t) {
   el.innerHTML = '<div class="card skel" style="height:200px"></div>';
   const [{ courseCard }, all] = await Promise.all([import('./course-card.js'), prepCourses(C)]);
   const list = all.filter((c) => !(c.adm || []).length || (c.adm || []).some((x) => !t.length || t.includes(x)));
-  el.innerHTML = `<p class="ad-lead">${icon('target')} নিজের লক্ষ্যের প্যাকেজ বেছে নাও — ভেতরে বিষয়ভিত্তিক ক্লাস, প্র্যাকটিস আর মডেল টেস্ট।</p>
-    ${list.length ? `<div class="course-grid">${list.map(courseCard).join('')}</div>` : `<div class="card empty-state"><div class="big">${icon('target')}</div>ভর্তি প্রস্তুতির প্যাকেজ শীঘ্রই আসছে।<br><a class="rules-link" href="#/courses">এখনকার সব কোর্স দেখো →</a></div>`}`;
+  const { exams } = await loadAdmission(C.S);
+  const when = (c) => { const e = exams.find((x) => x.id === c.admExam); return e ? examTime(e) : Infinity; };
+  const units = list.filter((c) => c.admExam).sort((a, b) => when(a) - when(b));
+  const general = list.filter((c) => !c.admExam);
+  el.innerHTML = `<p class="ad-lead">${icon('target')} যে ইউনিটের কোর্স আছে, সেটা কিনে ভেতরে মডেল টেস্ট আর প্র্যাকটিস করো। বাকি ইউনিটের কোর্স আস্তে আস্তে আসছে।</p>
+    ${units.length ? `<h3 class="ad-h3">ইউনিটের কোর্স</h3><div class="course-grid">${units.map(courseCard).join('')}</div>` : ''}
+    ${general.length ? `<h3 class="ad-h3">অন্য ভর্তি কোর্স</h3><div class="course-grid">${general.map(courseCard).join('')}</div>` : ''}
+    ${list.length ? '' : `<div class="card empty-state"><div class="big">${icon('target')}</div>ইউনিটের কোর্স শীঘ্রই আসছে।<br><a class="rules-link" href="#/courses">এখনকার সব কোর্স দেখো →</a></div>`}`;
   $$('[data-c]', el).forEach((b) => b.onclick = () => C.go(`#/course/${b.dataset.c}`));
 }
 
@@ -256,7 +273,7 @@ async function renderExam(C, e) {
       ${info.length ? `<div class="ad-info">${info.map(([k, v]) => `<span><small>${k}</small><b>${esc(v)}</b></span>`).join('')}</div>` : ''}</section>` : ''}
     ${circ ? `<a class="card ad-circ" href="${esc(circ)}" target="_blank" rel="noopener"><span class="ad-c-ico">${icon('file')}</span><span class="grow"><b>${e.circular ? 'অফিসিয়াল সার্কুলার দেখো' : 'সার্কুলার ও আবেদনের অফিসিয়াল সাইট'}</b><small>${esc(circ.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</small></span>${icon('share')}</a>` : ''}
     ${(e.elig || []).length ? `<section class="card ad-sec"><h3>${icon('checkCircle')} আবেদনের যোগ্যতা</h3><ul class="ad-elig">${e.elig.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
-    <section class="card ad-sec ad-prep" id="adPrep"><h3>${icon('target')} এই পরীক্ষার প্রস্তুতি</h3><p class="muted small">লোড হচ্ছে…</p></section>
+    <section class="card ad-sec ad-prep" id="adPrep" hidden></section>
     ${others.length ? `<section class="card ad-sec"><h3>${icon('file')} দরকারি লিংক</h3>${others.map((l) => `<a class="ad-link" href="${esc(safeUrl(l.u))}" target="_blank" rel="noopener">${esc(l.t || 'লিংক')} ${icon('share')}</a>`).join('')}</section>` : ''}
     <p class="muted small ad-src">তথ্য বিশ্ববিদ্যালয়ের সার্কুলার থেকে নেওয়া। আবেদনের আগে অফিসিয়াল সাইটে মিলিয়ে নাও।</p>
     ${apply ? `<div class="ad-sticky"><a class="btn block big" href="${esc(safeUrl(apply.u))}" target="_blank" rel="noopener">${ap && ap.k === 'over' ? 'অফিসিয়াল সাইটে যাও' : 'আবেদন করো'} ${icon('share')}</a></div>` : ''}
@@ -264,8 +281,10 @@ async function renderExam(C, e) {
   $('#adSave', root).onclick = (ev) => { const on = toggleSaved(e.id); const b = ev.currentTarget; b.classList.toggle('on', on); $('span', b).textContent = on ? 'লিস্টে আছে' : 'লিস্টে রাখো'; };
   $('#adShare', root).onclick = async () => { const url = `${location.origin}${location.pathname}#/admission/e/${e.id}`; const text = `${e.name} — ভর্তি পরীক্ষা ${bnDate(e.date)}, ${e.time || ''}`; try { if (navigator.share) await navigator.share({ title: e.name, text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); $('#adShare span', root).textContent = 'কপি হয়েছে'; } } catch { /* cancelled */ } };
   const box = $('#adPrep', root);
-  const [{ courseCard }, all] = await Promise.all([import('./course-card.js'), prepCourses(C)]);
-  const want = (e.prep || []).length ? all.filter((c) => e.prep.includes(c.id)) : all.filter((c) => !(c.adm || []).length || (c.adm || []).some((x) => (e.types || []).includes(x) || (x === 'varsity' && (e.types || []).includes('gst'))));
-  box.innerHTML = `<h3>${icon('target')} এই পরীক্ষার প্রস্তুতি</h3>${want.length ? `<div class="course-grid">${want.slice(0, 4).map(courseCard).join('')}</div>` : '<p class="muted small">এই পরীক্ষার প্রস্তুতি প্যাকেজ শীঘ্রই আসছে।</p>'}`;
+  const [{ courseCard }, um] = await Promise.all([import('./course-card.js'), unitCourses(C)]);
+  const c = um.get(e.id);
+  if (!c) return;
+  box.hidden = false;
+  box.innerHTML = `<h3>${icon('target')} এই ইউনিটের প্রস্তুতি কোর্স</h3><p class="muted small">মডেল টেস্ট আর প্র্যাকটিস — এই ইউনিটের মানবণ্টন অনুযায়ী।</p><div class="course-grid">${courseCard(c)}</div>`;
   $$('[data-c]', box).forEach((b) => b.onclick = () => C.go(`#/course/${b.dataset.c}`));
 }

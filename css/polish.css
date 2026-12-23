@@ -1261,3 +1261,6 @@ html[data-theme="dark"] .unit-card { background: radial-gradient(circle at 92% 0
 .uc-acts .btn.ghost { background: rgba(255,255,255,.18) !important; color: #fff !important; }
 .uc-soon { font-size: 12.5px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.16); }
 .unit-card svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.1; }
+.ad-course { display: inline-flex; align-items: center; gap: 5px; width: fit-content; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--o-but); color: #17142a; }
+.ad-course svg { width: 13px !important; height: 13px !important; }
+.ad-h3 { font-size: 15px; color: var(--o-ink); margin: 6px 4px 8px; }
