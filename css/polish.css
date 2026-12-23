@@ -1417,3 +1417,32 @@ html[data-theme="dark"] .wh-sug { color: #bbf7d0; border-color: #166534; } html[
 .wh-off { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--card); background: #6b7280; color: #fff; font-size: 10px; line-height: 1; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
 .wh-off:hover { background: #374151; }
 .wh-wrap.open .wh-off { display: none; }
+/* admission: result, checklist */
+.vt-res { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--o-ink); border: 1.5px solid #86efac !important; background: linear-gradient(120deg, #f0fdf4, var(--card)) !important; }
+html[data-theme="dark"] .vt-res { background: linear-gradient(120deg, #052e1f, var(--card)) !important; border-color: #166534 !important; }
+.vt-res-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #dcfce7; color: #166534; flex: none; }
+.vt-res b { display: block; } .vt-res small { color: var(--muted); }
+.vt-res svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.1; }
+.vt-chk h3 small { margin-left: auto; font-size: 12px; color: #be123c; font-weight: 800; }
+.vt-ci { display: flex; gap: 10px; align-items: flex-start; padding: 9px 2px; border-top: 1px solid color-mix(in srgb, var(--o-ink) 7%, transparent); font-size: 13.5px; color: var(--o-ink); cursor: pointer; }
+.vt-ci input { width: 18px; height: 18px; margin-top: 2px; accent-color: #10b981; flex: none; }
+.vt-ci input:checked + span { text-decoration: line-through; color: var(--muted); }
+.tl-app.res { background: #dcfce7; color: #166534; filter: none; } html[data-theme="dark"] .tl-app.res { background: #14532d; color: #bbf7d0; }
+.tl-card.over .tl-app.res { text-decoration: none; }
+/* book page: app practice that comes with the book */
+.bk-unl { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0; padding: 12px 14px; border-radius: 16px; background: linear-gradient(120deg, #ede9fe, var(--card)); border: 1.5px solid #c4b5fd; color: var(--o-ink); }
+.bk-unl svg { width: 22px; height: 22px; stroke: #6d28d9; fill: none; stroke-width: 2; flex: none; margin-top: 2px; }
+.bk-unl b { display: block; font-size: 14.5px; } .bk-unl span { font-size: 13px; color: var(--muted); }
+html[data-theme="dark"] .bk-unl { background: linear-gradient(120deg, #2a2050, var(--card)); border-color: #5b21b6; } html[data-theme="dark"] .bk-unl svg { stroke: #c4b5fd; }
+.cp-wa { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; padding: 9px; border-radius: 12px; font-size: 13px; font-weight: 700; color: #15803d; text-decoration: none; background: #f0fdf4; border: 1px solid #bbf7d0; } .cp-wa svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; } html[data-theme="dark"] .cp-wa { background: #052e1f; color: #86efac; border-color: #166534; }
+/* home: this week report */
+.wk-rep { margin: 8px 0 10px; padding: 12px 14px; border-radius: 18px; background: var(--card); border: 1px solid color-mix(in srgb, var(--o-ink) 8%, transparent); }
+.wk-h { display: flex; justify-content: space-between; align-items: center; } .wk-h b { display: inline-flex; gap: 6px; align-items: center; font-size: 14.5px; color: var(--o-ink); } .wk-h small { color: var(--muted); font-size: 12px; }
+.wk-h svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.1; }
+.wk-n { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 8px; }
+.wk-n span { padding: 8px 6px; border-radius: 12px; background: color-mix(in srgb, var(--o-lav) 8%, var(--card)); text-align: center; font-size: 11.5px; color: var(--muted); }
+.wk-n b { display: block; font-size: 18px; color: var(--o-ink); font-family: Inter, var(--font, sans-serif); }
+.wk-n .up b { color: #16a34a; } .wk-n .down b { color: #e11d48; }
+html[data-theme="dark"] .wk-n .up b { color: #4ade80; } html[data-theme="dark"] .wk-n .down b { color: #fb7185; }
+.wk-tip { margin: 0; font-size: 13px; color: var(--o-ink); }
+.vt-sticky { padding-right: 74px; } body:not(:has(.wh-wrap:not([hidden]))) .vt-sticky { padding-right: 0; }

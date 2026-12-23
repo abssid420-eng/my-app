@@ -2,7 +2,7 @@
 // it (students and progress, questions, written scripts, reviews, coupons, notices, income).
 import { freeDays } from './perks.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, fmtDate, compressImage } from './ui.js';
-import { LEVELS, GROUPS, CTYPES, sectionsOf, publicOutline, flat, parseQuiz, quizText, priceNow, couponId } from './course-data.js';
+import { LEVELS, GROUPS, CTYPES, sectionsOf, publicOutline, flat, parseQuiz, quizText, priceNow, couponId, loadQuizDocs, splitQuizDocs } from './course-data.js';
 import { qText, qKey } from './course-extra.js';
 import { demoPanel } from './admin-shop.js';
 import { normalizePhone } from './store.js';
@@ -94,6 +94,7 @@ async function enrolled(c) {
 async function editCourse(c, list, done, staff = []) {
   const [content, coupons] = c ? await Promise.all([S().getOne('courseContent', c.id).catch(() => null), S().list('courseCoupons', 'cid', c.id).catch(() => [])]) : [null, []];
   let secs = sectionsOf(content);
+  await loadQuizDocs(S(), secs);
   if (!secs.length) secs = [{ t: 'অধ্যায় ১', lessons: [] }];
   const live = ((content && content.live) || []).map((x) => ({ ...x }));
   let cover = c ? c.cover || '' : ''; let photo = c ? c.teacherPhoto || '' : '';
@@ -151,14 +152,40 @@ async function editCourse(c, list, done, staff = []) {
           ${(l.quiz || []).some((x) => x.h) ? `<div class="row-between card"><span>অ্যাপের প্রশ্নব্যাংক থেকে ${toBn(l.quiz.length)}টি MCQ</span><button type="button" class="btn small ghost" data-qx="${k}">প্রশ্নগুলো সরাও</button></div>` : `<textarea class="input" rows="6" data-k="${k}.quizRaw" placeholder="MCQ পরীক্ষা — প্রশ্নের মাঝে ফাঁকা লাইন:&#10;প্রশ্ন&#10;ক) ...&#10;খ) ...&#10;গ) ...&#10;ঘ) ...&#10;উত্তর: খ&#10;ব্যাখ্যা: ...&#10;(Excel থেকে সারি কপি করেও বসানো যায়)">${esc(l.quizRaw ?? quizText(l.quiz))}</textarea>`}
           <textarea class="input" rows="3" data-k="${k}.cards" placeholder="ফ্ল্যাশকার্ড (ঐচ্ছিক) — প্রতি লাইনে: প্রশ্ন | উত্তর">${esc(l.cards || '')}</textarea>
           <label class="small muted">লাইভ কুইজ: এই সময়ে সবাই একসাথে (ফাঁকা = যখন খুশি) <input class="input" type="datetime-local" data-k="${k}.liveAt" value="${dtv(l.liveAt)}"></label>
-          <div class="form-row"><input class="input" type="number" min="1" data-k="${k}.qtime" value="${l.qtime || ''}" placeholder="পরীক্ষার সময় (মিনিট)"><select class="input" data-k="${k}.neg">${opts({ 0: 'নেগেটিভ নেই', 0.25: 'ভুলে −০.২৫', 0.5: 'ভুলে −০.৫' }, String(l.neg || 0))}</select></div>
+          <div class="row"><button type="button" class="btn small ghost" data-qw="${k}">${ic('upload')} Word ফাইল থেকে প্রশ্ন</button><span class="small muted">প্রশ্ন, ৪ অপশন, উত্তর, ব্যাখ্যা — ছবি ও সমীকরণসহ</span></div>
+          <div class="form-row3"><label class="field"><span>সময় (মিনিট)</span><input class="input" type="number" min="1" data-k="${k}.qtime" value="${l.qtime || ''}" placeholder="যেমন ৬০"></label>
+            <label class="field"><span>প্রতি প্রশ্নে নম্বর</span><input class="input" type="number" min="0.05" step="0.05" data-k="${k}.mark" value="${l.mark || 1}"></label>
+            <label class="field"><span>প্রতি ভুলে কাটা (০ = কাটে না)</span><input class="input" type="number" min="0" step="0.05" data-k="${k}.neg" value="${l.neg || 0}"></label></div>
           <textarea class="input" rows="3" data-k="${k}.task" placeholder="লিখিত / সৃজনশীল প্রশ্ন (ছাত্র খাতার ছবি জমা দেবে)">${esc(l.task || '')}</textarea></div>` : ''}</div>`; }).join('')}
       <button type="button" class="btn small ghost" data-la="${i}">${ic('plus')} লেসন</button></div>`).join('');
     const at = (k) => k.split('.').map(Number);
     $$('[data-st]', md.el).forEach((x) => x.oninput = () => { secs[+x.dataset.st].t = x.value; });
     $$('[data-so]', md.el).forEach((x) => x.oninput = () => { secs[+x.dataset.so].open = dtt(x.value); });
-    $$('[data-k]', md.el).forEach((x) => x.oninput = () => { const [i, j, f] = x.dataset.k.split('.'); const l = secs[+i].lessons[+j]; l[f] = f === 'free' ? x.checked : f === 'liveAt' ? dtt(x.value) : ['dur', 'qtime', 'neg'].includes(f) ? +x.value || 0 : x.value; });
+    $$('[data-k]', md.el).forEach((x) => x.oninput = () => { const [i, j, f] = x.dataset.k.split('.'); const l = secs[+i].lessons[+j]; l[f] = f === 'free' ? x.checked : f === 'liveAt' ? dtt(x.value) : ['dur', 'qtime', 'neg', 'mark'].includes(f) ? +x.value || 0 : x.value; });
     const on = (attr, fn) => $$(`[data-${attr}]`, md.el).forEach((b) => b.onclick = () => { fn(b.dataset[attr]); drawSecs(); });
+    // a Word file of MCQs (the same reader as the chapter upload): pictures and equations stay
+    $$('[data-qw]', md.el).forEach((b) => b.onclick = () => {
+      const [i, j] = at(b.dataset.qw); const l = secs[i].lessons[j];
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.docx';
+      inp.onchange = async () => {
+        const f = inp.files[0]; if (!f) return;
+        b.disabled = true; b.textContent = 'পড়া হচ্ছে…';
+        try {
+          const { parseDocx } = await import('./docx-parser.js');
+          const res = await parseDocx(await f.arrayBuffer());
+          const got = res.questions.filter((x) => x.opts && x.opts.length === 4 && x.ans >= 0)
+            .map((x) => ({ q: x.stem, ...(x.stim ? { s: x.stim } : {}), o: x.opts, a: x.ans, e: x.expl || '', h: 1 }));
+          const miss = res.questions.length - got.length;
+          if (!got.length) { toast('ফাইলে পড়ার মতো MCQ পাওয়া যায়নি', 'bad'); b.disabled = false; drawSecs(); return; }
+          const add = (l.quiz || []).length && await confirmBox(`আগে ${toBn(l.quiz.length)}টি প্রশ্ন আছে। নতুন ${toBn(got.length)}টি কি সাথে যোগ হবে? ("না" দিলে আগেরগুলো বাদ দিয়ে নতুনগুলো বসবে)`, 'সাথে যোগ', 'বদলে দাও');
+          l.quiz = add ? [...l.quiz, ...got] : got; delete l.quizRaw;
+          if (!l.qtime) l.qtime = l.quiz.length;
+          toast(`${toBn(got.length)}টি প্রশ্ন নেওয়া হয়েছে${miss ? ` · ${toBn(miss)}টি বাদ (উত্তর/অপশন পাওয়া যায়নি)` : ''} — সেভ চাপুন`, 'ok');
+        } catch (e) { toast(`ফাইল পড়া যায়নি: ${e.message}`, 'bad'); }
+        drawSecs();
+      };
+      inp.click();
+    });
     on('qx', (k) => { const [i, j] = at(k); if (confirm('এই লেসনের সব প্রশ্ন সরাবেন?')) { secs[i].lessons[j].quiz = []; delete secs[i].lessons[j].quizRaw; } });
     on('o', (id) => (open.has(id) ? open.delete(id) : open.add(id)));
     on('su', (i) => move(secs, +i, -1)); on('sd', (i) => move(secs, +i, 1));
@@ -202,8 +229,11 @@ async function editCourse(c, list, done, staff = []) {
       teacherId: val('#kTid'), share: Math.max(0, Math.min(100, +val('#kSh') || 0)),
       sample: q('#kSample').checked ? all.flatMap((l) => l.quiz || []).sort(() => Math.random() - 0.5).slice(0, 15) : [],
       subDays: Math.max(0, Math.min(365, Math.round(+val('#kDays') || 0))), outline: publicOutline(out), lessonsCount: all.length, hours: Math.round(all.reduce((a, l) => a + (l.dur || 0), 0) / 6) / 10, ...(c ? {} : { createdAt: Date.now() }) };
+    const ckeys = [id, ...(d.inBundles || [])].map((x) => `course_${x}`);
+    const extra = splitQuizDocs(id, out, ckeys); // after the outline and sample above were made from the full sets
     try {
-      await S().setOne('courseContent', id, { sections: out, formula: val('#kFo'), live: live.filter((l) => l.title && l.at), keys: [id, ...(d.inBundles || [])].map((x) => `course_${x}`) }, false);
+      for (const x of extra) await S().setOne('courseContent', x.id, x.data, false);
+      await S().setOne('courseContent', id, { sections: out, formula: val('#kFo'), live: live.filter((l) => l.title && l.at), keys: ckeys }, false);
       await S().setOne('courses', id, data);
       // a package opens the courses inside it
       for (const x of list) {

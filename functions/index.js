@@ -49,6 +49,9 @@ async function sendNotes(db, list) {
 
 // smart reminders (also the old subscription notice)
 exports.dailyReminders = require('./nudge').dailyReminders;
+// admission deadlines and forgotten carts, once a day
+exports.admissionReminders = require('./admission').admissionReminders;
+exports.cartReminders = require('./admission').cartReminders;
 
 // ---------- push notifications ----------
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');

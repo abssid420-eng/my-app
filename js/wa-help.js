@@ -40,7 +40,11 @@ function from() {
   if ((parts[0] === 'course' || parts[0] === 'cl') && parts[1]) return `\n${site}/c/${parts[1]}`;
   return NAMES[parts[0]] != null ? ` (${NAMES[parts[0]]} থেকে)` : '';
 }
+// counted in the day's visit counters (stats/{day}); the admin sees them in বিক্রির বিশ্লেষণ
+const count = (keys, always = false) => import('./analytics.js').then((a) => a.hit(keys, { always })).catch(() => {});
+const pkey = () => pageOf() || 'home';
 const send = (msg) => {
+  count(['wa_send', `wa_s_${pkey()}`], true);
   const n = String(ORG.whatsapp || '01940397703').replace(/\D/g, '');
   const text = `আসসালামু আলাইকুম, ${msg}${from()}`;
   window.open(`https://wa.me/${n.startsWith('88') ? n : '88' + n}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
@@ -61,10 +65,10 @@ function build() {
     <span class="wh-fab"><button type="button" class="wh-btn" aria-label="WhatsApp-এ জিজ্ঞেস করো">${ICON}</button><button type="button" class="wh-off" aria-label="বোতামটা লুকাও" title="লুকাও">✕</button></span>`;
   document.body.appendChild(box);
   const panel = box.querySelector('.wh-panel'); const tip = box.querySelector('.wh-tip');
-  const open = (on) => { panel.hidden = !on; box.classList.toggle('open', on); if (on) { tip.hidden = true; fill(); } };
+  const open = (on) => { panel.hidden = !on; box.classList.toggle('open', on); if (on) { tip.hidden = true; fill(); count(['wa_open', `wa_o_${pkey()}`]); } };
   box.querySelector('.wh-btn').onclick = () => open(panel.hidden);
   box.querySelector('.wh-x').onclick = () => open(false);
-  box.querySelector('.wh-off').onclick = () => { localStorage.setItem('whOff', String(Date.now())); open(false); update(); };
+  box.querySelector('.wh-off').onclick = () => { count('wa_off'); localStorage.setItem('whOff', String(Date.now())); open(false); update(); };
   tip.querySelector('span').onclick = () => open(true);
   box.querySelector('.wh-tipx').onclick = () => { tip.hidden = true; localStorage.setItem('whTipOff', String(Date.now())); };
   box.querySelector('.wh-form').onsubmit = (e) => { e.preventDefault(); const v = box.querySelector('.wh-in').value.trim(); if (v) { send(v); box.querySelector('.wh-in').value = ''; } };

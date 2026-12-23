@@ -35,6 +35,25 @@ function unitCourse(e, price) {
     subDays: 0, outline: [], lessonsCount: 0, hours: 0, certificate: false, published: false, admExam: e.id, createdAt: Date.now(),
   };
 }
+// a unit's exam rules, read from its circular data: cut per wrong answer, marks per question, time
+const BNUM = (x) => Number(String(x || '').replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^\d.]/g, '')) || 0;
+export function unitRules(e) {
+  const text = [...(e.notes || []), ...(e.tables || []).flatMap((t) => (t.rows || []).map((r) => (r.c || r).join(' ')))].join(' \n ');
+  const neg = BNUM(e.neg);
+  const markM = text.match(/মান\s*([০-৯\d.]+)/) || text.match(/([০-৯\d.]+)\s*নম্বর\s*করে/);
+  let mark = markM ? BNUM(markM[1]) : 0;
+  // marks and questions in the "মোট" row (e.g. 100 questions, 500 marks -> 5 each)
+  // only when the table says which column is the number of questions and which the marks
+  const rows0 = ((e.tables || [])[0] || {}).rows || [];
+  const head = (rows0[0] && (rows0[0].c || rows0[0])) || [];
+  const qi = head.findIndex((h) => /প্রশ্ন/.test(h)); const mi = head.findIndex((h) => /নম্বর|মান/.test(h));
+  const tot = rows0.map((r) => r.c || r).find((r) => /^মোট/.test(r[0] || ''));
+  if (!mark && tot && qi > 0 && mi > 0) { const qn = BNUM(tot[qi]); const mk = BNUM(tot[mi]); if (qn && mk && mk !== qn) mark = +(mk / qn).toFixed(2); }
+  const minM = text.match(/মোট[^\n]*?([০-৯\d]+)\s*মিনিট/) || text.match(/([০-৯\d]+)\s*মিনিট/);
+  const hrM = text.match(/([০-৯\d.]+)\s*ঘণ্টা/);
+  const qtime = minM ? BNUM(minM[1]) : hrM ? Math.round(BNUM(hrM[1]) * 60) : 0;
+  return { neg, mark: mark || 1, qtime };
+}
 const newId = () => `x${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 export async function renderAdmissionAdmin(v, { S }) {
@@ -61,6 +80,13 @@ export async function renderAdmissionAdmin(v, { S }) {
       <div class="row"><button class="btn" id="aNew">${ic('plus')} নতুন পরীক্ষা</button><a class="btn ghost" href="${app('#/admission')}" target="_blank">${ic('eye')} লাইভে দেখো</a>
         <input class="input" id="aQ" placeholder="খুঁজুন" value="${esc(q)}" style="max-width:220px"></div>
       <p class="small muted">মোট ${toBn(exams.length)}টি · সামনে ${toBn(exams.filter((e) => e.date >= today).length)}টি</p></div>
+      ${(() => { const soon = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+        const noRes = exams.filter((e) => e.date < today && !e.resultLink);
+        const noInfo = exams.filter((e) => e.date >= today && e.date <= soon && (!(e.links || []).length || !e.appEnd));
+        return noRes.length || noInfo.length ? `<div class="card" style="border:1.5px solid #f59e0b"><h3>${ic('alert')} যা দেখা দরকার</h3>
+          ${noRes.length ? `<p class="small"><b>পরীক্ষা হয়ে গেছে, ফলের লিংক নেই (${toBn(noRes.length)}টি):</b> ${noRes.map((e) => `<button class="linkbtn" data-ed="${esc(e.id)}">${esc(e.name)}</button>`).join(' · ')}</p>` : ''}
+          ${noInfo.length ? `<p class="small"><b>৩০ দিনের মধ্যে পরীক্ষা, আবেদনের লিংক বা শেষ তারিখ নেই (${toBn(noInfo.length)}টি):</b> ${noInfo.map((e) => `<button class="linkbtn" data-ed="${esc(e.id)}">${esc(e.name)}</button>`).join(' · ')}</p>` : ''}
+          <p class="small muted">নতুন সার্কুলার এলে "নতুন পরীক্ষা" দিয়ে যোগ করুন; তারিখ পেরোলে অ্যাপ নিজেই পরীক্ষাকে "শেষ" দেখায়।</p></div>` : ''; })()}
       <div class="card"><h3>${ic('target')} ইউনিটের কোর্স</h3>
         <p class="small">যে ইউনিটের কোর্স চালু করবেন (যেমন জাবি ক), সেই পরীক্ষার ✏️ চেপে নিচে "এই ইউনিটের কোর্স বানাও" — দাম আগে থেকে ৳১৯৯, কোর্স মেনুতে বদলানো যায়।
           কোর্সে মডেল টেস্ট/লেসন যোগ করে "পাবলিশ" দিলে ছাত্র সেই ইউনিটে (হোমে, ক্যালেন্ডারে, পরীক্ষার পাতায়) দাম দেখে কিনতে পারে। যে ইউনিটের কোর্স নেই, সেখানে শুধু পরীক্ষার তথ্য দেখায়।</p>
@@ -90,6 +116,8 @@ export async function renderAdmissionAdmin(v, { S }) {
       <div class="form-row">${inp('fS', 'আসন', d.seats)}${inp('fFee', 'আবেদন ফি', d.fee)}</div>
       <div class="form-row">${inp('fA1', 'আবেদন শুরু', dtv(d.appStart), 'type="datetime-local"')}${inp('fA2', 'আবেদনের শেষ সময়', dtv(d.appEnd), 'type="datetime-local"')}</div>
       ${inp('fCirc', 'অফিসিয়াল সার্কুলার লিংক (PDF বা পাতা)', d.circular, 'placeholder="https://..."')}
+      <div class="form-row">${inp('fRes', 'ফলের লিংক (প্রকাশ হলে)', d.resultLink, 'placeholder="https://..."')}${inp('fResD', 'ফল প্রকাশের তারিখ', d.resultDate, 'type="date"')}</div>
+      ${area('fCut', 'আগের বছরের কাটমার্ক / সর্বনিম্ন নম্বর — প্রতি লাইনে একটা (যেমন: ২০২৫ — সর্বনিম্ন ৫৮.৫, শেষ মেধাক্রম ২১০০)', (d.cutoff || []).join('\n'), 3)}
       <div class="form-row">${inp('fApply', 'আবেদনের লিংক', link(/আবেদন/), 'placeholder="https://..."')}${inp('fAdmit', 'প্রবেশপত্রের লিংক', link(/প্রবেশপত্র/), 'placeholder="https://..."')}</div>
       <div class="form-row3">${inp('f2', 'সেকেন্ড টাইম', d.second, 'placeholder="হ্যাঁ / না"')}${inp('fNeg', 'নেগেটিভ মার্ক', d.neg, 'placeholder="০.২৫"')}${inp('fCalc', 'ক্যালকুলেটর', d.calc, 'placeholder="হ্যাঁ / না"')}</div>
       <div class="form-row">${inp('fMe', 'SSC ও HSC প্রতিটিতে ন্যূনতম GPA', d.minEach || '', 'type="number" step="0.01"')}${inp('fMt', 'দুটো মিলিয়ে ন্যূনতম GPA', d.minTotal || '', 'type="number" step="0.01"')}</div>
@@ -110,7 +138,11 @@ export async function renderAdmissionAdmin(v, { S }) {
     if ($('#fMakeC', m.el)) $('#fMakeC', m.el).onclick = async (ev) => {
       ev.target.disabled = true;
       const id = S.newId('courses'); const c = unitCourse(d, 199);
-      await S.setOne('courseContent', id, { sections: [], formula: '', live: [], keys: [`course_${id}`] }, false);
+      // a first model test with this unit's own rules; the team adds its questions (Word file or text)
+      const r = unitRules(d);
+      const lid = 'l' + Math.random().toString(36).slice(2, 8);
+      const sections = [{ t: 'মডেল টেস্ট', lessons: [{ id: lid, title: `মডেল টেস্ট ১ — ${d.name}`, note: `এই পরীক্ষা ${d.name}-এর নিয়মে: প্রতি প্রশ্নে ${r.mark} নম্বর${r.neg ? `, প্রতি ভুলে ${r.neg} কাটা` : ', ভুলে নম্বর কাটা নেই'}${r.qtime ? `, সময় ${r.qtime} মিনিট` : ''}।`, quiz: [], mark: r.mark, neg: r.neg, ...(r.qtime ? { qtime: r.qtime } : {}) }] }];
+      await S.setOne('courseContent', id, { sections, formula: '', live: [], keys: [`course_${id}`] }, false);
       await S.setOne('courses', id, c, false);
       courses.push({ id, ...c });
       exams = exams.map((y) => (y === d ? { ...y, prepCourse: id, prep: [id] } : y));
@@ -128,6 +160,7 @@ export async function renderAdmissionAdmin(v, { S }) {
         appStart: val('#fA1'), appEnd: val('#fA2'), circular: /^https?:\/\//.test(circ) ? circ : '', links,
         second: val('#f2'), neg: val('#fNeg'), calc: val('#fCalc'), minEach: Number(val('#fMe')) || 0, minTotal: Number(val('#fMt')) || 0,
         tables: textToTables($('#fTb', m.el).value), notes: lines($('#fNo', m.el).value), elig: lines($('#fEl', m.el).value),
+        resultLink: /^https?:\/\//.test(val('#fRes')) ? val('#fRes') : '', resultDate: val('#fResD'), cutoff: lines($('#fCut', m.el).value),
         groups: $$('[data-gr]', m.el).filter((c) => c.checked).map((c) => c.dataset.gr),
         hscYears: (val('#fYr').match(/20\d\d/g) || []).map(Number),
       };

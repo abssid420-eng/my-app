@@ -79,7 +79,7 @@ let plusReady = false;
 // what the wallet / campaign module may see and do
 // what the shop module may see and do
 shop.setShopCtx({
-  get S() { return S; }, get user() { return user; }, get profile() { return profile || {}; }, get root() { return root; }, get settings() { return (user ? settings : guestSettings) || {}; }, get staff() { return !!user && staffUser; },
+  get S() { return S; }, get user() { return user; }, get cur() { return cur; }, get profile() { return profile || {}; }, get root() { return root; }, get settings() { return (user ? settings : guestSettings) || {}; }, get staff() { return !!user && staffUser; },
   streak: () => (prog && (prog.streak.last === today() || isYesterday(prog.streak.last)) ? prog.streak.n : 0),
   go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), wallet: () => (user ? plus.walletInfo() : null), refreshWallet: () => plus.refresh(),
   // visitors browse freely; buying asks them to log in and brings them back here afterwards
@@ -354,7 +354,7 @@ async function guestRoute() {
     case 'login': return renderAuth('login');
     case 'signup': return renderAuth('signup');
     case 'courses': return shop.renderCourses(false);
-    case 'admission': return import('./admission.js').then((m) => m.renderAdmission({ root, setTop, S, go }, parts[1] || '', parts[2] || '')).catch((e) => { root.innerHTML = `<div class="card empty-state">পাতাটা খোলা যায়নি (${esc(e.message)})।<br><button class="btn" onclick="location.reload()">আবার চেষ্টা করো</button></div>`; });
+    case 'admission': return import('./admission.js').then((m) => m.renderAdmission({ root, setTop, S, go, user }, parts[1] || '', parts[2] || '')).catch((e) => { root.innerHTML = `<div class="card empty-state">পাতাটা খোলা যায়নি (${esc(e.message)})।<br><button class="btn" onclick="location.reload()">আবার চেষ্টা করো</button></div>`; });
     case 'course': return shop.renderCourse(parts[1], parts[2]);
     case 'cert': return shop.renderCert(parts[1]);
     case 'cl': return shop.renderCourseLanding(parts[1]);
@@ -914,7 +914,7 @@ function route() {
     case 'daily': return study.renderDaily();
     case 'learn': return shop.renderLearn();
     case 'courses': return shop.renderCourses(parts[1] === 'mine');
-    case 'admission': return import('./admission.js').then((m) => m.renderAdmission({ root, setTop, S, go }, parts[1] || '', parts[2] || '')).catch((e) => { root.innerHTML = `<div class="card empty-state">পাতাটা খোলা যায়নি (${esc(e.message)})।<br><button class="btn" onclick="location.reload()">আবার চেষ্টা করো</button></div>`; });
+    case 'admission': return import('./admission.js').then((m) => m.renderAdmission({ root, setTop, S, go, user }, parts[1] || '', parts[2] || '')).catch((e) => { root.innerHTML = `<div class="card empty-state">পাতাটা খোলা যায়নি (${esc(e.message)})।<br><button class="btn" onclick="location.reload()">আবার চেষ্টা করো</button></div>`; });
     case 'course': return shop.renderCourse(parts[1], parts[2]);
     case 'app': return installPage();
     case 'cert': return shop.renderCert(parts[1]);
@@ -1136,6 +1136,7 @@ function renderHome() {
     ${newbie ? '' : zone(35, 'target', 'আজকের কাজ', 'আজ এগুলো করলেই যথেষ্ট', '', `
     ${todayCardHtml(todayItems({ due: dueCount(prog, Object.keys(prog.ch || {}).filter((k) => index[k])), weekly: S.weekly ? weeklyTodo(prog, profile.level || 'hsc', ((settings.exam || {}).minMcq ?? 100)) : null, plan: planTodo(profile.examDate, planChapters()) }), true)}
     ${study.dailyCard()}
+    ${weekReport(weak)}
     ${weak.length ? `<p class="hz-sub">দুর্বল টপিক — এগুলোতে জোর দাও</p><div class="card flat">
       
       ${weak.map((w) => `<button class="chap" data-weak="${esc(w.key)}" data-ti="${w.ti}"><span class="no" style="background:var(--bad-soft);color:var(--bad)">${toBn(w.acc)}%</span>
@@ -1202,6 +1203,17 @@ function renderHome() {
 }
 
 // Topics answered at least 5 times with under 70% correct, weakest first.
+// this week at a glance: questions, days studied, the change from last week and the weakest topics
+function weekReport(weak) {
+  const dayKey = (n) => { const d = new Date(Date.now() - n * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const sum = (from, to) => { let t = 0; let days = 0; for (let i = from; i < to; i++) { const v = prog.days[dayKey(i)] || 0; t += v; if (v) days++; } return { t, days }; };
+  const now = sum(0, 7); const last = sum(7, 14);
+  if (!now.t && !last.t) return '';
+  const diff = now.t - last.t;
+  return `<section class="wk-rep"><div class="wk-h"><b>${ic('chart')} এই সপ্তাহ</b><small>গত ৭ দিন</small></div>
+    <div class="wk-n"><span><b>${toBn(now.t)}</b>টি MCQ</span><span><b>${toBn(now.days)}</b>/৭ দিন পড়েছ</span><span class="${diff >= 0 ? 'up' : 'down'}"><b>${diff >= 0 ? '+' : '−'}${toBn(Math.abs(diff))}</b>গত সপ্তাহের চেয়ে</span></div>
+    <p class="wk-tip">${weak.length ? `সবচেয়ে দুর্বল: <b>${esc(weak[0].topic)}</b> (${toBn(weak[0].acc)}% সঠিক) — নিচে চাপ দিয়ে আজই ১০টা করো।` : now.days >= 5 ? 'দারুণ ধারাবাহিকতা! এভাবে চালিয়ে যাও।' : 'সপ্তাহে অন্তত ৫ দিন একটু করে পড়লে ফল সবচেয়ে ভালো হয়।'}</p></section>`;
+}
 function weakSpots(level, track, limit = 3) {
   const out = [];
   for (const [key, c] of Object.entries(prog.ch)) {

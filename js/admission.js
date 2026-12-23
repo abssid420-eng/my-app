@@ -28,7 +28,10 @@ export const myTargets = () => { try { const t = JSON.parse(localStorage.getItem
 const setTargets = (t) => localStorage.setItem(KEY, JSON.stringify(t));
 // exams the student keeps in "আমার লিস্ট" (shown first and on the home banner)
 const saved = () => { try { return new Set(JSON.parse(localStorage.getItem('admSaved') || '[]')); } catch { return new Set(); } };
-const toggleSaved = (id) => { const s = saved(); s.has(id) ? s.delete(id) : s.add(id); localStorage.setItem('admSaved', JSON.stringify([...s])); return s.has(id); };
+// the list is also kept in the student's account, so the server can remind them of deadlines
+let ctx = null;
+const syncSaved = (s) => { if (ctx && ctx.user && ctx.S) ctx.S.saveProfile(ctx.user.uid, { admSaved: [...s].slice(0, 60) }).catch(() => {}); };
+const toggleSaved = (id) => { const s = saved(); s.has(id) ? s.delete(id) : s.add(id); localStorage.setItem('admSaved', JSON.stringify([...s])); syncSaved(s); return s.has(id); };
 const myGpa = () => { try { return JSON.parse(localStorage.getItem('admGpa') || 'null'); } catch { return null; } };
 // eligibility by GPA: minEach (each of SSC and HSC) and minTotal (both together), read from the rules
 const GRP = { science: 'বিজ্ঞান', humanities: 'মানবিক', business: 'ব্যবসায় শিক্ষা' };
@@ -123,6 +126,7 @@ export async function renderAdmission(C, sub = '', id = '') {
   }
 }
 async function renderAdmissionInner(C, sub = '', id = '') {
+  ctx = C;
   const { root, setTop, S, go } = C;
   setTop('ভর্তি প্রস্তুতি', true);
   root.innerHTML = '<div class="vt-wrap"><div class="card skel" style="height:140px"></div><div class="card skel" style="height:300px"></div></div>';
@@ -195,7 +199,7 @@ function drawCal(C, el, exams) {
         <span class="tl-row"><span class="tl-time">${icon('clock')} ${esc(e.time || '—')}</span>${n < 0 ? '<span class="tl-left done">শেষ</span>' : n === 0 ? '<span class="tl-left hot">আজ</span>' : `<span class="tl-left ${n <= 7 ? 'hot' : ''}">${toBn(n)} দিন</span>`}</span>
         <b class="tl-name">${esc(e.name)}</b>
         <span class="tl-loc">${icon('pin')} ${esc(e.centres || '—')}</span>
-        ${n >= 0 ? appChip(e) : ''}
+        ${n >= 0 ? appChip(e) : e.resultLink ? `<span class="tl-app res">${icon('award')} ফল প্রকাশ হয়েছে</span>` : ''}
         <span class="tl-tags">${tags(e)}${n >= 0 && me && canApply(e, me) ? `<span class="tl-ok">${icon('check')} আবেদন করতে পারবে</span>` : ''}${c ? `<span class="vt-course">${icon('target')} কোর্স · ${taka(c.salePrice && c.saleUntil > Date.now() ? c.salePrice : c.price)}</span>` : ''}</span>
       </span>${saved().has(e.id) ? `<span class="tl-star">${icon('star')}</span>` : ''}</a>`;
   };
@@ -307,7 +311,7 @@ function drawElig(C, el, exams, showInCalendar) {
       ${close.length ? `<section class="card vt-sec vt-close"><h3>${icon('alert')} অল্পের জন্য হচ্ছে না</h3><p class="muted small">শুধু GPA-তে সামান্য (০.৫ বা কম) কম পড়ছে — সার্কুলারে কোটা বা বিশেষ শর্ত থাকলে দেখে নাও।</p>${close.map((x) => row(x.e, `<em>${esc(x.r.map((y) => y.t).join(' · '))}</em>`)).join('')}</section>` : ''}
       ${no.length ? `<details class="card vt-sec"><summary><b>যেখানে আবেদন করা যাবে না (${toBn(no.length)}টি)</b></summary>${no.map((x) => row(x.e, `<em>${esc(x.r.map((y) => y.t).join(' · '))}</em>`)).join('')}</details>` : ''}
       <p class="muted small vt-src">বিষয়ভিত্তিক শর্ত (যেমন পদার্থে A, ইংরেজিতে GPA ৪) এখানে ধরা হয়নি — আবেদনের আগে পরীক্ষার পাতায় যোগ্যতা অংশটা মিলিয়ে নাও।</p>`;
-    if ($('#eSave', el)) $('#eSave', el).onclick = (ev) => { const sv = saved(); ok.forEach((e) => sv.add(e.id)); localStorage.setItem('admSaved', JSON.stringify([...sv])); ev.currentTarget.textContent = `${toBn(ok.length)}টি লিস্টে রাখা হয়েছে ✓`; };
+    if ($('#eSave', el)) $('#eSave', el).onclick = (ev) => { const sv = saved(); ok.forEach((e) => sv.add(e.id)); localStorage.setItem('admSaved', JSON.stringify([...sv])); syncSaved(sv); ev.currentTarget.textContent = `${toBn(ok.length)}টি লিস্টে রাখা হয়েছে ✓`; };
     if ($('#eCal', el)) $('#eCal', el).onclick = showInCalendar;
   };
   $('#eGo', el).onclick = () => {
@@ -347,6 +351,26 @@ async function drawPrep(C, el, t) {
   $$('[data-c]', el).forEach((b) => b.onclick = () => C.go(`#/course/${b.dataset.c}`));
 }
 
+// in the last two weeks before the exam: what to take and do (ticks are kept on this phone)
+function checklist(e) {
+  const n = daysLeft(e);
+  if (n < 0 || n > 14) return '';
+  const admit = (e.links || []).find((l) => /প্রবেশপত্র/.test(l.t) && safeUrl(l.u));
+  const calc = /হ্যাঁ/.test(e.calc || '');
+  const items = [
+    ['admit', `প্রবেশপত্র ডাউনলোড করে রঙিন প্রিন্ট${admit ? ` — <a href="${esc(safeUrl(admit.u))}" target="_blank" rel="noopener">প্রবেশপত্রের লিংক</a>` : ''}`],
+    ['seat', 'সিট প্ল্যান দেখে কেন্দ্র আর রুম আগে থেকে চিনে রাখো'],
+    ['pen', 'কালো কালির বলপয়েন্ট কলম (দুটো)'],
+    ['calc', calc ? 'সাধারণ (non-programmable) ক্যালকুলেটর নেওয়া যাবে' : 'ক্যালকুলেটর নেওয়া যাবে না'],
+    ['time', 'পরীক্ষা শুরুর অন্তত ৩০–৪৫ মিনিট আগে কেন্দ্রে পৌঁছাও'],
+    ['phone', 'মোবাইল, স্মার্টওয়াচ বা কোনো ইলেকট্রনিক যন্ত্র নেওয়া যাবে না'],
+  ];
+  const done = new Set(JSON.parse(localStorage.getItem(`vtChk_${e.id}`) || '[]'));
+  return `<section class="card vt-sec vt-chk" data-eid="${esc(e.id)}"><h3>${icon('checkCircle')} পরীক্ষার দিনের চেকলিস্ট <small>${n ? `${toBn(n)} দিন বাকি` : 'আজ পরীক্ষা'}</small></h3>
+    ${items.map(([k, t]) => `<label class="vt-ci"><input type="checkbox" data-ck="${k}" ${done.has(k) ? 'checked' : ''}><span>${t}</span></label>`).join('')}
+    <p class="muted small">সাধারণ নিয়ম — বিশ্ববিদ্যালয়ের নির্দেশনা আর প্রবেশপত্রের নিয়ম মিলিয়ে নাও।</p></section>`;
+}
+
 const table = (tb) => `<div class="vt-tbl">${tb.cap ? `<h4>${esc(tb.cap)}</h4>` : ''}<table>${(tb.rows || []).map((row, i) => { const r = row.c || row; return `<tr class="${i === 0 ? 'hd' : /^মোট/.test(r[0] || '') ? 'tot' : ''}">${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`; }).join('')}</table></div>`;
 const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '');
 
@@ -378,12 +402,16 @@ async function renderExam(C, e) {
       ${(e.notes || []).map((n) => `<p class="vt-note">${esc(n)}</p>`).join('')}
       ${info.length ? `<div class="vt-info">${info.map(([k, v]) => `<span><small>${k}</small><b>${esc(v)}</b></span>`).join('')}</div>` : ''}</section>` : ''}
     ${circ ? `<a class="card vt-circ" href="${esc(circ)}" target="_blank" rel="noopener"><span class="vt-c-ico">${icon('file')}</span><span class="grow"><b>${e.circular ? 'অফিসিয়াল সার্কুলার দেখো' : 'সার্কুলার ও আবেদনের অফিসিয়াল সাইট'}</b><small>${esc(circ.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</small></span>${icon('share')}</a>` : ''}
+    ${e.resultLink ? `<a class="card vt-res" href="${esc(safeUrl(e.resultLink))}" target="_blank" rel="noopener"><span class="vt-res-ico">${icon('award')}</span><span class="grow"><b>ফল প্রকাশ হয়েছে</b><small>${e.resultDate ? bnDate(e.resultDate, true) : 'অফিসিয়াল সাইটে ফল দেখো'}</small></span>${icon('share')}</a>` : ''}
+    ${(e.cutoff || []).length ? `<section class="card vt-sec"><h3>${icon('target')} আগের বছরের কাটমার্ক</h3><ul class="vt-elig">${e.cutoff.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
+    ${checklist(e)}
     ${(e.elig || []).length ? `<section class="card vt-sec"><h3>${icon('checkCircle')} আবেদনের যোগ্যতা</h3><ul class="vt-elig">${e.elig.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
     <section class="card vt-sec vt-prep" id="vtPrep" hidden></section>
     ${others.length ? `<section class="card vt-sec"><h3>${icon('file')} দরকারি লিংক</h3>${others.map((l) => `<a class="vt-link" href="${esc(safeUrl(l.u))}" target="_blank" rel="noopener">${esc(l.t || 'লিংক')} ${icon('share')}</a>`).join('')}</section>` : ''}
     <p class="muted small vt-src">তথ্য বিশ্ববিদ্যালয়ের সার্কুলার থেকে নেওয়া। আবেদনের আগে অফিসিয়াল সাইটে মিলিয়ে নাও।</p>
     ${apply ? `<div class="vt-sticky"><a class="btn block big" href="${esc(safeUrl(apply.u))}" target="_blank" rel="noopener">${ap && ap.k === 'over' ? 'অফিসিয়াল সাইটে যাও' : 'আবেদন করো'} ${icon('share')}</a></div>` : ''}
   </div>`;
+  $$('.vt-chk [data-ck]', root).forEach((c) => c.onchange = () => { const k = `vtChk_${e.id}`; const set = new Set(JSON.parse(localStorage.getItem(k) || '[]')); c.checked ? set.add(c.dataset.ck) : set.delete(c.dataset.ck); localStorage.setItem(k, JSON.stringify([...set])); });
   $('#vtSave', root).onclick = (ev) => { const on = toggleSaved(e.id); const b = ev.currentTarget; b.classList.toggle('on', on); $('span', b).textContent = on ? 'লিস্টে আছে' : 'লিস্টে রাখো'; };
   $('#vtShare', root).onclick = async () => { const url = `${location.origin}${location.pathname}#/admission/e/${e.id}`; const text = `${e.name} — ভর্তি পরীক্ষা ${bnDate(e.date)}, ${e.time || ''}`; try { if (navigator.share) await navigator.share({ title: e.name, text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); $('#vtShare span', root).textContent = 'কপি হয়েছে'; } } catch { /* cancelled */ } };
   const box = $('#vtPrep', root);

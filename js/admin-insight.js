@@ -172,6 +172,12 @@ export async function renderInsight(v, X) {
         ${tip ? `<p class="in-tip warn" style="margin-top:8px">সবচেয়ে বেশি: ${CANCEL_REASONS[rows[0][0]]} — ${esc(tip)}</p>` : ''}</div>`;
     })()}
     <div class="in-grid">
+      ${(() => { // WhatsApp help button: which pages bring questions
+        const PN = { home: 'হোম', book: 'বই', lp: 'অফার পাতা', shop: 'বইয়ের দোকান', course: 'কোর্স', courses: 'কোর্স তালিকা', cart: 'কার্ট', orders: 'অর্ডার', wallet: 'ওয়ালেট', plan: 'প্ল্যান', admission: 'ভর্তি', app: 'অ্যাপ', counsel: 'পরামর্শ', tutors: 'শিক্ষক', learn: 'শিখো', rules: 'নিয়ম', page: 'তথ্য', free: 'ফ্রি টেস্ট', cl: 'কোর্স অফার' };
+        const rows = Object.keys(PN).map((k) => ({ k, o: g('wa_o_' + k), s: g('wa_s_' + k) })).filter((x) => x.o || x.s).sort((a, b) => b.s - a.s || b.o - a.o);
+        return `<div class="card"><h3>WhatsApp-এ প্রশ্ন — কোন পাতা থেকে</h3><p class="small muted">ভাসমান সবুজ বোতাম: কতবার খোলা হয়েছে আর কতবার মেসেজ পাঠাতে WhatsApp-এ গেছে।</p>
+          <div class="in-mini"><span>খোলা <b>${toBn(g('wa_open'))}</b></span><span>মেসেজে গেছে <b>${toBn(g('wa_send'))}</b></span><span>লুকিয়েছে <b>${toBn(g('wa_off'))}</b></span></div>
+          ${rows.length ? `<table class="tbl"><thead><tr><th>পাতা</th><th>খোলা</th><th>মেসেজ</th></tr></thead><tbody>${rows.map((x) => `<tr><td>${PN[x.k]}</td><td>${toBn(x.o)}</td><td><b>${toBn(x.s)}</b></td></tr>`).join('')}</tbody></table>` : '<p class="small muted">এই সময়ে এখনো কেউ চাপেনি।</p>'}</div>`; })()}
       <div class="card"><h3>কোন জেলা থেকে অর্ডার</h3>${distL.length ? distL.map(([d, n]) => `<div class="in-fun"><div class="row-between"><span>${esc(d)}</span><b>${toBn(n)}</b></div><i><em style="width:${(n / maxD) * 100}%"></em></i></div>`).join('') : '<p class="muted small">এই সময়ে অর্ডার নেই।</p>'}</div>
       <div class="card"><h3>ছাত্রদের প্র্যাকটিস</h3>
         <div class="in-mini"><span>মডেল টেস্ট দেওয়া হয়েছে <b>${toBn(mt)}</b></span><span>পাস (যেমন ২৩/২৫) <b>${toBn(mtp)}</b></span><span>পাসের হার <b>${toBn(pct(mtp, mt))}%</b></span><span>পুরো বইয়ের পরীক্ষা <b>${toBn(g('fbx'))}</b></span><span>রিভিশন/চ্যালেঞ্জ কুইজ <b>${toBn(g('quiz'))}</b></span><span>নতুন অ্যাকাউন্ট <b>${toBn(g('signup'))}</b></span></div>

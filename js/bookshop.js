@@ -18,6 +18,14 @@ const hasGift = (p) => freeDays(p) > 0 && ['book', 'bundle', 'notes', 'paper'].i
 const giftLine = (txt) => `<div class="bk-gift">🎁 <span>${esc(txt)}</span></div>`;
 
 const C = () => shopCtx();
+// a book that comes with app practice: say which subjects open (after the book is delivered)
+function unlockBox(p) {
+  const keys = p.unlocks || [];
+  if (!keys.length) return '';
+  const cur = C().cur;
+  const name = (k) => { const [lv, sid] = k.split('_'); const sub = cur && cur.levels && cur.levels[lv] && cur.levels[lv].subjects.find((x) => x.id === sid); return sub ? `${lv.toUpperCase()} ${sub.name}` : k.toUpperCase(); };
+  return `<div class="bk-unl">${ic('unlock')}<div><b>এই বইয়ের সাথে অ্যাপে ফ্রি</b><span>${keys.map((k) => esc(name(k))).join(', ')} — সব অধ্যায়ের MCQ প্র্যাকটিস ও মডেল টেস্ট। বই হাতে পৌঁছানোর পর তোমার অ্যাকাউন্টে খুলে যাবে।</span></div></div>`;
+}
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const TYPES = { book: 'বই', bundle: 'বইয়ের সেট', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', accessory: 'স্টেশনারি ও এক্সেসরিজ', other: 'অন্যান্য' };
 const offPct = (p) => (p.mrp > p.price ? Math.round((p.mrp - p.price) / p.mrp * 100) : 0);
@@ -172,6 +180,7 @@ export async function renderBook(id) {
       ${!p.published ? '<div class="card demo-note">ড্রাফট — শুধু আপনি দেখছেন। অ্যাডমিন থেকে পাবলিশ করলে সবাই দেখবে ও কিনতে পারবে।</div>' : p.demo ? '<div class="card demo-note">এটা <b>নমুনা</b> — দেখতে কেমন হয় বোঝার জন্য। শুধু আপনি (অ্যাডমিন/শিক্ষক) দেখছেন, ছাত্ররা দেখবে না, কেনাও যাবে না।</div>' : p.stock === 0 ? `<button class="btn big block restock-btn" id="wantBk">স্টকে এলে আমাকে জানাও</button>` : `<div class="bk-buy"><div class="qty"><button id="qm" aria-label="কমাও">${ic('minus')}</button><b id="qv">১</b><button id="qp" aria-label="বাড়াও">${ic('plus')}</button></div>
         <button class="btn ghost big grow" id="addC">${ic('cart')} কার্টে যোগ করো</button><button class="btn big grow" id="buyNow">${p.preorder ? "📅 প্রি-অর্ডার করো" : "এখনই কিনুন"}</button></div>`}
       ${p.demo || p.stock === 0 ? "" : `<button class="linkbtn small pw-btn" id="pwBtn" ${localStorage.getItem("orbit_pw_" + p.id) ? "disabled" : ""}>${localStorage.getItem("orbit_pw_" + p.id) ? "✅ দাম কমলে জানাব" : "🔔 দাম কমলে বা সেল এলে জানাও"}</button>`}
+      ${unlockBox(p)}
       ${freeDays(p) ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(p, 'বই হাতে পাওয়ার পর')}</p>` : ''}
       <div class="bk-ship">${ic('truck')}<div><b>ডেলিভারি চার্জ</b>${Number((C().settings || {}).feeIn) > 0 ? `<span>ঢাকার ভেতরে <em>${fmtTk(Number((C().settings || {}).feeIn))}</em></span><span>ঢাকার বাইরে <em>${fmtTk(fee)}</em></span>` : `<span>সারাদেশে <em>${fmtTk(fee)}</em></span>`}${(C().settings || {}).freeOver > 0 ? `<span class="ok-text">${fmtTk((C().settings || {}).freeOver)} বা বেশি কিনলে ডেলিভারি ফ্রি</span>` : ''}</div></div>
       <div class="bk-trust"><span>${ic('lock')}<b>নিরাপদ পেমেন্ট</b><small>বিকাশ, নগদ, কার্ড</small></span><span>${ic('wallet')}<b>ক্যাশ অন ডেলিভারি</b><small>বা অনলাইন পেমেন্ট</small></span><span>${ic('send')}<b>অর্ডার ট্র্যাক</b><small>কুরিয়ারে কোথায় দেখো</small></span><span>${ic('chat')}<b>সাহায্য</b><small>WhatsApp-এ জিজ্ঞেস করো</small></span></div>

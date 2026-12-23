@@ -16,6 +16,9 @@ export async function renderQuiz(el, env) {
   const { C, l, pg } = env;
   const qs = l.quiz;
   const mins = l.qtime || Math.ceil(qs.length * 1);
+  // each university marks its own way: marks per question and the cut for a wrong answer
+  const mark = Number(l.mark) > 0 ? Number(l.mark) : 1;
+  const fullOf = (n) => +(n * mark).toFixed(2);
   const best = pg.quiz[l.id];
   const saveKey = `qz_${env.c.id}_${l.id}_${C.user.uid}`;
   if (hasTex(qs)) await loadKatex();
@@ -29,7 +32,7 @@ export async function renderQuiz(el, env) {
   const attempts = (pg.attempts && pg.attempts[l.id]) || 0;
   const wrongNow = qs.map((q, i) => (pg.wrong && pg.wrong[qKey(l.id, q)] ? i : -1)).filter((i) => i >= 0);
   el.innerHTML = `<div class="card qz-intro"><div class="qz-i-head"><span class="si">${ic('exam')}</span><div><h3>${toBn(qs.length)}টি প্রশ্নের পরীক্ষা</h3><small class="muted">${l.liveAt ? 'লাইভ কুইজ' : 'যতবার খুশি দেওয়া যায়'}</small></div></div>
-      <div class="qz-facts"><div><small>সময়</small><b>${toBn(mins)} মি.</b></div><div><small>নেগেটিভ</small><b>${l.neg ? `−${toBn(l.neg)}` : 'নেই'}</b></div><div><small>তোমার সেরা</small><b>${best ? `${num(best.s)}/${toBn(best.n)}` : '—'}</b></div></div>
+      <div class="qz-facts"><div><small>সময়</small><b>${toBn(mins)} মি.</b></div><div><small>নম্বর</small><b>${num(fullOf(qs.length))}${mark !== 1 ? `<small> (প্রতিটি ${num(mark)})</small>` : ''}</b></div><div><small>নেগেটিভ</small><b>${l.neg ? `−${num(l.neg)}` : 'নেই'}</b></div><div><small>তোমার সেরা</small><b>${best ? `${num(best.s)}/${num(best.n)}` : '—'}</b></div></div>
       <p class="small muted">মেরিট লিস্টে প্রথম চেষ্টার নম্বর যায়।</p>
       ${saved ? `<div class="qz-resume">${ic('clock')} অসমাপ্ত পরীক্ষা আছে — বাকি <b id="qzLeft">${mmss(Math.max(0, Math.round((saved.end - Date.now()) / 1000)))}</b> <button class="btn small" id="qzRes">চালিয়ে যাও</button></div>` : ''}
       <div class="row qz-start"><button class="btn big grow" id="qzGo">${best ? 'আবার পরীক্ষা দাও' : 'পরীক্ষা শুরু করো'}</button><button class="btn big ghost" id="qzPr">প্র্যাকটিস</button></div>
@@ -122,7 +125,8 @@ export async function renderQuiz(el, env) {
       const pick = idx.map((i) => st.pick[i]); const list = idx.map((i) => qs[i]);
       const right = list.filter((q, i) => pick[i] === q.a).length;
       const wrong = pick.filter((p, i) => p >= 0 && p !== list[i].a).length;
-      const s = Math.max(0, +(right - wrong * (l.neg || 0)).toFixed(2));
+      const s = Math.max(0, +(right * mark - wrong * (l.neg || 0)).toFixed(2));
+      const full = fullOf(list.length);
       const secs = Math.max(1, Math.round((Math.min(Date.now(), st.end || Date.now()) - st.t0) / 1000));
       const perQ = secs / Math.max(1, pick.filter((p) => p >= 0).length);
       pick.forEach((p, i) => { if (p >= 0) countAnswer(p === list[i].a, !judge(p === list[i].a, 4, perQ)); });
@@ -133,19 +137,19 @@ export async function renderQuiz(el, env) {
       if (exam && !subset) {
         pg.attempts = pg.attempts || {}; pg.attempts[l.id] = (pg.attempts[l.id] || 0) + 1;
         const first = !best;
-        if (!pg.quiz[l.id] || s > pg.quiz[l.id].s) pg.quiz[l.id] = { s, n: qs.length, at: Date.now() };
-        if (s / qs.length >= 0.4 && !pg.done[l.id]) env.markDone(true); else env.saveProg(pg, true);
-        if (first) await C.S.setOne('courseBoard', `${env.c.id}_${l.id}_${C.user.uid}`, { cid: env.c.id, lid: l.id, uid: C.user.uid, name: env.myName(), s, n: qs.length, secs, at: Date.now() }, false).catch(() => {});
+        if (!pg.quiz[l.id] || s > pg.quiz[l.id].s) pg.quiz[l.id] = { s, n: full, at: Date.now() };
+        if (s / full >= 0.4 && !pg.done[l.id]) env.markDone(true); else env.saveProg(pg, true);
+        if (first) await C.S.setOne('courseBoard', `${env.c.id}_${l.id}_${C.user.uid}`, { cid: env.c.id, lid: l.id, uid: C.user.uid, name: env.myName(), s, n: full, secs, at: Date.now() }, false).catch(() => {});
         const rows = (await C.S.list('courseBoard', 'cid', env.c.id).catch(() => [])).filter((r) => r.lid === l.id).sort((a, b) => b.s - a.s || a.secs - b.secs);
         const me = rows.findIndex((r) => r.uid === C.user.uid);
         rank = { rows, me, avg: rows.length ? rows.reduce((a, r) => a + r.s, 0) / rows.length : 0 };
       } else env.saveProg(pg, true);
-      result({ list, pick, right, wrong, s, secs, rank, late: late || timeUp });
+      result({ list, pick, right, wrong, s, full, secs, rank, late: late || timeUp });
     };
 
-    const result = ({ list, pick, right, wrong, s, secs, rank, late: lt }) => {
+    const result = ({ list, pick, right, wrong, s, full, secs, rank, late: lt }) => {
       const n = list.length; const skip = n - right - wrong;
-      const pct = n ? (s / n) * 100 : 0;
+      const pct = full ? (s / full) * 100 : 0;
       const msg = pct >= 80 ? 'দারুণ! অসাধারণ ফল' : pct >= 60 ? 'ভালো হয়েছে, আরেকটু হলেই সেরা' : pct >= 40 ? 'পাস করেছ। ভুলগুলো দেখে নাও' : 'আরেকটু প্র্যাকটিস দরকার — ভুলগুলো দেখে আবার চেষ্টা করো';
       let filter = 'all';
       const rv = () => {
@@ -154,11 +158,12 @@ export async function renderQuiz(el, env) {
           ${q.o.map((_, j) => `<div class="qz-ro ${j === q.a ? 'right' : p === j ? 'wrong' : ''}"><span class="lb">${LBL[j]}</span><span class="tx">${qOpt(q, j)}</span>${j === q.a ? '<em>সঠিক</em>' : p === j ? '<em>তোমার উত্তর</em>' : ''}</div>`).join('')}
           ${q.e ? `<div class="qz-ex"><b>ব্যাখ্যা</b><div>${qExpl(q)}</div></div>` : ''}</div>`).join('') || '<div class="card muted center">এই ভাগে কোনো প্রশ্ন নেই।</div>';
       };
-      el.innerHTML = `<div class="card qz-res">${lt ? '<p class="chip warn">সময় শেষ, যা উত্তর দেওয়া ছিল সেটাই জমা হয়েছে</p>' : ''}${ring(pct, 'qz-ring')}<h2>${num(s)} <small>/ ${toBn(n)}</small></h2><p class="muted">${msg}</p>
+      el.innerHTML = `<div class="card qz-res">${lt ? '<p class="chip warn">সময় শেষ, যা উত্তর দেওয়া ছিল সেটাই জমা হয়েছে</p>' : ''}${ring(pct, 'qz-ring')}<h2>${num(s)} <small>/ ${num(full)}</small></h2><p class="muted">${msg}</p>
           <div class="qz-chips"><span class="ok">${ic('check')} সঠিক ${toBn(right)}</span><span class="bad">${ic('close')} ভুল ${toBn(wrong)}</span><span>বাদ ${toBn(skip)}</span><span>${ic('clock')} ${mmss(secs)}</span></div>
-          ${!exam ? '<p class="small muted">প্র্যাকটিস মোড — এই নম্বর মেরিট লিস্টে যায়নি।</p>' : subset ? '' : (best && s <= best.s ? `<p class="small muted">তোমার সেরা আগের মতোই ${num(best.s)}/${toBn(best.n)}।</p>` : '')}
+          ${!exam ? '<p class="small muted">প্র্যাকটিস মোড — এই নম্বর মেরিট লিস্টে যায়নি।</p>' : subset ? '' : (best && s <= best.s ? `<p class="small muted">তোমার সেরা আগের মতোই ${num(best.s)}/${num(best.n)}।</p>` : '')}
+          ${mark !== 1 || l.neg ? `<p class="small muted">হিসাব: সঠিক ${toBn(right)} × ${num(mark)}${l.neg ? ` − ভুল ${toBn(wrong)} × ${num(l.neg)}` : ''} = ${num(s)}</p>` : ''}
           <div class="row qz-actions">${wrong || skip ? '<button class="btn" id="qzAgain">ভুলগুলো আবার করো</button>' : ''}<button class="btn ghost" id="qzRe">${exam ? 'আবার পরীক্ষা দাও' : 'আবার প্র্যাকটিস'}</button></div></div>
-        ${rank ? `<div class="card"><div class="row-between"><h3>মেরিট লিস্ট</h3><span class="small muted">গড় ${num(rank.avg)}/${toBn(n)} · ${toBn(rank.rows.length)} জন</span></div>${rank.me >= 0 ? `<p class="qz-me">তোমার অবস্থান: <b>${toBn(rank.me + 1)}</b> / ${toBn(rank.rows.length)}</p>` : ''}${rank.rows.slice(0, 10).map((x, i) => `<div class="row-between qrow ${x.uid === C.user.uid ? 'me' : ''}"><span>${toBn(i + 1)}. ${esc(x.name)}</span><b>${num(x.s)}/${toBn(x.n)}</b></div>`).join('')}</div>` : ''}
+        ${rank ? `<div class="card"><div class="row-between"><h3>মেরিট লিস্ট</h3><span class="small muted">গড় ${num(rank.avg)}/${num(full)} · ${toBn(rank.rows.length)} জন</span></div>${rank.me >= 0 ? `<p class="qz-me">তোমার অবস্থান: <b>${toBn(rank.me + 1)}</b> / ${toBn(rank.rows.length)}</p>` : ''}${rank.rows.slice(0, 10).map((x, i) => `<div class="row-between qrow ${x.uid === C.user.uid ? 'me' : ''}"><span>${toBn(i + 1)}. ${esc(x.name)}</span><b>${num(x.s)}/${num(x.n)}</b></div>`).join('')}</div>` : ''}
         <div class="qz-tabs"><button data-f="all" class="on">সব ${toBn(n)}</button><button data-f="wrong">ভুল ${toBn(wrong)}</button><button data-f="skip">বাদ ${toBn(skip)}</button><button data-f="right">সঠিক ${toBn(right)}</button></div><div id="qzRv"></div>`;
       rv();
       $$('.qz-tabs [data-f]', el).forEach((b) => b.onclick = () => { filter = b.dataset.f; $$('.qz-tabs [data-f]', el).forEach((x) => x.classList.toggle('on', x === b)); rv(); });

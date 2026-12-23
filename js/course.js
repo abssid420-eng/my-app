@@ -1,7 +1,7 @@
 // Student side of the courses: catalogue, sales page, classroom (player, sheets, quiz, written
 // work, questions, notes), live classes, reviews and the certificate.
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, openVideo, embedUrl, fmtDate, progressBar, compressImage } from './ui.js';
-import { LEVELS, GROUPS, CTYPES, sectionsOf, outlineOf, flat, priceNow, oldPrice, couponId } from './course-data.js';
+import { LEVELS, GROUPS, CTYPES, sectionsOf, outlineOf, flat, priceNow, oldPrice, couponId, loadQuizDocs } from './course-data.js';
 import * as pixel from './pixel.js';
 import { catOf, catTabs, bySection } from './perks.js';
 import { badgeCard, badgesOf, weekBest, cardsOf, flashcards, formulaSheet } from './course-more.js';
@@ -113,6 +113,7 @@ export async function renderCourse(ctx, id, lesson) {
     const content = await C.S.getOne('courseContent', id).catch(() => null);
     if (content) {
       const secs = sectionsOf(content);
+      await loadQuizDocs(C.S, secs); // big question sets live in extra documents
       const l = lesson && flat(secs).find((x) => x.id === lesson);
       return l ? lessonPage(c, secs, l) : classroom(c, secs, content, lesson);
     }

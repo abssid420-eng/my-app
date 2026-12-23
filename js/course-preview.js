@@ -9,6 +9,7 @@ import { qText, qOpt, qExpl } from './course-extra.js';
 import { courseCard, tick } from './course.js';
 import { freeDays, freeDaysLine } from './perks.js';
 import { hhmm, PLAY, ratingHtml } from './course-room.js';
+import { ORG } from './config.js';
 
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const stars = (n) => `<span class="stars">${'★'.repeat(Math.round(n))}<i>${'★'.repeat(5 - Math.round(n))}</i></span>`;
@@ -65,6 +66,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
       ${c.demo ? '<p class="muted">নমুনা কোর্স — শুধু দেখার জন্য।</p>' : `<div class="cp-price" data-price>${priceHtml()}</div>
       ${c.salePrice && c.saleUntil > Date.now() ? `<p class="small">অফার শেষ হতে <b data-cd="${c.saleUntil}"></b></p>` : ''}
       <button class="btn big block" data-buy>${buyText()}</button>
+      <a class="cp-wa" target="_blank" rel="noopener" href="https://wa.me/88${String(ORG.whatsapp || '01940397703').replace(/\D/g, '').replace(/^88/, '')}?text=${encodeURIComponent(`আসসালামু আলাইকুম, «${c.title}» কোর্সটা কিনতে চাই — কিছু জানার আছে।\nhttps://orbitacademyonline.com/c/${c.id}`)}">${ic('chat')} কেনার আগে প্রশ্ন? WhatsApp-এ জিজ্ঞেস করো</a>
       ${priceNow(c) ? '<div class="cp-cpn"><input class="input" id="cpnIn" placeholder="প্রোমো কোড" maxlength="20"><button class="btn small ghost" id="cpnGo">প্রয়োগ</button></div>' : ''}`}
       ${freeDays(c) && priceNow(c) ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c, 'ভর্তি হলেই')}</p>` : ''}
       <ul class="cp-list">${facts.map(([, t]) => `<li>${ic('check')} ${t}</li>`).join('')}</ul></div></aside>

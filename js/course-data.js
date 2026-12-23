@@ -17,7 +17,7 @@ export function outlineOf(c) {
   if (typeof o[0] === 'string') return [{ t: '', lessons: o.map((t, i) => ({ id: `l0_${i}`, title: t })) }];
   return o.map((s) => ({ t: s.s || '', lessons: (s.l || []).map((x) => ({ id: x.id, title: x.t, dur: x.d, free: x.free, video: x.v, hasQuiz: x.q, hasPdf: x.p, hasTask: x.a, pdfUrl: x.f, quiz: x.z })) }));
 }
-export const publicOutline = (secs) => secs.map((s) => ({ s: s.t, l: s.lessons.map((l) => ({ id: l.id, t: l.title, d: l.dur || 0, free: !!l.free, q: !!(l.quiz || []).length, p: !!l.pdf, a: !!l.task, ...(l.free && l.video ? { v: l.video } : {}), ...(l.free && l.pdf ? { f: l.pdf } : {}), ...(l.free && (l.quiz || []).length ? { z: l.quiz.slice(0, 10) } : {}) })) }));
+export const publicOutline = (secs) => secs.map((s) => ({ s: s.t, l: s.lessons.map((l) => ({ id: l.id, t: l.title, d: l.dur || 0, free: !!l.free, q: !!((l.quiz || []).length || l.qcount), p: !!l.pdf, a: !!l.task, ...(l.free && l.video ? { v: l.video } : {}), ...(l.free && l.pdf ? { f: l.pdf } : {}), ...(l.free && (l.quiz || []).length ? { z: l.quiz.slice(0, 10) } : {}) })) }));
 export const flat = (secs) => secs.flatMap((s) => s.lessons);
 
 // price right now: the offer price while its deadline has not passed
@@ -48,3 +48,35 @@ export function parseQuiz(text) {
   return { list: out, bad };
 }
 export const quizText = (list) => (list || []).map((x) => `${x.q}\n${x.o.map((o, i) => `${'কখগঘ'[i]}) ${o}`).join('\n')}\nউত্তর: ${'কখগঘ'[x.a]}${x.e ? `\nব্যাখ্যা: ${x.e}` : ''}`).join('\n\n');
+
+// Big question sets (a full admission model test, often with pictures) do not fit in the one course
+// document, so they are kept in extra courseContent documents "<course>~<lesson>~<n>" that carry
+// the same keys: whoever may open the course may open them (no new database rule).
+const QDOC_LIMIT = 700000; // characters per extra document (a document holds up to ~1 MB)
+export async function loadQuizDocs(S, secs) {
+  const jobs = [];
+  for (const s of secs) for (const l of s.lessons) {
+    if (!(l.qdoc || []).length) continue;
+    jobs.push(Promise.all(l.qdoc.map((id) => S.getOne('courseContent', id).catch(() => null)))
+      .then((docs) => { l.quiz = docs.flatMap((d) => (d && d.quiz) || []); }));
+  }
+  await Promise.all(jobs);
+  return secs;
+}
+// For saving: lessons whose questions are big move them out; returns the extra documents to write
+export function splitQuizDocs(courseId, secs, keys) {
+  const docs = [];
+  for (const s of secs) for (const l of s.lessons) {
+    const quiz = l.quiz || [];
+    const size = JSON.stringify(quiz).length;
+    if (!quiz.length || size < 60000) { delete l.qdoc; delete l.qcount; continue; }
+    const parts = []; let cur = []; let len = 0;
+    for (const q of quiz) { const n = JSON.stringify(q).length; if (cur.length && len + n > QDOC_LIMIT) { parts.push(cur); cur = []; len = 0; } cur.push(q); len += n; }
+    if (cur.length) parts.push(cur);
+    l.qdoc = parts.map((_, i) => `${courseId}~${l.id}~${i}`);
+    l.qcount = quiz.length;
+    parts.forEach((p, i) => docs.push({ id: l.qdoc[i], data: { keys, quiz: p } }));
+    l.quiz = [];
+  }
+  return docs;
+}
