@@ -283,6 +283,8 @@ export async function renderMoney(v) {
       <div id="txl"></div></div>
     <div class="card"><h2>${ic('tag')} দাম ও ফ্রি অধ্যায়</h2>
       <label class="check"><input type="checkbox" id="pw" ${paywallOn(cfg) ? 'checked' : ''}> পেমেন্ট চালু (বন্ধ করলে সব অধ্যায় সবার জন্য ফ্রি)</label>
+      <div class="form-row"><label class="field"><span>SSC বোর্ড পরীক্ষার তারিখ (পড়ার প্ল্যানের জন্য)</span><input id="pdSsc" type="date" value="${esc((cfg.boardDates || {}).ssc || '')}"></label><label class="field"><span>HSC বোর্ড পরীক্ষার তারিখ</span><input id="pdHsc" type="date" value="${esc((cfg.boardDates || {}).hsc || '')}"></label></div>
+      <p class="small muted" style="margin:-4px 0 10px">যে ছাত্র নিজের পরীক্ষার তারিখ দেয়নি, তার রোজকার পড়ার প্ল্যান এই তারিখ ধরে বানানো হয়।</p>
       <div class="form-row"><label class="field"><span>ফ্রি অধ্যায় কয়টি</span><input id="pfree" type="number" min="0" value="${freeLimit(cfg)}"></label>
         <label class="field"><span>মাসিক দাম (৳)</span><input id="pm" type="number" min="0" value="${ps[0].price}"></label></div>
       <div class="form-row"><label class="field"><span>বাৎসরিক দাম (৳) — খালি রাখলে মাসিক × ৬</span><input id="py" type="number" min="0" value="${(cfg.prices || {}).yearly || ''}" placeholder="${ps[0].price * 6}"></label>
@@ -355,7 +357,7 @@ export async function renderMoney(v) {
   $('#psave').onclick = async () => {
     const monthly = Math.round(+$('#pm').value) || 500;
     const yearly = Math.round(+$('#py').value) || 0;
-    await S().saveAppSettings({ paywall: $('#pw').checked, freeChapters: Math.max(0, Math.round(+$('#pfree').value)), prices: { monthly, yearly } });
+    await S().saveAppSettings({ paywall: $('#pw').checked, freeChapters: Math.max(0, Math.round(+$('#pfree').value)), prices: { monthly, yearly }, boardDates: { ssc: $('#pdSsc').value || '', hsc: $('#pdHsc').value || '' } });
     toast('সেভ হয়েছে', 'ok');
   };
 }

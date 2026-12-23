@@ -1446,3 +1446,18 @@ html[data-theme="dark"] .bk-unl { background: linear-gradient(120deg, #2a2050, v
 html[data-theme="dark"] .wk-n .up b { color: #4ade80; } html[data-theme="dark"] .wk-n .down b { color: #fb7185; }
 .wk-tip { margin: 0; font-size: 13px; color: var(--o-ink); }
 .vt-sticky { padding-right: 74px; } body:not(:has(.wh-wrap:not([hidden]))) .vt-sticky { padding-right: 0; }
+
+/* admin: আজ এক নজরে */
+.gl-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.gl-tile { background: var(--o-soft, #f3f1ff); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; }
+.gl-tile span { font-size: 13px; color: var(--muted); }
+.gl-tile b { font-size: 26px; line-height: 1.15; color: var(--text); }
+.gl-tile small { font-size: 13px; color: var(--text); font-weight: 600; }
+.gl-tile em { font-style: normal; font-size: 12px; }
+.gl-up { color: #12805c; } .gl-down { color: #c2410c; } .gl-same { color: var(--muted); }
+[data-theme="dark"] .gl-tile { background: rgba(255,255,255,.06); }
+[data-theme="dark"] .gl-up { color: #4ade80; } [data-theme="dark"] .gl-down { color: #fb923c; }
+.gl-leave { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 0; border-top: 1px solid var(--line, rgba(0,0,0,.08)); }
+.gl-leave small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.gl-leave i { grid-column: 1 / -1; height: 6px; background: rgba(109,93,246,.15); border-radius: 6px; overflow: hidden; }
+.gl-leave u { display: block; height: 100%; background: #6d5df6; border-radius: 6px; }

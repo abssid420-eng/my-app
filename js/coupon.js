@@ -134,19 +134,65 @@ export function cashbackOf(sub, cfg) {
   return c.max > 0 ? Math.min(v, c.max) : v;
 }
 
-// "tell a friend" on a result: the score, the site and (when referrals are on) the student's code
-export async function shareResult({ S, user, sid, settings }, line) {
+// "tell a friend" on a result: a picture of the score (when `card` is given), the site and, when referrals
+// are on, the student's own link — a friend who signs up through it gets free chapters, so does the student
+export async function shareResult({ S, user, sid, settings }, line, card) {
   const cfg = settings || {};
-  let text = `${line} তুমিও Orbit Academy-তে প্র্যাকটিস করো: ${location.origin}/`;
+  let link = `${location.origin}/`, code = '';
   if (cfg.refOn !== false && user && sid) {
-    const code = referCodeOf(sid);
+    code = referCodeOf(sid);
     let c = await S.getOne('coupons', code).catch(() => null);
     if (!c) {
       const value = Math.round(cfg.refDisc ?? 30);
       try { await S.setOne('coupons', code, { ref: user.uid, kind: 'flat', value, active: true, min: 0, createdAt: Date.now() }, false); c = { value }; } catch { c = null; }
     }
-    if (c) text += `\nআমার কোড ${code} দিলে বই বা কোর্সে ছাড় পাবে।`;
+    if (c) link = `${location.origin}/#/signup?c=${code}`; else code = '';
   }
-  if (navigator.share) { try { await navigator.share({ title: 'Orbit Academy', text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const freeN = Math.round(cfg.refFree ?? 2);
+  let text = `${line} তুমিও Orbit Academy-তে প্র্যাকটিস করো: ${link}`;
+  if (code) text += freeN > 0 ? `\nএই লিংকে অ্যাকাউন্ট খুললে আরও ${toBn(freeN)}টি অধ্যায় ফ্রি।` : `\nআমার কোড ${code} দিলে বই বা কোর্সে ছাড় পাবে।`;
+  if (card) {
+    try {
+      const file = await cardImage(card, code, freeN);
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      // a computer: save the picture, then open WhatsApp with the text
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch { /* no picture: the text alone still goes */ }
+  } else if (navigator.share) { try { await navigator.share({ title: 'Orbit Academy', text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+}
+
+// the result picture, 1080 x 1080, in the site's colours (lavender, butter, ink)
+async function cardImage({ title, big, sub }, code, freeN) {
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1080;
+  const g = c.getContext('2d');
+  try { await document.fonts.load('700 60px "Hind Siliguri"'); } catch { /* the plain font will do */ }
+  const bg = g.createLinearGradient(0, 0, 1080, 1080); bg.addColorStop(0, '#7b6cf8'); bg.addColorStop(1, '#4a3bd0');
+  g.fillStyle = bg; g.fillRect(0, 0, 1080, 1080);
+  // soft rings for depth
+  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 60;
+  g.beginPath(); g.arc(940, 150, 220, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(120, 980, 260, 0, Math.PI * 2); g.stroke();
+  const text = (s, y, size, color, weight = 700) => {
+    g.fillStyle = color; g.textAlign = 'center';
+    let px = size; do { g.font = `${weight} ${px}px "Hind Siliguri", sans-serif`; px -= 4; } while (g.measureText(s).width > 920 && px > 24);
+    g.fillText(s, 540, y);
+  };
+  text('Orbit Academy', 140, 52, '#ffd66b');
+  text(title || 'আমার ফল', 290, 64, '#ffffff');
+  // the score in a butter disc
+  g.fillStyle = '#ffd66b'; g.beginPath(); g.arc(540, 530, 190, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#17142a'; g.textAlign = 'center';
+  let px = 150; do { g.font = `700 ${px}px "Hind Siliguri", sans-serif`; px -= 6; } while (g.measureText(big).width > 330 && px > 40);
+  g.textBaseline = 'middle'; g.fillText(big, 540, 540); g.textBaseline = 'alphabetic';
+  if (sub) text(sub, 800, 40, 'rgba(255,255,255,.9)', 500);
+  // the invitation strip
+  g.fillStyle = 'rgba(23,20,42,.35)'; g.fillRect(0, 880, 1080, 200);
+  text(code && freeN > 0 ? `আমার লিংকে যোগ দিলে ${toBn(freeN)}টি অধ্যায় ফ্রি` : 'তুমিও প্র্যাকটিস করো', 960, 44, '#ffffff');
+  text(location.host + (code ? `  ·  কোড ${code}` : ''), 1030, 36, '#ffd66b', 500);
+  const blob = await new Promise((done) => c.toBlob(done, 'image/png'));
+  return new File([blob], 'orbit-result.png', { type: 'image/png' });
 }

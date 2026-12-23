@@ -54,6 +54,14 @@ export function hit(keys, { n = 1, always = false } = {}) {
 }
 window.addEventListener('pagehide', flush);
 
+// the page a visit ends on: counted once, the first time the tab is closed or put in the background
+let lastPage = '';
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'hidden' || !lastPage || sessionStorage.getItem('orbit_exit')) return;
+  sessionStorage.setItem('orbit_exit', '1');
+  hit('ex_' + lastPage, { always: true });
+  flush();
+});
 // called on every page change
 export function page(parts) {
   const ch = channel();
@@ -67,6 +75,8 @@ export function page(parts) {
   const p = parts[0] || 'home';
   const map = { '': 'home', home: 'home', shop: 'shop', book: 'book', lp: 'lp', cart: 'cart', courses: 'courses', course: 'course', login: 'login', signup: 'signup', track: 'track' };
   if (map[p]) hit('pv_' + map[p]);
+  lastPage = p;
+  hit('pa_' + p);
   if ((p === 'book' || p === 'lp' || p === 'course') && parts[1]) hit(`${p === 'book' ? 'b' : p === 'lp' ? 'l' : 'k'}_${parts[1]}`);
 }
 // shop steps

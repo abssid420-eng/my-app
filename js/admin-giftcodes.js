@@ -23,6 +23,9 @@ export async function renderGiftCodes(v, X) {
     <div class="card"><h3 style="margin-top:0">অ্যাপ ইনস্টল গিফট</h3><p class="small muted">ইনস্টল করা অ্যাপে ঢুকলে ছাত্র একবার গিফট বোনাস পায়; তারপর প্রথমবার রিচার্জ করলে আরও বোনাস। বোনাস শুধু কোর্স, প্ল্যান ও ক্যাম্পেইনে চলে — বইয়ে নয়। ০ দিলে বন্ধ।</p>
       <div class="form-row3"><label class="field"><span>ইনস্টল গিফট (৳)</span><input id="aG" type="number" min="0" value="${cfg.appGift ?? 200}"></label><label class="field"><span>রিচার্জ বোনাস (৳)</span><input id="aM" type="number" min="0" value="${cfg.appMatch ?? 200}"></label><label class="field"><span>কমপক্ষে রিচার্জ (৳)</span><input id="aN" type="number" min="10" value="${cfg.appMatchMin ?? 200}"></label></div>
       <div class="row-end"><button class="btn small ghost" id="aGo">সেভ</button></div></div>
+    <div class="card"><h3 style="margin-top:0">নবায়ন উপহার</h3><p class="small muted">সাবস্ক্রিপশন শেষ হওয়ার ৩ দিন আগে (সন্ধ্যা ৭টায়) ছাত্র নোটিফিকেশন পায়, সাথে ওয়ালেটে এই টাকা গিফট বোনাস হিসেবে যায় — প্রতি মেয়াদে একবার। গিফট বোনাস দিয়ে শুধু প্ল্যান/কোর্স কেনা যায়, বই নয়। ০ দিলে উপহার বন্ধ, নোটিফিকেশন চলবে।</p>
+      <div class="form-row"><label class="field"><span>নবায়ন উপহার (৳)</span><input id="rnG" type="number" min="0" max="500" value="${cfg.renewGift ?? 20}"></label></div>
+      <div class="row-end"><button class="btn small ghost" id="rnGo">সেভ</button></div></div>
     <div class="card"><h3 style="margin-top:0">${ic('plus')} নতুন কোডের ব্যাচ</h3>
       <div class="form-row"><label class="field"><span>ব্যাচের নাম (যেমন: SSC পদার্থবিজ্ঞান — ২০২৭ ১ম মুদ্রণ)</span><input id="gB" maxlength="60"></label>
         <label class="field"><span>কয়টা কোড (যত কপি ছাপা হবে)</span><input id="gN" type="number" min="1" max="3000" value="500"></label></div>
@@ -39,6 +42,7 @@ export async function renderGiftCodes(v, X) {
       : '<div class="card empty-state">এখনো কোনো কোড নেই। উপরে ব্যাচ তৈরি করুন, তারপর কার্ড প্রিন্ট করে বইয়ে দিন।</div>'}`;
   const reload = () => renderGiftCodes(v, X);
   $('#gR', v).onchange = (e) => { const m = e.target.value === 'money'; $('#gCW', v).hidden = e.target.value !== 'course'; $('#gV', v).closest('.field').hidden = e.target.value === 'course'; $('#gVL', v).textContent = m ? 'কত টাকা' : 'কত দিন'; $('#gV', v).value = m ? 100 : 30; };
+  $('#rnGo', v).onclick = once($('#rnGo', v), async () => { await S.saveAppSettings({ renewGift: Math.max(0, Math.min(500, Math.round(+$('#rnG', v).value || 0))) }); toast('সেভ হয়েছে', 'ok'); });
   $('#aGo', v).onclick = once($('#aGo', v), async () => { const n = (id) => Math.max(0, Math.round(+$(id, v).value || 0)); await S.saveAppSettings({ appGift: n('#aG'), appMatch: n('#aM'), appMatchMin: n('#aN') }); toast('সেভ হয়েছে', 'ok'); });
   $('#gTGo', v).onclick = once($('#gTGo', v), async () => { await S.saveAppSettings({ giftText: $('#gT', v).value.trim() }); toast('সেভ হয়েছে', 'ok'); });
   $('#gMake', v).onclick = once($('#gMake', v), async () => {

@@ -1223,12 +1223,14 @@ async function renderReports(v) {
     for (const [k, rs] of groups) {
       const [ckey, qid] = k.split('|');
       const loc = findChapter(cur, ckey);
-      if (!qCache[ckey]) { try { qCache[ckey] = await S.getQuestions(ckey); } catch { qCache[ckey] = []; } }
+      // a course quiz question lives in its course, not in a chapter bank: fixed from the course editor
+      const inCourse = ckey.startsWith('course_');
+      if (!qCache[ckey]) { try { qCache[ckey] = inCourse ? [] : await S.getQuestions(ckey); } catch { qCache[ckey] = []; } }
       const live = qCache[ckey].find((x) => x.id === qid);
       const q = live || rs[0].question;
       const labels = q.lang === 'en' ? ['a', 'b', 'c', 'd'] : LABELS;
       const el = h(`<div class="card">
-        <div class="row-between"><b>${loc ? `${esc(loc.levelName)} · ${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : esc(ckey)}</b>
+        <div class="row-between"><b>${loc ? `${esc(loc.levelName)} · ${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : inCourse ? `কোর্সের প্রশ্ন (${esc(ckey.slice(7))}) — কোর্স এডিটরে লেসন খুলে ঠিক করুন, প্রশ্ন নং ${toBn(+String(qid).split('_').pop() + 1)}` : esc(ckey)}</b>
           <span class="chip ${rs.some((r) => r.status === 'open') ? 'warn' : 'ok'}">${toBn(rs.length)}টি রিপোর্ট</span></div>
         ${q.no ? `<p class="small muted">Word-এ প্রশ্ন নং ${toBn(q.no)}${live ? '' : ' · (প্রশ্নটি এখন ব্যাংকে নেই)'}</p>` : ''}
         ${questionHtml(q, { reveal: true })}

@@ -82,7 +82,18 @@ exports.dailyReminders = onSchedule({ schedule: 'every 1 hours from 08:00 to 22:
   // subscription ends in 2 to 3 days (once a day)
   if (hour === 19) {
     const ending = await db.collection('wallets').where('planUntil', '>=', now + 2 * DAY).where('planUntil', '<', now + 3 * DAY).limit(2000).get();
-    ending.forEach((d) => notes.push({ to: d.id, title: 'সাবস্ক্রিপশন শেষ হতে যাচ্ছে', body: 'আর ৩ দিনের কম আছে। চালিয়ে যেতে নবায়ন করো।', link: '#/wallet' }));
+    // a renewal gift: gift money in the wallet (it buys plans and courses, never books), once per plan period
+    const gift = Math.max(0, Math.min(500, Math.round(app.renewGift ?? 20)));
+    const gb = db.batch(); let gn = 0;
+    ending.forEach((d) => {
+      const w = d.data() || {};
+      const give = gift > 0 && w.plan && w.renewGiftFor !== w.planUntil;
+      if (give) { gb.set(d.ref, { bonus: (w.bonus || 0) + gift, renewGiftFor: w.planUntil, updatedAt: now }, { merge: true }); gn++; }
+      notes.push({ to: d.id, title: 'সাবস্ক্রিপশন শেষ হতে যাচ্ছে',
+        body: give ? `আর ৩ দিনের কম আছে। নবায়নের জন্য তোমার ওয়ালেটে ৳${String(gift).replace(/\d/g, (x) => '০১২৩৪৫৬৭৮৯'[x])} উপহার দেওয়া হলো — এখনই নবায়ন করো।` : 'আর ৩ দিনের কম আছে। চালিয়ে যেতে নবায়ন করো।',
+        link: '#/wallet' });
+    });
+    if (gn) await gb.commit();
   }
 
   const marks = [];

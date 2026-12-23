@@ -9,7 +9,10 @@ export async function renderToday(el, S, can) {
   if (!el) return;
   const soft = (p) => p.catch(() => []);
   const none = Promise.resolve([]);
-  const [guests, mine, leads, tops, tickets, reports, prods, cfg, sms] = await Promise.all([
+  const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const t0 = start.getTime(), y0 = t0 - DAY;
+  const [guests, mine, leads, tops, tickets, reports, prods, cfg, sms, stT, stY, users, txs] = await Promise.all([
     can('shop') || can('pack') ? soft(S.list('guestOrders')) : none,
     can('shop') || can('pack') ? soft(S.list('orders')) : none,
     can('shop') ? soft(S.list('leads')) : none,
@@ -19,6 +22,10 @@ export async function renderToday(el, S, can) {
     can('shop') ? soft(S.list('products')) : none,
     S.getAppSettings().catch(() => ({})),
     can('money') && S.smsKeys ? S.smsKeys({}).catch(() => null) : none, // owner only
+    can('shop') ? S.getOne('stats', dayKey(t0)).catch(() => null) : null,
+    can('shop') ? S.getOne('stats', dayKey(y0)).catch(() => null) : null,
+    can('money') || can('shop') ? soft(S.recent('users', 300, 'createdAt')) : none,
+    can('money') ? soft(S.recent('walletTx', 400, 'at')) : none,
   ]);
   if (!el.isConnected) return;
   const orders = [...guests, ...mine];
@@ -48,7 +55,41 @@ export async function renderToday(el, S, can) {
   el.innerHTML = `<div class="card"><h3>${ic('check')} আজকের কাজ</h3>${rows.length || open.length ? rows.map(([n, i, t, tab]) => `<button type="button" class="guide-row" data-go="${tab}">${ic(i)}<span class="grow"><b>${t}</b></span><span class="chip">${toBn(n)}</span></button>`).join('') : '<p class="muted small">এখন কোনো কাজ বাকি নেই।</p>'}
     ${open.length ? `<h4 style="margin:12px 0 4px">অর্ডার শেষ করেনি (${toBn(open.length)})</h4>${open.slice(0, 8).map((l) => `<div class="row-between qrow"><span><b>${esc(l.name)}</b> · ${esc(l.phone)}<br><span class="small muted">${esc(l.title || '')}${l.value ? ` · ${fmtTk(l.value)}` : ''} · ${fmtDate(l.at)}</span></span><span class="row"><a class="btn small ghost" href="tel:${esc(l.phone)}">${ic('phone')}</a><a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/88${esc(l.phone)}?text=${encodeURIComponent(`আসসালামু আলাইকুম ${l.name}, Orbit Academy থেকে বলছি। আপনি "${l.title}" অর্ডার করতে গিয়েছিলেন — কোনো সাহায্য লাগবে?`)}">WhatsApp</a><button type="button" class="btn small ghost" data-ld="${esc(l.phone)}">${ic('check')}</button></span></div>`).join('')}` : ''}</div>`;
   $$('[data-go]', el).forEach((b) => b.onclick = () => { const s = $(`.side button[data-t="${b.dataset.go}"]`); if (s) s.click(); });
+  glance(el, { orders, stT, stY, users, txs, t0, y0, can });
   $$('[data-ld]', el).forEach((b) => b.onclick = once(b, async () => {
     try { await S.setOne('leads', b.dataset.ld, { done: true }); toast('লিস্ট থেকে সরানো হলো', 'ok'); renderToday(el, S, can); } catch (e) { toast(e.message, 'bad'); }
   }));
+}
+
+// "আজ এক নজরে": today against yesterday — visits, new students, book orders, online payments —
+// and the pages visits most often end on
+const PAGE_NAMES = { home: 'হোম', shop: 'বইয়ের দোকান', book: 'বইয়ের পাতা', lp: 'অফারের পাতা', cart: 'কার্ট', courses: 'কোর্সের তালিকা', course: 'কোর্সের পাতা', login: 'লগইন', signup: 'সাইনআপ', wallet: 'ওয়ালেট', admission: 'ভর্তি', s: 'বিষয়ের পাতা', c: 'অধ্যায়ের পাতা', practice: 'প্র্যাকটিস', battle: 'গেম জোন', app: 'অ্যাপ', track: 'অর্ডার ট্র্যাক', orders: 'আমার অর্ডার', rules: 'নিয়ম', review: 'উত্তরপত্র', learn: 'কোর্স ক্লাস' };
+function glance(el, { orders, stT, stY, users, txs, t0, y0, can }) {
+  if (!can('shop') && !can('money')) return;
+  const cT = (stT && stT.c) || {}, cY = (stY && stY.c) || {};
+  const when = (o) => o.createdAt || o.at || 0;
+  const inDay = (t, a) => t >= a && t < a + DAY;
+  const ord = (a) => orders.filter((o) => inDay(when(o), a) && o.status !== 'cancelled');
+  const sum = (l) => l.reduce((x, o) => x + (o.total || 0), 0);
+  const pay = (a) => txs.filter((t) => t.kind === 'recharge' && t.amount > 0 && inDay(t.at || 0, a));
+  const tiles = [
+    can('shop') && ['ভিজিট', cT.ses || 0, cY.ses || 0, ''],
+    ['নতুন ছাত্র', users.filter((u) => inDay(u.createdAt || 0, t0)).length, users.filter((u) => inDay(u.createdAt || 0, y0)).length, ''],
+    can('shop') && ['বইয়ের অর্ডার', ord(t0).length, ord(y0).length, fmtTk(sum(ord(t0)))],
+    can('money') && ['অনলাইন পেমেন্ট', pay(t0).length, pay(y0).length, fmtTk(pay(t0).reduce((x, t) => x + t.amount, 0))],
+  ].filter(Boolean);
+  const diff = (a, b) => (a === b ? '<em class="gl-same">গতকালের সমান</em>' : `<em class="${a > b ? 'gl-up' : 'gl-down'}">${a > b ? '▲' : '▼'} গতকাল ${toBn(b)}</em>`);
+  // where visits end: today and yesterday together, so a few visits do not make a page look bad
+  const exits = {};
+  for (const c of [cT, cY]) for (const [k, n] of Object.entries(c)) { if (k.startsWith('ex_')) { const p = k.slice(3); exits[p] = exits[p] || { ex: 0, pa: 0 }; exits[p].ex += n; } }
+  for (const c of [cT, cY]) for (const [k, n] of Object.entries(c)) { if (k.startsWith('pa_') && exits[k.slice(3)]) exits[k.slice(3)].pa += n; }
+  const leave = Object.entries(exits).filter(([, v]) => v.ex >= 3).sort((a, b) => b[1].ex - a[1].ex).slice(0, 6);
+  const box = document.createElement('div');
+  box.className = 'card gl-card';
+  box.innerHTML = `<h3>${ic('chart')} আজ এক নজরে</h3>
+    <div class="gl-tiles">${tiles.map(([t, a, b, extra]) => `<div class="gl-tile"><span>${t}</span><b>${toBn(a)}</b>${extra ? `<small>${extra}</small>` : ''}${diff(a, b)}</div>`).join('')}</div>
+    ${can('shop') ? `<h4 style="margin:14px 0 6px">কোন পাতায় এসে মানুষ চলে যাচ্ছে <span class="small muted">(আজ + গতকাল, আনুমানিক)</span></h4>
+    ${leave.length ? leave.map(([p, v]) => { const r = v.pa ? Math.min(100, Math.round((v.ex / v.pa) * 100)) : 0; return `<div class="gl-leave"><span class="grow">${esc(PAGE_NAMES[p] || p)}</span><b>${toBn(v.ex)} জন</b>${v.pa ? `<small>যারা এসেছিল তাদের ${toBn(r)}%</small>` : ''}<i><u style="width:${r}%"></u></i></div>`; }).join('')
+    : '<p class="small muted">এখনো যথেষ্ট তথ্য জমেনি — আজ থেকে গোনা শুরু হয়েছে।</p>'}` : ''}`;
+  el.prepend(box);
 }

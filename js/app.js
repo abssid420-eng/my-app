@@ -19,7 +19,7 @@ import * as pixel from './pixel.js';
 // The student's side of the app (study, games, wallet pages…) is loaded once someone is logged in, so a
 // visitor's first screen waits only for what it shows. Pages that are rarely opened come on their first visit.
 let todayCardHtml, todayItems, moreRowHtml, battleCardHtml, mark, dueCount, revisionCardHtml, boardTopicsHtml, keepOffline;
-let sourceSummary, inSource, study, notes, full, tex, homeToolsHtml, homeFindHtml, tilesHtml, bindHomeTools, planTodo, renderPlan, weeklyTodo, renderWeekly, noteWeek;
+let sourceSummary, inSource, sourceTitle, BOARD_NAMES = {}, study, notes, full, tex, homeToolsHtml, homeFindHtml, tilesHtml, bindHomeTools, planTodo, renderPlan, weeklyTodo, renderWeekly, noteWeek;
 let renderRanking, winnerBanner, badgesHtml, xpCard, renderPoints, growth, celebrate, celebrateOnce;
 const later = (file, name) => (...a) => import(file).then((m) => m[name](...a));
 const renderMock = later('./mock.js', 'renderMock');
@@ -36,7 +36,7 @@ function loadMember() {
       ({ todayCardHtml, todayItems, moreRowHtml, battleCardHtml } = t);
       ({ mark, dueCount } = rv);
       ({ revisionCardHtml, boardTopicsHtml, keepOffline } = ex);
-      ({ sourceSummary, inSource } = so);
+      ({ sourceSummary, inSource, sourceTitle, BOARD_NAMES } = so);
       study = st; notes = no; full = fu; tex = te; growth = gr;
       ({ homeToolsHtml, homeFindHtml, tilesHtml, bindHomeTools } = ht);
       ({ planTodo, renderPlan } = pl);
@@ -63,6 +63,7 @@ import {
   installErrorNet, icon, ic, rankBadge, optionOrder, permuteOpts, $, $$, h, esc, toBn, toast, modal, confirmBox, shuffle, fmtTime, fmtDate, today,
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, spreadTopics, stimLayout, openVideo,
 } from './ui.js';
+import { hooks } from './hooks.js';
 
 initTheme();
 const root = $('#root');
@@ -313,6 +314,15 @@ window.addEventListener('hashchange', () => { if (user) { if (memberOk) route();
 // to the page they were on, cart included.
 let guestSettings = null;
 const AFTER_LOGIN = 'orbit_after_login';
+// the exam the study plan counts down to: the student's own date, else the board exam date set in admin
+function myExamDate() {
+  if (profile && profile.examDate) return profile.examDate;
+  const d = ((settings || {}).boardDates || {})[(profile && profile.level) || 'hsc'];
+  return /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : null; // the plan reads a 'YYYY-MM-DD' date
+}
+// pages outside app.js report a question and share a result through these
+hooks.report = (key, q, p) => { if (user && profile) openReport(key, q, p); };
+hooks.share = (line, card) => import('./coupon.js').then((m) => m.shareResult({ S, user, sid: (profile || {}).sid, settings }, line, card));
 // a link like …#/book/ID?c=SSC25 (ads, a friend's refer link) keeps the code for the cart / order form
 function rememberCoupon() {
   const m = (location.hash + location.search).match(/[?&]c=([A-Za-z0-9-]{3,20})/);
@@ -920,7 +930,7 @@ function route() {
     case 'ev': return plus.renderEvent(parts[1]);
     case 'evx': return plus.renderEventExam(parts[1]);
     case 'hall': return plus.renderHall();
-    case 'plan': { setTop('পড়ার প্ল্যান', true); return renderPlan(root, { examDate: profile.examDate, examName: profile.examName, chapters: planChapters(), go, setDate: () => study.bindCountdown(() => route()) }); }
+    case 'plan': { setTop('পড়ার প্ল্যান', true); return renderPlan(root, { examDate: myExamDate(), examName: profile.examDate ? profile.examName : `${(profile.level || 'hsc').toUpperCase()} বোর্ড পরীক্ষা`, chapters: planChapters(), go, setDate: () => study.bindCountdown(() => route()) }); }
     case 'weekly': setTop('সাপ্তাহিক পরীক্ষা', true); return renderWeekly(root, { S, level: profile.level || 'hsc', save: saveNow, prog });
     case 'ranking': setTop('লিডারবোর্ড', true); return renderRanking(root, { S, level: profile.level || 'hsc' });
     case 'points': setTop('আমার পয়েন্ট', true); return renderPoints(root, { S, uid: user.uid, save: saveNow, name: profile.name });
@@ -1147,7 +1157,7 @@ function renderHome() {
         <span class="subj-meta"><span>${toBn(chaps.length)}টি অধ্যায়</span><b>${toBn(Math.round(pct))}%</b></span>${progressBar(pct)}</button>`;
     }).join('')}</div>` : `<div class="card empty-state"><div class="big">${icon('book')}</div>${esc(TRACKS[track].name)}-এ তোমার বিভাগের জন্য এখনো কোনো অধ্যায় যোগ হয়নি।<br>শিগগিরই আসছে!</div>`}`)}
     ${newbie ? '' : zone(35, 'target', 'আজকের কাজ', 'আজ এগুলো করলেই যথেষ্ট', '', `
-    ${todayCardHtml(todayItems({ due: dueCount(prog, Object.keys(prog.ch || {}).filter((k) => index[k])), weekly: S.weekly ? weeklyTodo(prog, profile.level || 'hsc', ((settings.exam || {}).minMcq ?? 100)) : null, plan: planTodo(profile.examDate, planChapters()) }), true)}
+    ${todayCardHtml(todayItems({ due: dueCount(prog, Object.keys(prog.ch || {}).filter((k) => index[k])), weekly: S.weekly ? weeklyTodo(prog, profile.level || 'hsc', ((settings.exam || {}).minMcq ?? 100)) : null, plan: planTodo(myExamDate(), planChapters()) }), true)}
     ${study.dailyCard()}
     ${weekReport(weak)}
     ${weak.length ? `<p class="hz-sub">দুর্বল টপিক — এগুলোতে জোর দাও</p><div class="card flat">
@@ -1510,8 +1520,21 @@ async function fillSources(key) {
     <p class="muted small">বছর বা উৎস বেছে প্র্যাকটিস করো।</p>
     <div class="srcchips">${sm.years.map(([y, n]) => `<button data-src="yr-${y}">${toBn(y)} <span>${toBn(n)}</span></button>`).join('')}
       ${sm.board ? `<button data-src="board">সব বোর্ড <span>${toBn(sm.board)}</span></button>` : ''}
-      ${sm.school ? `<button data-src="school">স্কুল-কলেজ <span>${toBn(sm.school)}</span></button>` : ''}</div></div>`;
+      ${sm.school ? `<button data-src="school">স্কুল-কলেজ <span>${toBn(sm.school)}</span></button>` : ''}</div>
+    ${sm.boards.length ? `<p class="muted small" style="margin:12px 0 6px">বোর্ড অনুযায়ী</p>
+    <div class="srcchips" id="bdChips">${sm.boards.map(([b, n]) => `<button data-bd="${b}">${esc(BOARD_NAMES[b])} <span>${toBn(n)}</span></button>`).join('')}</div>
+    <div class="srcchips hidden" id="bdYears" style="margin-top:8px"></div>` : ''}</div>`;
   $$('[data-src]', box).forEach((b) => b.onclick = () => go(`#/practice/${key}/${b.dataset.src}`));
+  // a board: practise all its questions, or pick one of its years
+  $$('[data-bd]', box).forEach((b) => b.onclick = () => {
+    const code = b.dataset.bd, yrs = sm.pairs.filter(([k]) => k.startsWith(code + '-'));
+    $$('[data-bd]', box).forEach((x) => x.classList.toggle('on', x === b));
+    const yb = $('#bdYears', box);
+    yb.classList.remove('hidden');
+    yb.innerHTML = `<button data-go="bd-${code}">${esc(BOARD_NAMES[code])} বোর্ড — সব <span>${toBn(sm.boards.find(([c]) => c === code)[1])}</span></button>`
+      + yrs.map(([k, n]) => `<button data-go="bd-${k}">${toBn(k.slice(4))} <span>${toBn(n)}</span></button>`).join('');
+    $$('[data-go]', yb).forEach((x) => x.onclick = () => go(`#/practice/${key}/${x.dataset.go}`));
+  });
 }
 
 async function renderVideoSection(key, box) {
@@ -1583,9 +1606,9 @@ async function renderPractice(key, set) {  const loc = findChapter(cur, key);
   else if (set === 'wrong') { list = all.filter((q) => c.w[q.id]); title = 'ভুল করা প্রশ্ন'; }
   else if (set === 'bm') { list = all.filter((q) => c.bm[q.id]); title = 'বুকমার্ক'; }
   else if (set === 'rand') { list = shuffle(stimUnits(all)).flat(); title = 'এলোমেলো'; }
-  else if (set === 'board' || set === 'school' || set.startsWith('yr-')) {
+  else if (set === 'board' || set === 'school' || set.startsWith('yr-') || set.startsWith('bd-')) {
     list = all.filter((q) => inSource(q, set));
-    title = set === 'board' ? 'সব বোর্ড প্রশ্ন' : set === 'school' ? 'স্কুল-কলেজের প্রশ্ন' : `${toBn(set.slice(3))} সালের বোর্ড প্রশ্ন`;
+    title = sourceTitle(set, toBn);
   }
   else if (set.startsWith('topic-')) {
     const t = (index[key].topics || [])[+set.slice(6)];
@@ -1713,7 +1736,7 @@ async function openSheet(key) {
     <p class="muted small">${esc(loc.subject.name)} — ${esc(loc.chapter.name)} · ${toBn(all.length)}টি প্রশ্ন</p>
     <label class="field"><span>কোন প্রশ্ন?</span><select id="shSet"><option value="all">সব প্রশ্ন</option>
       ${sm.years.map(([y, n]) => `<option value="yr-${y}">${toBn(y)} সালের বোর্ড প্রশ্ন (${toBn(n)})</option>`).join('')}
-      ${sm.board ? `<option value="board">সব বোর্ড প্রশ্ন (${toBn(sm.board)})</option>` : ''}${sm.school ? `<option value="school">স্কুল-কলেজের প্রশ্ন (${toBn(sm.school)})</option>` : ''}</select></label>
+      ${sm.board ? `<option value="board">সব বোর্ড প্রশ্ন (${toBn(sm.board)})</option>` : ''}${sm.boards.map(([b, n]) => `<option value="bd-${b}">${esc(BOARD_NAMES[b])} বোর্ড (${toBn(n)})</option>`).join('')}${sm.pairs.slice(0, 40).map(([k, n]) => `<option value="bd-${k}">${esc(sourceTitle('bd-' + k, toBn))} (${toBn(n)})</option>`).join('')}${sm.school ? `<option value="school">স্কুল-কলেজের প্রশ্ন (${toBn(sm.school)})</option>` : ''}</select></label>
     <label class="check"><input type="checkbox" id="shKey" checked><span>শেষে উত্তরমালা দাও</span></label>
     <label class="check"><input type="checkbox" id="shExpl"><span>উত্তরমালার সাথে ব্যাখ্যাও দাও</span></label>
     <p class="muted small">পরের ধাপে প্রিন্ট উইন্ডো আসবে — সেখানে "Save as PDF" বাছলে PDF হয়ে যাবে।</p>
@@ -2140,7 +2163,7 @@ function renderResult(key, mode, qs, state, score, { wasPassed, passedNow, dur }
     <div class="row-between" style="margin:4px 4px 10px"><h3>উত্তরপত্র</h3>
       <label class="check small"><input type="checkbox" id="onlyWrong"> শুধু ভুল/বাদ</label></div>
     <div id="review"></div>`;
-  $('#shareRes').onclick = async () => (await import('./coupon.js')).shareResult({ S, user, sid: (profile || {}).sid, settings }, `আমি মডেল টেস্টে ${toBn(score)}/${toBn(qs.length)} পেয়েছি!`);
+  $('#shareRes').onclick = async () => (await import('./coupon.js')).shareResult({ S, user, sid: (profile || {}).sid, settings }, `আমি মডেল টেস্টে ${toBn(score)}/${toBn(qs.length)} পেয়েছি!`, { title: score >= m.target ? 'টার্গেট ছুঁয়েছি! 🎯' : 'মডেল টেস্টের ফল', big: `${toBn(score)}/${toBn(qs.length)}`, sub: (profile.name || '').split(' ')[0] });
   if (score >= m.target || (passedNow && !wasPassed)) confetti();
   const lay = stimLayout(qs);
   const drawReview = (onlyWrong) => {

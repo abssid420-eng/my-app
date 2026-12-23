@@ -4,6 +4,7 @@ import { $, $$, esc, toBn, toast, ic, icon, progressBar, questionHtml } from './
 import { bossFight, rapidFire, replayWrong } from './arcade.js';
 import { sound, soundOn, setSound } from './sound.js';
 import { weakCard } from './weak.js';
+import { hooks } from './hooks.js';
 import { boardMap, penalty, playerCard, formOf, survival, levels, hunt, ladder, vault } from './modes.js';
 import { labHome, labPlay, puzzleList } from './lab.js';
 import { gemPage, shortScreen } from './gems.js';
@@ -289,10 +290,13 @@ async function result(root, ctx, v, here) {
     ${v.kind === 'friend' && !o ? `<button type="button" class="btn big block" id="btShare">${ic('send')} বন্ধুকে লিংক পাঠাও</button>` : ''}
     ${right < v.n ? `<button type="button" class="btn ghost big block" id="btFix">📘 ভুল ${toBn(v.n - right)}টি আবার খেলো</button>` : ''}
     <button type="button" class="btn ${v.kind === 'friend' && !o ? 'ghost ' : ''}big block" id="btAgain">${res === 'l' ? '⚔️ রিভেঞ্জ ম্যাচ — জিতলে এন্ট্রি জেম ফেরত' : '🔁 আরেক ম্যাচ'}</button>
+    <button type="button" class="btn ghost block" id="btCard">${ic('send')} ফলের ছবি শেয়ার করো</button>
     <a class="btn ghost block" href="#/battle">${icon('trophy')} ব্যাটল পাতা</a>
-    <details class="card sec"><summary>প্রশ্ন ও ব্যাখ্যা দেখো${v.n - right ? ` (${toBn(v.n - right)}টি ভুল রিভিশনে গেল)` : ''}</summary>${v.review.map((q, i) => questionHtml(q, { number: i + 1, picked: q.pick, reveal: true, showExpl: true })).join('')}</details>`;
+    <details class="card sec"><summary>প্রশ্ন ও ব্যাখ্যা দেখো${v.n - right ? ` (${toBn(v.n - right)}টি ভুল রিভিশনে গেল)` : ''}</summary>${v.review.map((q, i) => questionHtml(q, { number: i + 1, picked: q.pick, reveal: true, showExpl: true }) + `<button type="button" class="linkbtn report-btn" data-rp="${i}">${ic('alert')} প্রশ্নে ভুল আছে?</button>`).join('')}</details>`;
   window.scrollTo(0, 0);
   if ($('#btShare')) $('#btShare').onclick = () => share(v.id);
+  $('#btCard').onclick = () => hooks.share && hooks.share(`আমি গেম জোনে ${v.title}-এ ${toBn(right)}/${toBn(v.n)} সঠিক করেছি!`, { title: head[1], big: `${toBn(right)}/${toBn(v.n)}`, sub: v.title });
+  $$('[data-rp]', root).forEach((b) => b.onclick = () => hooks.report && hooks.report(v.key, v.review[+b.dataset.rp], v.review[+b.dataset.rp].pick));
   if (res === 'w') sound('win');
   weakCard($('#btAgain'), ctx, v.key, v.review.filter((q) => q.pick !== q.ans).map((q) => q.id)).catch(() => {});
   if ($('#btFix')) $('#btFix').onclick = () => { const mine = ++run; replayWrong(root, v.review.filter((q) => q.pick !== q.ans), () => mine === run && location.hash.startsWith('#/battle')); };

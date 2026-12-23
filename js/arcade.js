@@ -3,6 +3,7 @@
 import { $, $$, esc, toBn, toast, questionHtml } from './ui.js';
 import { sound } from './sound.js';
 import { weakCard } from './weak.js';
+import { hooks } from './hooks.js';
 
 const BOSS_N = 10;
 const BOSS_SEC = 30;
@@ -45,11 +46,15 @@ export function ask(root, q, head, sec, here) {
   });
 }
 
-const finish = (root, { icon, title, text, again, cls = '' }) => {
+const finish = (root, { icon, title, text, again, cls = '', big = '', sub = '' }) => {
   root.innerHTML = `<section class="bt-end ${cls}"><div class="bt-big">${icon}</div><h2>${title}</h2><p>${text}</p></section>
-    <button type="button" class="btn big block" id="btAgain">🔁 আবার খেলো</button><a class="btn ghost block" href="#/battle">ব্যাটল পাতা</a>`;
+    <button type="button" class="btn big block" id="btAgain">🔁 আবার খেলো</button>
+    ${big ? '<button type="button" class="btn ghost block" id="btCard">📤 ফলের ছবি শেয়ার করো</button>' : ''}<a class="btn ghost block" href="#/battle">ব্যাটল পাতা</a>`;
   window.scrollTo(0, 0);
   $('#btAgain').onclick = again;
+  // the title may carry markup; the picture takes plain text
+  const plain = (s) => String(s).replace(/<[^>]*>/g, '');
+  if ($('#btCard')) $('#btCard').onclick = () => hooks.share && hooks.share(`আমি গেম জোনে ${plain(sub)}-এ ${plain(big)} করেছি!`, { title: plain(title), big: plain(big), sub: plain(sub) });
 };
 
 export async function bossFight(root, ctx, key, here) {
@@ -85,7 +90,7 @@ export async function bossFight(root, ctx, key, here) {
     icon: won ? '🏅' : '👹', cls: won ? 'w' : '',
     title: won ? 'বস হারিয়ে দিয়েছ!' : 'বস এবার জিতে গেল',
     text: won ? `${esc(info.name)} অধ্যায়ের ব্যাজ পেলে${life === 3 ? ' — একটাও ভুল নেই!' : ''}` : `${toBn(hit)}টি সঠিক হয়েছিল। ভুলগুলো রিভিশনে আছে, পড়ে আবার এসো।`,
-    again: () => bossFight(root, ctx, key, here),
+    again: () => bossFight(root, ctx, key, here), big: `${toBn(hit)}/${toBn(BOSS_N)}`, sub: `বস ফাইট · ${info.name}`,
   });
   weakCard($('#btAgain'), ctx, key, missed).catch(() => {});
 }
@@ -124,7 +129,7 @@ export async function rapidFire(root, ctx, key, here) {
     icon: score > old ? '🚀' : '⏱️', cls: score > old ? 'w' : '',
     title: score > old && old ? 'নতুন রেকর্ড!' : `${toBn(score)} পয়েন্ট`,
     text: `${toBn(right)}টি সঠিক · সবচেয়ে লম্বা কম্বো ${toBn(best)}${old ? ` · আগের সেরা ${toBn(old)}` : ''}`,
-    again: () => rapidFire(root, ctx, key, here),
+    again: () => rapidFire(root, ctx, key, here), big: toBn(score), sub: `র‍্যাপিড ফায়ার · ${(ctx.chapters.find((c) => c.key === key) || {}).name || ''}`,
   });
   weakCard($('#btAgain'), ctx, key, missed).catch(() => {});
 }
