@@ -2,7 +2,7 @@
 // Hero with a live "phone" demo, real counts from the question bank, feature tabs, a few sample
 // questions to try, courses and books, how to start, real prices, questions & answers.
 // Every number shown is real (from the database or the app's settings) — nothing is made up.
-import { $, $$, esc, toBn, ic, icon } from './ui.js';
+import { $, $$, esc, toBn, ic, icon, smallImg } from './ui.js';
 import { ORG, waLink } from './config.js';
 
 // sample questions written for this page (correct facts, with explanations)
@@ -52,7 +52,7 @@ export async function renderLanding(ctx) {
   const bs = ps.map(eff);
   const top = bs[0];
   const off = (p) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0);
-  const cover = (p) => (p.cover ? `style="background-image:url('${esc(p.cover)}')"` : '');
+  const cover = (p) => (p.cover ? `style="background-image:url('${esc(smallImg(p.cover))}')"` : ''); // small copy: a card needs no full-size cover
   const gift = st.giftText || 'বইয়ের সাথে অ্যাপ সাবস্ক্রিপশন ফ্রি — অ্যাকাউন্ট থাকলে বই পৌঁছালে নিজে থেকে যোগ হয়, নতুন হলে বইয়ের কোড বসাও';
   const booksHero = top ? `
   <section class="lp-bk">

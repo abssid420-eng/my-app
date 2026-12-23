@@ -1,7 +1,7 @@
 // Student side of the bookshop: a store front with search, categories and sorting; a page for each
 // book with "look inside" pages, details, price and discount; a cart and one checkout for up to
 // four different books (paid from the wallet, or cash on delivery).
-import { $, $$, esc, toBn, toast, ic, icon, once, openVideo, confirmBox } from './ui.js';
+import { $, $$, esc, toBn, toast, ic, icon, once, openVideo, confirmBox, smallImg } from './ui.js';
 import { agreeHtml, agreed, bindAgree } from './agree.js';
 import { normalizePhone } from './store.js';
 import { shopCtx, visible, demoTag } from './shop.js';
@@ -31,6 +31,7 @@ const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const TYPES = { book: 'বই', bundle: 'বইয়ের সেট', notes: 'নোট/শীট', paper: 'মডেল টেস্ট পেপার', accessory: 'স্টেশনারি ও এক্সেসরিজ', other: 'অন্যান্য' };
 const offPct = (p) => (p.mrp > p.price ? Math.round((p.mrp - p.price) / p.mrp * 100) : 0);
 const coverOf = (p) => p.cover || p.image || '';
+const coverSm = (p) => smallImg(coverOf(p)); // for cards, cart rows and suggestions
 const ytId = (u) => { const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; };
 const MAX_ITEMS = 4; // different books in one order (the database checks each one's price)
 let cache = null; // products, kept while moving between shop pages
@@ -106,7 +107,7 @@ window.addEventListener('hashchange', () => setTimeout(drawFab, 0));
 
 // ---------------- a book card ----------------
 const card = (p) => { const off = offPct(p); return `<button class="bk-card" data-b="${esc(p.id)}">${off ? `<span class="bk-off">${toBn(off)}%<br>ছাড়</span>` : ''}
-  <span class="bk-cover" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}${p.previewCount || p.previewPdf ? '<span class="bk-peek">একটু পড়ে দেখুন</span>' : ''}${p.video ? `<span class="bk-vid">${icon('play')}</span>` : ''}${demoTag(p)}</span>
+  <span class="bk-cover" style="${coverOf(p) ? `background-image:url('${esc(coverSm(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}${p.previewCount || p.previewPdf ? '<span class="bk-peek">একটু পড়ে দেখুন</span>' : ''}${p.video ? `<span class="bk-vid">${icon('play')}</span>` : ''}${demoTag(p)}</span>
   <span class="bk-info"><b class="bk-title">${esc(p.title)}</b><span class="bk-author">${esc(p.author || TYPES[p.type] || '')}</span>
   ${p.preorder ? '<span class="bk-flash pre">প্রি-অর্ডার</span>' : ''}${p.onSale ? '<span class="bk-flash">ফ্ল্যাশ সেল</span>' : ''}<span class="bk-price">${off ? `<s>${fmtTk(p.mrp)}</s> ` : ''}<b>${fmtTk(p.price)}</b></span>${p.stock === 0 ? '<span class="bk-out">স্টক শেষ</span>' : ''}</span>${p.type === 'bundle' ? `<span class="bun-tag">📦 ${toBn((p.includes || []).length)}টি বইয়ের সেট</span>` : ''}</button>`; };
 
@@ -188,7 +189,7 @@ export async function renderBook(id) {
     </div></div>
     ${p.video ? `<div class="card vid-card" id="pvid2"><span class="vid-thumb" style="${ytId(p.video) ? `background-image:url('https://img.youtube.com/vi/${ytId(p.video)}/hqdefault.jpg')` : ''}"><span class="vid-play">${icon('play')}</span></span><div><h3 style="margin:0 0 4px">ভিডিওতে বুঝে নাও</h3><p class="small muted" style="margin:0">এই ${TYPES[p.type] || 'পণ্য'}-এ কী আছে, কীভাবে ব্যবহার করবে — এক ভিডিওতে।</p></div></div>` : ''}
     ${p.desc ? `<div class="card"><h3>বিবরণ</h3><p class="bk-desc">${esc(p.desc)}</p><button type="button" class="linkbtn bk-more" hidden>আরও পড়ুন</button></div>` : ''}
-    ${p.type === 'bundle' && (p.includes || []).length ? `<div class="card bun-box"><h3>এই সেটে যা যা পাবে</h3><div class="bun-items">${p.includes.map((x) => list.find((q) => q.id === x)).filter(Boolean).map((q) => `<button class="bun-item" data-b="${esc(q.id)}"><span class="bk-thumb" style="${coverOf(q) ? `background-image:url('${esc(coverOf(q))}')` : ''}">${coverOf(q) ? '' : icon('book')}</span><span class="grow"><b>${esc(q.title)}</b><span class="small muted">আলাদা দাম ${fmtTk(q.price)}</span></span></button>`).join('')}</div>${p.mrp > p.price ? `<div class="bun-save">আলাদা কিনলে <s>${fmtTk(p.mrp)}</s> → সেটে <b>${fmtTk(p.price)}</b> · তুমি বাঁচাচ্ছ <b>${fmtTk(p.mrp - p.price)}</b> 🎉</div>` : ''}</div>` : ''}
+    ${p.type === 'bundle' && (p.includes || []).length ? `<div class="card bun-box"><h3>এই সেটে যা যা পাবে</h3><div class="bun-items">${p.includes.map((x) => list.find((q) => q.id === x)).filter(Boolean).map((q) => `<button class="bun-item" data-b="${esc(q.id)}"><span class="bk-thumb" style="${coverOf(q) ? `background-image:url('${esc(coverSm(q))}')` : ''}">${coverOf(q) ? '' : icon('book')}</span><span class="grow"><b>${esc(q.title)}</b><span class="small muted">আলাদা দাম ${fmtTk(q.price)}</span></span></button>`).join('')}</div>${p.mrp > p.price ? `<div class="bun-save">আলাদা কিনলে <s>${fmtTk(p.mrp)}</s> → সেটে <b>${fmtTk(p.price)}</b> · তুমি বাঁচাচ্ছ <b>${fmtTk(p.mrp - p.price)}</b> 🎉</div>` : ''}</div>` : ''}
     ${(p.highlights || []).length ? `<div class="card"><h3>যা থাকছে</h3><ul class="bk-hl">${p.highlights.map((h) => `<li>${ic('check')} ${esc(h)}</li>`).join('')}</ul></div>` : ''}
     <div class="card"><h3>${p.type === 'accessory' ? 'পণ্যের তথ্য' : 'বইয়ের তথ্য'}</h3><table class="spec">${spec.map(([k, x]) => `<tr><th>${k}</th><td>${esc(String(x))}</td></tr>`).join('')}</table></div>
     <div id="togBox"></div>
@@ -324,12 +325,12 @@ export async function renderCart() {
   // "pay first" is paid right here through the gateway
   const online = !!(cfg.advOn && cfg.sslOn && C().S.startOrderPay);
   const payOpt = (v, ico, t, s, on) => `<label><input type="radio" name="pay" value="${v}" ${on ? 'checked' : ''}><span>${ic(ico)} ${t}<small>${s}</small></span></label>`;
-  C().root.innerHTML = `<div class="cart-list">${cart.map((x) => `<div class="cart-row" data-id="${esc(x.id)}"><span class="bk-thumb" style="${coverOf(x.p) ? `background-image:url('${esc(coverOf(x.p))}')` : ''}">${coverOf(x.p) ? '' : icon('book')}</span>
+  C().root.innerHTML = `<div class="cart-list">${cart.map((x) => `<div class="cart-row" data-id="${esc(x.id)}"><span class="bk-thumb" style="${coverOf(x.p) ? `background-image:url('${esc(coverSm(x.p))}')` : ''}">${coverOf(x.p) ? '' : icon('book')}</span>
       <div class="grow"><b>${esc(x.p.title)}</b><span class="small muted">${esc(x.p.author || TYPES[x.p.type] || '')}</span><span>${x.p.onSale ? '⚡ ' : ''}${fmtTk(x.p.price)}${offPct(x.p) ? ` <s class="small muted">${fmtTk(x.p.mrp)}</s>` : ''}</span></div>
       <div class="qty small"><button data-m="${esc(x.id)}">${ic('minus')}</button><b>${toBn(x.qty)}</b><button data-p="${esc(x.id)}">${ic('plus')}</button></div>
       <button class="linkbtn" data-x="${esc(x.id)}" aria-label="সরাও">${ic('trash')}</button></div>`).join('')}</div>
     ${cart.some((x) => hasGift(x.p)) ? giftLine(giftText(cfg)) : ''}${freeShipBar(sub, cfg)}${comboHint(cart.map((x) => ({ qty: x.qty })), cfg)}
-    ${sugg.length ? `<div class="card sugg-card"><h3>এগুলোও অনেকে একসাথে নেয়</h3><div class="sugg-row">${sugg.map((p) => `<div class="sugg"><span class="bk-thumb" style="${coverOf(p) ? `background-image:url('${esc(coverOf(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}</span><b>${esc(p.title)}</b><span>${fmtTk(p.price)}</span><button class="btn small" data-add="${esc(p.id)}">${ic('plus')} যোগ করো</button></div>`).join('')}</div></div>` : ''}
+    ${sugg.length ? `<div class="card sugg-card"><h3>এগুলোও অনেকে একসাথে নেয়</h3><div class="sugg-row">${sugg.map((p) => `<div class="sugg"><span class="bk-thumb" style="${coverOf(p) ? `background-image:url('${esc(coverSm(p))}')` : ''}">${coverOf(p) ? '' : icon('book')}</span><b>${esc(p.title)}</b><span>${fmtTk(p.price)}</span><button class="btn small" data-add="${esc(p.id)}">${ic('plus')} যোগ করো</button></div>`).join('')}</div></div>` : ''}
     <div class="card"><h3>${ic('truck')} কোথায় পাঠাব?</h3>
       <div class="form-row"><label class="field"><span>নাম</span><input id="on" value="${esc(last.name || prof.name || '')}"></label><label class="field"><span>মোবাইল</span><input id="oph" type="tel" value="${esc(last.phone || prof.phone || '')}"></label></div>
       <label class="field"><span>জেলা</span><input id="od" value="${esc(last.district || '')}"></label>
@@ -476,7 +477,7 @@ function drawTogether(p, list) {
   if (!others.length) return;
   const all = [p, ...others];
   box.innerHTML = `<div class="card tog-card"><h3>অনেকে একসাথে কেনে</h3>
-    <div class="tog-row">${all.map((q, i) => `${i ? '<span class="tog-plus">+</span>' : ''}<label class="tog-item"><input type="checkbox" data-tg="${esc(q.id)}" checked><span class="bk-thumb" style="${coverOf(q) ? `background-image:url('${esc(coverOf(q))}')` : ''}">${coverOf(q) ? '' : icon('book')}</span><b>${esc(q.title)}</b><span>${fmtTk(q.price)}</span></label>`).join('')}</div>
+    <div class="tog-row">${all.map((q, i) => `${i ? '<span class="tog-plus">+</span>' : ''}<label class="tog-item"><input type="checkbox" data-tg="${esc(q.id)}" checked><span class="bk-thumb" style="${coverOf(q) ? `background-image:url('${esc(coverSm(q))}')` : ''}">${coverOf(q) ? '' : icon('book')}</span><b>${esc(q.title)}</b><span>${fmtTk(q.price)}</span></label>`).join('')}</div>
     <div class="row-between tog-foot"><span>মোট <b id="tgSum"></b></span><button class="btn" id="tgGo">${ic('cart')} সবগুলো কার্টে দাও</button></div></div>`;
   const picked = () => $$('[data-tg]', box).filter((x) => x.checked).map((x) => all.find((q) => q.id === x.dataset.tg));
   const sum = () => { $('#tgSum', box).textContent = fmtTk(picked().reduce((a, q) => a + q.price, 0)); };

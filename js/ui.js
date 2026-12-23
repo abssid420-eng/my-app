@@ -421,3 +421,7 @@ export function compressImage(file, maxW = 1000, maxBytes = 250000) {
 }
 // "3.2MB → 180KB" for a toast
 export const savingText = () => { if (!saving) return ''; const f = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)}MB` : `${Math.round(b / 1024)}KB`); return `${f(saving.from)} → ${f(saving.to)}`; };
+
+// the small copy of our own book covers (bookprev/…/cover-s.jpg, sets/…-s.jpg) for cards and lists;
+// any other picture is returned as it is
+export const smallImg = (u) => String(u || '').replace(/(\/bookprev\/[^/?#]+)\/cover\.jpg$/, '$1/cover-s.jpg').replace(/(\/bookprev\/sets\/[^/?#]+?)(?<!-s)\.jpg$/, '$1-s.jpg');
