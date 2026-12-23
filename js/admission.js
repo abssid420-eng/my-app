@@ -101,7 +101,18 @@ export async function admissionBanner(slot, S) {
     <span class="vt-b-go">${icon('next')}</span></a>`;
 }
 
-const ST = { tab: 'cal', q: '', show: 15, past: false, on: null, okOnly: false };
+const ST = { tab: 'cal', q: '', show: 15, past: false, on: null, okOnly: false, f: {} };
+// the filter sheet: what each choice keeps
+const CITIES = ['ঢাকা', 'চট্টগ্রাম', 'রাজশাহী', 'খুলনা', 'সিলেট', 'রংপুর', 'বরিশাল', 'ময়মনসিংহ', 'কুমিল্লা'];
+const FILTERS = {
+  when: { name: 'পরীক্ষা', opts: [['up', 'সামনের'], ['over', 'শেষ হওয়া']], ok: (e, v) => (v === 'up' ? daysLeft(e) >= 0 : daysLeft(e) < 0) },
+  app: { name: 'আবেদন', opts: [['open', 'চলছে'], ['soon', 'শুরু হয়নি'], ['over', 'শেষ']], ok: (e, v) => (appState(e) || {}).k === v },
+  grp: { name: 'যে বিভাগ আবেদন করতে পারে', opts: [['science', 'বিজ্ঞান'], ['humanities', 'মানবিক'], ['business', 'ব্যবসায় শিক্ষা']], ok: (e, v) => !(e.groups || []).length || e.groups.includes(v) },
+  city: { name: 'পরীক্ষাকেন্দ্র', opts: CITIES.map((c) => [c, c]), ok: (e, v) => String(e.centres || '').normalize('NFD').includes(v.normalize('NFD')) },
+  month: { name: 'মাস', opts: [['2026-11', 'নভেম্বর'], ['2026-12', 'ডিসেম্বর'], ['2027-01', 'জানুয়ারি'], ['2027-02', 'ফেব্রুয়ারি'], ['2027-03', 'মার্চ'], ['2027-04', 'এপ্রিল']], ok: (e, v) => String(e.date).startsWith(v) },
+};
+const passFilters = (e) => Object.entries(ST.f).every(([k, v]) => !v || !FILTERS[k] || FILTERS[k].ok(e, v));
+const nFilters = () => Object.values(ST.f).filter(Boolean).length;
 
 // never a blank page: show what went wrong and a way to try again
 export async function renderAdmission(C, sub = '', id = '') {
@@ -172,6 +183,7 @@ function drawCal(C, el, exams) {
     const g = ST.okOnly ? myGpa() : null;
     return exams.filter((e) => ST.mine ? saved().has(e.id) : (e.types || []).some((x) => ST.on.has(x) || (x === 'gst' && ST.on.has('varsity'))))
       .filter((e) => canApply(e, g))
+      .filter(passFilters)
       .filter((e) => !q || `${e.name} ${e.uni || ''} ${e.faculty || ''} ${e.centres || ''}`.toLowerCase().includes(q))
       .sort((a, b) => examTime(a) - examTime(b) || String(a.name).localeCompare(b.name));
   };
@@ -217,7 +229,8 @@ function drawCal(C, el, exams) {
   const g0 = myGpa();
   el.innerHTML = `${closing.length ? `<section class="dl-box"><div class="dl-h"><span class="dl-ico">${icon('alert')}</span><b>আবেদন শেষ হচ্ছে</b><small>${toBn(closing.length)}টি</small></div>
       <div class="dl-row">${closing.map((e) => { const left = Math.max(0, Math.ceil((new Date(e.appEnd) - now) / DAY)); return `<a href="#/admission/e/${esc(e.id)}" class="dl-item"><span class="dl-ring" style="--p:${Math.max(6, 100 - left * 10)}"><b>${toBn(left)}</b></span><span><b>${esc(e.name)}</b><small>দিন বাকি</small></span></a>`; }).join('')}</div></section>` : ''}
-    <div class="cal-tools">
+    <div class="cal-tools has-f">
+      <button type="button" class="f-btn ${nFilters() ? 'on' : ''}" id="vtFilter">${icon('sliders')}<span>ফিল্টার</span>${nFilters() ? `<b>${toBn(nFilters())}</b>` : ''}</button>
       <label class="vt-search">${icon('search')}<input id="vtQ" placeholder="বিশ্ববিদ্যালয় বা ইউনিট খোঁজো" value="${esc(ST.q)}"></label>
       <div class="vt-seg2"><button type="button" data-m="0" class="${ST.mine ? '' : 'on'}">সব</button><button type="button" data-m="1" class="${ST.mine ? 'on' : ''}">${icon('star')} আমার (${toBn(saved().size)})</button></div>
     </div>
@@ -239,10 +252,28 @@ function drawCal(C, el, exams) {
   refresh();
   if (!unitMap) unitCourses(C).then(() => { if ($('#vtList', el)) refresh(); }).catch(() => {});
   $$('[data-m]', el).forEach((b) => b.onclick = () => { ST.mine = b.dataset.m === '1'; drawCal(C, el, exams); });
+  $('#vtFilter', el).onclick = () => openFilters(exams, listOf, () => drawCal(C, el, exams));
   if ($('#vtOk', el)) $('#vtOk', el).onclick = (ev) => { ST.okOnly = !ST.okOnly; ev.currentTarget.classList.toggle('on', ST.okOnly); refresh(); };
   if ($('#vtGoElig', el)) $('#vtGoElig', el).onclick = () => { const b = document.querySelector('[data-tab="elig"]'); if (b) b.click(); };
   $('#vtQ', el).oninput = (ev) => { ST.q = ev.target.value; ST.show = 15; refresh(); };
   $$('[data-f]', el).forEach((b) => b.onclick = () => { const k = b.dataset.f; ST.on.has(k) ? ST.on.delete(k) : ST.on.add(k); b.classList.toggle('on'); refresh(); });
+}
+
+// the filter sheet: pick one option in any group; the button shows how many would be left
+function openFilters(exams, listOf, done) {
+  const f = { ...ST.f };
+  const m = modal(`<div class="f-sheet"><h2>${icon('sliders')} ফিল্টার</h2>
+    ${Object.entries(FILTERS).map(([k, g]) => `<section><h4>${g.name}</h4><div class="f-opts">${g.opts.map(([v, n]) => `<button type="button" data-k="${k}" data-v="${esc(v)}" class="${f[k] === v ? 'on' : ''}">${esc(n)}</button>`).join('')}</div></section>`).join('')}
+    <div class="f-foot"><button type="button" class="btn ghost" id="fReset">সব মুছে দাও</button><button type="button" class="btn" id="fGo">দেখাও</button></div></div>`);
+  const count = () => { const keep = ST.f; ST.f = f; const n = listOf().length; ST.f = keep; $('#fGo', m.el).textContent = `${toBn(n)}টি পরীক্ষা দেখাও`; };
+  $$('[data-k]', m.el).forEach((b) => b.onclick = () => {
+    const k = b.dataset.k; f[k] = f[k] === b.dataset.v ? '' : b.dataset.v;
+    $$(`[data-k="${k}"]`, m.el).forEach((x) => x.classList.toggle('on', f[k] === x.dataset.v)); count();
+  });
+  $('#fReset', m.el).onclick = () => { Object.keys(f).forEach((k) => { f[k] = ''; }); $$('[data-k]', m.el).forEach((x) => x.classList.remove('on')); count(); };
+  $('#fGo', m.el).onclick = () => { ST.f = f; ST.show = 15; m.close(); done(); };
+  count();
+  void exams;
 }
 
 // যোগ্যতা যাচাই: GPA + group + HSC year -> where the student can apply, where it is close, and why not
