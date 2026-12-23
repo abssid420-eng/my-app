@@ -72,7 +72,7 @@ export async function unitCard(slot, { S, profile, go }) {
   if (!slot) return;
   const { exams } = await loadAdmission(S).catch(() => ({ exams: [] }));
   const e = exams.find((x) => x.id === profile.admUnit);
-  if (!e) { slot.innerHTML = `<a class="ad-banner" href="#/admission"><span class="ad-b-ico">${icon('cap')}</span><span class="grow"><b>${esc(ADM_TYPES[kindOf(profile)].name)} ভর্তি প্রস্তুতি</b><small>উপরে বিশ্ববিদ্যালয়/ইউনিট বেছে নাও — তারিখ, মানবণ্টন আর প্রস্তুতি প্যাকেজ দেখাবে</small></span><span class="ad-b-go">${icon('next')}</span></a>`; return; }
+  if (!e) { slot.innerHTML = `<a class="vt-banner" href="#/admission"><span class="vt-b-ico">${icon('cap')}</span><span class="grow"><b>${esc(ADM_TYPES[kindOf(profile)].name)} ভর্তি প্রস্তুতি</b><small>উপরে বিশ্ববিদ্যালয়/ইউনিট বেছে নাও — তারিখ, মানবণ্টন আর প্রস্তুতি প্যাকেজ দেখাবে</small></span><span class="vt-b-go">${icon('next')}</span></a>`; return; }
   const left = Math.round((examTime(e) - new Date().setHours(0, 0, 0, 0)) / DAY);
   let course = null;
   if (e.prepCourse) { try { course = await S.getOne('courses', e.prepCourse); } catch { /* offline */ } }

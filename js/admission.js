@@ -52,11 +52,11 @@ const daysLeft = (e) => Math.round((examTime(e) - startOfDay(Date.now())) / DAY)
 const bnDate = (iso, year = false) => { if (!iso) return ''; const d = new Date(`${iso}T00:00:00`); return `${toBn(d.getDate())} ${MONTHS[d.getMonth()]}${year ? `, ${toBn(d.getFullYear())}` : ''}`; };
 const leftChip = (e) => {
   const n = daysLeft(e);
-  if (n < 0) return '<span class="ad-left done">শেষ হয়েছে</span>';
-  if (n === 0) return `<span class="ad-left hot">${icon('clock')} আজ</span>`;
-  return `<span class="ad-left ${n <= 7 ? 'hot' : ''}">${icon('clock')} ${toBn(n)} দিন বাকি</span>`;
+  if (n < 0) return '<span class="vt-left done">শেষ হয়েছে</span>';
+  if (n === 0) return `<span class="vt-left hot">${icon('clock')} আজ</span>`;
+  return `<span class="vt-left ${n <= 7 ? 'hot' : ''}">${icon('clock')} ${toBn(n)} দিন বাকি</span>`;
 };
-const tags = (e) => (e.types || []).map((t) => ADM_TYPES[t] ? `<span class="ad-tag" style="--h:${ADM_TYPES[t].hue}">${ADM_TYPES[t].name}</span>` : '').join('');
+const tags = (e) => (e.types || []).map((t) => ADM_TYPES[t] ? `<span class="vt-tag" style="--h:${ADM_TYPES[t].hue}">${ADM_TYPES[t].name}</span>` : '').join('');
 // application window: before, open (with days left), or over
 function appState(e) {
   const now = Date.now();
@@ -73,13 +73,13 @@ export function pickTargets(force = false) {
   if (had && !force) return Promise.resolve(had);
   return new Promise((done) => {
     const sel = new Set(had || []);
-    const m = modal(`<div class="ad-pick"><h2>ভর্তিতে তুমি কিসের প্রস্তুতি নিচ্ছো?</h2>
+    const m = modal(`<div class="vt-pick"><h2>ভর্তিতে তুমি কিসের প্রস্তুতি নিচ্ছো?</h2>
       <p class="muted small">এক বা একাধিক বেছে নাও — সেই অনুযায়ী পরীক্ষা আর প্রস্তুতি দেখাবে।</p>
-      <div class="ad-opts">${PICK.map((k) => `<button type="button" data-t="${k}" style="--h:${ADM_TYPES[k].hue}" class="${sel.has(k) ? 'on' : ''}"><span class="ad-oi">${icon(ADM_TYPES[k].ico)}</span><b>${ADM_TYPES[k].name}</b><span class="ad-ck">${icon('check')}</span></button>`).join('')}</div>
-      <button class="btn block big" id="adOk" ${sel.size ? '' : 'disabled'}>ঠিক আছে</button>
+      <div class="vt-opts">${PICK.map((k) => `<button type="button" data-t="${k}" style="--h:${ADM_TYPES[k].hue}" class="${sel.has(k) ? 'on' : ''}"><span class="vt-oi">${icon(ADM_TYPES[k].ico)}</span><b>${ADM_TYPES[k].name}</b><span class="vt-ck">${icon('check')}</span></button>`).join('')}</div>
+      <button class="btn block big" id="vtOk" ${sel.size ? '' : 'disabled'}>ঠিক আছে</button>
       <p class="muted small center">পরে যেকোনো সময় বদলাতে পারবে।</p></div>`, { onClose: () => done(myTargets() || []) });
-    $$('[data-t]', m.el).forEach((b) => b.onclick = () => { sel.has(b.dataset.t) ? sel.delete(b.dataset.t) : sel.add(b.dataset.t); b.classList.toggle('on'); $('#adOk', m.el).disabled = !sel.size; });
-    $('#adOk', m.el).onclick = () => { setTargets([...sel]); m.close(); done([...sel]); };
+    $$('[data-t]', m.el).forEach((b) => b.onclick = () => { sel.has(b.dataset.t) ? sel.delete(b.dataset.t) : sel.add(b.dataset.t); b.classList.toggle('on'); $('#vtOk', m.el).disabled = !sel.size; });
+    $('#vtOk', m.el).onclick = () => { setTargets([...sel]); m.close(); done([...sel]); };
   });
 }
 
@@ -88,10 +88,10 @@ export async function admissionBanner(slot, S) {
   if (!slot) return;
   let next = null;
   try { const { exams } = await loadAdmission(S); const t = myTargets(); const sv = saved(); const up = exams.filter((e) => daysLeft(e) >= 0).sort((a, b) => examTime(a) - examTime(b)); next = up.find((e) => sv.has(e.id)) || up.find((e) => mine(e, t)); } catch { /* offline */ }
-  slot.innerHTML = `<a class="ad-banner" href="#/admission">
-    <span class="ad-b-ico">${icon('cap')}</span>
+  slot.innerHTML = `<a class="vt-banner" href="#/admission">
+    <span class="vt-b-ico">${icon('cap')}</span>
     <span class="grow"><b>ভর্তি প্রস্তুতি ২০২৬-২৭</b><small>${next ? `পরের পরীক্ষা: ${esc(next.name)} · ${daysLeft(next) ? `${toBn(daysLeft(next))} দিন বাকি` : 'আজ'}` : 'ভর্তি পরীক্ষার ক্যালেন্ডার, সার্কুলার ও প্রস্তুতি'}</small></span>
-    <span class="ad-b-go">${icon('next')}</span></a>`;
+    <span class="vt-b-go">${icon('next')}</span></a>`;
 }
 
 const ST = { tab: 'cal', q: '', show: 15, past: false, on: null, okOnly: false };
@@ -100,20 +100,20 @@ const ST = { tab: 'cal', q: '', show: 15, past: false, on: null, okOnly: false }
 export async function renderAdmission(C, sub = '', id = '') {
   try { await renderAdmissionInner(C, sub, id); } catch (e) {
     console.error('admission', e);
-    C.root.innerHTML = `<div class="card empty-state"><div class="big">${icon('alert')}</div>পাতাটা খোলা যায়নি।<br><small class="muted">${esc(e && e.message || e)}</small><br><button class="btn" id="adRetry">আবার চেষ্টা করো</button></div>`;
-    const b = document.getElementById('adRetry'); if (b) b.onclick = () => location.reload();
+    C.root.innerHTML = `<div class="card empty-state"><div class="big">${icon('alert')}</div>পাতাটা খোলা যায়নি।<br><small class="muted">${esc(e && e.message || e)}</small><br><button class="btn" id="vtRetry">আবার চেষ্টা করো</button></div>`;
+    const b = document.getElementById('vtRetry'); if (b) b.onclick = () => location.reload();
   }
 }
 async function renderAdmissionInner(C, sub = '', id = '') {
   const { root, setTop, S, go } = C;
   setTop('ভর্তি প্রস্তুতি', true);
-  root.innerHTML = '<div class="ad-wrap"><div class="card skel" style="height:140px"></div><div class="card skel" style="height:300px"></div></div>';
+  root.innerHTML = '<div class="vt-wrap"><div class="card skel" style="height:140px"></div><div class="card skel" style="height:300px"></div></div>';
   let data;
   try { data = await loadAdmission(S); } catch (e) { root.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
   if (sub === 'e') return renderExam(C, data.exams.find((x) => x.id === id));
   if (sub === 'prep' || sub === 'elig') ST.tab = sub;
   let t = myTargets();
-  if (!t) { root.innerHTML = '<div class="ad-wrap"></div>'; t = await pickTargets(); }
+  if (!t) { root.innerHTML = '<div class="vt-wrap"></div>'; t = await pickTargets(); }
   if (!ST.on) ST.on = new Set(t.length ? t : PICK);
   const draw = async () => {
     const tnames = (t.length ? t : PICK).map((k) => ADM_TYPES[k] && ADM_TYPES[k].name).filter(Boolean).join(' · ');
@@ -121,22 +121,22 @@ async function renderAdmissionInner(C, sub = '', id = '') {
     const up = data.exams.filter((e) => daysLeft(e) >= 0).sort((a, b) => examTime(a) - examTime(b));
     const next = up.find((e) => sv.has(e.id)) || up.find((e) => mine(e, t));
     const n = next ? daysLeft(next) : null;
-    root.innerHTML = `<div class="ad-wrap">
-      <section class="ad-hero2">
-        <div class="ah-top"><span class="ah-k">${icon('cap')} ভর্তি ২০২৬-২৭</span><button type="button" class="ad-change" id="adChange">${esc(tnames || 'লক্ষ্য বাছো')} ${icon('edit')}</button></div>
+    root.innerHTML = `<div class="vt-wrap">
+      <section class="vt-hero2">
+        <div class="ah-top"><span class="ah-k">${icon('cap')} ভর্তি ২০২৬-২৭</span><button type="button" class="vt-change" id="vtChange">${esc(tnames || 'লক্ষ্য বাছো')} ${icon('edit')}</button></div>
         ${next ? `<a class="ah-next" href="#/admission/e/${esc(next.id)}">
           <span class="ah-num ${n ? '' : 'today'}"><b>${n ? toBn(n) : 'আজ'}</b>${n ? '<small>দিন</small>' : ''}</span>
           <span class="ah-txt"><small>${sv.has(next.id) ? 'আমার লিস্টের পরের পরীক্ষা' : 'তোমার লক্ষ্যের পরের পরীক্ষা'}</small><b>${esc(next.name)}</b><em>${bnDate(next.date)} · ${esc(next.time || '')}</em></span>
           <span class="ah-go">${icon('next')}</span></a>` : '<p class="ah-none">সামনে কোনো পরীক্ষা নেই</p>'}
         <div class="ah-stats"><span><b>${toBn(up.length)}</b>সামনের পরীক্ষা</span><span><b>${toBn(sv.size)}</b>আমার লিস্টে</span><span><b>${toBn(up.filter((e) => { const f = e.appEnd ? new Date(e.appEnd).getTime() : 0; return f > Date.now(); }).length)}</b>আবেদন চলছে</span></div>
       </section>
-      <div class="ad-tabs2" role="tablist"><button type="button" data-tab="cal" class="${ST.tab === 'cal' ? 'on' : ''}">${icon('calendar')}<span>ক্যালেন্ডার</span></button><button type="button" data-tab="elig" class="${ST.tab === 'elig' ? 'on' : ''}">${icon('checkCircle')}<span>যোগ্যতা</span></button><button type="button" data-tab="prep" class="${ST.tab === 'prep' ? 'on' : ''}">${icon('target')}<span>প্রস্তুতি</span></button></div>
-      <div id="adBody"></div></div>`;
-    $('#adChange', root).onclick = async () => { t = await pickTargets(true); ST.on = new Set(t.length ? t : PICK); draw(); };
+      <div class="vt-tabs2" role="tablist"><button type="button" data-tab="cal" class="${ST.tab === 'cal' ? 'on' : ''}">${icon('calendar')}<span>ক্যালেন্ডার</span></button><button type="button" data-tab="elig" class="${ST.tab === 'elig' ? 'on' : ''}">${icon('checkCircle')}<span>যোগ্যতা</span></button><button type="button" data-tab="prep" class="${ST.tab === 'prep' ? 'on' : ''}">${icon('target')}<span>প্রস্তুতি</span></button></div>
+      <div id="vtBody"></div></div>`;
+    $('#vtChange', root).onclick = async () => { t = await pickTargets(true); ST.on = new Set(t.length ? t : PICK); draw(); };
     $$('[data-tab]', root).forEach((b) => b.onclick = () => { ST.tab = b.dataset.tab; history.replaceState(null, '', ST.tab === 'cal' ? '#/admission' : `#/admission/${ST.tab}`); draw(); });
-    if (ST.tab === 'prep') return drawPrep(C, $('#adBody', root), t);
-    if (ST.tab === 'elig') return drawElig(C, $('#adBody', root), data.exams, () => { ST.tab = 'cal'; ST.okOnly = true; draw(); });
-    drawCal(C, $('#adBody', root), data.exams);
+    if (ST.tab === 'prep') return drawPrep(C, $('#vtBody', root), t);
+    if (ST.tab === 'elig') return drawElig(C, $('#vtBody', root), data.exams, () => { ST.tab = 'cal'; ST.okOnly = true; draw(); });
+    drawCal(C, $('#vtBody', root), data.exams);
   };
   await draw();
   void go;
@@ -174,7 +174,7 @@ function drawCal(C, el, exams) {
         <span class="tl-row"><span class="tl-time">${icon('clock')} ${esc(e.time || '—')}</span>${n < 0 ? '<span class="tl-left done">শেষ</span>' : n === 0 ? '<span class="tl-left hot">আজ</span>' : `<span class="tl-left ${n <= 7 ? 'hot' : ''}">${toBn(n)} দিন</span>`}</span>
         <b class="tl-name">${esc(e.name)}</b>
         <span class="tl-loc">${icon('pin')} ${esc(e.centres || '—')}</span>
-        <span class="tl-tags">${tags(e)}${me && canApply(e, me) ? `<span class="tl-ok">${icon('check')} আবেদন করতে পারবে</span>` : ''}${c ? `<span class="ad-course">${icon('target')} কোর্স · ${taka(c.salePrice && c.saleUntil > Date.now() ? c.salePrice : c.price)}</span>` : ''}</span>
+        <span class="tl-tags">${tags(e)}${me && canApply(e, me) ? `<span class="tl-ok">${icon('check')} আবেদন করতে পারবে</span>` : ''}${c ? `<span class="vt-course">${icon('target')} কোর্স · ${taka(c.salePrice && c.saleUntil > Date.now() ? c.salePrice : c.price)}</span>` : ''}</span>
       </span>${saved().has(e.id) ? `<span class="tl-star">${icon('star')}</span>` : ''}</a>`;
   };
   const body = () => {
@@ -186,7 +186,7 @@ function drawCal(C, el, exams) {
         <div class="tl-date"><b>${toBn(d.getDate())}</b><span>${MS[d.getMonth()]}</span><small>${WD[d.getDay()]}</small></div>
         <div class="tl-items">${g.items.map((e) => card(e, um, me)).join('')}</div></section>`; }).join('')
       || `<div class="card empty-state"><div class="big">${icon(ST.mine ? 'star' : 'calendar')}</div>${ST.mine ? 'এখনো কোনো পরীক্ষা লিস্টে রাখোনি — পরীক্ষার পাতায় "লিস্টে রাখো" চাপো' : exams.length ? 'এই খোঁজে কোনো পরীক্ষা নেই' : 'ক্যালেন্ডার শীঘ্রই আসছে'}</div>`}
-      ${list.length > ST.show ? `<button type="button" class="btn ghost block" id="adMore">আরও ${toBn(list.length - ST.show)}টি দেখো</button>` : ''}`;
+      ${list.length > ST.show ? `<button type="button" class="btn ghost block" id="vtMore">আরও ${toBn(list.length - ST.show)}টি দেখো</button>` : ''}`;
   };
   // the strip of exam days: tap one to jump there
   const strip = () => {
@@ -201,32 +201,32 @@ function drawCal(C, el, exams) {
   el.innerHTML = `${closing.length ? `<section class="dl-box"><div class="dl-h"><span class="dl-ico">${icon('alert')}</span><b>আবেদন শেষ হচ্ছে</b><small>${toBn(closing.length)}টি</small></div>
       <div class="dl-row">${closing.map((e) => { const left = Math.max(0, Math.ceil((new Date(e.appEnd) - now) / DAY)); return `<a href="#/admission/e/${esc(e.id)}" class="dl-item"><span class="dl-ring" style="--p:${Math.max(6, 100 - left * 10)}"><b>${toBn(left)}</b></span><span><b>${esc(e.name)}</b><small>দিন বাকি</small></span></a>`; }).join('')}</div></section>` : ''}
     <div class="cal-tools">
-      <label class="ad-search">${icon('search')}<input id="adQ" placeholder="বিশ্ববিদ্যালয় বা ইউনিট খোঁজো" value="${esc(ST.q)}"></label>
-      <div class="ad-seg2"><button type="button" data-m="0" class="${ST.mine ? '' : 'on'}">সব</button><button type="button" data-m="1" class="${ST.mine ? 'on' : ''}">${icon('star')} আমার (${toBn(saved().size)})</button></div>
+      <label class="vt-search">${icon('search')}<input id="vtQ" placeholder="বিশ্ববিদ্যালয় বা ইউনিট খোঁজো" value="${esc(ST.q)}"></label>
+      <div class="vt-seg2"><button type="button" data-m="0" class="${ST.mine ? '' : 'on'}">সব</button><button type="button" data-m="1" class="${ST.mine ? 'on' : ''}">${icon('star')} আমার (${toBn(saved().size)})</button></div>
     </div>
-    <div class="chip-row">${g0 ? `<button type="button" class="fchip okc ${ST.okOnly ? 'on' : ''}" id="adOk" title="SSC ${f2(g0.ssc)} · HSC ${f2(g0.hsc)}">${icon('checkCircle')} আমি যোগ্য</button>` : `<button type="button" class="fchip okc" id="adGoElig">${icon('checkCircle')} যোগ্যতা যাচাই</button>`}${Object.entries(ADM_TYPES).map(([k, v]) => `<button type="button" data-f="${k}" style="--h:${v.hue}" class="fchip ${ST.on.has(k) ? 'on' : ''}"><i></i>${v.name}</button>`).join('')}
-      <button type="button" class="fchip ghost ${ST.past ? 'on' : ''}" id="adPast">${icon('clock')} শেষ হওয়াগুলো</button></div>
-    <div class="date-strip" id="adStrip"></div>
-    <div id="adList"></div>`;
+    <div class="chip-row">${g0 ? `<button type="button" class="fchip okc ${ST.okOnly ? 'on' : ''}" id="vtOk" title="SSC ${f2(g0.ssc)} · HSC ${f2(g0.hsc)}">${icon('checkCircle')} আমি যোগ্য</button>` : `<button type="button" class="fchip okc" id="vtGoElig">${icon('checkCircle')} যোগ্যতা যাচাই</button>`}${Object.entries(ADM_TYPES).map(([k, v]) => `<button type="button" data-f="${k}" style="--h:${v.hue}" class="fchip ${ST.on.has(k) ? 'on' : ''}"><i></i>${v.name}</button>`).join('')}
+      <button type="button" class="fchip ghost ${ST.past ? 'on' : ''}" id="vtPast">${icon('clock')} শেষ হওয়াগুলো</button></div>
+    <div class="date-strip" id="vtStrip"></div>
+    <div id="vtList"></div>`;
   const refresh = () => {
-    $('#adStrip', el).innerHTML = strip();
-    $('#adList', el).innerHTML = body();
-    const m = $('#adMore', el); if (m) m.onclick = () => { ST.show += 20; refresh(); };
+    $('#vtStrip', el).innerHTML = strip();
+    $('#vtList', el).innerHTML = body();
+    const m = $('#vtMore', el); if (m) m.onclick = () => { ST.show += 20; refresh(); };
     $$('[data-day]', el).forEach((b) => b.onclick = () => {
       $$('[data-day]', el).forEach((x) => x.classList.toggle('on', x === b));
       // load enough of the list to reach that day, then scroll to it
       const idx = listOf().findIndex((e) => e.date === b.dataset.day);
-      if (idx >= ST.show) { ST.show = idx + 10; $('#adList', el).innerHTML = body(); const mm = $('#adMore', el); if (mm) mm.onclick = () => { ST.show += 20; refresh(); }; }
+      if (idx >= ST.show) { ST.show = idx + 10; $('#vtList', el).innerHTML = body(); const mm = $('#vtMore', el); if (mm) mm.onclick = () => { ST.show += 20; refresh(); }; }
       const sec = document.getElementById(`d-${b.dataset.day}`); if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   };
   refresh();
-  if (!unitMap) unitCourses(C).then(() => { if ($('#adList', el)) refresh(); }).catch(() => {});
+  if (!unitMap) unitCourses(C).then(() => { if ($('#vtList', el)) refresh(); }).catch(() => {});
   $$('[data-m]', el).forEach((b) => b.onclick = () => { ST.mine = b.dataset.m === '1'; drawCal(C, el, exams); });
-  if ($('#adOk', el)) $('#adOk', el).onclick = (ev) => { ST.okOnly = !ST.okOnly; ev.currentTarget.classList.toggle('on', ST.okOnly); refresh(); };
-  if ($('#adGoElig', el)) $('#adGoElig', el).onclick = () => { const b = document.querySelector('[data-tab="elig"]'); if (b) b.click(); };
-  $('#adQ', el).oninput = (ev) => { ST.q = ev.target.value; ST.show = 15; refresh(); };
-  $('#adPast', el).onclick = (ev) => { ST.past = !ST.past; ev.currentTarget.classList.toggle('on', ST.past); refresh(); };
+  if ($('#vtOk', el)) $('#vtOk', el).onclick = (ev) => { ST.okOnly = !ST.okOnly; ev.currentTarget.classList.toggle('on', ST.okOnly); refresh(); };
+  if ($('#vtGoElig', el)) $('#vtGoElig', el).onclick = () => { const b = document.querySelector('[data-tab="elig"]'); if (b) b.click(); };
+  $('#vtQ', el).oninput = (ev) => { ST.q = ev.target.value; ST.show = 15; refresh(); };
+  $('#vtPast', el).onclick = (ev) => { ST.past = !ST.past; ev.currentTarget.classList.toggle('on', ST.past); refresh(); };
   $$('[data-f]', el).forEach((b) => b.onclick = () => { const k = b.dataset.f; ST.on.has(k) ? ST.on.delete(k) : ST.on.add(k); b.classList.toggle('on'); refresh(); });
 }
 
@@ -234,9 +234,9 @@ function drawCal(C, el, exams) {
 function drawElig(C, el, exams, showInCalendar) {
   const g0 = myGpa() || {};
   const upcoming = exams.filter((e) => daysLeft(e) >= 0);
-  el.innerHTML = `<section class="card ad-eform"><h3>${icon('checkCircle')} তোমার ফলাফল দাও</h3>
+  el.innerHTML = `<section class="card vt-eform"><h3>${icon('checkCircle')} তোমার ফলাফল দাও</h3>
       <p class="muted small">সার্কুলারের শর্ত (ন্যূনতম GPA, বিভাগ, HSC-র সাল) মিলিয়ে দেখাবে কোথায় কোথায় আবেদন করতে পারবে।</p>
-      <div class="ad-egrid">
+      <div class="vt-egrid">
         <label><span>SSC GPA</span><input id="eS" type="number" inputmode="decimal" step="0.01" min="1" max="5" placeholder="যেমন ৪.৫০" value="${g0.ssc || ''}"></label>
         <label><span>HSC GPA</span><input id="eH" type="number" inputmode="decimal" step="0.01" min="1" max="5" placeholder="যেমন ৪.০০" value="${g0.hsc || ''}"></label>
         <label><span>বিভাগ</span><select id="eG">${Object.entries(GRP).map(([k, n]) => `<option value="${k}" ${(g0.group || 'science') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -251,16 +251,16 @@ function drawElig(C, el, exams, showInCalendar) {
     const close = res.filter((x) => x.r.length && x.r.every((y) => y.k === 'gpa' && y.short <= 0.5)).sort((a, b) => examTime(a.e) - examTime(b.e));
     const no = res.filter((x) => x.r.length && !close.includes(x));
     const byType = Object.keys(ADM_TYPES).map((k) => [k, ok.filter((e) => (e.types || []).includes(k)).length]).filter(([, n]) => n);
-    const row = (e, extra = '') => `<a class="ad-erow" href="#/admission/e/${esc(e.id)}"><span class="ad-tags">${tags(e)}</span><b>${esc(e.name)}</b><small>${bnDate(e.date)} · ${esc(e.time || '')}</small>${extra}</a>`;
-    $('#eOut', el).innerHTML = `<section class="ad-eres">
-        <div class="ad-ebig"><b>${toBn(ok.length)}</b><span>টি পরীক্ষায় তুমি আবেদন করতে পারবে<small>সামনের ${toBn(upcoming.length)}টি পরীক্ষার মধ্যে · SSC ${f2(g.ssc)} + HSC ${f2(g.hsc)} = ${f2(g.ssc + g.hsc)}</small></span></div>
-        ${byType.length ? `<div class="ad-etypes">${byType.map(([k, n]) => `<span class="ad-tag" style="--h:${ADM_TYPES[k].hue}">${ADM_TYPES[k].name} ${toBn(n)}টি</span>`).join('')}</div>` : ''}
+    const row = (e, extra = '') => `<a class="vt-erow" href="#/admission/e/${esc(e.id)}"><span class="vt-tags">${tags(e)}</span><b>${esc(e.name)}</b><small>${bnDate(e.date)} · ${esc(e.time || '')}</small>${extra}</a>`;
+    $('#eOut', el).innerHTML = `<section class="vt-eres">
+        <div class="vt-ebig"><b>${toBn(ok.length)}</b><span>টি পরীক্ষায় তুমি আবেদন করতে পারবে<small>সামনের ${toBn(upcoming.length)}টি পরীক্ষার মধ্যে · SSC ${f2(g.ssc)} + HSC ${f2(g.hsc)} = ${f2(g.ssc + g.hsc)}</small></span></div>
+        ${byType.length ? `<div class="vt-etypes">${byType.map(([k, n]) => `<span class="vt-tag" style="--h:${ADM_TYPES[k].hue}">${ADM_TYPES[k].name} ${toBn(n)}টি</span>`).join('')}</div>` : ''}
         ${ok.length ? `<div class="row"><button type="button" class="btn" id="eSave">${icon('star')} সবগুলো আমার লিস্টে রাখো</button><button type="button" class="btn ghost" id="eCal">${icon('calendar')} ক্যালেন্ডারে দেখো</button></div>` : ''}
       </section>
-      ${ok.length ? `<section class="card ad-sec"><h3>${icon('checkCircle')} যেখানে আবেদন করতে পারবে</h3>${ok.map((e) => row(e)).join('')}</section>` : ''}
-      ${close.length ? `<section class="card ad-sec ad-close"><h3>${icon('alert')} অল্পের জন্য হচ্ছে না</h3><p class="muted small">শুধু GPA-তে সামান্য (০.৫ বা কম) কম পড়ছে — সার্কুলারে কোটা বা বিশেষ শর্ত থাকলে দেখে নাও।</p>${close.map((x) => row(x.e, `<em>${esc(x.r.map((y) => y.t).join(' · '))}</em>`)).join('')}</section>` : ''}
-      ${no.length ? `<details class="card ad-sec"><summary><b>যেখানে আবেদন করা যাবে না (${toBn(no.length)}টি)</b></summary>${no.map((x) => row(x.e, `<em>${esc(x.r.map((y) => y.t).join(' · '))}</em>`)).join('')}</details>` : ''}
-      <p class="muted small ad-src">বিষয়ভিত্তিক শর্ত (যেমন পদার্থে A, ইংরেজিতে GPA ৪) এখানে ধরা হয়নি — আবেদনের আগে পরীক্ষার পাতায় যোগ্যতা অংশটা মিলিয়ে নাও।</p>`;
+      ${ok.length ? `<section class="card vt-sec"><h3>${icon('checkCircle')} যেখানে আবেদন করতে পারবে</h3>${ok.map((e) => row(e)).join('')}</section>` : ''}
+      ${close.length ? `<section class="card vt-sec vt-close"><h3>${icon('alert')} অল্পের জন্য হচ্ছে না</h3><p class="muted small">শুধু GPA-তে সামান্য (০.৫ বা কম) কম পড়ছে — সার্কুলারে কোটা বা বিশেষ শর্ত থাকলে দেখে নাও।</p>${close.map((x) => row(x.e, `<em>${esc(x.r.map((y) => y.t).join(' · '))}</em>`)).join('')}</section>` : ''}
+      ${no.length ? `<details class="card vt-sec"><summary><b>যেখানে আবেদন করা যাবে না (${toBn(no.length)}টি)</b></summary>${no.map((x) => row(x.e, `<em>${esc(x.r.map((y) => y.t).join(' · '))}</em>`)).join('')}</details>` : ''}
+      <p class="muted small vt-src">বিষয়ভিত্তিক শর্ত (যেমন পদার্থে A, ইংরেজিতে GPA ৪) এখানে ধরা হয়নি — আবেদনের আগে পরীক্ষার পাতায় যোগ্যতা অংশটা মিলিয়ে নাও।</p>`;
     if ($('#eSave', el)) $('#eSave', el).onclick = (ev) => { const sv = saved(); ok.forEach((e) => sv.add(e.id)); localStorage.setItem('admSaved', JSON.stringify([...sv])); ev.currentTarget.textContent = `${toBn(ok.length)}টি লিস্টে রাখা হয়েছে ✓`; };
     if ($('#eCal', el)) $('#eCal', el).onclick = showInCalendar;
   };
@@ -294,14 +294,14 @@ async function drawPrep(C, el, t) {
   const when = (c) => { const e = exams.find((x) => x.id === c.admExam); return e ? examTime(e) : Infinity; };
   const units = list.filter((c) => c.admExam).sort((a, b) => when(a) - when(b));
   const general = list.filter((c) => !c.admExam);
-  el.innerHTML = `<p class="ad-lead">${icon('target')} যে ইউনিটের কোর্স আছে, সেটা কিনে ভেতরে মডেল টেস্ট আর প্র্যাকটিস করো। বাকি ইউনিটের কোর্স আস্তে আস্তে আসছে।</p>
-    ${units.length ? `<h3 class="ad-h3">ইউনিটের কোর্স</h3><div class="course-grid">${units.map(courseCard).join('')}</div>` : ''}
-    ${general.length ? `<h3 class="ad-h3">অন্য ভর্তি কোর্স</h3><div class="course-grid">${general.map(courseCard).join('')}</div>` : ''}
+  el.innerHTML = `<p class="vt-lead">${icon('target')} যে ইউনিটের কোর্স আছে, সেটা কিনে ভেতরে মডেল টেস্ট আর প্র্যাকটিস করো। বাকি ইউনিটের কোর্স আস্তে আস্তে আসছে।</p>
+    ${units.length ? `<h3 class="vt-h3">ইউনিটের কোর্স</h3><div class="course-grid">${units.map(courseCard).join('')}</div>` : ''}
+    ${general.length ? `<h3 class="vt-h3">অন্য ভর্তি কোর্স</h3><div class="course-grid">${general.map(courseCard).join('')}</div>` : ''}
     ${list.length ? '' : `<div class="card empty-state"><div class="big">${icon('target')}</div>ইউনিটের কোর্স শীঘ্রই আসছে।<br><a class="rules-link" href="#/courses">এখনকার সব কোর্স দেখো →</a></div>`}`;
   $$('[data-c]', el).forEach((b) => b.onclick = () => C.go(`#/course/${b.dataset.c}`));
 }
 
-const table = (tb) => `<div class="ad-tbl">${tb.cap ? `<h4>${esc(tb.cap)}</h4>` : ''}<table>${(tb.rows || []).map((row, i) => { const r = row.c || row; return `<tr class="${i === 0 ? 'hd' : /^মোট/.test(r[0] || '') ? 'tot' : ''}">${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`; }).join('')}</table></div>`;
+const table = (tb) => `<div class="vt-tbl">${tb.cap ? `<h4>${esc(tb.cap)}</h4>` : ''}<table>${(tb.rows || []).map((row, i) => { const r = row.c || row; return `<tr class="${i === 0 ? 'hd' : /^মোট/.test(r[0] || '') ? 'tot' : ''}">${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`; }).join('')}</table></div>`;
 const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '');
 
 async function renderExam(C, e) {
@@ -314,33 +314,33 @@ async function renderExam(C, e) {
   const others = (e.links || []).filter((l) => l !== apply && safeUrl(l.u));
   const facts = [['পরীক্ষা', bnDate(e.date, true)], ['আসন', e.seats], ['আবেদন ফি', e.fee]].filter(([, v]) => v);
   const info = [['সেকেন্ড টাইম', e.second], ['নেগেটিভ মার্ক', e.neg], ['ক্যালকুলেটর', e.calc]].filter(([, v]) => v);
-  root.innerHTML = `<div class="ad-wrap ad-ex">
-    <div class="ad-ex-bar"><a class="linkbtn ad-back" href="#/admission">${icon('back')} ক্যালেন্ডার</a>
-      <span class="ad-acts"><button type="button" class="ad-act ${saved().has(e.id) ? 'on' : ''}" id="adSave">${icon('star')}<span>${saved().has(e.id) ? 'লিস্টে আছে' : 'লিস্টে রাখো'}</span></button>
-      <a class="ad-act" href="${gcal(e)}" target="_blank" rel="noopener">${icon('calendar')}<span>ক্যালেন্ডারে</span></a>
-      <button type="button" class="ad-act" id="adShare">${icon('share')}<span>শেয়ার</span></button></span></div>
-    <section class="card ad-ex-top">
-      <div class="ad-ex-row"><span class="ad-tags">${tags(e)}</span>${leftChip(e)}</div>
+  root.innerHTML = `<div class="vt-wrap vt-ex">
+    <div class="vt-ex-bar"><a class="linkbtn vt-back" href="#/admission">${icon('back')} ক্যালেন্ডার</a>
+      <span class="vt-acts"><button type="button" class="vt-act ${saved().has(e.id) ? 'on' : ''}" id="vtSave">${icon('star')}<span>${saved().has(e.id) ? 'লিস্টে আছে' : 'লিস্টে রাখো'}</span></button>
+      <a class="vt-act" href="${gcal(e)}" target="_blank" rel="noopener">${icon('calendar')}<span>ক্যালেন্ডারে</span></a>
+      <button type="button" class="vt-act" id="vtShare">${icon('share')}<span>শেয়ার</span></button></span></div>
+    <section class="card vt-ex-top">
+      <div class="vt-ex-row"><span class="vt-tags">${tags(e)}</span>${leftChip(e)}</div>
       <h2>${esc(e.name)}</h2>${e.faculty ? `<p class="muted">${esc(e.faculty)}</p>` : ''}
-      <div class="ad-facts">${facts.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
+      <div class="vt-facts">${facts.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
       <p class="adm-meta">${icon('clock')} পরীক্ষার সময়: ${esc(e.time || '—')}</p>
       <p class="adm-meta">${icon('pin')} ${esc(e.centres || '—')}</p>
-      ${ap ? `<div class="ad-app ${ap.k}"><b>${esc(ap.t)}</b>${ap.pct != null ? `<span class="ad-bar"><i style="width:${ap.pct}%"></i></span>` : ''}
+      ${ap ? `<div class="vt-app ${ap.k}"><b>${esc(ap.t)}</b>${ap.pct != null ? `<span class="vt-bar"><i style="width:${ap.pct}%"></i></span>` : ''}
         <small>${e.appStart ? `শুরু: ${esc(e.appStartText || bnDate(e.appStart.slice(0, 10)))}` : ''}${e.appEnd ? ` · শেষ: ${esc(e.appEndText || bnDate(e.appEnd.slice(0, 10)))}` : ''}</small></div>` : ''}
     </section>
-    ${(e.tables || []).length || (e.notes || []).length ? `<section class="card ad-sec"><h3>${icon('list')} মানবণ্টন</h3>${(e.tables || []).map(table).join('')}
-      ${(e.notes || []).map((n) => `<p class="ad-note">${esc(n)}</p>`).join('')}
-      ${info.length ? `<div class="ad-info">${info.map(([k, v]) => `<span><small>${k}</small><b>${esc(v)}</b></span>`).join('')}</div>` : ''}</section>` : ''}
-    ${circ ? `<a class="card ad-circ" href="${esc(circ)}" target="_blank" rel="noopener"><span class="ad-c-ico">${icon('file')}</span><span class="grow"><b>${e.circular ? 'অফিসিয়াল সার্কুলার দেখো' : 'সার্কুলার ও আবেদনের অফিসিয়াল সাইট'}</b><small>${esc(circ.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</small></span>${icon('share')}</a>` : ''}
-    ${(e.elig || []).length ? `<section class="card ad-sec"><h3>${icon('checkCircle')} আবেদনের যোগ্যতা</h3><ul class="ad-elig">${e.elig.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
-    <section class="card ad-sec ad-prep" id="adPrep" hidden></section>
-    ${others.length ? `<section class="card ad-sec"><h3>${icon('file')} দরকারি লিংক</h3>${others.map((l) => `<a class="ad-link" href="${esc(safeUrl(l.u))}" target="_blank" rel="noopener">${esc(l.t || 'লিংক')} ${icon('share')}</a>`).join('')}</section>` : ''}
-    <p class="muted small ad-src">তথ্য বিশ্ববিদ্যালয়ের সার্কুলার থেকে নেওয়া। আবেদনের আগে অফিসিয়াল সাইটে মিলিয়ে নাও।</p>
-    ${apply ? `<div class="ad-sticky"><a class="btn block big" href="${esc(safeUrl(apply.u))}" target="_blank" rel="noopener">${ap && ap.k === 'over' ? 'অফিসিয়াল সাইটে যাও' : 'আবেদন করো'} ${icon('share')}</a></div>` : ''}
+    ${(e.tables || []).length || (e.notes || []).length ? `<section class="card vt-sec"><h3>${icon('list')} মানবণ্টন</h3>${(e.tables || []).map(table).join('')}
+      ${(e.notes || []).map((n) => `<p class="vt-note">${esc(n)}</p>`).join('')}
+      ${info.length ? `<div class="vt-info">${info.map(([k, v]) => `<span><small>${k}</small><b>${esc(v)}</b></span>`).join('')}</div>` : ''}</section>` : ''}
+    ${circ ? `<a class="card vt-circ" href="${esc(circ)}" target="_blank" rel="noopener"><span class="vt-c-ico">${icon('file')}</span><span class="grow"><b>${e.circular ? 'অফিসিয়াল সার্কুলার দেখো' : 'সার্কুলার ও আবেদনের অফিসিয়াল সাইট'}</b><small>${esc(circ.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</small></span>${icon('share')}</a>` : ''}
+    ${(e.elig || []).length ? `<section class="card vt-sec"><h3>${icon('checkCircle')} আবেদনের যোগ্যতা</h3><ul class="vt-elig">${e.elig.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>` : ''}
+    <section class="card vt-sec vt-prep" id="vtPrep" hidden></section>
+    ${others.length ? `<section class="card vt-sec"><h3>${icon('file')} দরকারি লিংক</h3>${others.map((l) => `<a class="vt-link" href="${esc(safeUrl(l.u))}" target="_blank" rel="noopener">${esc(l.t || 'লিংক')} ${icon('share')}</a>`).join('')}</section>` : ''}
+    <p class="muted small vt-src">তথ্য বিশ্ববিদ্যালয়ের সার্কুলার থেকে নেওয়া। আবেদনের আগে অফিসিয়াল সাইটে মিলিয়ে নাও।</p>
+    ${apply ? `<div class="vt-sticky"><a class="btn block big" href="${esc(safeUrl(apply.u))}" target="_blank" rel="noopener">${ap && ap.k === 'over' ? 'অফিসিয়াল সাইটে যাও' : 'আবেদন করো'} ${icon('share')}</a></div>` : ''}
   </div>`;
-  $('#adSave', root).onclick = (ev) => { const on = toggleSaved(e.id); const b = ev.currentTarget; b.classList.toggle('on', on); $('span', b).textContent = on ? 'লিস্টে আছে' : 'লিস্টে রাখো'; };
-  $('#adShare', root).onclick = async () => { const url = `${location.origin}${location.pathname}#/admission/e/${e.id}`; const text = `${e.name} — ভর্তি পরীক্ষা ${bnDate(e.date)}, ${e.time || ''}`; try { if (navigator.share) await navigator.share({ title: e.name, text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); $('#adShare span', root).textContent = 'কপি হয়েছে'; } } catch { /* cancelled */ } };
-  const box = $('#adPrep', root);
+  $('#vtSave', root).onclick = (ev) => { const on = toggleSaved(e.id); const b = ev.currentTarget; b.classList.toggle('on', on); $('span', b).textContent = on ? 'লিস্টে আছে' : 'লিস্টে রাখো'; };
+  $('#vtShare', root).onclick = async () => { const url = `${location.origin}${location.pathname}#/admission/e/${e.id}`; const text = `${e.name} — ভর্তি পরীক্ষা ${bnDate(e.date)}, ${e.time || ''}`; try { if (navigator.share) await navigator.share({ title: e.name, text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); $('#vtShare span', root).textContent = 'কপি হয়েছে'; } } catch { /* cancelled */ } };
+  const box = $('#vtPrep', root);
   const [{ courseCard }, um] = await Promise.all([import('./course-card.js'), unitCourses(C)]);
   const c = um.get(e.id);
   if (!c) return;
