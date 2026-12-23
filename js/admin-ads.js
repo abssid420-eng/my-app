@@ -206,22 +206,22 @@ export async function renderAds(v, { S }) {
     return { ...blank(), kicker: [(c.level || '').toUpperCase(), c.subject].filter(Boolean).join(' · '), title: c.title, layout: 'screen', images: img ? [img] : [], price, mrp: oldPrice(c), cta: 'ভর্তি হও', headline: c.title, desc: price ? fmtTk(price) : 'ফ্রি', url: tag(`${base}#/cl/${c.id}`) };
   }
 
-  v.innerHTML = `<div class="card"><div class="ad-set">
-      <label class="field"><span>ব্র্যান্ডের নাম</span><input class="input" id="adBrand" value="${esc(set.brand)}"></label>
-      <label class="field"><span>ওয়েবসাইট (ঐচ্ছিক, ছবিতে লেখা থাকবে)</span><input class="input" id="adSite" value="${esc(set.site)}"></label>
-      <label class="field"><span>রং</span><select class="input" id="adTheme">${Object.entries(THEMES).map(([k, t]) => `<option value="${k}" ${set.theme === k ? 'selected' : ''}>${t.n}</option>`).join('')}</select></label>
-      <label class="field"><span>ছবির মাপ</span><select class="input" id="adRatio"><option value="1:1" ${set.ratio === '1:1' ? 'selected' : ''}>বর্গ ১:১</option><option value="4:5" ${set.ratio === '4:5' ? 'selected' : ''}>লম্বা ৪:৫ (ফোনে বড় দেখায়)</option></select></label>
+  v.innerHTML = `<div class="card"><div class="mk-set">
+      <label class="field"><span>ব্র্যান্ডের নাম</span><input class="input" id="mkBrand" value="${esc(set.brand)}"></label>
+      <label class="field"><span>ওয়েবসাইট (ঐচ্ছিক, ছবিতে লেখা থাকবে)</span><input class="input" id="mkSite" value="${esc(set.site)}"></label>
+      <label class="field"><span>রং</span><select class="input" id="mkTheme">${Object.entries(THEMES).map(([k, t]) => `<option value="${k}" ${set.theme === k ? 'selected' : ''}>${t.n}</option>`).join('')}</select></label>
+      <label class="field"><span>ছবির মাপ</span><select class="input" id="mkRatio"><option value="1:1" ${set.ratio === '1:1' ? 'selected' : ''}>বর্গ ১:১</option><option value="4:5" ${set.ratio === '4:5' ? 'selected' : ''}>লম্বা ৪:৫ (ফোনে বড় দেখায়)</option></select></label>
     </div></div>
-    <div class="card"><div class="row-between"><h3 style="margin:0">স্লাইড <span id="adN"></span></h3>
-      <select class="input" id="adAdd" style="max-width:320px"><option value="">+ স্লাইড যোগ করুন…</option>
+    <div class="card"><div class="row-between"><h3 style="margin:0">স্লাইড <span id="mkN"></span></h3>
+      <select class="input" id="mkAdd" style="max-width:320px"><option value="">+ স্লাইড যোগ করুন…</option>
         ${prods.length ? `<optgroup label="বই ও পণ্য">${prods.map((p) => `<option value="p:${esc(p.id)}">${esc(p.title)}</option>`).join('')}</optgroup>` : ''}
         ${courses.length ? `<optgroup label="কোর্স">${courses.map((c) => `<option value="c:${esc(c.id)}">${esc(c.title)}</option>`).join('')}</optgroup>` : ''}
         <option value="all">সব বই একসাথে</option><option value="blank">খালি স্লাইড</option></select></div>
       <p class="small muted">পাশে টেনে দেখুন — অ্যাডে ঠিক এভাবে সরবে। কোনো স্লাইডে চাপ দিলে নিচে তার লেখা ও ছবি বদলাতে পারবেন।</p>
-      <div class="ad-strip" id="adStrip"></div></div>
-    <div id="adEdit"></div>
-    <div class="card"><h3>পোস্টের লেখা (Primary text)</h3><textarea class="input" id="adPrimary" rows="3" placeholder="যেমন: HSC পরীক্ষার্থীদের জন্য আমাদের বই — ডানে সরিয়ে সবগুলো দেখুন।">${esc(set.primary)}</textarea>
-      <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn" id="adAll">${ic('download')} সব ছবি ডাউনলোড</button><button class="btn ghost" id="adCopy">${ic('copy')} সব লেখা ও লিংক কপি</button><button class="btn ghost" id="adClear">${ic('trash')} সব মুছে নতুন</button></div>
+      <div class="mk-strip" id="mkStrip"></div></div>
+    <div id="mkEdit"></div>
+    <div class="card"><h3>পোস্টের লেখা (Primary text)</h3><textarea class="input" id="mkPrimary" rows="3" placeholder="যেমন: HSC পরীক্ষার্থীদের জন্য আমাদের বই — ডানে সরিয়ে সবগুলো দেখুন।">${esc(set.primary)}</textarea>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn" id="mkAll">${ic('download')} সব ছবি ডাউনলোড</button><button class="btn ghost" id="mkCopy">${ic('copy')} সব লেখা ও লিংক কপি</button><button class="btn ghost" id="mkClear">${ic('trash')} সব মুছে নতুন</button></div>
       <details class="px-help"><summary>${ic('bulb')} Facebook-এ carousel অ্যাড কীভাবে দেবেন</summary><ol class="steps small">
         <li>এখান থেকে সব ছবি ডাউনলোড করুন (ব্রাউজার একাধিক ফাইল নামাতে অনুমতি চাইলে দিন)।</li>
         <li><b>Ads Manager</b> → Create → উদ্দেশ্য বাছুন (বিক্রি চাইলে <b>Sales</b>, লিংকে লোক আনতে <b>Traffic</b>)।</li>
@@ -230,18 +230,18 @@ export async function renderAds(v, { S }) {
         <li>স্লাইডের ক্রম ঠিক রাখতে চাইলে "Automatically show the best performing cards first" বন্ধ রাখুন।</li>
       </ol></details></div>`;
 
-  const strip = $('#adStrip', v);
+  const strip = $('#mkStrip', v);
   async function paint(id) {
     const s = set.slides.find((q) => q.id === id); const cv = strip.querySelector(`[data-s="${id}"] canvas`);
     if (!s || !cv) return;
     const r = await drawCard(cv, s, set, logo);
-    const w = strip.querySelector(`[data-s="${id}"] .ad-warn`); if (w) w.hidden = !r.missing;
-    const n = strip.querySelector(`[data-s="${id}"] .ad-meta b`); if (n) n.textContent = s.headline || s.title;
-    const d = strip.querySelector(`[data-s="${id}"] .ad-meta span`); if (d) d.textContent = s.desc;
+    const w = strip.querySelector(`[data-s="${id}"] .mk-warn`); if (w) w.hidden = !r.missing;
+    const n = strip.querySelector(`[data-s="${id}"] .mk-meta b`); if (n) n.textContent = s.headline || s.title;
+    const d = strip.querySelector(`[data-s="${id}"] .mk-meta span`); if (d) d.textContent = s.desc;
   }
   function drawStrip() {
-    $('#adN', v).textContent = set.slides.length ? `(${toBn(set.slides.length)}/১০)` : '';
-    strip.innerHTML = set.slides.length ? set.slides.map((s, i) => `<figure class="ad-card ${s.id === sel ? 'on' : ''}" data-s="${s.id}"><canvas></canvas><figcaption class="ad-meta"><div><b></b><span></span></div><em>${esc(s.cta || 'দেখুন')}</em></figcaption><p class="small bad-text ad-warn" hidden>ছবিটা আনা যায়নি — ফাইল আপলোড করে দিন</p><small>স্লাইড ${toBn(i + 1)}</small></figure>`).join('') : `<div class="empty-state"><div class="big">${icon('image')}</div>উপরের লিস্ট থেকে বই বা কোর্স বেছে স্লাইড যোগ করুন।</div>`;
+    $('#mkN', v).textContent = set.slides.length ? `(${toBn(set.slides.length)}/১০)` : '';
+    strip.innerHTML = set.slides.length ? set.slides.map((s, i) => `<figure class="mk-card ${s.id === sel ? 'on' : ''}" data-s="${s.id}"><canvas></canvas><figcaption class="mk-meta"><div><b></b><span></span></div><em>${esc(s.cta || 'দেখুন')}</em></figcaption><p class="small bad-text mk-warn" hidden>ছবিটা আনা যায়নি — ফাইল আপলোড করে দিন</p><small>স্লাইড ${toBn(i + 1)}</small></figure>`).join('') : `<div class="empty-state"><div class="big">${icon('image')}</div>উপরের লিস্ট থেকে বই বা কোর্স বেছে স্লাইড যোগ করুন।</div>`;
     $$('[data-s]', strip).forEach((f) => f.onclick = () => { sel = f.dataset.s; $$('[data-s]', strip).forEach((x) => x.classList.toggle('on', x === f)); drawEdit(); });
     set.slides.forEach((s) => paint(s.id));
   }
@@ -258,7 +258,7 @@ export async function renderAds(v, { S }) {
   }
 
   function drawEdit() {
-    const s = cur(); const el = $('#adEdit', v);
+    const s = cur(); const el = $('#mkEdit', v);
     if (!s) { el.innerHTML = ''; return; }
     const i = set.slides.indexOf(s);
     const f = (k, label, ph = '', type = 'text') => `<label class="field"><span>${label}</span><input class="input" type="${type}" data-f="${k}" value="${esc(String(s[k] || ''))}" placeholder="${esc(ph)}"></label>`;
@@ -266,16 +266,16 @@ export async function renderAds(v, { S }) {
     el.innerHTML = `<div class="card"><div class="row-between"><h3 style="margin:0">স্লাইড ${toBn(i + 1)}</h3><span class="row">
         <button class="btn small ghost" data-a="left" ${i ? '' : 'disabled'}>← আগে</button><button class="btn small ghost" data-a="right" ${i < set.slides.length - 1 ? '' : 'disabled'}>পরে →</button>
         <button class="btn small ghost" data-a="dup">${ic('copy')} কপি</button><button class="btn small ghost" data-a="del">${ic('trash')} মুছুন</button><button class="btn small" data-a="dl">${ic('download')} এই ছবি</button></span></div>
-      <div class="ad-set" style="margin-top:12px">
+      <div class="mk-set" style="margin-top:12px">
         <label class="field"><span>ছবির ধরন</span><select class="input" data-f="layout">${LAYOUTS.map(([k, n]) => `<option value="${k}" ${s.layout === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         ${f('kicker', 'উপরের ছোট লেখা', 'যেমন: HSC · রসায়ন')}${f('title', 'বড় লেখা')}${f('badge', 'গোল ব্যাজ', 'যেমন: ২০% ছাড়')}
         ${f('price', 'দাম (০ = দেখাবে না)', '', 'number')}${f('mrp', 'আগের দাম', '', 'number')}${f('cta', 'বোতামের লেখা')}</div>
-      <label class="field"><span>ছবি ${s.layout === 'pages' ? '(সর্বোচ্চ ৩টা)' : ''}</span><input type="file" accept="image/*" id="adImg" ${s.layout === 'pages' ? 'multiple' : ''}></label>
+      <label class="field"><span>ছবি ${s.layout === 'pages' ? '(সর্বোচ্চ ৩টা)' : ''}</span><input type="file" accept="image/*" id="mkImg" ${s.layout === 'pages' ? 'multiple' : ''}></label>
       <div class="row" style="flex-wrap:wrap">${pages ? `<button class="btn small ghost" data-a="pages">${ic('eye')} এই বইয়ের ভেতরের পৃষ্ঠা আনুন</button>` : ''}${(s.images || []).length ? '<button class="btn small ghost" data-a="noimg">ছবি সরান</button>' : ''}</div>
       <h4 style="margin:14px 0 8px">Facebook-এ ছবির নিচে যা থাকবে</h4>
-      <div class="ad-set">${f('headline', 'Headline')}${f('desc', 'Description')}</div>${f('url', 'এই স্লাইডের লিংক', 'https://')}</div>`;
+      <div class="mk-set">${f('headline', 'Headline')}${f('desc', 'Description')}</div>${f('url', 'এই স্লাইডের লিংক', 'https://')}</div>`;
     $$('[data-f]', el).forEach((x) => x.oninput = () => { s[x.dataset.f] = x.type === 'number' ? Math.max(0, Math.round(+x.value || 0)) : x.value; changed(false); if (x.dataset.f === 'cta') { const c = strip.querySelector(`[data-s="${s.id}"] em`); if (c) c.textContent = x.value || 'দেখুন'; } if (x.dataset.f === 'layout') drawEdit(); });
-    $('#adImg', el).onchange = async (e) => {
+    $('#mkImg', el).onchange = async (e) => {
       try {
         const files = [...e.target.files].slice(0, s.layout === 'pages' ? 3 : 1);
         s.images = [];
@@ -299,7 +299,7 @@ export async function renderAds(v, { S }) {
     });
   }
 
-  $('#adAdd', v).onchange = (e) => {
+  $('#mkAdd', v).onchange = (e) => {
     const val = e.target.value; e.target.value = '';
     if (!val) return;
     const add = val === 'blank' ? [blank()] : val === 'all' ? prods.filter((p) => p.published && !set.slides.some((s) => s.ref === p.id)).map(fromProduct)
@@ -310,17 +310,17 @@ export async function renderAds(v, { S }) {
     set.slides.push(...add.slice(0, room));
     sel = add[0].id; keep(); drawStrip(); drawEdit();
   };
-  for (const [id, k] of [['#adBrand', 'brand'], ['#adSite', 'site'], ['#adTheme', 'theme'], ['#adRatio', 'ratio']]) $(id, v).oninput = (e) => { set[k] = e.target.value; keep(); clearTimeout(timer); timer = setTimeout(() => set.slides.forEach((s) => paint(s.id)), 250); };
-  $('#adPrimary', v).oninput = (e) => { set.primary = e.target.value; keep(); };
-  $('#adAll', v).onclick = once($('#adAll', v), async () => {
+  for (const [id, k] of [['#mkBrand', 'brand'], ['#mkSite', 'site'], ['#mkTheme', 'theme'], ['#mkRatio', 'ratio']]) $(id, v).oninput = (e) => { set[k] = e.target.value; keep(); clearTimeout(timer); timer = setTimeout(() => set.slides.forEach((s) => paint(s.id)), 250); };
+  $('#mkPrimary', v).oninput = (e) => { set.primary = e.target.value; keep(); };
+  $('#mkAll', v).onclick = once($('#mkAll', v), async () => {
     if (!set.slides.length) return toast('আগে স্লাইড যোগ করুন', 'bad');
     try { for (const [i, s] of set.slides.entries()) { await download(s, i); await new Promise((r) => setTimeout(r, 500)); } toast(`${toBn(set.slides.length)}টি ছবি ডাউনলোড হলো`, 'ok'); } catch (e) { toast(e.message, 'bad'); }
     return null;
   });
-  $('#adCopy', v).onclick = async () => {
+  $('#mkCopy', v).onclick = async () => {
     const text = `Primary text:\n${set.primary}\n\n${set.slides.map((s, i) => `স্লাইড ${i + 1}\nHeadline: ${s.headline || s.title}\nDescription: ${s.desc}\nলিংক: ${s.url}`).join('\n\n')}`;
     try { await navigator.clipboard.writeText(text); toast('কপি হয়েছে', 'ok'); } catch { toast('কপি করা গেল না', 'bad'); }
   };
-  $('#adClear', v).onclick = async () => { if (!(await confirmBox('সব স্লাইড মুছে নতুন করে শুরু করবেন?', 'মুছুন'))) return; set = { ...fresh(), brand: set.brand, site: set.site }; sel = null; keep(); renderAds(v, { S }); };
+  $('#mkClear', v).onclick = async () => { if (!(await confirmBox('সব স্লাইড মুছে নতুন করে শুরু করবেন?', 'মুছুন'))) return; set = { ...fresh(), brand: set.brand, site: set.site }; sel = null; keep(); renderAds(v, { S }); };
   drawStrip(); drawEdit();
 }

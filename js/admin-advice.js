@@ -12,9 +12,9 @@ const sum = (a, f) => a.reduce((t, x) => t + (Number(f(x)) || 0), 0);
 // one series, one colour: bars with the value on top and the label below
 function bars(title, note, data) {
   const max = Math.max(1, ...data.map((d) => d.v));
-  return `<div class="card"><h3>${title}</h3><p class="muted small">${note}</p><div class="ad-bars">${data.map((d) => `<div title="${esc(d.full || d.k)}: ${toBn(d.v)}"><b>${d.v ? toBn(d.v) : ''}</b><i style="height:${Math.round((d.v / max) * 92)}px"></i><small>${esc(d.k)}</small></div>`).join('')}</div></div>`;
+  return `<div class="card"><h3>${title}</h3><p class="muted small">${note}</p><div class="ga-bars">${data.map((d) => `<div title="${esc(d.full || d.k)}: ${toBn(d.v)}"><b>${d.v ? toBn(d.v) : ''}</b><i style="height:${Math.round((d.v / max) * 92)}px"></i><small>${esc(d.k)}</small></div>`).join('')}</div></div>`;
 }
-const stat = (label, value, change, note = '') => `<div class="ad-stat"><small>${label}</small><b>${value}</b>${change === null ? `<span class="muted">${note}</span>` : `<span class="${change >= 0 ? 'up' : 'down'}">${change >= 0 ? '▲' : '▼'} ${toBn(Math.abs(change))}% <em>আগের ৩০ দিনের চেয়ে</em></span>`}</div>`;
+const stat = (label, value, change, note = '') => `<div class="ga-stat"><small>${label}</small><b>${value}</b>${change === null ? `<span class="muted">${note}</span>` : `<span class="${change >= 0 ? 'up' : 'down'}">${change >= 0 ? '▲' : '▼'} ${toBn(Math.abs(change))}% <em>আগের ৩০ দিনের চেয়ে</em></span>`}</div>`;
 const change = (now, before) => (before ? Math.round(((now - before) / before) * 100) : null);
 
 export async function renderAdvice(v, { S, students, open, openStudent }) {
@@ -90,12 +90,12 @@ export async function renderAdvice(v, { S, students, open, openStudent }) {
   tips.sort((a, b) => b.level - a.level);
 
   v.innerHTML = `
-    <div class="ad-stats">${stat('হাতে আসা টাকা (৩০ দিন)', tk(inc), change(inc, income(60, 30)), 'আগের হিসাব নেই')}${stat('নতুন ছাত্র (৩০ দিন)', toBn(fresh), change(fresh, joined(60, 30)), 'আগের হিসাব নেই')}${stat('গত ৭ দিনে সক্রিয়', toBn(active), null, `মোট ${toBn(users.length)} জনের ${toBn(pct(active, users.length))}%`)}${stat('কেনা ছাত্র', toBn(buyers), null, `মোটের ${toBn(pct(buyers, users.length))}%`)}</div>
-    <div class="card"><h2>${ic('bulb')} এখন কী করবেন</h2>${tips.length ? tips.map((t, i) => `<div class="ad-tip ${LEVEL[t.level][1]}"><span class="ad-when">${LEVEL[t.level][0]}</span><div class="grow"><b>${t.title}</b><small>${t.why}</small><p>${t.how}</p><div class="ad-list" id="adl${i}" hidden></div></div>
+    <div class="ga-stats">${stat('হাতে আসা টাকা (৩০ দিন)', tk(inc), change(inc, income(60, 30)), 'আগের হিসাব নেই')}${stat('নতুন ছাত্র (৩০ দিন)', toBn(fresh), change(fresh, joined(60, 30)), 'আগের হিসাব নেই')}${stat('গত ৭ দিনে সক্রিয়', toBn(active), null, `মোট ${toBn(users.length)} জনের ${toBn(pct(active, users.length))}%`)}${stat('কেনা ছাত্র', toBn(buyers), null, `মোটের ${toBn(pct(buyers, users.length))}%`)}</div>
+    <div class="card"><h2>${ic('bulb')} এখন কী করবেন</h2>${tips.length ? tips.map((t, i) => `<div class="ga-tip ${LEVEL[t.level][1]}"><span class="ga-when">${LEVEL[t.level][0]}</span><div class="grow"><b>${t.title}</b><small>${t.why}</small><p>${t.how}</p><div class="ga-list" id="adl${i}" hidden></div></div>
       ${t.people ? `<button type="button" class="btn small ghost" data-people="${i}">কারা</button>` : `<button type="button" class="btn small ghost" data-tab="${t.tab}">খুলুন</button>`}</div>`).join('') : '<p class="muted">এই মুহূর্তে জরুরি কিছু নেই।</p>'}</div>
     <div class="card"><h3>কখন পোস্ট, পরীক্ষা বা নোটিফিকেশন দেবেন</h3><p>${best && best.v ? `ছাত্র সবচেয়ে বেশি আসে <b>${best.k}বার</b>` : 'এখনো যথেষ্ট ডেটা নেই'}${peak && peak.v ? `, আর বেশিরভাগ ছাত্রের শেষ আসা <b>${peak.full}</b>-এর মধ্যে` : ''}। ঘোষণা বা সাপ্তাহিক পরীক্ষা ঐ সময়ের একটু আগে দিন।</p></div>
-    <div class="ad-grid">${bars('কোন বারে কত ছাত্র', 'গত ৮ সপ্তাহের গড়', byWeekday)}${bars('দিনের কোন সময়ে', 'শেষবার আসার সময় · রাত ১২টা থেকে ৪ ঘণ্টা করে', hours)}${bars('গত ১৪ দিনে সক্রিয়', 'প্রতিদিন কতজন', last14)}${bars('নতুন ছাত্র', 'গত ৮ সপ্তাহ', weeks)}</div>
-    <div class="card"><h3>ছাত্র কোথায় আটকায়</h3><p class="muted small">অ্যাকাউন্ট থেকে কেনা পর্যন্ত</p>${funnel.map(([k, n], i) => `<div class="ad-fun"><span>${k}</span><b>${toBn(n)} জন${i ? ` · ${toBn(pct(n, funnel[0][1]))}%` : ''}</b><i style="width:${pct(n, funnel[0][1])}%"></i></div>`).join('')}</div>`;
+    <div class="ga-grid">${bars('কোন বারে কত ছাত্র', 'গত ৮ সপ্তাহের গড়', byWeekday)}${bars('দিনের কোন সময়ে', 'শেষবার আসার সময় · রাত ১২টা থেকে ৪ ঘণ্টা করে', hours)}${bars('গত ১৪ দিনে সক্রিয়', 'প্রতিদিন কতজন', last14)}${bars('নতুন ছাত্র', 'গত ৮ সপ্তাহ', weeks)}</div>
+    <div class="card"><h3>ছাত্র কোথায় আটকায়</h3><p class="muted small">অ্যাকাউন্ট থেকে কেনা পর্যন্ত</p>${funnel.map(([k, n], i) => `<div class="ga-fun"><span>${k}</span><b>${toBn(n)} জন${i ? ` · ${toBn(pct(n, funnel[0][1]))}%` : ''}</b><i style="width:${pct(n, funnel[0][1])}%"></i></div>`).join('')}</div>`;
 
   $$('[data-tab]', v).forEach((b) => b.onclick = () => open(b.dataset.tab));
   $$('[data-people]', v).forEach((b) => b.onclick = () => {
@@ -103,7 +103,7 @@ export async function renderAdvice(v, { S, students, open, openStudent }) {
     const box = v.querySelector(`#adl${b.dataset.people}`);
     box.hidden = !box.hidden;
     if (box.hidden || box.innerHTML) return;
-    box.innerHTML = t.people.slice(0, 30).map((u, i) => { const n = String(u.whatsapp || u.phone || '').replace(/^\+?88/, ''); return `<div class="ad-person"><button type="button" class="linkbtn" data-u="${i}">${esc(u.name || n || '—')}</button>${/^01\d{9}$/.test(n) ? `<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/88${n}?text=${encodeURIComponent(`${u.name ? `${u.name}, ` : ''}${t.msg}`)}">WhatsApp</a>` : ''}</div>`; }).join('') + (t.people.length > 30 ? `<p class="muted small">আরও ${toBn(t.people.length - 30)} জন আছে।</p>` : '');
+    box.innerHTML = t.people.slice(0, 30).map((u, i) => { const n = String(u.whatsapp || u.phone || '').replace(/^\+?88/, ''); return `<div class="ga-person"><button type="button" class="linkbtn" data-u="${i}">${esc(u.name || n || '—')}</button>${/^01\d{9}$/.test(n) ? `<a class="btn small" target="_blank" rel="noopener" href="https://wa.me/88${n}?text=${encodeURIComponent(`${u.name ? `${u.name}, ` : ''}${t.msg}`)}">WhatsApp</a>` : ''}</div>`; }).join('') + (t.people.length > 30 ? `<p class="muted small">আরও ${toBn(t.people.length - 30)} জন আছে।</p>` : '');
     $$('[data-u]', box).forEach((x) => x.onclick = () => { const u = users.find((y) => y.uid === t.people[+x.dataset.u].uid); if (u) openStudent(u); });
   });
 }
