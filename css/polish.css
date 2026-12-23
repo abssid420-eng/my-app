@@ -1358,3 +1358,10 @@ html[data-theme="dark"] .fchip.okc { color: #6ee7b7; border-color: #065f46; } ht
 .tl-card.over { filter: grayscale(1); opacity: .6; background: var(--card); box-shadow: none; }
 .tl-card.over .tl-name, .tl-card.over .tl-time { text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .tl-card.over:hover { opacity: .85; }
+/* application window on each calendar card */
+.tl-app { display: inline-flex; align-items: center; gap: 5px; width: fit-content; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 10px; }
+.tl-app svg { width: 13px !important; height: 13px !important; }
+.tl-app.open { background: #dcfce7; color: #166534; } .tl-app.over { background: color-mix(in srgb, var(--o-ink) 7%, transparent); color: var(--muted); } .tl-app.soon { background: #dbeafe; color: #1d4ed8; }
+html[data-theme="dark"] .tl-app.open { background: #14532d; color: #bbf7d0; } html[data-theme="dark"] .tl-app.soon { background: #1e3a8a; color: #bfdbfe; }
+.tl-badge { font-size: 10px; }
+.tl-badge { word-break: normal !important; overflow-wrap: anywhere; hyphens: none; }

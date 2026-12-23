@@ -67,6 +67,13 @@ function appState(e) {
   return null;
 }
 
+// the application window as a small line on a card
+const appChip = (e) => {
+  const a = appState(e);
+  if (!a) return '';
+  return `<span class="tl-app ${a.k}">${icon(a.k === 'open' ? 'clock' : a.k === 'over' ? 'lock' : 'calendar')} ${esc(a.t)}</span>`;
+};
+
 // Picks the targets the first time (and from "লক্ষ্য বদলাও"); resolves with the list.
 export function pickTargets(force = false) {
   const had = myTargets();
@@ -148,12 +155,15 @@ const dOf = (iso) => new Date(`${iso}T00:00:00`);
 const mainType = (e) => (e.types || []).find((x) => x !== 'unitchange' && ADM_TYPES[x]) || (e.types || [])[0] || 'varsity';
 const hueOf = (e) => (ADM_TYPES[mainType(e)] || ADM_TYPES.varsity).hue;
 // first letters of a unit, for its small badge: "জবি(A)- বিজ্ঞান (JnU-A)" -> JnU-A
+const STOP = /^(unit|change|gen|second|time|and|of|the|science|engineering|architecture|urp|urban|regional|planning|faculty|group)$/i;
 const badge = (e) => {
   const n = String(e.name);
-  const br = [...n.matchAll(/\(([A-Za-z][A-Za-z0-9\- ]{0,9})\)/g)].pop(); // the last bracket: "(JnU-A)"
-  if (br) return br[1].replace(/\s+/g, '');
-  const latin = n.match(/[A-Z][A-Za-z0-9\-]{1,8}(?![A-Za-z])/g); // "… বিশ্ববিদ্যালয়- KUET" -> KUET
-  return latin ? latin.pop() : n.replace(/[^\u0980-\u09FFA-Za-z]/g, '').slice(0, 3);
+  const br = [...n.matchAll(/\(([A-Za-z][A-Za-z0-9\- ]{0,9})\)/g)].map((m) => m[1].replace(/\s+/g, '')).filter((x) => !STOP.test(x)).pop(); // "(JnU-A)"
+  if (br && (/-/.test(br) || br.length >= 3)) return br;
+  // otherwise the first one or two codes in the name: "BUP FSSS Unit Change" -> BUP FSSS
+  const codes = (n.match(/[A-Za-z][A-Za-z0-9\-]+/g) || []).filter((x) => !STOP.test(x) && /[A-Z]/.test(x[0]));
+  if (codes.length) return codes.slice(0, codes[0].length + (codes[1] || '').length <= 9 ? 2 : 1).join(' ');
+  return br || n.replace(/[^\u0980-\u09FFA-Za-z]/g, '').slice(0, 3);
 };
 
 function drawCal(C, el, exams) {
@@ -173,6 +183,7 @@ function drawCal(C, el, exams) {
         <span class="tl-row"><span class="tl-time">${icon('clock')} ${esc(e.time || '—')}</span>${n < 0 ? '<span class="tl-left done">শেষ</span>' : n === 0 ? '<span class="tl-left hot">আজ</span>' : `<span class="tl-left ${n <= 7 ? 'hot' : ''}">${toBn(n)} দিন</span>`}</span>
         <b class="tl-name">${esc(e.name)}</b>
         <span class="tl-loc">${icon('pin')} ${esc(e.centres || '—')}</span>
+        ${n >= 0 ? appChip(e) : ''}
         <span class="tl-tags">${tags(e)}${n >= 0 && me && canApply(e, me) ? `<span class="tl-ok">${icon('check')} আবেদন করতে পারবে</span>` : ''}${c ? `<span class="vt-course">${icon('target')} কোর্স · ${taka(c.salePrice && c.saleUntil > Date.now() ? c.salePrice : c.price)}</span>` : ''}</span>
       </span>${saved().has(e.id) ? `<span class="tl-star">${icon('star')}</span>` : ''}</a>`;
   };
