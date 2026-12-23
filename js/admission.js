@@ -162,35 +162,41 @@ function drawCal(C, el, exams) {
     const g = ST.okOnly ? myGpa() : null;
     return exams.filter((e) => ST.mine ? saved().has(e.id) : (e.types || []).some((x) => ST.on.has(x) || (x === 'gst' && ST.on.has('varsity'))))
       .filter((e) => canApply(e, g))
-      .filter((e) => ST.past || daysLeft(e) >= 0)
       .filter((e) => !q || `${e.name} ${e.uni || ''} ${e.faculty || ''} ${e.centres || ''}`.toLowerCase().includes(q))
       .sort((a, b) => examTime(a) - examTime(b) || String(a.name).localeCompare(b.name));
   };
   const card = (e, um, me) => {
     const n = daysLeft(e); const c = um.get(e.id);
-    return `<a class="tl-card" href="#/admission/e/${esc(e.id)}" style="--h:${hueOf(e)}">
+    return `<a class="tl-card ${n < 0 ? 'over' : ''}" href="#/admission/e/${esc(e.id)}" style="--h:${hueOf(e)}">
       <span class="tl-badge">${esc(badge(e))}</span>
       <span class="tl-body">
         <span class="tl-row"><span class="tl-time">${icon('clock')} ${esc(e.time || '—')}</span>${n < 0 ? '<span class="tl-left done">শেষ</span>' : n === 0 ? '<span class="tl-left hot">আজ</span>' : `<span class="tl-left ${n <= 7 ? 'hot' : ''}">${toBn(n)} দিন</span>`}</span>
         <b class="tl-name">${esc(e.name)}</b>
         <span class="tl-loc">${icon('pin')} ${esc(e.centres || '—')}</span>
-        <span class="tl-tags">${tags(e)}${me && canApply(e, me) ? `<span class="tl-ok">${icon('check')} আবেদন করতে পারবে</span>` : ''}${c ? `<span class="vt-course">${icon('target')} কোর্স · ${taka(c.salePrice && c.saleUntil > Date.now() ? c.salePrice : c.price)}</span>` : ''}</span>
+        <span class="tl-tags">${tags(e)}${n >= 0 && me && canApply(e, me) ? `<span class="tl-ok">${icon('check')} আবেদন করতে পারবে</span>` : ''}${c ? `<span class="vt-course">${icon('target')} কোর্স · ${taka(c.salePrice && c.saleUntil > Date.now() ? c.salePrice : c.price)}</span>` : ''}</span>
       </span>${saved().has(e.id) ? `<span class="tl-star">${icon('star')}</span>` : ''}</a>`;
   };
+  const groupsOf = (arr) => { const gs = []; for (const e of arr) { const g = gs[gs.length - 1]; if (g && g.date === e.date) g.items.push(e); else gs.push({ date: e.date, items: [e] }); } return gs; };
+  const dayHtml = (g, um, me, over) => { const d = dOf(g.date); return `<section class="tl-day ${over ? 'over' : ''}" id="d-${g.date}">
+        <div class="tl-date"><b>${toBn(d.getDate())}</b><span>${MS[d.getMonth()]}</span><small>${WD[d.getDay()]}</small></div>
+        <div class="tl-items">${g.items.map((e) => card(e, um, me)).join('')}</div></section>`; };
   const body = () => {
     const um = unitMap || new Map(); const me = myGpa();
-    const list = listOf(); const shown = list.slice(0, ST.show);
-    const groups = [];
-    for (const e of shown) { const g = groups[groups.length - 1]; if (g && g.date === e.date) g.items.push(e); else groups.push({ date: e.date, items: [e] }); }
-    return `${groups.map((g) => { const d = dOf(g.date); return `<section class="tl-day" id="d-${g.date}">
-        <div class="tl-date"><b>${toBn(d.getDate())}</b><span>${MS[d.getMonth()]}</span><small>${WD[d.getDay()]}</small></div>
-        <div class="tl-items">${g.items.map((e) => card(e, um, me)).join('')}</div></section>`; }).join('')
-      || `<div class="card empty-state"><div class="big">${icon(ST.mine ? 'star' : 'calendar')}</div>${ST.mine ? 'এখনো কোনো পরীক্ষা লিস্টে রাখোনি — পরীক্ষার পাতায় "লিস্টে রাখো" চাপো' : exams.length ? 'এই খোঁজে কোনো পরীক্ষা নেই' : 'ক্যালেন্ডার শীঘ্রই আসছে'}</div>`}
-      ${list.length > ST.show ? `<button type="button" class="btn ghost block" id="vtMore">আরও ${toBn(list.length - ST.show)}টি দেখো</button>` : ''}`;
+    const all = listOf();
+    const up = all.filter((e) => daysLeft(e) >= 0);
+    const over = all.filter((e) => daysLeft(e) < 0).sort((a, b) => examTime(b) - examTime(a)); // latest finished first
+    const shown = up.slice(0, ST.show);
+    // finished exams come after all the upcoming ones are on screen
+    const overShown = shown.length < up.length ? [] : over.slice(0, Math.max(0, ST.show - up.length) + 10);
+    const list = up.concat(over);
+    return `${groupsOf(shown).map((g) => dayHtml(g, um, me, false)).join('')}
+      ${overShown.length ? `<h3 class="tl-over-h">${icon('check')} শেষ হওয়া পরীক্ষা <small>${toBn(over.length)}টি</small></h3>${groupsOf(overShown).map((g) => dayHtml(g, um, me, true)).join('')}` : ''}
+      ${shown.length || overShown.length ? '' : `<div class="card empty-state"><div class="big">${icon(ST.mine ? 'star' : 'calendar')}</div>${ST.mine ? 'এখনো কোনো পরীক্ষা লিস্টে রাখোনি — পরীক্ষার পাতায় "লিস্টে রাখো" চাপো' : exams.length ? 'এই খোঁজে কোনো পরীক্ষা নেই' : 'ক্যালেন্ডার শীঘ্রই আসছে'}</div>`}
+      ${shown.length + overShown.length < list.length ? `<button type="button" class="btn ghost block" id="vtMore">আরও ${toBn(list.length - shown.length - overShown.length)}টি দেখো</button>` : ''}`;
   };
   // the strip of exam days: tap one to jump there
   const strip = () => {
-    const days = [...new Set(listOf().map((e) => e.date))];
+    const days = [...new Set(listOf().filter((e) => daysLeft(e) >= 0).map((e) => e.date))];
     return days.map((iso) => { const d = dOf(iso); const k = listOf().filter((e) => e.date === iso).length;
       return `<button type="button" class="ds-day" data-day="${iso}"><small>${WD[d.getDay()]}</small><b>${toBn(d.getDate())}</b><span>${MS[d.getMonth()]}</span><i>${'•'.repeat(Math.min(3, k))}</i></button>`; }).join('');
   };
@@ -204,8 +210,7 @@ function drawCal(C, el, exams) {
       <label class="vt-search">${icon('search')}<input id="vtQ" placeholder="বিশ্ববিদ্যালয় বা ইউনিট খোঁজো" value="${esc(ST.q)}"></label>
       <div class="vt-seg2"><button type="button" data-m="0" class="${ST.mine ? '' : 'on'}">সব</button><button type="button" data-m="1" class="${ST.mine ? 'on' : ''}">${icon('star')} আমার (${toBn(saved().size)})</button></div>
     </div>
-    <div class="chip-row">${g0 ? `<button type="button" class="fchip okc ${ST.okOnly ? 'on' : ''}" id="vtOk" title="SSC ${f2(g0.ssc)} · HSC ${f2(g0.hsc)}">${icon('checkCircle')} আমি যোগ্য</button>` : `<button type="button" class="fchip okc" id="vtGoElig">${icon('checkCircle')} যোগ্যতা যাচাই</button>`}${Object.entries(ADM_TYPES).map(([k, v]) => `<button type="button" data-f="${k}" style="--h:${v.hue}" class="fchip ${ST.on.has(k) ? 'on' : ''}"><i></i>${v.name}</button>`).join('')}
-      <button type="button" class="fchip ghost ${ST.past ? 'on' : ''}" id="vtPast">${icon('clock')} শেষ হওয়াগুলো</button></div>
+    <div class="chip-row">${g0 ? `<button type="button" class="fchip okc ${ST.okOnly ? 'on' : ''}" id="vtOk" title="SSC ${f2(g0.ssc)} · HSC ${f2(g0.hsc)}">${icon('checkCircle')} আমি যোগ্য</button>` : `<button type="button" class="fchip okc" id="vtGoElig">${icon('checkCircle')} যোগ্যতা যাচাই</button>`}${Object.entries(ADM_TYPES).map(([k, v]) => `<button type="button" data-f="${k}" style="--h:${v.hue}" class="fchip ${ST.on.has(k) ? 'on' : ''}"><i></i>${v.name}</button>`).join('')}</div>
     <div class="date-strip" id="vtStrip"></div>
     <div id="vtList"></div>`;
   const refresh = () => {
@@ -226,7 +231,6 @@ function drawCal(C, el, exams) {
   if ($('#vtOk', el)) $('#vtOk', el).onclick = (ev) => { ST.okOnly = !ST.okOnly; ev.currentTarget.classList.toggle('on', ST.okOnly); refresh(); };
   if ($('#vtGoElig', el)) $('#vtGoElig', el).onclick = () => { const b = document.querySelector('[data-tab="elig"]'); if (b) b.click(); };
   $('#vtQ', el).oninput = (ev) => { ST.q = ev.target.value; ST.show = 15; refresh(); };
-  $('#vtPast', el).onclick = (ev) => { ST.past = !ST.past; ev.currentTarget.classList.toggle('on', ST.past); refresh(); };
   $$('[data-f]', el).forEach((b) => b.onclick = () => { const k = b.dataset.f; ST.on.has(k) ? ST.on.delete(k) : ST.on.add(k); b.classList.toggle('on'); refresh(); });
 }
 

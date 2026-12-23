@@ -1350,3 +1350,11 @@ html[data-theme="dark"] .fchip.okc { color: #6ee7b7; border-color: #065f46; } ht
 .dl-item { width: 190px; padding: 6px 8px; }
 .dl-ring { width: 34px; height: 34px; } .dl-ring b { width: 26px; height: 26px; font-size: 12px; }
 .vt-wrap { gap: 10px; }
+/* finished admission exams: still listed, but faded and struck through */
+.tl-over-h { display: flex; align-items: center; gap: 6px; margin: 18px 4px 8px; font-size: 14px; color: var(--muted); }
+.tl-over-h small { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--o-ink) 7%, transparent); }
+.tl-over-h svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2.4; }
+.tl-day.over .tl-date { background: color-mix(in srgb, var(--o-ink) 5%, var(--card)); color: var(--muted); }
+.tl-card.over { filter: grayscale(1); opacity: .6; background: var(--card); box-shadow: none; }
+.tl-card.over .tl-name, .tl-card.over .tl-time { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.tl-card.over:hover { opacity: .85; }
