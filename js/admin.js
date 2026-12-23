@@ -981,7 +981,7 @@ async function renderTickets(v) {
           <span class="chip ${t.status === 'open' ? 'warn' : t.status === 'answered' ? 'ok' : 'gray'}">${t.status === 'open' ? 'খোলা' : t.status === 'answered' ? 'উত্তর দেওয়া' : 'বন্ধ'}</span></div>
         <div class="small muted">${loc ? `${esc(loc.levelName)} · ${esc(loc.subject.name)} · ${esc(loc.chapter.name)}` : ''} · ${fmtDate(t.createdAt)}
           ${t.wantsVideo ? ` · <span class="chip">${ic('video')} ভিডিও ক্লাস চায়</span>` : ''}</div>
-        ${t.question ? `<details style="margin:8px 0"><summary class="small">প্রশ্নটি দেখুন</summary>${questionHtml(t.question, { reveal: true, picked: t.picked ?? -1 })}</details>` : ''}
+        ${t.question ? `<details style="margin:8px 0"><summary class="small">প্রশ্ন ও ব্যাখ্যা দেখুন</summary>${questionHtml(t.question, { reveal: true, picked: t.picked ?? -1, showExpl: true })}${t.question.expl ? '' : '<div data-xp><p class="small muted" style="margin:6px 2px">ব্যাখ্যা খোঁজা হচ্ছে…</p></div>'}</details>` : ''}
         <p style="margin:8px 0">${t.kind === 'doubt' ? `<span class="chip">ভাইয়া-আপুকে প্রশ্ন · ${esc(t.subject || '')}</span><br>` : ''}<b>ছাত্রের মেসেজ:</b> ${esc(t.message || '')}</p>
         ${t.img && String(t.img).startsWith('data:image/') ? `<img class="tk-img" alt="ছাত্রের দেওয়া ছবি" src="${esc(t.img)}">` : ''}
         <div class="row" style="margin-bottom:10px"><span class="small">${ic('users')} দায়িত্বে:</span>
@@ -1000,6 +1000,16 @@ async function renderTickets(v) {
             <option value="closed" ${t.status === 'closed' ? 'selected' : ''}>বন্ধ</option>
           </select>
           <button class="btn" data-save>পাঠান / সেভ</button></div></div>`);
+      // ticket saved without an explanation: look up the latest one in the chapter when the admin opens it
+      const xp = $('[data-xp]', el);
+      if (xp) $('details', el).addEventListener('toggle', async function once(e) {
+        if (!e.target.open) return;
+        e.target.removeEventListener('toggle', once);
+        let q = null;
+        try { q = (await S.getQuestions(t.chapterKey || '')).find((x) => x.id === (t.qid || t.question.id)); } catch { /* offline */ }
+        xp.innerHTML = q && q.expl ? explHtml(q, t.picked ?? -1)
+          : '<p class="small muted" style="margin:6px 2px">এই প্রশ্নে কোনো ব্যাখ্যা দেওয়া নেই — উত্তরে নিজে বুঝিয়ে লিখুন।</p>';
+      });
       $('[data-save]', el).onclick = async () => {
         const reply = $('[data-r]', el).value.trim();
         let status = $('[data-s]', el).value;
