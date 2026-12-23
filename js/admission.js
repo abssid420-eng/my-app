@@ -45,12 +45,14 @@ function whyNot(e, g) {
   return r;
 }
 const canApply = (e, g) => !g || !whyNot(e, g).length;
-const gcal = (e) => { const d = e.date.replace(/-/g, ''); const n = new Date(`${e.date}T00:00:00`); n.setDate(n.getDate() + 1); const d2 = n.toISOString().slice(0, 10).replace(/-/g, ''); return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`ভর্তি পরীক্ষা: ${e.name}`)}&dates=${d}/${d2}&details=${encodeURIComponent(`সময়: ${e.time || ''}\nকেন্দ্র: ${e.centres || ''}`)}`; };
+const gcal = (e) => { const d = e.date.replace(/-/g, ''); const d2 = new Date(Date.parse(`${e.date}T00:00:00Z`) + 864e5).toISOString().slice(0, 10).replace(/-/g, ''); return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`ভর্তি পরীক্ষা: ${e.name}`)}&dates=${d}/${d2}&details=${encodeURIComponent(`সময়: ${e.time || ''}\nকেন্দ্র: ${e.centres || ''}`)}`; };
 // an exam belongs to my targets when it carries one of them (gst counts as varsity)
 const mine = (e, t) => !t || !t.length || (e.types || []).some((x) => t.includes(x) || (x === 'gst' && t.includes('varsity')));
 
-const startOfDay = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
-export const examTime = (e) => new Date(`${e.date}T00:00:00`).getTime();
+const startOfDay = (ms) => ms - ((ms + 216e5) % 864e5); // Bangladesh midnight
+// an admission date-time typed in Bangladesh time ("2026-12-10T23:59" or "2026-12-10"), as a timestamp on any phone
+const bdAt = (v) => { if (!v) return 0; const x = String(v); if (/[zZ]|[+-]\d\d:\d\d$/.test(x)) return Date.parse(x); return Date.parse(`${(x.length <= 10 ? `${x}T00:00` : x).slice(0, 16)}:00+06:00`); };
+export const examTime = (e) => new Date(`${e.date}T00:00:00+06:00`).getTime(); // midnight in Bangladesh
 const daysLeft = (e) => Math.round((examTime(e) - startOfDay(Date.now())) / DAY);
 const bnDate = (iso, year = false) => { if (!iso) return ''; const d = new Date(`${iso}T00:00:00`); return `${toBn(d.getDate())} ${MONTHS[d.getMonth()]}${year ? `, ${toBn(d.getFullYear())}` : ''}`; };
 const leftChip = (e) => {
@@ -63,7 +65,7 @@ const tags = (e) => (e.types || []).map((t) => ADM_TYPES[t] ? `<span class="vt-t
 // application window: before, open (with days left), or over
 function appState(e) {
   const now = Date.now();
-  const s = e.appStart ? new Date(e.appStart).getTime() : 0; const f = e.appEnd ? new Date(e.appEnd).getTime() : 0;
+  const s = bdAt(e.appStart); const f = bdAt(e.appEnd);
   if (f && now > f) return { k: 'over', t: 'আবেদনের সময় শেষ' };
   if (s && now < s) return { k: 'soon', t: `আবেদন শুরু ${bnDate(e.appStart.slice(0, 10))}` };
   if (f) return { k: 'open', t: `আবেদন চলছে · ${toBn(Math.max(0, Math.ceil((f - now) / DAY)))} দিন বাকি`, pct: s ? Math.min(100, Math.max(0, ((now - s) / (f - s)) * 100)) : 50 };
@@ -150,7 +152,7 @@ async function renderAdmissionInner(C, sub = '', id = '') {
           <span class="ah-num ${n ? '' : 'today'}"><b>${n ? toBn(n) : 'আজ'}</b>${n ? '<small>দিন</small>' : ''}</span>
           <span class="ah-txt"><small>${sv.has(next.id) ? 'আমার লিস্টের পরের পরীক্ষা' : 'তোমার লক্ষ্যের পরের পরীক্ষা'}</small><b>${esc(next.name)}</b><em>${bnDate(next.date)} · ${esc(next.time || '')}</em></span>
           <span class="ah-go">${icon('next')}</span></a>` : '<p class="ah-none">সামনে কোনো পরীক্ষা নেই</p>'}
-        <div class="ah-stats"><span><b>${toBn(up.length)}</b>সামনের পরীক্ষা</span><span><b>${toBn(sv.size)}</b>আমার লিস্টে</span><span><b>${toBn(up.filter((e) => { const f = e.appEnd ? new Date(e.appEnd).getTime() : 0; return f > Date.now(); }).length)}</b>আবেদন চলছে</span></div>
+        <div class="ah-stats"><span><b>${toBn(up.length)}</b>সামনের পরীক্ষা</span><span><b>${toBn(sv.size)}</b>আমার লিস্টে</span><span><b>${toBn(up.filter((e) => { const f = bdAt(e.appEnd); return f > Date.now(); }).length)}</b>আবেদন চলছে</span></div>
       </section>
       <div class="vt-tabs2" role="tablist"><button type="button" data-tab="cal" class="${ST.tab === 'cal' ? 'on' : ''}">${icon('calendar')}<span>ক্যালেন্ডার</span></button><button type="button" data-tab="elig" class="${ST.tab === 'elig' ? 'on' : ''}">${icon('checkCircle')}<span>যোগ্যতা</span></button><button type="button" data-tab="prep" class="${ST.tab === 'prep' ? 'on' : ''}">${icon('target')}<span>প্রস্তুতি</span></button></div>
       <div id="vtBody"></div></div>`;
@@ -228,11 +230,11 @@ function drawCal(C, el, exams) {
       return `<button type="button" class="ds-day" data-day="${iso}"><small>${WD[d.getDay()]}</small><b>${toBn(d.getDate())}</b><span>${MS[d.getMonth()]}</span><i>${'•'.repeat(Math.min(3, k))}</i></button>`; }).join('');
   };
   const now = Date.now();
-  const closing = exams.filter((e) => { const f = e.appEnd ? new Date(e.appEnd).getTime() : 0; const s = e.appStart ? new Date(e.appStart).getTime() : 0; return f > now && f - now < 10 * DAY && (!s || s <= now); })
-    .sort((a, b) => new Date(a.appEnd) - new Date(b.appEnd));
+  const closing = exams.filter((e) => { const f = bdAt(e.appEnd); const s = bdAt(e.appStart); return f > now && f - now < 10 * DAY && (!s || s <= now); })
+    .sort((a, b) => bdAt(a.appEnd) - bdAt(b.appEnd));
   const g0 = myGpa();
   el.innerHTML = `${closing.length ? `<section class="dl-box"><div class="dl-h"><span class="dl-ico">${icon('alert')}</span><b>আবেদন শেষ হচ্ছে</b><small>${toBn(closing.length)}টি</small></div>
-      <div class="dl-row">${closing.map((e) => { const left = Math.max(0, Math.ceil((new Date(e.appEnd) - now) / DAY)); return `<a href="#/admission/e/${esc(e.id)}" class="dl-item"><span class="dl-ring" style="--p:${Math.max(6, 100 - left * 10)}"><b>${toBn(left)}</b></span><span><b>${esc(e.name)}</b><small>দিন বাকি</small></span></a>`; }).join('')}</div></section>` : ''}
+      <div class="dl-row">${closing.map((e) => { const left = Math.max(0, Math.ceil((bdAt(e.appEnd) - now) / DAY)); return `<a href="#/admission/e/${esc(e.id)}" class="dl-item"><span class="dl-ring" style="--p:${Math.max(6, 100 - left * 10)}"><b>${toBn(left)}</b></span><span><b>${esc(e.name)}</b><small>দিন বাকি</small></span></a>`; }).join('')}</div></section>` : ''}
     <div class="cal-tools has-f">
       <button type="button" class="f-btn ${nFilters() ? 'on' : ''}" id="vtFilter">${icon('sliders')}<span>ফিল্টার</span>${nFilters() ? `<b>${toBn(nFilters())}</b>` : ''}</button>
       <label class="vt-search">${icon('search')}<input id="vtQ" placeholder="বিশ্ববিদ্যালয় বা ইউনিট খোঁজো" value="${esc(ST.q)}"></label>

@@ -9,7 +9,7 @@ export const setTexCtx = (ctx) => { C = ctx; };
 const stKey = () => 'mcqpro_tex_' + C.user.uid;
 export const runningTex = () => { try { return JSON.parse(localStorage.getItem(stKey()) || 'null'); } catch { return null; } };
 const subIdOf = (eid) => `${eid}_${C.user.uid}`;
-const overdue = (e) => e.due && Date.now() > new Date(e.due + 'T23:59:59').getTime();
+const overdue = (e) => e.due && Date.now() > new Date(e.due + 'T23:59:59+06:00').getTime();
 let photos = {}; // written-part photos while the exam runs: { cqIndex: [dataURL] }
 
 async function myExams() {

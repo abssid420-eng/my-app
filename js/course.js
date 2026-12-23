@@ -15,7 +15,7 @@ import { heroHtml, resumeHtml, statsHtml, statsOf, curriculumHtml, overviewHtml,
 let C = null; // the shop context from app.js
 export const setCardCtx = (ctx) => { C = ctx; };
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
-const fmtDT = (t) => { const d = new Date(t); return `${fmtDate(t)} · ${toBn(String(d.getHours()).padStart(2, '0'))}:${toBn(String(d.getMinutes()).padStart(2, '0'))}`; };
+const fmtDT = (t) => { const d = new Date(new Date(t).getTime() + 216e5); d.getHours = d.getUTCHours; d.getMinutes = d.getUTCMinutes; return `${fmtDate(t)} · ${toBn(String(d.getHours()).padStart(2, '0'))}:${toBn(String(d.getMinutes()).padStart(2, '0'))}`; };
 const mmss = (s) => `${toBn(Math.floor(s / 60))}:${toBn(String(Math.floor(s % 60)).padStart(2, '0'))}`;
 const visible = (x) => !x.demo || !!C.staff;
 const paid = () => ((C.wallet() || {}).paid) || {};

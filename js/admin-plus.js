@@ -41,7 +41,7 @@ let C = null; // { S, user, role, cur, metas, adminName }
 export const setPlusCtx = (ctx) => { C = ctx; };
 const S = () => C.S;
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
-const fmtDT = (t) => { if (!t) return ''; const d = new Date(t); return `${fmtDate(t)} ${toBn(String(d.getHours()).padStart(2, '0'))}:${toBn(String(d.getMinutes()).padStart(2, '0'))}`; };
+const fmtDT = (t) => { if (!t) return ''; const d = new Date(new Date(t).getTime() + 216e5); d.getHours = d.getUTCHours; d.getMinutes = d.getUTCMinutes; return `${fmtDate(t)} ${toBn(String(d.getHours()).padStart(2, '0'))}:${toBn(String(d.getMinutes()).padStart(2, '0'))}`; };
 const toLocalInput = (t) => { if (!t) return ''; const d = new Date(t - new Date(t).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 const fromLocalInput = (s) => (s ? new Date(s).getTime() : 0);
 const mins = (ms) => Math.round((ms || 0) / 60000);
@@ -116,7 +116,7 @@ export async function renderDashboard(v) {
   // per-day series for the chart
   const series = cur.map((dk) => {
     const us = daily[dk] || {};
-    const a = new Date(dk + 'T00:00:00').getTime();
+    const a = new Date(dk + 'T00:00:00+06:00').getTime();
     return {
       dk,
       active: Object.keys(us).length,

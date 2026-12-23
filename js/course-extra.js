@@ -57,7 +57,7 @@ export function mistakeBook(el, secs, pg, save, back) {
 }
 
 // ---------- study plan ----------
-const day0 = (t) => new Date(new Date(t).toDateString()).getTime();
+const day0 = (t) => { const ms = new Date(t).getTime(); return ms - ((ms + 216e5) % 864e5); }; // Bangladesh midnight
 export function todayPlan(secs, pg) {
   if (!pg.plan || !pg.plan.end) return null;
   const all = flat(secs); const left = all.filter((l) => !pg.done[l.id]);
@@ -80,10 +80,10 @@ export function planCard(secs, pg) {
     <div class="row"><button class="btn small ghost" data-plan="1">তারিখ বদলাও</button><button class="btn small ghost" data-ics="1">ক্যালেন্ডারে রিমাইন্ডার</button></div></div>`;
 }
 export function askPlan(secs, pg, save, done) {
-  const min = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const min = new Date(Date.now() + 86400000 + 216e5).toISOString().slice(0, 10);
   const md = modal(`<h2>পড়ার প্ল্যান</h2><label class="field"><span>কোন তারিখের মধ্যে শেষ করবে?</span><input type="date" id="pd" min="${min}" value="${pg.plan && pg.plan.end ? new Date(pg.plan.end).toISOString().slice(0, 10) : new Date(Date.now() + 45 * 86400000).toISOString().slice(0, 10)}"></label><p class="small muted">${toBn(flat(secs).filter((l) => !pg.done[l.id]).length)}টি লেসন বাকি।</p><div class="row-end"><button class="btn" id="pgo">ঠিক আছে</button></div>`);
   $('#pgo', md.el).onclick = () => {
-    const end = new Date($('#pd', md.el).value).getTime();
+    const end = new Date(`${$('#pd', md.el).value}T23:59:59+06:00`).getTime(); // end of that day in Bangladesh
     if (!end || end < Date.now()) return toast('সামনের একটা তারিখ দাও', 'bad');
     pg.plan = { start: Date.now(), end }; save(); md.close(); done(); return null;
   };
@@ -95,7 +95,7 @@ export function calendarFile(c, live, pg) {
   const url = `${location.origin}${location.pathname}#/course/${c.id}`;
   const ev = (uid, start, mins, title, extra = []) => ['BEGIN:VEVENT', `UID:${uid}@orbit-academy`, `DTSTAMP:${z(Date.now())}`, `DTSTART:${z(start)}`, `DTEND:${z(start + mins * 60000)}`, `SUMMARY:${clean(title)}`, `DESCRIPTION:${url}`, ...extra, 'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', `DESCRIPTION:${clean(title)}`, 'END:VALARM', 'END:VEVENT'];
   const rows = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Orbit Academy//Course//BN'];
-  if (pg.plan && pg.plan.end > Date.now()) { const at = new Date(); at.setHours(20, 0, 0, 0); rows.push(...ev(`${c.id}-study`, at.getTime(), 45, `পড়ার সময়: ${c.title}`, [`RRULE:FREQ=DAILY;UNTIL=${z(pg.plan.end + 86400000)}`])); }
+  if (pg.plan && pg.plan.end > Date.now()) { const at = new Date((Date.now() - ((Date.now() + 216e5) % 864e5)) + 14 * 3600000); /* 8 pm in Bangladesh */ rows.push(...ev(`${c.id}-study`, at.getTime(), 45, `পড়ার সময়: ${c.title}`, [`RRULE:FREQ=DAILY;UNTIL=${z(pg.plan.end + 86400000)}`])); }
   for (const l of (live || []).filter((x) => x.at > Date.now())) rows.push(...ev(`${c.id}-${l.at}`, l.at, 60, `লাইভ ক্লাস: ${l.title}`));
   rows.push('END:VCALENDAR');
   const a = document.createElement('a');

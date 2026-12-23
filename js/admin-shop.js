@@ -10,7 +10,7 @@ let C = null; // { S, user, role, adminName, cur }
 export const setShopAdminCtx = (ctx) => { C = ctx; };
 const S = () => C.S;
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
-const dk = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dk = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 const levelOpts = (v) => `<option value="">সব লেভেল</option><option value="ssc" ${v === 'ssc' ? 'selected' : ''}>SSC</option><option value="hsc" ${v === 'hsc' ? 'selected' : ''}>HSC</option>`;
 const refundOnce = (uid, amount, note, col, id, patch) => S().credit(uid, amount, 'refund', note, C.adminName(), { txId: `refund_${col}_${id}`, mark: { col, id, flag: 'refunded', patch: { refunded: true, ...patch } } });
 

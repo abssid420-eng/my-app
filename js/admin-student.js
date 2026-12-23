@@ -6,7 +6,7 @@ import { teamXpCard } from './engage.js';
 
 const DAY = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
-const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const dayKey = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 const daysBack = (n, end = Date.now()) => Array.from({ length: n }, (_, i) => dayKey(end - (n - 1 - i) * DAY));
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);

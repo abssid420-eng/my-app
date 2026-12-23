@@ -4,7 +4,7 @@ import { $, $$, esc, toBn, toast, modal, confirmBox, once, ic, fmtDate, compress
 import { hhmm, WEEK } from './shop.js';
 import { MIN_FEE } from './counsel.js';
 
-const dk = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dk = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 const key = (b) => `${b.date}${String(b.start).padStart(4, '0')}`;
 const wa = (phone, text) => `https://wa.me/${/^01\d{9}$/.test(phone || '') ? `88${phone}` : ''}?text=${encodeURIComponent(text)}`;
 

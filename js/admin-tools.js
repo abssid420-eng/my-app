@@ -74,7 +74,7 @@ export function monthlyReport({ month, orders, stats, prods, costs, cfg }) {
   const os = orders.filter((o) => (o.createdAt || 0) >= a && (o.createdAt || 0) < b);
   const live = os.filter((o) => o.status !== 'cancelled');
   const rev = live.reduce((s, o) => s + (o.total || 0), 0);
-  const c = {}; for (const s of stats) { const t = new Date(s.id + 'T00:00:00').getTime(); if (t >= a && t < b) for (const [k, n] of Object.entries(s.c || {})) c[k] = (c[k] || 0) + n; }
+  const c = {}; for (const s of stats) { const t = new Date(s.id + 'T00:00:00+06:00').getTime(); if (t >= a && t < b) for (const [k, n] of Object.entries(s.c || {})) c[k] = (c[k] || 0) + n; }
   const costOf = (id) => { const v = (costs || {})[id]; if (v != null) return v; const p = prods.find((x) => x.id === id); return p && p.type === 'bundle' ? (p.includes || []).reduce((s, x) => s + ((costs || {})[x] || 0), 0) : 0; };
   const cogs = live.reduce((s, o) => s + (o.items || []).reduce((t, i) => t + costOf(i.id) * (i.qty || 1), 0), 0);
   const courier = live.length * (cfg.courierCost || 0);

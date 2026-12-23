@@ -15,7 +15,7 @@ let from = '';
 let to = '';
 let timer = null;
 
-const key = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const key = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 const noon = (dk) => new Date(`${dk}T12:00:00`).getTime();
 const dur = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? `${toBn(Math.floor(m / 60))} ঘ ${toBn(m % 60)} মি` : `${toBn(m)} মি`; };
 const hourName = (h) => `${toBn(h % 12 || 12)}${h < 12 ? (h < 5 ? ' রাত' : ' সকাল') : h < 16 ? ' দুপুর' : h < 19 ? ' বিকাল' : ' রাত'}`;
@@ -75,7 +75,7 @@ export async function renderStudio(v, ctx) {
   // ---- realtime: the last 60 minutes in 5-minute steps ----
   const real = Array.from({ length: 12 }, (_, i) => {
     const t = new Date(now - (11 - i) * 300000);
-    const slot = t.getHours() * 12 + Math.floor(t.getMinutes() / 5);
+    const slot = Math.floor(((+t + 216e5) % 864e5) / 300000); // Bangladesh time
     return { ago: (11 - i) * 5, who: slotsOf(key(t.getTime()), slot, 1).map((r) => r.uid) };
   });
   const online = rows(key(now)).filter((r) => now - (r.last || 0) < 5 * 60000);

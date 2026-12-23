@@ -9,7 +9,7 @@ import { $, $$, esc, toBn, toast, modal, questionHtml, progressBar, ic, icon, sh
 let C = null; // context from app.js
 export const setStudyCtx = (ctx) => { C = ctx; };
 const DAY = 86400000;
-const dk = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dk = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 
 // chapters of the student's own level, standard and version that they may open
 function myKeys() {

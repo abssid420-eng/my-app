@@ -9,8 +9,8 @@ export async function renderToday(el, S, can) {
   if (!el) return;
   const soft = (p) => p.catch(() => []);
   const none = Promise.resolve([]);
-  const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const dayKey = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
+  const start = new Date((Date.now() - ((Date.now() + 216e5) % 864e5)));
   const t0 = start.getTime(), y0 = t0 - DAY;
   const [guests, mine, leads, tops, tickets, reports, prods, cfg, sms, stT, stY, users, txs] = await Promise.all([
     can('shop') || can('pack') ? soft(S.list('guestOrders')) : none,

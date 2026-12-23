@@ -84,7 +84,7 @@ export function bottomBar({ nav, tab, badges, can, open, menu }) {
 // a friendly line on top of the dashboard
 export function greet(el) {
   const now = new Date();
-  const h = now.getHours();
+  const h = new Date(now.getTime() + 216e5).getUTCHours();
   const hello = h < 5 ? 'শুভ রাত্রি' : h < 12 ? 'শুভ সকাল' : h < 17 ? 'শুভ দুপুর' : 'শুভ সন্ধ্যা';
   const day = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'][now.getDay()];
   const box = document.createElement('div');

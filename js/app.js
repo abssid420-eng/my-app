@@ -489,8 +489,7 @@ function exProg(key, mode) {
 function touchStreak() {
   const t = today();
   if (prog.streak.last === t) return;
-  const y = new Date(Date.now() - 86400000);
-  const ys = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+  const ys = new Date(Date.now() - 86400000 + 216e5).toISOString().slice(0, 10);
   // streak only counts days with practice; it is advanced in recordAnswer
   if (prog.streak.last !== ys && prog.streak.last !== t) prog.streak.n = prog.streak.n && prog.streak.last ? prog.streak.n : 0;
 }
@@ -508,8 +507,7 @@ function recordAnswer(key, q, picked, gapSec) {
   }
   const t = today();
   if (prog.streak.last !== t) {
-    const y = new Date(Date.now() - 86400000);
-    const ys = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+    const ys = new Date(Date.now() - 86400000 + 216e5).toISOString().slice(0, 10);
     prog.streak.n = prog.streak.last === ys ? prog.streak.n + 1 : 1;
     prog.streak.best = Math.max(prog.streak.best || 0, prog.streak.n);
     prog.streak.last = t;
@@ -531,7 +529,7 @@ function recordAnswer(key, q, picked, gapSec) {
     prog.red[t] = (prog.red[t] || 0) + 1;
     for (const d of Object.keys(prog.red).sort().slice(0, -120)) delete prog.red[d];
   }
-  if ((prog.days[t] || 0) === 150 || (new Date().getHours() < 5 && (prog.days[t] || 0) === 20)) toast('অনেক পড়েছ! একটু বিশ্রাম নাও, পানি খাও — ঘুমিয়ে পড়লে মনে থাকে বেশি।', 'ok');
+  if ((prog.days[t] || 0) === 150 || (new Date(Date.now() + 216e5).getUTCHours() < 5 && (prog.days[t] || 0) === 20)) toast('অনেক পড়েছ! একটু বিশ্রাম নাও, পানি খাও — ঘুমিয়ে পড়লে মনে থাকে বেশি।', 'ok');
   plus.countAnswer(ok, !tried);
   if (ok) {
     prog.tot.c++;
@@ -1104,7 +1102,7 @@ function renderHome() {
   const active = Object.entries(prog.locks).filter(([lk, key]) => lk.startsWith(level + '_') && lk.endsWith('.' + track + '.' + curVer()) && index[key] && !isPassed(key)).map(([, key]) => key);
   const weak = weakSpots(level, track);
 
-  const hour = new Date().getHours();
+  const hour = new Date(Date.now() + 216e5).getUTCHours();
   const greet = hour < 5 ? 'শুভ রাত্রি' : hour < 12 ? 'শুভ সকাল' : hour < 17 ? 'শুভ দুপুর' : 'শুভ সন্ধ্যা';
   // the one thing to do next: the chapter whose test is running, else the last one practised
   const mineKey = (key) => { const sb = splitBank(key); return sb.track === track && sb.ver === curVer() && sb.ck.startsWith(level + '_') && index[key]; };
@@ -1234,7 +1232,7 @@ function renderHome() {
 // Topics answered at least 5 times with under 70% correct, weakest first.
 // this week at a glance: questions, days studied, the change from last week and the weakest topics
 function weekReport(weak) {
-  const dayKey = (n) => { const d = new Date(Date.now() - n * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const dayKey = (n) => new Date(Date.now() - n * 86400000 + 216e5).toISOString().slice(0, 10);
   const sum = (from, to) => { let t = 0; let days = 0; for (let i = from; i < to; i++) { const v = prog.days[dayKey(i)] || 0; t += v; if (v) days++; } return { t, days }; };
   const now = sum(0, 7); const last = sum(7, 14);
   if (!now.t && !last.t) return '';
@@ -1262,8 +1260,7 @@ function weakSpots(level, track, limit = 3) {
 }
 
 function isYesterday(d) {
-  const y = new Date(Date.now() - 86400000);
-  return d === `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
+  return d === new Date(Date.now() - 86400000 + 216e5).toISOString().slice(0, 10);
 }
 
 function chapterRow(key, showSubject = false) {
@@ -2231,7 +2228,7 @@ const initials = (name) => (name || '?').trim().split(/\s+/).map((w) => w[0]).sl
 const avatarHtml = (size = 84) => (profile || {}).photo
   ? `<img class="avatar" src="${esc(profile.photo)}" alt="" style="width:${size}px;height:${size}px">`
   : `<span class="avatar" style="width:${size}px;height:${size}px;font-size:${Math.round(size / 2.6)}px">${esc(initials(profile.name))}</span>`;
-const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dayKey = (d) => new Date(+d + 216e5).toISOString().slice(0, 10); // Bangladesh date, whatever the phone's time zone
 
 // All model tests of the current version and standard, newest first.
 function allTests() {
@@ -2454,9 +2451,9 @@ async function squareImage(file, size) {
 // 12-week activity grid, Saturday-first columns like a calendar.
 function heatmap() {
   const weeks = 12;
-  const end = new Date();
+  const end = new Date((Date.now() - ((Date.now() + 216e5) % 864e5))); // Bangladesh midnight today
   const start = new Date(end.getTime() - (weeks * 7 - 1) * 86400000);
-  start.setDate(start.getDate() - ((start.getDay() + 1) % 7)); // back to Saturday
+  start.setTime(start.getTime() - ((new Date(start.getTime() + 216e5).getUTCDay() + 1) % 7) * 86400000); // back to Saturday
   const max = Math.max(1, ...Object.values(prog.days));
   let cells = '';
   for (let d = new Date(start); d <= end; d = new Date(d.getTime() + 86400000)) {
@@ -2486,9 +2483,9 @@ function sparkline(list) {
 function last7() {
   const days = [];
   for (let k = 6; k >= 0; k--) {
-    const d = new Date(Date.now() - k * 86400000);
-    const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    days.push({ label: ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'][d.getDay()], n: prog.days[ds] || 0 });
+    const d = new Date(Date.now() - k * 86400000 + 216e5); // Bangladesh time, read with the UTC getters
+    const ds = d.toISOString().slice(0, 10);
+    days.push({ label: ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'][d.getUTCDay()], n: prog.days[ds] || 0 });
   }
   const max = Math.max(1, ...days.map((d) => d.n));
   return `<p class="small muted" style="margin-top:8px">গত ৭ দিনে কত প্রশ্নের উত্তর দিয়েছ</p>

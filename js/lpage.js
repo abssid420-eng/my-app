@@ -104,7 +104,7 @@ export async function renderLp(id, { preview, swap } = {}) {
   if (!preview) {
     pixel.initPixel(lp.pixelId, { am: !!(C().settings || {}).pxAM });
     pixel.viewProduct(main);
-    const k = `orbit_lpv_${lp.id}_${new Date().toDateString()}`;
+    const k = `orbit_lpv_${lp.id}_${new Date(Date.now() + 216e5).toISOString().slice(0, 10)}`;
     if (!localStorage.getItem(k) && !C().staff) { localStorage.setItem(k, '1'); C().S.bumpCount('lpstats', lp.id); }
     if (lp.abOn) an.hit('lv' + ab + '_' + lp.id);
   }

@@ -5,7 +5,7 @@
 // Each count is sent once per browser session (a reload does not count twice).
 let S = null;
 export const setAnalyticsStore = (store) => { S = store; };
-const day = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const day = () => new Date(Date.now() + 216e5).toISOString().slice(0, 10); // Bangladesh date
 const safe = (s) => String(s || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
 const staffSeen = () => localStorage.getItem('orbit_is_staff') === '1';
 export const markStaff = (on) => { if (on) localStorage.setItem('orbit_is_staff', '1'); else localStorage.removeItem('orbit_is_staff'); };

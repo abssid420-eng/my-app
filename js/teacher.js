@@ -15,7 +15,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ''; throw
 let S = null, user = null, role = null, me = null, cur = null, index = {};
 const root = $('#root');
 const DAY = 86400000;
-const dk = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dk = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const myName = () => (me && me.name) || user.name || (user.email || '').split('@')[0] || 'শিক্ষক';
 const go = (h) => { if (location.hash === h) route(); else location.hash = h; };

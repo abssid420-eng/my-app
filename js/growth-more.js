@@ -9,7 +9,7 @@ import { installNow, isInstalled } from './install.js';
 let C = null;
 export const setMoreCtx = (ctx) => { C = ctx; };
 const DAY = 86400000;
-const dk = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dk = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 const firstName = () => String((C.profile || {}).name || 'শিক্ষার্থী').trim();
 
 // ---------------- the sections on the growth page ----------------

@@ -25,9 +25,9 @@ export const ring = (pct, cls = '') => {
 
 // consecutive study days up to today (or yesterday, so the day is not lost before the evening)
 export function streakOf(pg) {
-  const days = new Set(Object.values(pg.done || {}).map((t) => new Date(t).setHours(0, 0, 0, 0)));
+  const days = new Set(Object.values(pg.done || {}).map((t) => t - ((t + 216e5) % 864e5)));
   const day = 86400000;
-  let d = new Date().setHours(0, 0, 0, 0);
+  let d = (Date.now() - ((Date.now() + 216e5) % 864e5));
   if (!days.has(d)) d -= day;
   let n = 0;
   while (days.has(d)) { n++; d -= day; }

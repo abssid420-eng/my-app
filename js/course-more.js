@@ -83,7 +83,7 @@ export function pointsOf(pg) {
 }
 export function badgesOf(pg, total) {
   const done = Object.values(pg.done || {}); const quiz = Object.values(pg.quiz || {});
-  const days = [...new Set(done.map((t) => new Date(t).setHours(0, 0, 0, 0)))].sort((a, b) => a - b);
+  const days = [...new Set(done.map((t) => t - ((t + 216e5) % 864e5)))].sort((a, b) => a - b);
   let run = 0; let best = 0; days.forEach((d, i) => { run = i && Math.round((d - days[i - 1]) / 86400000) === 1 ? run + 1 : 1; best = Math.max(best, run); });
   return [
     ['🌱', 'প্রথম পা', 'প্রথম লেসন শেষ', done.length >= 1], ['📚', 'মনোযোগী', '৫টি লেসন', done.length >= 5],

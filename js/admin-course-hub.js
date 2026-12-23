@@ -41,7 +41,7 @@ export async function renderCourseHub(v, C) {
   return null;
 
   function overview() {
-    const today = new Date().setHours(0, 0, 0, 0);
+    const today = (Date.now() - ((Date.now() + 216e5) % 864e5));
     const income = (from, to) => money.filter((t) => t.at >= from && t.at < to).reduce((a, t) => a - (t.amount || 0), 0);
     const joined = (from, to) => enrols.filter((e) => e.at >= from && e.at < to).length;
     const now = Date.now() + 1;
@@ -127,7 +127,7 @@ export async function renderCourseHub(v, C) {
       if (code.length < 3) return toast('অন্তত ৩ অক্ষরের কোড দিন (ইংরেজি অক্ষর/সংখ্যা)', 'bad');
       if ($('#kP', el).value === '' || price < 0) return toast('কুপনে দাম কত হবে লিখুন', 'bad');
       if (await S.getOne('courseCoupons', code).catch(() => null)) return toast('এই কোড আগে থেকেই আছে', 'bad');
-      const until = $('#kU', el).value ? new Date(`${$('#kU', el).value}T23:59:59`).getTime() : 0;
+      const until = $('#kU', el).value ? new Date(`${$('#kU', el).value}T23:59:59+06:00`).getTime() : 0;
       try { await S.setOne('courseCoupons', code, { cid: $('#kS', el).value, price, until }, false); toast('কুপন তৈরি হলো', 'ok'); reload(); } catch (e) { toast(e.message, 'bad'); }
       return null;
     });

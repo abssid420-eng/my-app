@@ -12,7 +12,7 @@ export const KINDS = {
   notice: { id: 'notice', ic: 'megaphone', icon: '📢', name: 'শুধু ঘোষণা/অফার', hint: 'ব্যানারে একটা খবর বা অফার দেখানো, অংশগ্রহণ লাগে না' },
 };
 
-export const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+export const dayKey = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 
 // where the campaign is in time
 export function phase(ev, t = Date.now()) {

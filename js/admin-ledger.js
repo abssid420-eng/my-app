@@ -8,7 +8,7 @@ import { $, $$, esc, toBn, toast, once, fmtDate, confirmBox } from './ui.js';
 
 const tk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const CATS = { print: 'ছাপা', rent: 'ভাড়া', salary: 'বেতন', ads: 'অ্যাড', courier: 'কুরিয়ার', pack: 'প্যাকেজিং', net: 'ইন্টারনেট/সফটওয়্যার', other: 'অন্যান্য' };
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date(Date.now() + 216e5).toISOString().slice(0, 10); // Bangladesh date
 const monthOf = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
 export async function renderLedger(v, X) {

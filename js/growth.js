@@ -14,9 +14,9 @@ import { effective } from './coupon.js';
 let C = null;
 export const setGrowthCtx = (ctx) => { C = ctx; };
 const DAY = 86400000;
-const dk = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dk = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 // the week starts on Saturday (school week in Bangladesh)
-const weekStart = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); const back = (d.getDay() + 1) % 7; return d.getTime() - back * DAY; };
+const weekStart = (t = Date.now()) => { const d0 = t - ((t + 216e5) % DAY); const back = (new Date(d0 + 216e5).getUTCDay() + 1) % 7; return d0 - back * DAY; }; // Saturday, Bangladesh time
 
 // ---------------- numbers from the student's own progress ----------------
 export function statsOf(prog) {

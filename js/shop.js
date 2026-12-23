@@ -15,7 +15,7 @@ export const setShopCtx = (ctx) => { C = ctx; setCardCtx(ctx); };
 export const shopCtx = () => C;
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const DAY = 86400000;
-const dk = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dk = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 export const hhmm = (m) => { const h = Math.floor(m / 60); const mm = m % 60; const ap = h < 12 ? 'সকাল' : h < 16 ? 'দুপুর' : h < 18 ? 'বিকাল' : 'সন্ধ্যা'; return `${ap} ${toBn(((h + 11) % 12) + 1)}:${toBn(String(mm).padStart(2, '0'))}`; };
 export const WEEK = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
 export const DURS = [15, 30, 45, 60, 90, 120];
@@ -175,7 +175,7 @@ export async function renderTutors() {
 export function freeStarts(t, date, dur, taken) {
   const wd = new Date(date + 'T12:00:00').getDay();
   const wins = ((t.avail || {})[wd] || []);
-  const nowMin = date === dk(Date.now()) ? new Date().getHours() * 60 + new Date().getMinutes() + 60 : -1;
+  const nowMin = date === dk(Date.now()) ? Math.floor(((Date.now() + 216e5) % 864e5) / 60000) + 60 : -1;
   const out = [];
   // each free window is { a: startMinute, b: endMinute } (Firestore keeps no lists inside lists)
   for (const { a, b } of wins) {

@@ -10,8 +10,9 @@ export async function renderAsk(root, { S, user, profile, subjects, notifyTeam }
   let mine = [];
   try { mine = (await S.myTickets(user.uid)).filter((t) => t.kind === 'doubt'); } catch (e) { root.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
   if (!location.hash.startsWith('#/ask')) return;
-  const today = new Date().toDateString();
-  const left = PER_DAY - mine.filter((t) => new Date(t.createdAt).toDateString() === today).length;
+  const bdDay = (t) => new Date(new Date(t).getTime() + 216e5).toISOString().slice(0, 10);
+  const today = bdDay(Date.now());
+  const left = PER_DAY - mine.filter((t) => bdDay(t.createdAt || 0) === today).length;
   let img = '';
   root.innerHTML = `<section class="plan-hero"><p>কোনো অংক বা প্রশ্নে আটকে গেছ?</p><h1>ভাইয়া-আপুকে প্রশ্ন করো</h1></section>
     ${left > 0 ? `<div class="card"><label class="field"><span>বিষয়</span><select id="akS">${subjects.map((s) => `<option>${esc(s)}</option>`).join('')}<option>অন্যান্য</option></select></label>

@@ -4,7 +4,7 @@ import { $$, esc, toBn, ic } from './ui.js';
 
 const DAY = 86400000;
 const WEEKDAY = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
-const dk = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dk = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 const tk = (n) => `৳${toBn(Math.round(n || 0).toLocaleString('en-IN'))}`;
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 const sum = (a, f) => a.reduce((t, x) => t + (Number(f(x)) || 0), 0);

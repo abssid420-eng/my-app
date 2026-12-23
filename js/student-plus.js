@@ -33,7 +33,7 @@ export async function refresh() {
   if (!wallet) { wallet = { balance: 0, planUntil: 0, free: [], joined: {}, unavailable: true }; }
 }
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
-const fmtDT = (t) => { const d = new Date(t); return `${fmtDate(t)} ${toBn(String(d.getHours()).padStart(2, '0'))}:${toBn(String(d.getMinutes()).padStart(2, '0'))}`; };
+const fmtDT = (t) => { const d = new Date(new Date(t).getTime() + 216e5); d.getHours = d.getUTCHours; d.getMinutes = d.getUTCMinutes; return `${fmtDate(t)} ${toBn(String(d.getHours()).padStart(2, '0'))}:${toBn(String(d.getMinutes()).padStart(2, '0'))}`; };
 const planActive = () => wallet && wallet.planUntil > Date.now();
 // events meant for this student (level / version / group)
 const mine = (ev) => {
@@ -53,7 +53,7 @@ for (const e of ['pointerdown', 'pointermove', 'keydown', 'scroll', 'wheel', 'to
 const inUse = () => document.hasFocus() && Date.now() - touched < (document.querySelector('#root iframe, #root video') ? 900 : idleSec) * 1000;
 let idleSec = 180;
 export const setIdle = (s) => { if (Number(s) >= 30) idleSec = Number(s); };
-const slotNow = () => { const d = new Date(); return d.getHours() * 12 + Math.floor(d.getMinutes() / 5); };
+const slotNow = () => Math.floor(((Date.now() + 216e5) % 864e5) / 300000); // 5-minute slot of the day, Bangladesh time
 const AREAS = { practice: 'practice', exam: 'test', test: 'test', weekly: 'weekly', course: 'course', courses: 'course', shop: 'shop', book: 'shop', books: 'shop', points: 'points', ranking: 'points', review: 'review' };
 const areaNow = () => AREAS[(location.hash.split('/')[1] || '').split('?')[0]] || 'other';
 function addTime(ms) {

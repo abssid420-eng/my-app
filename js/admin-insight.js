@@ -9,7 +9,7 @@ import { CANCEL_REASONS } from './admin-shop.js';
 
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
-const dk = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dk = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 const CH = { direct: ['🔗', 'সরাসরি / লিংক'], fb: ['📘', 'Facebook'], fbad: ['📢', 'Facebook অ্যাড (UTM)'], google: ['🔍', 'Google অ্যাড'], search: ['🔍', 'সার্চ'], youtube: ['▶️', 'YouTube'], refer: ['🎁', 'বন্ধুর রেফার'], other: ['🌐', 'অন্য সাইট'] };
 const RANGES = [[1, 'আজ'], [7, '৭ দিন'], [30, '৩০ দিন'], [90, '৯০ দিন']];
 let days = 7;
@@ -20,12 +20,12 @@ export async function renderInsight(v, X) {
   const safe = (p) => p.catch(() => []);
   const [stats, orders, guests, prods, lps, carts, reviews, wait, cfg, costs, exps] = await Promise.all([safe(S.list('stats')), safe(S.list('orders')), safe(S.list('guestOrders')), safe(S.list('products')), safe(S.list('landings')), safe(S.list('carts')), safe(S.list('reviews')), safe(S.list('waitlist')), S.getAppSettings().catch(() => ({})), S.getOne('secrets', 'costs').catch(() => null), safe(S.list('expenses'))]);
   const now = Date.now();
-  const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+  const today0 = new Date((Date.now() - ((Date.now() + 216e5) % 864e5)));
   const from = today0.getTime() - (days - 1) * 86400000;
   const prevFrom = from - days * 86400000;
   const inRange = (t, a, b) => t >= a && t < b;
   // counters summed over a period
-  const sumStats = (a, b) => { const c = {}; for (const s of stats) { const t = new Date(s.id + 'T00:00:00').getTime(); if (inRange(t, a, b)) for (const [k, n] of Object.entries(s.c || {})) c[k] = (c[k] || 0) + n; } return c; };
+  const sumStats = (a, b) => { const c = {}; for (const s of stats) { const t = new Date(s.id + 'T00:00:00+06:00').getTime(); if (inRange(t, a, b)) for (const [k, n] of Object.entries(s.c || {})) c[k] = (c[k] || 0) + n; } return c; };
   const cur = sumStats(from, now + 1);
   const prev = sumStats(prevFrom, from);
   const all = [...orders.map((o) => ({ ...o, _col: 'orders' })), ...guests.map((o) => ({ ...o, _col: 'guestOrders' }))];

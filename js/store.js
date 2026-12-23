@@ -924,7 +924,7 @@ async function firebaseStore() {
   };
   return s;
 }
-const dayOf = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dayOf = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 
 // ---------------- Local demo ----------------
 function idb() {

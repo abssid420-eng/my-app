@@ -8,7 +8,7 @@ import { loadXp } from './engage.js';
 export const MIN_FEE = 50;
 const DUR = 10;
 const DAY = 86400000;
-const dk = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dk = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 const av = (t) => `<span class="tutor-av" style="${t.photo ? `background-image:url('${esc(t.photo)}')` : ''}">${t.photo ? '' : esc((t.name || '?').slice(0, 1))}</span>`;
 let pick = { id: '', date: '', who: 'guardian', note: '' };
 

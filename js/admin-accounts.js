@@ -8,7 +8,7 @@
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, once, fmtDate, compressImage } from './ui.js';
 
 const tk = (n) => `${n < 0 ? '−' : ''}৳${toBn(Math.abs(Math.round(n || 0)).toLocaleString('en-IN'))}`;
-const dk = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const dk = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
 const mk = (t) => dk(t).slice(0, 7);
 const noon = (s) => new Date(`${s}T12:00:00`).getTime();
 const MONTHS = ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রি', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'];

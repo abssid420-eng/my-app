@@ -114,14 +114,12 @@ export function fmtTime(sec) {
 
 export function fmtDate(ts) {
   if (!ts) return '';
-  const d = new Date(ts);
-  return toBn(`${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`);
+  const d = new Date(new Date(ts).getTime() + 216e5); // Bangladesh date, whatever the phone's time zone
+  return toBn(`${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`);
 }
 
-export const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
+// today's date in Bangladesh (UTC+6), the same day the server counts, whatever the phone's time zone
+export const today = () => new Date(Date.now() + 216e5).toISOString().slice(0, 10);
 
 // Renders one question. opts: { number, picked, reveal, showExpl, interactive }
 // Questions that share one উদ্দীপক stay together, in their original order.

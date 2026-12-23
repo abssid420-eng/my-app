@@ -142,7 +142,7 @@ export async function renderAdmissionAdmin(v, { S }) {
   };
   const draw = () => {
     const list = exams.filter((e) => !q || `${e.name} ${e.centres}`.toLowerCase().includes(q)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date(Date.now() + 216e5).toISOString().slice(0, 10);
     v.innerHTML = `<div class="card">
       <h2>${ic('calendar')} ভর্তি ক্যালেন্ডার</h2>
       <p class="small">ছাত্ররা অ্যাপে <b>হোম → ভর্তি প্রস্তুতি</b>-তে এই তালিকা দেখে (HSC ছাত্রদের হোমে বক্স আসে, পরের পরীক্ষার কাউন্টডাউনসহ)।
@@ -156,7 +156,7 @@ export async function renderAdmissionAdmin(v, { S }) {
       <div class="row"><button class="btn" id="aNew">${ic('plus')} নতুন পরীক্ষা</button><a class="btn ghost" href="${app('#/admission')}" target="_blank">${ic('eye')} লাইভে দেখো</a>
         <input class="input" id="aQ" placeholder="খুঁজুন" value="${esc(q)}" style="max-width:220px"></div>
       <p class="small muted">মোট ${toBn(exams.length)}টি · সামনে ${toBn(exams.filter((e) => e.date >= today).length)}টি</p></div>
-      ${(() => { const soon = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+      ${(() => { const soon = new Date(Date.now() + 30 * 86400000 + 216e5).toISOString().slice(0, 10);
         const noRes = exams.filter((e) => e.date < today && !e.resultLink);
         const noInfo = exams.filter((e) => e.date >= today && e.date <= soon && (!(e.links || []).length || !e.appEnd));
         return noRes.length || noInfo.length ? `<div class="card" style="border:1.5px solid #f59e0b"><h3>${ic('alert')} যা দেখা দরকার</h3>
