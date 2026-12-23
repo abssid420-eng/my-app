@@ -1413,3 +1413,7 @@ html[data-theme="dark"] .wh-sug { color: #bbf7d0; border-color: #166534; } html[
 .wh-in { flex: 1; min-width: 0; min-height: 42px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--o-ink) 14%, transparent); background: var(--bg); color: var(--o-ink); padding: 0 14px; font: inherit; font-size: 14px; }
 .wh-send { width: 42px; height: 42px; border-radius: 50%; border: 0; display: grid; place-items: center; background: #25d366; color: #fff; cursor: pointer; flex: none; } .wh-send svg { width: 22px; height: 22px; }
 @media print { .wh-wrap { display: none !important; } }
+.wh-fab { position: relative; display: inline-block; }
+.wh-off { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--card); background: #6b7280; color: #fff; font-size: 10px; line-height: 1; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.wh-off:hover { background: #374151; }
+.wh-wrap.open .wh-off { display: none; }

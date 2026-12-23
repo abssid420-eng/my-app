@@ -29,9 +29,20 @@ function context() {
   return { hint: 'কিছু জানতে চাও?', list: ['কিভাবে শুরু করব?', 'ফ্রি কী কী পাওয়া যায়?', 'সাবস্ক্রিপশনের দাম কত?', 'কোর্স আর বই সম্পর্কে জানতে চাই'] };
 }
 
+// which page the message came from, kept short: a book or a course gets its short link (it also shows
+// a preview card in WhatsApp); other pages just their name. WhatsApp always shows the whole text to the
+// sender before sending: nothing in a wa.me message can be hidden from them.
+const NAMES = { '': 'হোম', courses: 'কোর্স', learn: 'শিখো', shop: 'বইয়ের দোকান', cart: 'কার্ট', orders: 'অর্ডার', wallet: 'ওয়ালেট', plan: 'প্ল্যান', admission: 'ভর্তি প্রস্তুতি', app: 'অ্যাপ', rules: 'নিয়মকানুন', page: 'তথ্য', free: 'ফ্রি টেস্ট', counsel: 'পরামর্শ', tutors: 'শিক্ষক' };
+function from() {
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  const site = 'https://orbitacademyonline.com';
+  if ((parts[0] === 'book' || parts[0] === 'lp') && parts[1]) return `\n${site}/b/${parts[1]}`;
+  if ((parts[0] === 'course' || parts[0] === 'cl') && parts[1]) return `\n${site}/c/${parts[1]}`;
+  return NAMES[parts[0]] != null ? ` (${NAMES[parts[0]]} থেকে)` : '';
+}
 const send = (msg) => {
   const n = String(ORG.whatsapp || '01940397703').replace(/\D/g, '');
-  const text = `আসসালামু আলাইকুম, ${msg}\n\n(পাতা: ${location.href})`;
+  const text = `আসসালামু আলাইকুম, ${msg}${from()}`;
   window.open(`https://wa.me/${n.startsWith('88') ? n : '88' + n}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 };
 
@@ -47,12 +58,13 @@ function build() {
       <form class="wh-form"><input class="wh-in" maxlength="300" placeholder="নিজের প্রশ্ন লেখো…" aria-label="নিজের প্রশ্ন"><button class="wh-send" aria-label="WhatsApp-এ পাঠাও">${ICON}</button></form>
     </div>
     <div class="wh-tip" hidden><span></span><button type="button" class="wh-tipx" aria-label="বন্ধ">✕</button></div>
-    <button type="button" class="wh-btn" aria-label="WhatsApp-এ জিজ্ঞেস করো">${ICON}</button>`;
+    <span class="wh-fab"><button type="button" class="wh-btn" aria-label="WhatsApp-এ জিজ্ঞেস করো">${ICON}</button><button type="button" class="wh-off" aria-label="বোতামটা লুকাও" title="লুকাও">✕</button></span>`;
   document.body.appendChild(box);
   const panel = box.querySelector('.wh-panel'); const tip = box.querySelector('.wh-tip');
   const open = (on) => { panel.hidden = !on; box.classList.toggle('open', on); if (on) { tip.hidden = true; fill(); } };
   box.querySelector('.wh-btn').onclick = () => open(panel.hidden);
   box.querySelector('.wh-x').onclick = () => open(false);
+  box.querySelector('.wh-off').onclick = () => { localStorage.setItem('whOff', String(Date.now())); open(false); update(); };
   tip.querySelector('span').onclick = () => open(true);
   box.querySelector('.wh-tipx').onclick = () => { tip.hidden = true; localStorage.setItem('whTipOff', String(Date.now())); };
   box.querySelector('.wh-form').onsubmit = (e) => { e.preventDefault(); const v = box.querySelector('.wh-in').value.trim(); if (v) { send(v); box.querySelector('.wh-in').value = ''; } };
@@ -73,7 +85,8 @@ function hint() {
 }
 function update() {
   if (!box) build();
-  const on = SHOW.has(pageOf()) && !isStudy();
+  const off = Date.now() - Number(localStorage.getItem('whOff') || 0) < 7 * DAY; // closed with the x: hidden for a week
+  const on = SHOW.has(pageOf()) && !isStudy() && !off;
   box.hidden = !on;
   box.classList.toggle('with-nav', document.body.classList.contains('has-bnav'));
   if (!on) { box.querySelector('.wh-panel').hidden = true; box.classList.remove('open'); clearTimeout(tipTimer); return; }
