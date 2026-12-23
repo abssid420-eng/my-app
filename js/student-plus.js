@@ -135,11 +135,13 @@ export function access(key) {
   if (!paywallOn(st) || !wallet || wallet.unavailable) return { ok: true };
   if (planActive()) return { ok: true };
   const ck = chapterOf(key);
-  if (wallet.free.includes(ck)) return { ok: true, free: true };
+  // free chapters are for SSC/HSC (the board standard); admission standards are never free
+  const admission = (String(key).split('.')[1] || 'board') !== 'board';
+  if (wallet.free.includes(ck) && !admission) return { ok: true, free: true };
   // bought a book that comes with this subject's practice
   if ((wallet.owned || []).includes(ck.split('_').slice(0, 2).join('_'))) return { ok: true, owned: true };
-  const left = freeLimit(st) - wallet.free.length;
-  return { ok: false, left };
+  const left = admission ? 0 : freeLimit(st) - wallet.free.length;
+  return { ok: false, left, admission };
 }
 // Ask before using a free chapter, or show the plans. Resolves true when the chapter may open.
 export async function guardChapter(key) {
@@ -157,13 +159,13 @@ export async function guardChapter(key) {
       return true;
     } catch (e) { toast(e.message, 'bad'); return false; }
   }
-  showPlans(name);
+  showPlans(name, a.admission);
   return false;
 }
-export function showPlans(name = '') {
+export function showPlans(name = '', admission = false) {
   const ps = plans(C.settings);
   const md = modal(`<h2>${ic('unlock')} সব অধ্যায় খুলে ফেলো</h2>
-    <p class="muted">${name ? `<b>${esc(name)}</b> খুলতে সাবস্ক্রিপশন লাগবে। ` : ''}তোমার ${toBn(freeLimit(C.settings))}টি ফ্রি অধ্যায় শেষ। একটা প্ল্যান নিলে সব বিষয়ের সব অধ্যায় খোলা থাকবে।</p>
+    <p class="muted">${name ? `<b>${esc(name)}</b> খুলতে সাবস্ক্রিপশন লাগবে। ` : ''}${admission ? 'ভর্তি প্রস্তুতির অধ্যায় ফ্রি নয় — ফ্রি অধ্যায় শুধু SSC ও HSC-র জন্য।' : `তোমার ${toBn(freeLimit(C.settings))}টি ফ্রি অধ্যায় শেষ।`} একটা প্ল্যান নিলে সব বিষয়ের সব অধ্যায় খোলা থাকবে।</p>
     <p class="plan-only"><b>কোর্স, বই ও লাইভ ক্লাস আলাদা।</b></p>
     <div class="plan-grid">${ps.map((p) => `<div class="plan ${p.id === 'yearly' ? 'best' : ''}">${p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}
       <h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div><p class="small muted">${esc(p.note)}</p>
