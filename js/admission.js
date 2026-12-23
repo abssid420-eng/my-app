@@ -96,7 +96,15 @@ export async function admissionBanner(slot, S) {
 
 const ST = { tab: 'cal', q: '', show: 15, past: false, on: null, okOnly: false };
 
+// never a blank page: show what went wrong and a way to try again
 export async function renderAdmission(C, sub = '', id = '') {
+  try { await renderAdmissionInner(C, sub, id); } catch (e) {
+    console.error('admission', e);
+    C.root.innerHTML = `<div class="card empty-state"><div class="big">${icon('alert')}</div>পাতাটা খোলা যায়নি।<br><small class="muted">${esc(e && e.message || e)}</small><br><button class="btn" id="adRetry">আবার চেষ্টা করো</button></div>`;
+    const b = document.getElementById('adRetry'); if (b) b.onclick = () => location.reload();
+  }
+}
+async function renderAdmissionInner(C, sub = '', id = '') {
   const { root, setTop, S, go } = C;
   setTop('ভর্তি প্রস্তুতি', true);
   root.innerHTML = '<div class="ad-wrap"><div class="card skel" style="height:140px"></div><div class="card skel" style="height:300px"></div></div>';
@@ -130,7 +138,7 @@ export async function renderAdmission(C, sub = '', id = '') {
     if (ST.tab === 'elig') return drawElig(C, $('#adBody', root), data.exams, () => { ST.tab = 'cal'; ST.okOnly = true; draw(); });
     drawCal(C, $('#adBody', root), data.exams);
   };
-  draw();
+  await draw();
   void go;
 }
 

@@ -352,7 +352,7 @@ async function guestRoute() {
     case 'login': return renderAuth('login');
     case 'signup': return renderAuth('signup');
     case 'courses': return shop.renderCourses(false);
-    case 'admission': return import('./admission.js').then((m) => m.renderAdmission({ root, setTop, S, go }, parts[1] || '', parts[2] || ''));
+    case 'admission': return import('./admission.js').then((m) => m.renderAdmission({ root, setTop, S, go }, parts[1] || '', parts[2] || '')).catch((e) => { root.innerHTML = `<div class="card empty-state">পাতাটা খোলা যায়নি (${esc(e.message)})।<br><button class="btn" onclick="location.reload()">আবার চেষ্টা করো</button></div>`; });
     case 'course': return shop.renderCourse(parts[1], parts[2]);
     case 'cert': return shop.renderCert(parts[1]);
     case 'cl': return shop.renderCourseLanding(parts[1]);
@@ -912,7 +912,7 @@ function route() {
     case 'daily': return study.renderDaily();
     case 'learn': return shop.renderLearn();
     case 'courses': return shop.renderCourses(parts[1] === 'mine');
-    case 'admission': return import('./admission.js').then((m) => m.renderAdmission({ root, setTop, S, go }, parts[1] || '', parts[2] || ''));
+    case 'admission': return import('./admission.js').then((m) => m.renderAdmission({ root, setTop, S, go }, parts[1] || '', parts[2] || '')).catch((e) => { root.innerHTML = `<div class="card empty-state">পাতাটা খোলা যায়নি (${esc(e.message)})।<br><button class="btn" onclick="location.reload()">আবার চেষ্টা করো</button></div>`; });
     case 'course': return shop.renderCourse(parts[1], parts[2]);
     case 'app': return installPage();
     case 'cert': return shop.renderCert(parts[1]);
