@@ -210,6 +210,8 @@ $$('.topbar .logo-sm, .topbar .title').forEach((x) => { x.style.cursor = 'pointe
 const homeShown = () => $('#homeBtn').classList.toggle('hidden', !location.hash.replace(/^#\/?/, '').split('?')[0]);
 window.addEventListener('hashchange', homeShown);
 homeShown();
+// floating WhatsApp help on home, course, book and wallet pages (loaded after the page is up)
+setTimeout(() => import('./wa-help.js').then((m) => m.initWaHelp()).catch(() => {}), 1500);
 $('#menuBtn').innerHTML = ic('menu');
 $('#backBtn').onclick = () => { if (history.length > 1) history.back(); else go('#/'); };
 $('#menuBtn').onclick = openMenu;
