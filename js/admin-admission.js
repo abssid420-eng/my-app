@@ -15,6 +15,27 @@ const textToTables = (txt) => String(txt || '').split(/\n\s*\n/).map((b) => {
 }).filter((t) => t.rows.length);
 const lines = (txt) => String(txt || '').split('\n').map((x) => x.trim()).filter(Boolean);
 const dtv = (iso) => (iso ? String(iso).slice(0, 16) : '');
+// the subjects a unit is examined in, read from its marks table (for the package's description)
+const unitSubjectsText = (e) => {
+  const text = (e.tables || []).flatMap((t) => (t.rows || []).map((r) => (r.c || r).join(' '))).join(' ');
+  const w = [['পদার্থবিজ্ঞান', /পদার্থ|physics/i], ['রসায়ন', /রসায়ন|chemistry/i], ['গণিত', /গণিত|math/i], ['জীববিজ্ঞান', /জীব|biology/i], ['ইংরেজি', /ইংরেজি|english/i], ['বাংলা', /বাংলা|bangla/i], ['সাধারণ জ্ঞান', /সাধারণ জ্ঞান|general knowledge|gk/i], ['আইসিটি', /আইসিটি|ict/i]];
+  const t = text.normalize('NFD'); // য় is written two ways
+  return w.filter(([, re]) => new RegExp(re.source.normalize('NFD'), 'i').test(t)).map(([n]) => n);
+};
+// one package (a course) per unit: bought from the wallet like any course; until the exam day it also
+// opens every chapter of the app (subDays), and the team adds the unit's model tests as lessons
+function unitCourse(e, price) {
+  const subs = unitSubjectsText(e);
+  const days = Math.max(15, Math.min(120, Math.ceil((new Date(`${e.date}T23:59:59`).getTime() - Date.now()) / 86400000)));
+  return {
+    title: `${e.name} — ভর্তি প্রস্তুতি`, subject: subs.join(', ') || 'ভর্তি প্রস্তুতি', level: 'admission', group: (e.groups || []).length === 1 ? e.groups[0] : '',
+    adm: [...new Set((e.types || []).map((t) => (t === 'gst' ? 'varsity' : t)))], type: 'recorded', badge: 'ইউনিট প্রস্তুতি',
+    desc: `${e.name} ভর্তি পরীক্ষার জন্য প্রস্তুতি প্যাকেজ।${subs.length ? ` পরীক্ষার বিষয়: ${subs.join(', ')}।` : ''} কিনলে পরীক্ষার দিন পর্যন্ত অ্যাপের সব অধ্যায়ের প্র্যাকটিস ও মডেল টেস্ট খোলা থাকবে, আর এই ইউনিটের মানবণ্টন অনুযায়ী মডেল টেস্ট এই প্যাকেজে যোগ হবে।`,
+    highlights: [...subs.map((x) => `${x}: অধ্যায়ভিত্তিক প্র্যাকটিস ও মডেল টেস্ট`), 'ইউনিটের মানবণ্টন অনুযায়ী পূর্ণাঙ্গ মডেল টেস্ট', 'ভুল প্রশ্নের রিভিশন ও ব্যাখ্যা'],
+    forWhom: [`${e.name}-এ আবেদন করা শিক্ষার্থী`], price, mrp: 0, salePrice: 0, saleUntil: 0, includes: [], inBundles: [],
+    subDays: days, outline: [], lessonsCount: 0, hours: 0, certificate: false, published: false, admExam: e.id, createdAt: Date.now(),
+  };
+}
 const newId = () => `x${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 export async function renderAdmissionAdmin(v, { S }) {
@@ -24,6 +45,7 @@ export async function renderAdmissionAdmin(v, { S }) {
   let courses = [];
   try { courses = (await S.list('courses')).filter((c) => c.level === 'admission'); } catch { /* none */ }
   let q = '';
+  let pubN = courses.filter((c) => c.admExam && c.published).length;
   const save = async () => { await S.setOne('config', 'admission', { exams }, false); dropAdmissionCache(); toast('সেভ হয়েছে ✅', 'ok'); draw(); };
   const draw = () => {
     const list = exams.filter((e) => !q || `${e.name} ${e.centres}`.toLowerCase().includes(q)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -41,11 +63,41 @@ export async function renderAdmissionAdmin(v, { S }) {
       <div class="row"><button class="btn" id="aNew">${ic('plus')} নতুন পরীক্ষা</button><a class="btn ghost" href="${app('#/admission')}" target="_blank">${ic('eye')} লাইভে দেখো</a>
         <input class="input" id="aQ" placeholder="খুঁজুন" value="${esc(q)}" style="max-width:220px"></div>
       <p class="small muted">মোট ${toBn(exams.length)}টি · সামনে ${toBn(exams.filter((e) => e.date >= today).length)}টি</p></div>
+      <div class="card"><h3>${ic('target')} ইউনিট প্রস্তুতি প্যাকেজ</h3>
+        <p class="small">প্রতিটা ইউনিটের জন্য একটা প্যাকেজ (কোর্স) — ছাত্র হোমে ইউনিট বাছলে "প্রস্তুতি নাও" দেখে, ওয়ালেট থেকে কেনে। কিনলে পরীক্ষার দিন পর্যন্ত অ্যাপের সব অধ্যায় খোলা থাকে। ইউনিটের মডেল টেস্ট "কোর্স" মেনু থেকে প্যাকেজে লেসন হিসেবে যোগ করুন।</p>
+        <p class="small muted">প্যাকেজ আছে ${toBn(exams.filter((e) => e.prepCourse).length)}/${toBn(exams.length)}টি ইউনিটে · পাবলিশ ${toBn(pubN)}টি</p>
+        <div class="row"><label class="field" style="max-width:140px"><span>দাম (৳)</span><input id="uPrice" class="input" type="number" min="0" value="199"></label>
+          <button class="btn" id="uMake">${ic('plus')} বাকি ইউনিটের প্যাকেজ বানাও (খসড়া)</button>
+          <button class="btn ghost" id="uPub">${ic('check')} সব প্যাকেজ পাবলিশ</button><button class="btn ghost" id="uUnpub">সব আনপাবলিশ</button></div></div>
       <div class="card">${list.map((e) => `<div class="row-between" style="padding:8px 0;border-top:1px solid var(--line)">
         <span><b>${esc(e.name)}</b><br><span class="small muted">${esc(e.date)} · ${esc(e.time || '')} · ${(e.types || []).map((t) => ADM_TYPES[t] ? ADM_TYPES[t].name : t).join(', ')}${e.date < today ? ' · <b>শেষ</b>' : ''}${(e.links || []).length || e.circular ? '' : ' · <b style="color:#dc2626">লিংক নেই</b>'}</span></span>
         <span class="row"><a class="btn small ghost" href="${app(`#/admission/e/${esc(e.id)}`)}" target="_blank">${ic('eye')}</a><button class="btn small ghost" data-ed="${esc(e.id)}">${ic('edit')}</button><button class="btn small ghost" data-del="${esc(e.id)}">${ic('trash')}</button></span></div>`).join('') || '<p class="muted">কোনো পরীক্ষা নেই</p>'}</div>`;
     $('#aQ', v).oninput = (ev) => { q = ev.target.value.toLowerCase(); draw(); $('#aQ', v).focus(); };
     $('#aNew', v).onclick = () => edit(null);
+    $('#uMake', v).onclick = async (ev) => {
+      const price = Math.max(0, Math.round(+$('#uPrice', v).value || 0));
+      const todo = exams.filter((e) => !e.prepCourse);
+      if (!todo.length) return toast('সব ইউনিটের প্যাকেজ আগেই আছে', 'ok');
+      if (!(await confirmBox(`${toBn(todo.length)}টি ইউনিটের প্যাকেজ বানানো হবে, দাম ৳${toBn(price)} (খসড়া — ছাত্ররা পাবলিশের আগে দেখবে না)।`))) return;
+      ev.target.disabled = true;
+      for (const e of todo) {
+        const id = S.newId('courses');
+        await S.setOne('courseContent', id, { sections: [], formula: '', live: [], keys: [`course_${id}`] }, false);
+        await S.setOne('courses', id, unitCourse(e, price), false);
+        e.prepCourse = id; e.prep = [id];
+        courses.push({ id, ...unitCourse(e, price) });
+      }
+      await save();
+    };
+    const pubAll = async (on) => {
+      const list = courses.filter((c) => c.admExam);
+      if (!list.length) return toast('আগে প্যাকেজ বানান', 'bad');
+      if (!(await confirmBox(`${toBn(list.length)}টি ইউনিট প্যাকেজ ${on ? 'পাবলিশ' : 'আনপাবলিশ'} করবেন?${on ? ' ছাত্ররা দাম দিয়ে কিনতে পারবে।' : ''}`))) return;
+      for (const c of list) { await S.setOne('courses', c.id, { published: on }); c.published = on; }
+      pubN = on ? list.length : 0; toast(on ? 'পাবলিশ হয়েছে ✅' : 'আনপাবলিশ হয়েছে', 'ok'); draw();
+    };
+    $('#uPub', v).onclick = () => pubAll(true);
+    $('#uUnpub', v).onclick = () => pubAll(false);
     $$('[data-ed]', v).forEach((b) => b.onclick = () => edit(exams.find((x) => x.id === b.dataset.ed)));
     $$('[data-del]', v).forEach((b) => b.onclick = async () => {
       const e = exams.find((x) => x.id === b.dataset.del);

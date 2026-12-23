@@ -1064,6 +1064,8 @@ function renderHome() {
   const level = profile.level || 'ssc';
   const track = curTrack();
   const subs = levelSubjects(level, track);
+  // ভর্তি mode: HSC chapters in the admission standard, narrowed to the chosen unit's subjects
+  const admMode = level !== 'ssc' && (profile.mode === 'adm' || (profile.track && profile.track !== 'board'));
   const acc = prog.tot.a ? Math.round((prog.tot.c / prog.tot.a) * 100) : 0;
   const todayN = prog.days[today()] || 0;
   const goal = profile.goal || 30;
@@ -1107,6 +1109,7 @@ function renderHome() {
         <div class="hb-s s3"><b>${toBn(prog.tot.t)}</b><span>মডেল টেস্ট</span></div>
       </div>
     </section>
+    <div id="pickSlot"></div>
     ${lastLoc ? `<button class="continue" data-key="${esc(lastKey)}">
       <span class="continue-ico">${icon('play')}</span>
       <span class="grow"><span class="continue-k">${active[0] === lastKey ? 'চলমান অধ্যায়' : 'যেখানে থেমেছিলে'}</span>
@@ -1114,13 +1117,12 @@ function renderHome() {
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${newbie || !S.battle || (settings.xp || {}).onBattle === 0 ? '' : battleCardHtml()}
-    ${level === 'hsc' ? '<div id="admSlot"></div>' : ''}
+    ${admMode ? '<div id="unitSlot"></div>' : level === 'hsc' ? '<div id="admSlot"></div>' : ''}
     ${guide}
     ${newbie ? '' : homeFindHtml()}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}
     <div id="winSlot"></div><div id="packSlot"></div>
     ${zone(210, 'book', newbie ? 'তোমার বিষয়গুলো' : 'পড়ার বিষয়', 'বিষয়ে চাপ দিলে অধ্যায়গুলো দেখবে', `<span class="hz-tag">${esc(TRACKS[track].name)}</span>`, `
-    ${newbie && track === 'board' ? '' : trackBar()}
     <div id="subjH"></div>
     ${subs.length ? `<div class="grid subjects">${subs.map(({ s, chaps }, si) => {
       const pct = chaps.reduce((a, c) => a + chapterPct(bankKey(chapterKey(level, s.id, c.id), track, curVer())), 0) / chaps.length;
@@ -1146,6 +1148,23 @@ function renderHome() {
     ${newbie ? '' : '<div id="pushSlot"></div><div id="instSlot"></div>'}`;
   bindTrackBar(() => renderHome());
   packBanner(level);
+  import('./home-pick.js').then(async (hp) => {
+    const slot = $('#pickSlot'); if (!slot) return;
+    slot.innerHTML = hp.pickBarHtml(profile);
+    hp.bindPickBar({ S, profile, hasTrack: (t) => Object.keys(index).some((k) => k.includes(`.${t}`)),
+      save: async (patch) => { Object.assign(profile, patch); await S.saveProfile(user.uid, patch); renderHome(); } });
+    if (!admMode) return;
+    await hp.unitCard($('#unitSlot'), { S, profile, go });
+    // only the subjects the chosen unit asks for
+    if (!profile.admUnit) return;
+    const { exams } = await (await import('./admission.js')).loadAdmission(S);
+    const want = hp.unitSubjects(exams.find((x) => x.id === profile.admUnit));
+    if (!want) return;
+    let shown = 0;
+    $$('.grid.subjects .subj').forEach((b) => { const ok = hp.subjectInUnit(want, $('.nm', b).textContent); b.hidden = !ok; shown += ok ? 1 : 0; });
+    if (!shown) $$('.grid.subjects .subj').forEach((b) => { b.hidden = false; });
+    else if ($('#subjH')) $('#subjH').innerHTML = `<p class="muted small" style="margin:4px 4px 8px">এই ইউনিটের পরীক্ষার বিষয়: ${esc(want.join(', '))}</p>`;
+  }).catch(() => {});
   if ($('#admSlot')) import('./admission.js').then((m) => m.admissionBanner($('#admSlot'), S)).catch(() => {});
   winnerBanner($('#winSlot'), { S, uid: user.uid });
   bindHomeTools({ go, testKey: lastKey, openReview: study.openReview, chapters: subs.flatMap(({ s, chaps }) => chaps.map((c) => { const key = bankKey(chapterKey(level, s.id, c.id), track, curVer()); return { key, name: c.name, subject: s.name, topics: (index[key] || {}).topics }; })) });
