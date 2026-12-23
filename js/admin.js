@@ -965,16 +965,34 @@ async function renderTickets(v) {
   const mySubj = (myStaff && myStaff.ticketSubjects) || [];
   const subjOf = (t) => { const loc = findChapter(cur, t.chapterKey || ''); return loc ? staffM.baseSubject(loc.subject.name) : ''; };
   const isMine = (t) => t.status === 'open' && (t.assignedTo === user.uid || (!t.assignedTo && (t.kind === 'doubt' || mySubj.includes(subjOf(t))))); // a general question is open to any teacher
+  // search one student's tickets: name, email, mobile, or words of the message (any status)
+  let q = '';
+  const norm = (x) => String(x || '').toLowerCase().replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\s+/g, ' ');
+  const hit = (t) => {
+    const k = norm(q).trim();
+    if (!k) return true;
+    const digits = k.replace(/\D/g, '').replace(/^88/, '');
+    return [t.name, t.email, t.phone, t.message, t.subject, t.uid].some((x) => norm(x).includes(k))
+      || (digits.length >= 5 && norm(t.phone).replace(/\D/g, '').includes(digits));
+  };
   const draw = () => {
-    const list = tickets.filter((t) => filter === 'all' || (filter === 'mine' ? isMine(t) : t.status === filter));
+    const list = tickets.filter((t) => (q.trim() ? true : filter === 'all' || (filter === 'mine' ? isMine(t) : t.status === filter)) && hit(t));
     v.innerHTML = `<div class="tabs">
       <button data-f="mine">${ic('user')} আমার (${toBn(tickets.filter(isMine).length)})</button>
       <button data-f="open">খোলা (${toBn(tickets.filter((t) => t.status === 'open').length)})</button>
       <button data-f="answered">উত্তর দেওয়া</button>
       <button data-f="closed">বন্ধ</button>
       <button data-f="all">সব (${toBn(tickets.length)})</button></div>
+      <label class="tk-search">${ic('search')}<input id="tkQ" type="search" placeholder="ছাত্রের নাম, ইমেইল বা মোবাইল লিখে খোঁজো" value="${esc(q)}"></label>
+      ${q.trim() ? `<p class="small muted" style="margin:0 4px 10px">"${esc(q.trim())}" — ${toBn(list.length)}টি টিকেট (খোলা-বন্ধ সব)</p>` : ''}
       <div id="tList">${list.length ? '' : `<div class="empty-state"><div class="big">${ic('sparkle')}</div>কোনো টিকেট নেই</div>`}</div>`;
-    $$('[data-f]', v).forEach((b) => { b.classList.toggle('on', b.dataset.f === filter); b.onclick = () => { filter = b.dataset.f; draw(); }; });
+    $$('[data-f]', v).forEach((b) => { b.classList.toggle('on', b.dataset.f === filter && !q.trim()); b.onclick = () => { filter = b.dataset.f; q = ''; draw(); }; });
+    const qi = $('#tkQ', v);
+    let qt = null;
+    qi.oninput = () => {
+      clearTimeout(qt);
+      qt = setTimeout(() => { q = qi.value; draw(); const n = $('#tkQ', v); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250);
+    };
     const tl = $('#tList', v);
     for (const t of list) {
       const loc = findChapter(cur, t.chapterKey || '');

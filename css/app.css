@@ -524,8 +524,9 @@ body.landing { background: var(--brand-deep) radial-gradient(rgba(255,255,255,.0
 .subj-row .pbar { margin-top: 6px; }
 .sw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 @media (max-width: 480px) { .sw-grid { grid-template-columns: 1fr; } }
-.sw { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 14px; }
-.sw.ok { background: var(--ok-soft); } .sw.bad { background: var(--bad-soft); }
+.tp-sw { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 6px 10px; border-radius: 8px; margin-bottom: 6px; font-size: 14px; }
+.tp-sw.ok { background: var(--ok-soft); } .tp-sw.bad { background: var(--bad-soft); }
+.tp-sw span { min-width: 0; overflow-wrap: anywhere; } .tp-sw b { flex: none; }
 .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
 .badge { border: 1.5px dashed var(--line); border-radius: 10px; padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 2px; opacity: .55; }
 .badge .medal { font-size: 24px; color: var(--muted); }
@@ -591,6 +592,14 @@ body.landing { background: var(--brand-deep) radial-gradient(rgba(255,255,255,.0
 .big-num span { font-size: 16px; color: var(--muted); font-weight: 600; }
 .board .brow, .brow { display: flex; gap: 10px; align-items: center; padding: 7px 4px; border-bottom: 1px dashed var(--line); }
 .brow .rk { width: 30px; text-align: center; font-weight: 800; }
+/* list rows (leaderboards, admin student lists): the name never shrinks to nothing; a long detail
+   drops to its own line on a narrow screen instead of sliding under the name */
+.brow { flex-wrap: wrap; row-gap: 2px; }
+.brow > :first-child { flex: none; }
+.brow > .grow { flex: 1 1 130px; min-width: 0; overflow-wrap: anywhere; }
+.brow > b { flex: none; white-space: nowrap; }
+.brow > .small, .brow > small { flex: 1 1 auto; min-width: 0; text-align: right; }
+@media (max-width: 520px) { .brow > .small, .brow > small { flex-basis: 100%; text-align: left; padding-left: 40px; } }
 .brow.me, .win.me { background: var(--brand-soft); border-radius: 8px; }
 .winners .win { display: flex; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 1px dashed var(--line); flex-wrap: wrap; }
 .win .gift { font-weight: 700; color: var(--warn); }
@@ -2552,3 +2561,18 @@ body.adpage .chat-fab { bottom: calc(96px + env(safe-area-inset-bottom)); }
 a.qa-tile, a.qa-tile:hover { text-decoration: none; }
 .hz .td-card { padding-top: 6px; }
 .hz .td-card .td-row:first-child { border-top: 0; }
+
+/* admin tickets: search box */
+.tk-search { display: flex; align-items: center; gap: 8px; background: var(--card, #fff); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; margin: 0 0 12px; }
+.tk-search input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 11px 0; font: inherit; color: inherit; outline: none; }
+.tk-search svg { flex: none; opacity: .6; }
+.tk-search { border: 1px solid color-mix(in srgb, currentColor 18%, transparent); background: color-mix(in srgb, currentColor 4%, transparent); }
+.tk-search input[type=search] { border: 0 !important; box-shadow: none !important; background: transparent !important; width: 100%; height: auto; margin: 0; padding: 11px 0 !important; }
+
+/* a long word or a list without spaces ("ঢাকা,চট্টগ্রাম,রাজশাহী,…", a long link) breaks at the edge
+   instead of pushing the page sideways on a phone */
+body { overflow-wrap: break-word; }
+/* shop: the search box shrinks, and on a very small phone the buttons go under it */
+.shop-top { flex-wrap: wrap; }
+.shop-top > :first-child { flex: 1 1 150px; min-width: 0; }
+.shop-top > button, .shop-top > a { flex: none; }

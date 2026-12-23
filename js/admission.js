@@ -394,7 +394,7 @@ async function renderExam(C, e) {
       <h2>${esc(e.name)}</h2>${e.faculty ? `<p class="muted">${esc(e.faculty)}</p>` : ''}
       <div class="vt-facts">${facts.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
       <p class="adm-meta">${icon('clock')} পরীক্ষার সময়: ${esc(e.time || '—')}</p>
-      <p class="adm-meta">${icon('pin')} ${esc(e.centres || '—')}</p>
+      <p class="adm-meta">${icon('pin')} <span>${esc(String(e.centres || '—').replace(/\s*,\s*/g, ', '))}</span></p>
       ${ap ? `<div class="vt-app ${ap.k}"><b>${esc(ap.t)}</b>${ap.pct != null ? `<span class="vt-bar"><i style="width:${ap.pct}%"></i></span>` : ''}
         <small>${e.appStart ? `শুরু: ${esc(e.appStartText || bnDate(e.appStart.slice(0, 10)))}` : ''}${e.appEnd ? ` · শেষ: ${esc(e.appEndText || bnDate(e.appEnd.slice(0, 10)))}` : ''}</small></div>` : ''}
     </section>

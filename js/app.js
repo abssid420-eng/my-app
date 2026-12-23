@@ -2327,8 +2327,8 @@ function renderProfile() {
 
     <div class="card"><h3>শক্তি ও দুর্বলতা</h3>
       ${strong.length || weak.length ? `<div class="sw-grid">
-        <div><p class="small" style="color:var(--ok)"><b>যেগুলোতে তুমি দারুণ</b></p>${strong.map((x) => `<div class="sw ok"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">আরও প্র্যাকটিস করলে দেখাবে</p>'}</div>
-        <div><p class="small" style="color:var(--bad)"><b>যেগুলোতে আরও কাজ দরকার</b></p>${weak.map((x) => `<div class="sw bad"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">কোনো দুর্বল টপিক নেই</p>'}</div>
+        <div><p class="small" style="color:var(--ok)"><b>যেগুলোতে তুমি দারুণ</b></p>${strong.map((x) => `<div class="tp-sw ok"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">আরও প্র্যাকটিস করলে দেখাবে</p>'}</div>
+        <div><p class="small" style="color:var(--bad)"><b>যেগুলোতে আরও কাজ দরকার</b></p>${weak.map((x) => `<div class="tp-sw bad"><span>${esc(x.topic)}</span><b>${toBn(x.acc)}%</b></div>`).join('') || '<p class="muted small">কোনো দুর্বল টপিক নেই</p>'}</div>
       </div>` : '<p class="muted">কোনো টপিকে ৫টি উত্তর দিলে এখানে দেখাবে।</p>'}</div>
 
     <div class="card"><h3>বিষয়ভিত্তিক প্রোগ্রেস</h3>
