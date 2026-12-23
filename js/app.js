@@ -64,7 +64,7 @@ import {
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, spreadTopics, stimLayout, openVideo,
 } from './ui.js';
 import { hooks } from './hooks.js';
-import { initOpens, ensureOpen, setOpenCap } from './opens.js';
+import { initOpens, ensureOpen, setOpenCap, todayLeft } from './opens.js';
 
 initTheme();
 const root = $('#root');
@@ -588,7 +588,16 @@ function lockedBy(key) {
 async function getQs(key) {
   if (!qCache[key]) {
     // a student's account lists each chapter before reading it (the server limits new chapters a day)
-    if (user && !staffUser) { setOpenCap((settings || {}).chapterDayLimit); await ensureOpen(key); }
+    if (user && !staffUser) {
+      setOpenCap((settings || {}).chapterDayLimit);
+      const before = todayLeft();
+      await ensureOpen(key);
+      const left = todayLeft();
+      // warn a little before the daily cap, so nobody is stopped by surprise
+      if (left !== null && left !== before && [10, 5, 3, 1, 0].includes(left)) {
+        toast(left ? `আজ আর ${toBn(left)}টি নতুন অধ্যায় খুলতে পারবে। আগে খোলা অধ্যায় যতবার খুশি পড়া যাবে।` : 'আজকের শেষ নতুন অধ্যায় খুললে। আগে খোলা অধ্যায় যতবার খুশি পড়া যাবে, নতুন অধ্যায় কাল আবার।');
+      }
+    }
     qCache[key] = await S.getQuestions(key);
   }
   return qCache[key];

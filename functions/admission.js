@@ -20,9 +20,13 @@ function admissionNotes(exams, saved, sent, now) {
     const e = exams.get(id);
     if (!e) continue;
     const end = dhaka(e.appEnd);
-    if (end > now && end - now <= 3 * DAY && !sent.has(`${id}:app`)) {
+    // two reminders before the application closes: about 3 days before, and on the last day
+    if (end > now && end - now <= 1.2 * DAY && !sent.has(`${id}:app1`)) {
+      out.push({ key: `${id}:app1`, title: 'আজই আবেদনের শেষ সুযোগ', body: `${e.name} — আবেদনের সময় শেষ হচ্ছে। এখনো আবেদন না করলে এখনই করে ফেলো।`, link: `#/admission/e/${id}` });
+      sent.add(`${id}:app`); // no need for the 3-day note any more
+    } else if (end > now && end - now <= 3 * DAY && !sent.has(`${id}:app`)) {
       const d = Math.max(1, Math.ceil((end - now) / DAY));
-      out.push({ key: `${id}:app`, title: 'আবেদনের শেষ সময় কাছে', body: `${e.name} — আবেদন শেষ হবে ${d === 1 ? 'আজ-কালের মধ্যে' : `${bn(d)} দিনের মধ্যে`}। এখনই আবেদন করে ফেলো।`, link: `#/admission/e/${id}` });
+      out.push({ key: `${id}:app`, title: 'আবেদনের শেষ সময় কাছে', body: `${e.name} — আবেদন শেষ হবে ${bn(d)} দিনের মধ্যে। এখনই আবেদন করে ফেলো।`, link: `#/admission/e/${id}` });
     }
     const at = dhaka(e.date);
     if (at > now && at - now <= 1.6 * DAY && !sent.has(`${id}:exam`)) {
@@ -70,3 +74,5 @@ exports.cartReminders = onSchedule({ ...OPTS, schedule: 'every day 19:00' }, asy
 });
 
 exports.admissionPure = { admissionNotes, dhaka };
+
+exports.admissionNotes = admissionNotes; // for functions/admission.test.js

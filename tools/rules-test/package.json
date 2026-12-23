@@ -1,0 +1,8 @@
+{
+  "name": "orbit-rules-test",
+  "private": true,
+  "type": "module",
+  "description": "Checks firestore.rules with made-up students before the rules go live",
+  "scripts": { "test": "firebase emulators:exec --only firestore --project demo-orbit \"node rules.test.mjs\"" },
+  "devDependencies": { "@firebase/rules-unit-testing": "^4.0.1", "firebase": "^11.0.0" }
+}

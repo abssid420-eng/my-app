@@ -218,7 +218,8 @@ export async function renderDashboard(v) {
   };
   const dayList = (dk) => {
     const us = Object.entries(daily[dk] || {}).map(([uid, u]) => ({ uid, ...u })).sort((a, b) => (b.ms || 0) - (a.ms || 0));
-    $('#dayList').innerHTML = `<h4 style="margin-top:10px">${fmtDate(new Date(dk + 'T12:00:00').getTime())} — ${toBn(us.length)} জন</h4>
+    const box = $('#dayList'); if (!box) return; // the admin moved to another page meanwhile
+    box.innerHTML = `<h4 style="margin-top:10px">${fmtDate(new Date(dk + 'T12:00:00').getTime())} — ${toBn(us.length)} জন</h4>
       ${us.length ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>নাম</th><th>লেভেল</th><th>সময়</th><th>উত্তর</th><th>টেস্ট</th><th>অ্যাপ খুলেছে</th><th>শেষবার</th></tr></thead><tbody>
       ${us.map((u) => `<tr class="su-row" data-su="${esc(u.uid)}"><td>${esc(u.n || (byUid.get(u.uid) || {}).name || '—')}</td><td>${esc(levelName(u.lv))}</td><td>${hm(u.ms)}</td><td>${toBn(u.q || 0)}${u.c + u.w === u.q && u.q ? `<br><small class="muted">ঠিক ${toBn(u.c)} · ভুল ${toBn(u.w)}</small>` : ''}</td><td>${toBn(u.x || 0)}</td><td>${toBn(u.o || 0)}</td><td>${fmtDT(u.last)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">কেউ আসেনি</p>'}`;
   };

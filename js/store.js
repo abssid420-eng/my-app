@@ -198,7 +198,7 @@ async function firebaseStore() {
   // App Check in the background: a slow or blocked reCAPTCHA must never hold up the app
   // (its reCAPTCHA file is big, so it starts a little after the first screen is up, not in competition with it)
   if (APPCHECK_SITE_KEY && APPCHECK_HOSTS.includes(location.hostname)) {
-    const startAppCheck = () => import(FB + 'firebase-app-check.js').then((ac) => ac.initializeAppCheck(app, { provider: new ac.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true })).catch(() => {});
+    const startAppCheck = () => { if (window.__orbitAppCheck) return; window.__orbitAppCheck = 1; /* only once per page: a second start breaks reCAPTCHA */ return import(FB + 'firebase-app-check.js').then((ac) => ac.initializeAppCheck(app, { provider: new ac.ReCaptchaEnterpriseProvider(APPCHECK_SITE_KEY), isTokenAutoRefreshEnabled: true })).catch(() => {}); };
     const later = () => setTimeout(startAppCheck, 6000);
     if (document.readyState === 'complete') later(); else window.addEventListener('load', later, { once: true });
   }
@@ -549,7 +549,7 @@ async function firebaseStore() {
       try { await addDoc(collection(db, 'errors'), { ...e, at: now() }); } catch { /* never fail because of logging */ }
     },
     async allErrors() {
-      const snap = await getDocs(query(collection(db, 'errors'), limit(200)));
+      const snap = await getDocs(query(collection(db, 'errors'), fsM.orderBy('at', 'desc'), limit(200))); // the newest first
       const out = [];
       snap.forEach((d) => out.push({ id: d.id, ...d.data() }));
       return out.sort((a, b) => b.at - a.at);

@@ -13,6 +13,8 @@ let busy = null;
 
 export function initOpens(S, uid, cap) { ctx = { S, uid, cap: cap > 0 ? cap : 60 }; doc = null; }
 export const setOpenCap = (cap) => { if (ctx && cap > 0) ctx.cap = cap; };
+// how many new chapters may still be opened today (null before the first read)
+export const todayLeft = () => (ctx && doc ? Math.max(0, ctx.cap - (doc.day === bdDay() ? doc.n : 0)) : null);
 export const LIMIT_MSG = 'আজ নতুন অধ্যায় খোলার সীমা শেষ — আগে খোলা অধ্যায়গুলো পড়তে পারবে, নতুন অধ্যায় কাল আবার খোলা যাবে।';
 
 async function load() {
