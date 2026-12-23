@@ -54,6 +54,8 @@ export async function renderCoupons(v, X) {
     <div class="card"><div class="row-between"><h3 style="margin:0">বন্ধুকে রেফার করে আয়</h3><label class="switch-row"><input type="checkbox" id="rOn" ${refOn ? 'checked' : ''}> চালু</label></div>
       <p class="small muted">প্রত্যেক ছাত্রের ওয়ালেট পাতায় নিজের কোড আর শেয়ার বোতাম থাকে। বন্ধু সেই কোডে কিনলে ছাড় পায়; বই <b>পৌঁছানোর পর</b> (অবস্থা "পৌঁছেছে" করলে) ছাত্রের ওয়ালেটে পুরস্কার নিজে থেকে যোগ হয় — একবারই। নিজের নম্বরে নিজের কোডে অর্ডার হলে পুরস্কার যায় না।</p>
       <div class="form-row"><label class="field"><span>বন্ধু যত টাকা ছাড় পাবে (৳)</span><input id="rDisc" type="number" min="0" value="${cfg.refDisc ?? 30}"></label><label class="field"><span>রেফারকারী যত টাকা পাবে (৳)</span><input id="rGet" type="number" min="0" value="${cfg.refReward ?? 30}"></label></div>
+      <div class="form-row"><label class="field"><span>অ্যাপে যোগ দিলে দুজনেই যত ফ্রি অধ্যায় পাবে (০ = বন্ধ)</span><input id="rFree" type="number" min="0" max="10" value="${cfg.refFree ?? 2}"></label><label class="field"><span>একজন রেফার করে সর্বোচ্চ কত ফ্রি অধ্যায় পাবে</span><input id="rFreeMax" type="number" min="0" max="200" value="${cfg.refFreeMax ?? 20}"></label></div>
+      <p class="small muted">বন্ধু রেফার লিংকে ঢুকে নতুন অ্যাকাউন্ট খুললে (৭ দিনের মধ্যে) দুজনের ফ্রি অধ্যায় বাড়ে — একজন একবারই পায়, নিজের কোড নিজে খাটে না।</p>
       <div class="row-end"><button class="btn small" id="rSave">${ic('check')} সেভ</button></div>
       <p class="small muted" style="margin:6px 0 0">নতুন ছাড়ের অঙ্ক নতুন কোডগুলোয় খাটবে; আগে তৈরি কোড আগের অঙ্কে থাকে।</p></div>
     <div class="row-between" style="margin:14px 2px 10px"><h3 style="margin:0">${ic('ticket')} কুপন কোড</h3><button class="btn" id="cNew">${ic('plus')} নতুন কুপন</button></div>
@@ -122,7 +124,7 @@ export async function renderCoupons(v, X) {
     toast('পেমেন্ট লেখা হয়েছে', 'ok'); reload();
   }));
   $('#rSave', v).onclick = once($('#rSave', v), async () => {
-    await S.saveAppSettings({ refOn: $('#rOn', v).checked, refDisc: Math.max(0, Math.round(+$('#rDisc', v).value || 0)), refReward: Math.max(0, Math.round(+$('#rGet', v).value || 0)) });
+    await S.saveAppSettings({ refOn: $('#rOn', v).checked, refDisc: Math.max(0, Math.round(+$('#rDisc', v).value || 0)), refReward: Math.max(0, Math.round(+$('#rGet', v).value || 0)), refFree: Math.max(0, Math.min(10, Math.round(+$('#rFree', v).value || 0))), refFreeMax: Math.max(0, Math.min(200, Math.round(+$('#rFreeMax', v).value || 0))) });
     toast('সেভ হয়েছে', 'ok'); reload();
   });
   $('#cNew', v).onclick = () => editCoupon(S, null, reload);

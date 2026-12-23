@@ -151,6 +151,16 @@ $('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme =
 $$('#topnav [data-cf]').forEach((x) => x.addEventListener('click', () => sessionStorage.setItem('orbit_cf', x.dataset.cf)));
 import('./motion.js').then((m) => m.initMotion($('#root'))).catch(() => {});
 // opened from the installed icon and signed in: the install gift goes to the wallet, once
+// signed up through a friend's refer link: ask the server for the free chapters, once
+async function claimRefer() {
+  const code = localStorage.getItem('orbit_refer');
+  if (!code || !user || staffUser) return;
+  try {
+    const r = await S.otpCall('claimRefer', { code });
+    localStorage.removeItem('orbit_refer');
+    if (r && r.ok) { await plus.refresh(); celebrate({ level: 'pass', name: 'বন্ধুর রেফারে উপহার!', sub: `তুমি পেলে আরও ${toBn(r.n)}টি ফ্রি অধ্যায়` }); }
+  } catch (e) { if (!/একটু পরে/.test(e.message || '')) localStorage.removeItem('orbit_refer'); }
+}
 async function claimInstallGift() {
   const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   if (!user || !memberOk) return;
@@ -307,6 +317,8 @@ const AFTER_LOGIN = 'orbit_after_login';
 function rememberCoupon() {
   const m = (location.hash + location.search).match(/[?&]c=([A-Za-z0-9-]{3,20})/);
   if (m) sessionStorage.setItem('orbit_coupon', m[1].toUpperCase());
+  // a friend's refer code is kept until this person signs up (both get free chapters then)
+  if (m && /^R[0-9A-Z]{6}$/i.test(m[1])) localStorage.setItem('orbit_refer', m[1].toUpperCase());
 }
 function askLogin(back, why) {
   sessionStorage.setItem(AFTER_LOGIN, back || location.hash || '#/');
@@ -869,6 +881,7 @@ function route() {
     plus.setIdle((settings.xp || {}).idleSec);
   plus.initPlus(plusCtx).catch((e) => console.warn('plus', e)).finally(() => {
     claimInstallGift();
+    claimRefer();
       plusReady = true;
       if (!user || !profile) return; // logged out meanwhile
       if (plus.needWhatsApp()) plus.renderWhatsAppStep(); else route();

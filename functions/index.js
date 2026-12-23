@@ -52,6 +52,8 @@ exports.dailyReminders = require('./nudge').dailyReminders;
 // admission deadlines and forgotten carts, once a day
 exports.admissionReminders = require('./admission').admissionReminders;
 exports.cartReminders = require('./admission').cartReminders;
+// refer a friend: both get extra free chapters
+exports.claimRefer = require('./refer').claimRefer;
 
 // ---------- push notifications ----------
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');

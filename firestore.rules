@@ -158,7 +158,7 @@ service cloud.firestore {
         && n.balance is number && n.balance >= 0 && n.balance <= o.balance && n.get('bonus', 0) >= 0 && gift >= 0
         // gift money buys only digital things: a plan, a campaign or a course — never an order
         && (gift == 0 || ((!payChanged(o, n) || n.lastPaid.matches('^course_.*')) && (payChanged(o, n) || ch.hasAny(['planUntil', 'plan', 'joined', 'lastJoin']))))
-        && n.free is list && n.free.hasAll(o.free) && n.free.size() <= freeLimit()
+        && n.free is list && n.free.hasAll(o.free) && n.free.size() <= freeLimit() + o.get('freeBonus', 0)
         && (!ch.hasAny(['planUntil', 'plan']) || planOk(o, n, spent) || courseGiftOk(o, n, spent))
         && (!ch.hasAny(['joined', 'lastJoin']) || joinOk(o, n, spent))
         && (!payChanged(o, n) || payOk(o, n, spent))

@@ -129,6 +129,8 @@ export function renderWhatsAppStep(fromProfile = false) {
 }
 
 // ---------------- free chapters & subscription ----------------
+// a student's own limit: the general one plus chapters earned by referring friends (wallet.freeBonus, set by the server)
+const myFree = (st) => freeLimit(st) + ((wallet && wallet.freeBonus) || 0);
 // Can this chapter be opened? A chapter in any standard or version counts once.
 export function access(key) {
   const st = C.settings;
@@ -140,7 +142,7 @@ export function access(key) {
   if (wallet.free.includes(ck) && !admission) return { ok: true, free: true };
   // bought a book that comes with this subject's practice
   if ((wallet.owned || []).includes(ck.split('_').slice(0, 2).join('_'))) return { ok: true, owned: true };
-  const left = admission ? 0 : freeLimit(st) - wallet.free.length;
+  const left = admission ? 0 : myFree(st) - wallet.free.length;
   return { ok: false, left, admission };
 }
 // Ask before using a free chapter, or show the plans. Resolves true when the chapter may open.
@@ -150,11 +152,11 @@ export async function guardChapter(key) {
   const loc = findChapter(C.cur, key);
   const name = loc ? loc.chapter.name : '';
   if (a.left > 0) {
-    const used = freeLimit(C.settings) - a.left + 1;
-    const ok = await confirmBox(`<b>${esc(name)}</b> তোমার <b>ফ্রি অধ্যায় ${toBn(used)}/${toBn(freeLimit(C.settings))}</b> হিসেবে খুলবে।<br><span class="muted small">একবার খুললে এই অধ্যায়ের প্র্যাকটিস, মডেল টেস্ট — সব সবসময়ের জন্য ফ্রি থাকবে।</span>`, 'খুলে দাও', 'পরে');
+    const used = myFree(C.settings) - a.left + 1;
+    const ok = await confirmBox(`<b>${esc(name)}</b> তোমার <b>ফ্রি অধ্যায় ${toBn(used)}/${toBn(myFree(C.settings))}</b> হিসেবে খুলবে।<br><span class="muted small">একবার খুললে এই অধ্যায়ের প্র্যাকটিস, মডেল টেস্ট — সব সবসময়ের জন্য ফ্রি থাকবে।</span>`, 'খুলে দাও', 'পরে');
     if (!ok) return false;
     try {
-      wallet = await C.S.spend(C.user.uid, { kind: 'free', ck: chapterOf(key), limit: freeLimit(C.settings) });
+      wallet = await C.S.spend(C.user.uid, { kind: 'free', ck: chapterOf(key), limit: myFree(C.settings) });
       toast('অধ্যায় খুলে গেছে ', 'ok');
       return true;
     } catch (e) { toast(e.message, 'bad'); return false; }
@@ -165,7 +167,7 @@ export async function guardChapter(key) {
 export function showPlans(name = '', admission = false) {
   const ps = plans(C.settings);
   const md = modal(`<h2>${ic('unlock')} সব অধ্যায় খুলে ফেলো</h2>
-    <p class="muted">${name ? `<b>${esc(name)}</b> খুলতে সাবস্ক্রিপশন লাগবে। ` : ''}${admission ? 'ভর্তি প্রস্তুতির অধ্যায় ফ্রি নয় — ফ্রি অধ্যায় শুধু SSC ও HSC-র জন্য।' : `তোমার ${toBn(freeLimit(C.settings))}টি ফ্রি অধ্যায় শেষ।`} একটা প্ল্যান নিলে সব বিষয়ের সব অধ্যায় খোলা থাকবে।</p>
+    <p class="muted">${name ? `<b>${esc(name)}</b> খুলতে সাবস্ক্রিপশন লাগবে। ` : ''}${admission ? 'ভর্তি প্রস্তুতির অধ্যায় ফ্রি নয় — ফ্রি অধ্যায় শুধু SSC ও HSC-র জন্য।' : `তোমার ${toBn(myFree(C.settings))}টি ফ্রি অধ্যায় শেষ।`} একটা প্ল্যান নিলে সব বিষয়ের সব অধ্যায় খোলা থাকবে।</p>
     <p class="plan-only"><b>কোর্স, বই ও লাইভ ক্লাস আলাদা।</b></p>
     <div class="plan-grid">${ps.map((p) => `<div class="plan ${p.id === 'yearly' ? 'best' : ''}">${p.id === 'yearly' ? '<span class="ribbon">সেরা দাম</span>' : ''}
       <h3>${p.name}</h3><div class="price">${fmtTk(p.price)}</div><p class="small muted">${esc(p.note)}</p>
@@ -190,7 +192,7 @@ function walletStrip() {
   if (!wallet || wallet.unavailable) return '';
   const st = C.settings;
   const sub = planActive() ? `<span class="chip ok">${ic('check')} ${wallet.plan === 'yearly' ? 'বাৎসরিক' : 'মাসিক'} প্ল্যান · ${fmtDate(wallet.planUntil)} পর্যন্ত</span>`
-    : paywallOn(st) ? `<span class="chip">ফ্রি অধ্যায় ${toBn(Math.max(0, freeLimit(st) - wallet.free.length))}/${toBn(freeLimit(st))} বাকি</span>` : '';
+    : paywallOn(st) ? `<span class="chip">ফ্রি অধ্যায় ${toBn(Math.max(0, myFree(st) - wallet.free.length))}/${toBn(myFree(st))} বাকি</span>` : '';
   return `<button class="wallet-strip" id="wStrip"><span class="wico">${ic('wallet')}</span><span class="grow"><b>${fmtTk(wallet.balance)}</b> <span class="muted small">ওয়ালেট</span></span>${sub}</button>`;
 }
 
@@ -221,7 +223,7 @@ export async function renderWallet() {
   C.root.innerHTML = `
     <section class="wl-card">
       <span class="wl-k">ওয়ালেট ব্যালেন্স</span><b class="wl-amt">${fmtTk(wallet.balance)}</b>
-      <span class="wl-sub">${paywallOn(st) ? (active ? `${icon('checkCircle')} ${esc(curPlan.name)} প্ল্যান · ${toBn(daysLeft)} দিন বাকি` : `${icon('lock')} প্ল্যান নেই · ফ্রি অধ্যায় ${toBn(wallet.free.length)}/${toBn(freeLimit(st))}`) : ''}${wallet.bonus ? ` · গিফট বোনাস ${fmtTk(wallet.bonus)}` : ''}</span>
+      <span class="wl-sub">${paywallOn(st) ? (active ? `${icon('checkCircle')} ${esc(curPlan.name)} প্ল্যান · ${toBn(daysLeft)} দিন বাকি` : `${icon('lock')} প্ল্যান নেই · ফ্রি অধ্যায় ${toBn(wallet.free.length)}/${toBn(myFree(st))}`) : ''}${wallet.bonus ? ` · গিফট বোনাস ${fmtTk(wallet.bonus)}` : ''}</span>
       <div class="wl-acts">
         <button type="button" data-jump="wlTop">${icon('plus')}<span>টাকা যোগ</span></button>
         ${paywallOn(st) ? `<button type="button" data-jump="wlPlans">${icon('unlock')}<span>${active ? 'মেয়াদ বাড়াও' : 'প্ল্যান নাও'}</span></button>` : ''}
@@ -241,8 +243,8 @@ export async function renderWallet() {
         ${progressBar(leftPct, daysLeft <= 5 ? '' : 'ok')}</div>`
       : `<div class="sub-card">
         <div class="sub-top"><span class="sub-ico">${icon('lock')}</span>
-          <div class="grow"><span class="sub-k">ফ্রি অধ্যায়</span><b>${toBn(wallet.free.length)}/${toBn(freeLimit(st))} ব্যবহার হয়েছে</b></div></div>
-        ${progressBar((wallet.free.length / Math.max(1, freeLimit(st))) * 100)}
+          <div class="grow"><span class="sub-k">ফ্রি অধ্যায়</span><b>${toBn(wallet.free.length)}/${toBn(myFree(st))} ব্যবহার হয়েছে</b></div></div>
+        ${progressBar((wallet.free.length / Math.max(1, myFree(st))) * 100)}
         ${freeNames.length ? `<p class="muted small">${esc(freeNames.join(' · '))}</p>` : ''}</div>`}
       <div class="wl-plans">${ps.map((p) => { const mine = active && p.id === wallet.plan; return `<div class="wl-pl ${p.id === 'yearly' ? 'best' : ''} ${mine ? 'current' : ''}">
         <span class="wl-pl-i">${icon(p.id === 'yearly' ? 'star' : 'calendar')}</span>
@@ -326,8 +328,8 @@ export function homeTop() {
   const seen = JSON.parse(localStorage.getItem('orbit_news_seen') || '[]');
   // free chapters left: a small reminder (the wallet itself lives in the bottom bar)
   const st = C.settings;
-  const freeNote = wallet && !wallet.unavailable && paywallOn(st) && !planActive() && wallet.free.length < freeLimit(st)
-    ? `<button class="mini-note" id="wStrip">${ic('gift')} তোমার <b>${toBn(freeLimit(st) - wallet.free.length)}টি ফ্রি অধ্যায়</b> বাকি — যেকোনো অধ্যায় খুলে শুরু করো</button>` : '';
+  const freeNote = wallet && !wallet.unavailable && paywallOn(st) && !planActive() && wallet.free.length < myFree(st)
+    ? `<button class="mini-note" id="wStrip">${ic('gift')} তোমার <b>${toBn(myFree(st) - wallet.free.length)}টি ফ্রি অধ্যায়</b> বাকি — যেকোনো অধ্যায় খুলে শুরু করো</button>` : '';
   return `${freeNote}
     ${list.length ? `<div class="section-h"><h3>ক্যাম্পেইন</h3><button class="linkbtn" data-allev>সব দেখো →</button></div><div class="banners scroller">${list.map((e) => bannerHtml(e, t)).join('')}</div>` : ''}
     ${fresh.filter((n) => !seen.includes(n.id)).map((n) => `<div class="newsbar" data-news="${esc(n.id)}"><span class="nb-ico">${ic('megaphone')}</span><span class="grow"><b>${esc(n.title)}</b>${n.body ? `<br><span class="small">${esc(n.body).slice(0, 160)}</span>` : ''}</span><button class="linkbtn" data-nx="${esc(n.id)}" aria-label="বন্ধ">${ic('close')}</button></div>`).join('')}`;

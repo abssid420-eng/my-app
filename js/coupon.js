@@ -74,10 +74,13 @@ export async function referCard(el, { S, user, sid, settings }) {
   if (!c) {
     try { await S.setOne('coupons', code, { ref: user.uid, kind: 'flat', value: give, active: true, min: 0, createdAt: Date.now() }, false); c = { ref: user.uid, value: give }; } catch { el.remove(); return; }
   }
-  const link = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}#/shop?c=${code}`;
-  const msg = `আমি Orbit Academy থেকে বই নিই — দারুণ! আমার কোড ${code} দিলে তুমি ${fmtTk(c.value || give)} ছাড় পাবে: ${link}`;
+  const freeN = Math.round(cfg.refFree ?? 2);
+  // the link opens sign-up and keeps the code: a new account gets free chapters, a book order gets the discount
+  const link = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}#/signup?c=${code}`;
+  const msg = `আমি Orbit Academy-তে পড়ি — দারুণ! এই লিংকে অ্যাকাউন্ট খুললে তুমি ${freeN ? `আরও ${toBn(freeN)}টি ফ্রি অধ্যায় পাবে, ` : ''}আর বই কিনতে আমার কোড ${code} দিলে ${fmtTk(c.value || give)} ছাড়: ${link}`;
   el.innerHTML = `<div class="ref-card"><div class="ref-top"><span class="ref-gift">🎁</span><div><h3>বন্ধুকে বলো, আয় করো!</h3><p>তোমার কোডে বন্ধু বই কিনলে সে পাবে <b>${fmtTk(c.value || give)} ছাড়</b>, আর বই পৌঁছালে তুমি পাবে <b>${fmtTk(get)}</b> ওয়ালেটে।</p></div></div>
     ${Number(cfg.refPct) > 0 ? `<p class="small">কোর্সে তোমার কোড দিলে বন্ধু পাবে <b>${toBn(cfg.refPct)}% ছাড়</b>, আর তুমিও পাবে <b>${toBn(cfg.refPct)}%</b> ওয়ালেটে।</p>` : ''}<div class="ref-code"><span>তোমার কোড</span><b>${esc(code)}</b><button class="btn small ghost" type="button" data-rc>${ic('copy')} কপি</button></div>
+    ${freeN ? `<p class="small ref-free">🎁 বন্ধু তোমার লিংকে অ্যাপে নতুন অ্যাকাউন্ট খুললে <b>দুজনেই আরও ${toBn(freeN)}টি ফ্রি অধ্যায়</b> পাবে।${c.refJoined ? ` এ পর্যন্ত যোগ দিয়েছে <b>${toBn(c.refJoined)}</b> জন।` : ''}</p>` : ''}
     <div class="ref-share"><a class="btn small" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">WhatsApp-এ পাঠাও</a><a class="btn small ghost" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}">Facebook-এ শেয়ার</a>${navigator.share ? '<button class="btn small ghost" type="button" data-rs>অন্যভাবে শেয়ার</button>' : ''}</div>
     <div class="ref-stats"><span><b>${toBn(c.refCount || 0)}</b> জন বন্ধু কিনেছে</span><span><b>${fmtTk(c.refEarned || 0)}</b> আয় হয়েছে</span></div></div>`;
   el.querySelector('[data-rc]').onclick = async () => { try { await navigator.clipboard.writeText(code); toast('কোড কপি হয়েছে', 'ok'); } catch { toast(code); } };
