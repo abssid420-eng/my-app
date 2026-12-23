@@ -352,6 +352,7 @@ async function guestRoute() {
     case 'login': return renderAuth('login');
     case 'signup': return renderAuth('signup');
     case 'courses': return shop.renderCourses(false);
+    case 'admission': return import('./admission.js').then((m) => m.renderAdmission({ root, setTop, S, go }, parts[1] || '', parts[2] || ''));
     case 'course': return shop.renderCourse(parts[1], parts[2]);
     case 'cert': return shop.renderCert(parts[1]);
     case 'cl': return shop.renderCourseLanding(parts[1]);
@@ -911,6 +912,7 @@ function route() {
     case 'daily': return study.renderDaily();
     case 'learn': return shop.renderLearn();
     case 'courses': return shop.renderCourses(parts[1] === 'mine');
+    case 'admission': return import('./admission.js').then((m) => m.renderAdmission({ root, setTop, S, go }, parts[1] || '', parts[2] || ''));
     case 'course': return shop.renderCourse(parts[1], parts[2]);
     case 'app': return installPage();
     case 'cert': return shop.renderCert(parts[1]);
@@ -1112,6 +1114,7 @@ function renderHome() {
         ${progressBar(chapterPct(lastKey))}</span>
       <span class="continue-go">চালিয়ে যাও →</span></button>` : ''}
     ${newbie || !S.battle || (settings.xp || {}).onBattle === 0 ? '' : battleCardHtml()}
+    ${level === 'hsc' ? '<div id="admSlot"></div>' : ''}
     ${guide}
     ${newbie ? '' : homeFindHtml()}
     ${settings.notice ? `<div class="notice">${ic('pin')} ${esc(settings.notice)}</div>` : ''}
@@ -1143,6 +1146,7 @@ function renderHome() {
     ${newbie ? '' : '<div id="pushSlot"></div><div id="instSlot"></div>'}`;
   bindTrackBar(() => renderHome());
   packBanner(level);
+  if ($('#admSlot')) import('./admission.js').then((m) => m.admissionBanner($('#admSlot'), S)).catch(() => {});
   winnerBanner($('#winSlot'), { S, uid: user.uid });
   bindHomeTools({ go, testKey: lastKey, openReview: study.openReview, chapters: subs.flatMap(({ s, chaps }) => chaps.map((c) => { const key = bankKey(chapterKey(level, s.id, c.id), track, curVer()); return { key, name: c.name, subject: s.name, topics: (index[key] || {}).topics }; })) });
   if ($('#guideOff')) {

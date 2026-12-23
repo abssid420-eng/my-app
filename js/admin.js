@@ -169,6 +169,7 @@ const NAV = [
     ['content', 'sparkle', 'গেম ও কন্টেন্ট', 'কোথায় কী যোগ করবেন, সাবজেক্ট গেম বানানো ও লাইভে দেখা', true],
     ['chapters', 'layers', 'অধ্যায় ও আপলোড', 'Word আপলোড, প্রশ্ন দেখা ও এডিট, ভিডিও, পাবলিশ', true],
     ['missed', 'alert', 'বেশি ভুল প্রশ্ন', 'কোন প্রশ্নে ছাত্ররা আটকাচ্ছে', true], ['videos', 'video', 'ভিডিও লেকচার', 'অধ্যায়ের পাশে YouTube ভিডিও — কোনো আপলোড খরচ নেই'],
+    ['admission', 'calendar', 'ভর্তি ক্যালেন্ডার', 'ভর্তি পরীক্ষার তারিখ, সার্কুলার, আবেদনের লিংক ও প্রস্তুতি'],
     ['dupes', 'compare', 'মিল রিভিউ', 'প্রায় একই প্রশ্ন — কোনটা থাকবে ঠিক করুন'],
     ['success', 'award', 'পরীক্ষার মিল', 'বোর্ড/মেডিকেল পরীক্ষার সাথে আমাদের প্রশ্নের মিল ও "আমাদের সাফল্য"', true],
   ]],
@@ -275,6 +276,7 @@ function render() {
   else if (tab === 'missed') import('./admin-missed.js').then((m) => m.renderMissed(v, { S, chapter: (k) => { const l = findChapter(cur, k); return l && { title: `${l.subject.name} · ${l.chapter.name || k}` }; }, openChapters: () => { tab = 'chapters'; render(); } }));
   else if (tab === 'studio') import('./admin-studio.js').then((m) => m.renderStudio(v, { S, students: () => plus.loadStudents(), chapter: (k) => { const l = findChapter(cur, k); return l && { title: `${l.subject.name} · ${l.chapter.name || k}` }; }, openStudent: async (u) => u && plus.studentDetail(u, await S.getOne('wallets', u.uid).catch(() => null)) }));
   else if (tab === 'content') import('./admin-content.js').then((m) => m.renderContent(v, { S, cur, open: (id) => { tab = id; render(); } }));
+  else if (tab === 'admission') import('./admin-admission.js').then((m) => m.renderAdmissionAdmin(v, { S }));
   else if (tab === 'xp') import('./admin-xp.js').then((m) => m.renderXpRules(v, { S }));
   else if (tab === 'exams') import('./admin-exams.js').then((m) => m.renderExamDesk(v, { S }));
   else if (tab === 'advice') import('./admin-advice.js').then((m) => m.renderAdvice(v, { S, students: () => plus.loadStudents(), open: (id) => { tab = id; render(); }, openStudent: async (u) => plus.studentDetail(u, await S.getOne('wallets', u.uid).catch(() => null)) }));
