@@ -45,7 +45,9 @@ service cloud.firestore {
     // (up to the free limit, any standard) or with an active subscription
     function canStudy(key) {
       return !paywallOn() || (exists(walletPath(request.auth.uid)) &&
-        (myWallet().planUntil > nowMs() || key.split('[.]')[0] in myWallet().free
+        (myWallet().planUntil > nowMs()
+          // a free chapter opens only the board standard (SSC/HSC), never an admission standard
+          || (key.split('[.]')[0] in myWallet().free && (key.split('[.]').size() == 1 || key.split('[.]')[1] == 'board'))
           || (key.split('[.]')[0].split('_')[0] + '_' + key.split('[.]')[0].split('_')[1]) in myWallet().get('owned', [])));
     }
     match /chapters/{key} {
