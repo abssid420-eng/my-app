@@ -107,6 +107,7 @@ async function editCourse(c, list, done, staff = []) {
     <label class="field"><span>কোর্স কিনলে কয়দিন অ্যাপ সাবস্ক্রিপশন ফ্রি (০ = দেবেন না)</span><input id="kDays" type="number" min="0" max="365" value="${freeDays(d)}"></label>
       <div class="c-edit-top"><label class="drop c-drop"><input type="file" accept="image/*" id="kF" hidden><span id="kBox"></span></label>
         <div class="grow">${inp('kT', 'কোর্সের নাম *', d.title)}<div class="form-row">${inp('kS', 'বিষয়', d.subject, 'placeholder="যেমন: পদার্থবিজ্ঞান"')}<label class="field"><span>শ্রেণি</span><select id="kL">${opts(LEVELS, d.level || '')}</select></label></div></div></div>
+      <label class="field" id="kApBox" ${d.level === 'admission' ? '' : 'hidden'}><span>ভর্তি পাতার কোন অংশে দেখাবে</span><select id="kAp">${[['', 'কোর্স (ইউনিট/সাধারণ)'], ['qbank', 'প্রশ্ন ব্যাংক — প্রতিটা লেসনে এক বছরের প্রশ্ন'], ['special', 'স্পেশাল মডেল টেস্ট — প্রতিটা লেসনে একটা পূর্ণ টেস্ট']].map(([k, n]) => `<option value="${k}" ${(d.admPart || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <div class="check-row" id="kAdm" ${d.level === 'admission' ? '' : 'hidden'}><span class="small">ভর্তির লক্ষ্য (খালি = সব):</span>${[['engineering', 'ইঞ্জিনিয়ারিং'], ['varsity', 'ভার্সিটি'], ['medical', 'মেডিকেল'], ['unitchange', 'বিভাগ পরিবর্তন']].map(([k, n]) => `<label class="check"><input type="checkbox" data-adm="${k}" ${(d.adm || []).includes(k) ? 'checked' : ''}> ${n}</label>`).join('')}</div>
       <div class="form-row3"><label class="field"><span>বিভাগ</span><select id="kG">${opts(GROUPS, d.group || '')}</select></label><label class="field"><span>ধরন</span><select id="kY">${opts(CTYPES, d.type || 'recorded')}</select></label>${inp('kB', 'ট্যাগ (যেমন: বেস্ট সেলার)', d.badge)}</div>
       <div class="form-row"><label class="field"><span>শিক্ষকের অ্যাকাউন্ট (আয়ের ভাগ ও নিজের কোর্স দেখা)</span><select id="kTid">${opts({ '': 'নেই', ...Object.fromEntries(staff.map((x) => [x.uid, x.name || x.uid])) }, d.teacherId || '')}</select></label>${inp('kSh', 'শিক্ষকের ভাগ (%)', d.share || '', 'type="number" min="0" max="100"')}</div>
@@ -129,7 +130,7 @@ async function editCourse(c, list, done, staff = []) {
       <h3>কুপন</h3>${area('kCp', 'প্রতি লাইনে: কোড | এই কোডে দাম | শেষ তারিখ (ঐচ্ছিক, 2027-01-31)', coupons.map((x) => `${x.id} | ${x.price}${x.until ? ` | ${dtv(x.until).slice(0, 10)}` : ''}`).join('\n'), 3, 'EID500 | 500')}</section>
     <div class="row-end sticky-save"><button class="btn" id="kGo">${ic('check')} সেভ</button></div>`, { wide: true });
   const q = (s) => $(s, md.el);
-  q('#kL').addEventListener('change', () => { q('#kAdm').hidden = q('#kL').value !== 'admission'; });
+  q('#kL').addEventListener('change', () => { q('#kAdm').hidden = q('#kL').value !== 'admission'; q('#kApBox').hidden = q('#kL').value !== 'admission'; });
   $$('[data-t]', md.el).forEach((b) => b.onclick = () => { $$('[data-t]', md.el).forEach((x) => x.classList.toggle('on', x === b)); $$('[data-p]', md.el).forEach((p) => { p.hidden = p.dataset.p !== b.dataset.t; }); });
   const drawInc = () => { q('#incBox').style.display = q('#kY').value === 'bundle' ? '' : 'none'; };
   q('#kY').onchange = drawInc; drawInc();
@@ -222,7 +223,7 @@ async function editCourse(c, list, done, staff = []) {
     const sp = Math.max(0, Math.round(+val('#kSp') || 0));
     const cps = lines(val('#kCp')).map((l) => l.split('|').map((x) => x.trim())).map(([code, p, until]) => ({ code: couponId(code), price: Math.round(+p), until: until ? dtt(`${until}T23:59`) || 0 : 0 })).filter((x) => x.code && x.price >= 0 && x.price < price);
     const all = flat(out);
-    const data = { adm: val('#kL') === 'admission' ? [...md.el.querySelectorAll('[data-adm]')].filter((x) => x.checked).map((x) => x.dataset.adm) : [], title, subject: val('#kS'), level: val('#kL'), group: val('#kG'), type, badge: val('#kB'), teacher: val('#kN'), teacherBio: val('#kNb'), teacherPhoto: photo, cover, certificate: q('#kCert').checked, gate: q('#kGate').checked ? 'quiz' : '', published: q('#kPub').checked,
+    const data = { admPart: val('#kL') === 'admission' ? val('#kAp') : '', adm: val('#kL') === 'admission' ? [...md.el.querySelectorAll('[data-adm]')].filter((x) => x.checked).map((x) => x.dataset.adm) : [], title, subject: val('#kS'), level: val('#kL'), group: val('#kG'), type, badge: val('#kB'), teacher: val('#kN'), teacherBio: val('#kNb'), teacherPhoto: photo, cover, certificate: q('#kCert').checked, gate: q('#kGate').checked ? 'quiz' : '', published: q('#kPub').checked,
       trailer: val('#kTr'), highlights: lines(val('#kW')), forWhom: lines(val('#kFw')), requirements: lines(val('#kRq')), desc: val('#kD'), routine: val('#kR'), routinePdf: val('#kRp'), group_link: val('#kGl'),
       faq: lines(val('#kQ')).map((l) => l.split('|')).filter((x) => x.length > 1).map(([a, ...b]) => ({ q: a.trim(), a: b.join('|').trim() })),
       price, mrp: Math.max(0, Math.round(+val('#kM') || 0)), salePrice: sp < price ? sp : 0, saleUntil: dtt(val('#kSu')), includes, inBundles: d.inBundles || [],

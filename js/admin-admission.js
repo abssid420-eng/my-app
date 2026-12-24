@@ -87,6 +87,13 @@ export async function renderAdmissionAdmin(v, { S }) {
           ${noRes.length ? `<p class="small"><b>পরীক্ষা হয়ে গেছে, ফলের লিংক নেই (${toBn(noRes.length)}টি):</b> ${noRes.map((e) => `<button class="linkbtn" data-ed="${esc(e.id)}">${esc(e.name)}</button>`).join(' · ')}</p>` : ''}
           ${noInfo.length ? `<p class="small"><b>৩০ দিনের মধ্যে পরীক্ষা, আবেদনের লিংক বা শেষ তারিখ নেই (${toBn(noInfo.length)}টি):</b> ${noInfo.map((e) => `<button class="linkbtn" data-ed="${esc(e.id)}">${esc(e.name)}</button>`).join(' · ')}</p>` : ''}
           <p class="small muted">নতুন সার্কুলার এলে "নতুন পরীক্ষা" দিয়ে যোগ করুন; তারিখ পেরোলে অ্যাপ নিজেই পরীক্ষাকে "শেষ" দেখায়।</p></div>` : ''; })()}
+      <div id="tipsSlot"></div>
+      <div class="card"><h3>${ic('book')} প্রশ্ন ব্যাংক ও স্পেশাল মডেল টেস্ট</h3>
+        <p class="small">দুটোই সাধারণ কোর্সের মতো বানানো হয়: <b>কোর্স → নতুন কোর্স</b> → শ্রেণি "ভর্তি প্রস্তুতি" → <b>"ভর্তি পাতার কোন অংশে দেখাবে"</b>-তে প্রশ্ন ব্যাংক বা স্পেশাল মডেল টেস্ট বাছুন। তারপর লেসন যোগ করে <b>"Word ফাইল থেকে প্রশ্ন"</b> দিয়ে প্রশ্ন তুলুন।</p>
+        <ul class="small"><li><b>প্রশ্ন ব্যাংক:</b> প্রতিটা লেসন = এক বছরের প্রশ্ন (যেমন "ঢাবি ক ইউনিট ২০২৪-২৫")। লেসনের ধরন প্র্যাকটিস রাখলে ছাত্র উত্তর ও ব্যাখ্যা সাথে সাথে দেখে।</li>
+          <li><b>স্পেশাল মডেল টেস্ট:</b> প্রতিটা লেসন = একটা পূর্ণ পরীক্ষা; সময়, প্রতি প্রশ্নের নম্বর আর নেগেটিভ মার্ক লেসনে দিন — শেষে মেরিট লিস্ট দেখায়।</li>
+          <li>দাম কোর্সের দামেই চলে; ০ দিলে ফ্রি। পাবলিশ করলে ছাত্ররা <a href="${app('#/admission/qbank')}" target="_blank">প্রশ্ন ব্যাংক</a> / <a href="${app('#/admission/special')}" target="_blank">মডেল টেস্ট</a> ট্যাবে দেখে।</li></ul>
+        <p class="small muted">এখন আছে: প্রশ্ন ব্যাংক ${toBn(courses.filter((c) => c.admPart === 'qbank').length)}টি · স্পেশাল মডেল টেস্ট ${toBn(courses.filter((c) => c.admPart === 'special').length)}টি</p></div>
       <div class="card"><h3>${ic('target')} ইউনিটের কোর্স</h3>
         <p class="small">যে ইউনিটের কোর্স চালু করবেন (যেমন জাবি ক), সেই পরীক্ষার ✏️ চেপে নিচে "এই ইউনিটের কোর্স বানাও" — দাম আগে থেকে ৳১৯৯, কোর্স মেনুতে বদলানো যায়।
           কোর্সে মডেল টেস্ট/লেসন যোগ করে "পাবলিশ" দিলে ছাত্র সেই ইউনিটে (হোমে, ক্যালেন্ডারে, পরীক্ষার পাতায়) দাম দেখে কিনতে পারে। যে ইউনিটের কোর্স নেই, সেখানে শুধু পরীক্ষার তথ্য দেখায়।</p>
@@ -96,6 +103,7 @@ export async function renderAdmissionAdmin(v, { S }) {
         <span class="row"><a class="btn small ghost" href="${app(`#/admission/e/${esc(e.id)}`)}" target="_blank">${ic('eye')}</a><button class="btn small ghost" data-ed="${esc(e.id)}">${ic('edit')}</button><button class="btn small ghost" data-del="${esc(e.id)}">${ic('trash')}</button></span></div>`).join('') || '<p class="muted">কোনো পরীক্ষা নেই</p>'}</div>`;
     $('#aQ', v).oninput = (ev) => { q = ev.target.value.toLowerCase(); draw(); $('#aQ', v).focus(); };
     $('#aNew', v).onclick = () => edit(null);
+    import('./adm-parts.js').then((m) => m.renderTipsAdmin($('#tipsSlot', v), { S, exams, app })).catch(() => {});
     $$('[data-ed]', v).forEach((b) => b.onclick = () => edit(exams.find((x) => x.id === b.dataset.ed)));
     $$('[data-del]', v).forEach((b) => b.onclick = async () => {
       const e = exams.find((x) => x.id === b.dataset.del);

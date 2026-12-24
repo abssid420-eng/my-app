@@ -125,6 +125,9 @@ export async function renderAdmission(C, sub = '', id = '') {
     const b = document.getElementById('vtRetry'); if (b) b.onclick = () => location.reload();
   }
 }
+// the parts of the admission page, in order: what is coming, who can sit, then the preparation
+const TABS = [['cal', 'calendar', 'ক্যালেন্ডার'], ['elig', 'checkCircle', 'যোগ্যতা'], ['tips', 'star', 'পরামর্শ'], ['practice', 'book', 'প্র্যাকটিস'],
+  ['qbank', 'list', 'প্রশ্ন ব্যাংক'], ['special', 'clock', 'মডেল টেস্ট'], ['prep', 'target', 'কোর্স']];
 async function renderAdmissionInner(C, sub = '', id = '') {
   ctx = C;
   const { root, setTop, S, go } = C;
@@ -133,7 +136,7 @@ async function renderAdmissionInner(C, sub = '', id = '') {
   let data;
   try { data = await loadAdmission(S); } catch (e) { root.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
   if (sub === 'e') return renderExam(C, data.exams.find((x) => x.id === id));
-  if (sub === 'prep' || sub === 'elig') ST.tab = sub;
+  if (TABS.some(([k]) => k === sub)) ST.tab = sub;
   let t = myTargets();
   if (!t) { root.innerHTML = '<div class="vt-wrap"></div>'; t = await pickTargets(); }
   if (!ST.on) ST.on = new Set(t.length ? t : PICK);
@@ -152,11 +155,17 @@ async function renderAdmissionInner(C, sub = '', id = '') {
           <span class="ah-go">${icon('next')}</span></a>` : '<p class="ah-none">সামনে কোনো পরীক্ষা নেই</p>'}
         <div class="ah-stats"><span><b>${toBn(up.length)}</b>সামনের পরীক্ষা</span><span><b>${toBn(sv.size)}</b>আমার লিস্টে</span><span><b>${toBn(up.filter((e) => { const f = e.appEnd ? new Date(e.appEnd).getTime() : 0; return f > Date.now(); }).length)}</b>আবেদন চলছে</span></div>
       </section>
-      <div class="vt-tabs2" role="tablist"><button type="button" data-tab="cal" class="${ST.tab === 'cal' ? 'on' : ''}">${icon('calendar')}<span>ক্যালেন্ডার</span></button><button type="button" data-tab="elig" class="${ST.tab === 'elig' ? 'on' : ''}">${icon('checkCircle')}<span>যোগ্যতা</span></button><button type="button" data-tab="prep" class="${ST.tab === 'prep' ? 'on' : ''}">${icon('target')}<span>প্রস্তুতি</span></button></div>
+      <div class="vt-tabs2" role="tablist">${TABS.map(([k, ico, name]) => `<button type="button" data-tab="${k}" class="${ST.tab === k ? 'on' : ''}">${icon(ico)}<span>${name}</span></button>`).join('')}</div>
       <div id="vtBody"></div></div>`;
     $('#vtChange', root).onclick = async () => { t = await pickTargets(true); ST.on = new Set(t.length ? t : PICK); draw(); };
     $$('[data-tab]', root).forEach((b) => b.onclick = () => { ST.tab = b.dataset.tab; history.replaceState(null, '', ST.tab === 'cal' ? '#/admission' : `#/admission/${ST.tab}`); draw(); });
     if (ST.tab === 'prep') return drawPrep(C, $('#vtBody', root), t);
+    if (['tips', 'practice', 'qbank', 'special'].includes(ST.tab)) {
+      const m = await import('./adm-parts.js');
+      if (ST.tab === 'tips') return m.drawTips(C, $('#vtBody', root));
+      if (ST.tab === 'practice') return m.drawPractice(C, $('#vtBody', root), t);
+      return m.drawPartCourses(C, $('#vtBody', root), ST.tab, t);
+    }
     if (ST.tab === 'elig') return drawElig(C, $('#vtBody', root), data.exams, () => { ST.tab = 'cal'; ST.okOnly = true; draw(); });
     drawCal(C, $('#vtBody', root), data.exams);
   };
@@ -343,7 +352,7 @@ async function drawPrep(C, el, t) {
   const { exams } = await loadAdmission(C.S);
   const when = (c) => { const e = exams.find((x) => x.id === c.admExam); return e ? examTime(e) : Infinity; };
   const units = list.filter((c) => c.admExam).sort((a, b) => when(a) - when(b));
-  const general = list.filter((c) => !c.admExam);
+  const general = list.filter((c) => !c.admExam && !c.admPart);
   el.innerHTML = `<p class="vt-lead">${icon('target')} যে ইউনিটের কোর্স আছে, সেটা কিনে ভেতরে মডেল টেস্ট আর প্র্যাকটিস করো। বাকি ইউনিটের কোর্স আস্তে আস্তে আসছে।</p>
     ${units.length ? `<h3 class="vt-h3">ইউনিটের কোর্স</h3><div class="course-grid">${units.map(courseCard).join('')}</div>` : ''}
     ${general.length ? `<h3 class="vt-h3">অন্য ভর্তি কোর্স</h3><div class="course-grid">${general.map(courseCard).join('')}</div>` : ''}
