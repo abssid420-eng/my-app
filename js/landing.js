@@ -186,7 +186,7 @@ export async function renderLanding(ctx) {
         <div class="lf-social"><a data-org="wa" href="${waLink()}" target="_blank" rel="noopener">${ic('chat')}WhatsApp</a><a data-org="facebook" href="${ORG.facebook}" target="_blank" rel="noopener">${ic('users')}Facebook</a><a data-org="youtube" href="${ORG.youtube}" target="_blank" rel="noopener">${ic('video')}YouTube</a>${st.fbPage ? `<a href="https://m.me/${encodeURIComponent(st.fbPage)}" target="_blank" rel="noopener">${ic('send')}Messenger</a>` : ''}</div></div>
       <div><h4>বই ও কোর্স</h4><a href="#/shop">সব বই</a><a href="#/courses">ভিডিও কোর্স</a><a href="#/gift">বইয়ের গিফট কোড</a></div>
       <div><h4>MCQ প্রস্তুতি</h4><a href="/free-test">ফ্রি মডেল টেস্ট</a><a href="/classes/">বিষয় ও অধ্যায়</a><a href="#/signup">ফ্রি অ্যাকাউন্ট খোলো</a><a href="#/login">লগইন</a><button class="lf-lnk" data-scroll="price">প্ল্যান ও দাম</button></div>
-      <div><h4>সাহায্য</h4><a href="#/app">অ্যাপ ডাউনলোড</a><a href="#/track">অর্ডার ট্র্যাক</a><a href="#/privacy">প্রাইভেসি পলিসি</a><a href="teacher.html">শিক্ষক লগইন</a></div>
+      <div><h4>সাহায্য</h4><a href="#/app">অ্যাপ ডাউনলোড</a><a href="#/track">অর্ডার ট্র্যাক</a><a href="#/page/about">আমাদের সম্পর্কে</a><a href="#/page/terms">শর্তাবলি</a><a href="#/page/refund">রিফান্ড পলিসি</a><a href="#/page/privacy">প্রাইভেসি পলিসি</a><a href="#/page/contact">যোগাযোগ</a><a href="teacher.html">শিক্ষক লগইন</a></div>
     </div>
     <div class="lf-bot"><small>© ${toBn(new Date().getFullYear())} Orbit Academy</small><span class="lf-pay">${['বিকাশ', 'নগদ', 'রকেট', 'কার্ড', 'ক্যাশ অন ডেলিভারি'].map((x) => `<em>${x}</em>`).join('')}</span></div></footer>`;
 

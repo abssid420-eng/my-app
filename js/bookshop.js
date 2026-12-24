@@ -2,6 +2,7 @@
 // book with "look inside" pages, details, price and discount; a cart and one checkout for up to
 // four different books (paid from the wallet, or cash on delivery).
 import { $, $$, esc, toBn, toast, ic, icon, once, openVideo, confirmBox } from './ui.js';
+import { agreeHtml, agreed, bindAgree } from './agree.js';
 import { normalizePhone } from './store.js';
 import { shopCtx, visible, demoTag } from './shop.js';
 import { freeDays, freeDaysLine, catOf, catTabs, bySection } from './perks.js';
@@ -336,6 +337,7 @@ export async function renderCart() {
       ${C().user ? '' : `<button class="linkbtn small" id="oLogin" type="button">${ic('wallet')} ওয়ালেট থেকে দিতে চাইলে লগইন করুন</button>`}</div>
     <div class="card cpn-card" id="cpnBox"></div>
     <div class="card order-sum" id="osum"></div>
+    ${agreeHtml()}
     <button class="btn block big" id="oGo">${ic('check')} অর্ডার কনফার্ম করো</button>`;
   let disc = 0;
   const payNow = () => ($('input[name=pay]:checked') || {}).value || 'cod';
@@ -364,7 +366,9 @@ export async function renderCart() {
   pixel.checkout(cart.map((x) => ({ id: x.id, qty: x.qty, price: x.p.price })), sub + feeNow());
   // visitors (often from a Facebook ad) order without an account
   if ($('#oLogin')) $('#oLogin').onclick = () => hooks.needLogin && hooks.needLogin('#/cart', 'লগইন করো — তোমার কার্ট রাখা থাকবে');
+  bindAgree(document);
   $('#oGo').onclick = once($('#oGo'), async () => {
+    if (!agreed(document, toast)) return;
     let payment = payNow();
     // not enough in the wallet: pay the order directly instead, leaving the wallet as it is
     if (payment === 'wallet' && online && (((C().wallet() || {}).balance) || 0) < sub + feeNow() - disc - cmbNow()) {

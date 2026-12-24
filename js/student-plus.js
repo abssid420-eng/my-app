@@ -6,6 +6,7 @@ import { findChapter } from './curriculum.js';
 import { TRACKS, splitBank } from './config.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, fmtTime, fmtDate, questionHtml, explHtml, stimLayout, pickGrouped, spreadTopics, progressBar, ic, icon, rankBadge, once, optionOrder, permuteOpts } from './ui.js';
 import { payDirect, finishDirect, canPayDirect } from './directpay.js';
+import { agreeHtml, agreed, bindAgree } from './agree.js';
 import { showReceipt } from './invoice.js';
 
 let C = null; // context from app.js (getters)
@@ -257,6 +258,7 @@ export async function renderWallet() {
       ${online ? `<div class="card wl-step" id="wlTop"><h3 class="wl-h">ওয়ালেটে টাকা যোগ করো<small>একটা পরিমাণ বাছো বা লেখো — প্ল্যান, কোর্স, বই আর জেম সব এই টাকা দিয়ে</small></h3>
         <div class="wl-chips">${chips.map((n) => `<button type="button" data-oamt="${n}">${fmtTk(n)}</button>`).join('')}</div>
         <label class="field"><span>কত টাকা</span><input id="oAmt" type="number" min="10" max="20000" inputmode="numeric" placeholder="৫০০"></label>
+        ${agreeHtml()}
         <button class="btn block big" id="oGo">পেমেন্ট করো</button>
         <p class="wl-ways"><span>বিকাশ</span><span>নগদ</span><span>রকেট</span><span>কার্ড</span><small>নিরাপদ পেমেন্ট — SSLCommerz</small></p></div>` : '<div class="card wl-step"><p>অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।</p></div>'}
       <div id="giftSlot"></div>
@@ -298,7 +300,9 @@ export async function renderWallet() {
     const t = tx[+b.dataset.rc];
     showReceipt({ no: String(t.id || t.at).slice(-10).toUpperCase(), at: t.at, name: C.profile.name, phone: C.profile.phone, items: [[t.note || kindName[t.kind] || 'পেমেন্ট', Math.abs(t.amount)]], total: Math.abs(t.amount), how: t.direct || t.by === 'SSLCommerz' ? 'অনলাইন পেমেন্ট' : t.kind === 'recharge' ? 'ওয়ালেটে রিচার্জ' : 'ওয়ালেট থেকে' });
   });
+  bindAgree(document);
   if ($('#oGo')) $('#oGo').onclick = once($('#oGo'), async () => {
+    if (!agreed($('#wlTop') || document, toast)) return;
     const a = Number($('#oAmt').value);
     if (!Number.isInteger(a) || a < 10 || a > 20000) return toast('১০ থেকে ২০,০০০ টাকার মধ্যে দাও', 'bad');
     try { location.href = await C.S.startRecharge(a); } catch (e) { toast(e.message, 'bad'); }

@@ -1,7 +1,8 @@
 // Paying for one thing straight through the gateway when the wallet is not enough. The money paid
 // goes in and at once out for that thing, so what was already in the wallet stays as it was; the
 // history keeps both lines as the record. If anything stops in between, the money is safe in the wallet.
-import { confirmBox, toast, toBn, fmtDate } from './ui.js';
+import { modal, toast, toBn, fmtDate } from './ui.js';
+import { agreeHtml, agreed, bindAgree } from './agree.js';
 
 const KEY = 'orbit_pay_intent';
 const KEEP = 60 * 60 * 1000;
@@ -11,7 +12,14 @@ export const canPayDirect = (C) => !!((C.settings || {}).sslOn && C.S.startRecha
 // run: { type: 'spend', op } or { type: 'purchase', args } — exactly what would be done with wallet money
 export async function payDirect(C, { price, title, run, back = '#/wallet', done = '', note = null }) {
   const amount = Math.ceil(price);
-  const ok = await confirmBox(`<b>${title}</b> — ৳${toBn(amount)}<br>বিকাশ, নগদ, রকেট বা কার্ডে সরাসরি পেমেন্ট করবে।<br><span class="small muted">তোমার ওয়ালেটের টাকা যেমন আছে তেমনই থাকবে।</span>`, 'পেমেন্ট করো', 'না');
+  // the gateway asks for the policies to be accepted right before paying: a blank box the student ticks
+  const ok = await new Promise((resolve) => {
+    const m = modal(`<p class="confirm-text"><b>${title}</b> — ৳${toBn(amount)}<br>বিকাশ, নগদ, রকেট বা কার্ডে সরাসরি পেমেন্ট করবে।<br><span class="small muted">তোমার ওয়ালেটের টাকা যেমন আছে তেমনই থাকবে।</span></p>
+      ${agreeHtml()}<div class="row-end"><button class="btn ghost" data-a="no">না</button><button class="btn" data-a="yes">পেমেন্ট করো</button></div>`, { onClose: () => resolve(false) });
+    bindAgree(m.el);
+    m.el.querySelector('[data-a=yes]').onclick = () => { if (!agreed(m.el, toast)) return; resolve(true); m.close(); };
+    m.el.querySelector('[data-a=no]').onclick = () => { resolve(false); m.close(); };
+  });
   if (!ok) return false;
   try {
     const url = await C.S.startRecharge(Math.max(10, amount), true);

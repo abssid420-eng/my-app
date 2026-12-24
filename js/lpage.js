@@ -6,6 +6,7 @@
 // Look: modern and student-friendly — the book stands in 3D in the middle of an orbit ring and turns
 // with the mouse/finger; cards appear as you scroll; the order form shows its steps lighting up.
 import { $, $$, esc, toBn, toast, ic, icon, once, openVideo } from './ui.js';
+import { agreeHtml, agreed, bindAgree } from './agree.js';
 import { normalizePhone } from './store.js';
 import { shopCtx } from './shop.js';
 import { placeGuestOrder, orderDone, openReader } from './bookshop.js';
@@ -75,6 +76,7 @@ export function orderSection(main, extras, last = {}, prof = {}, alsoText = '') 
           <div class="lpg-sumtop"><span class="lpg-sumcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}">${coverOf(main) ? '' : icon('book')}</span><div><small>তোমার অর্ডার</small><b>${esc(main.title)}</b></div></div>
           <div class="cpn-card" id="lpCpn"></div>
           <div class="order-sum" id="lpSum"></div>
+          ${agreeHtml()}
           <button class="btn big block lpg-cta" id="lpGo"></button>
           <p class="lpg-safe">${ic('lock')} অ্যাডভান্স টাকা লাগবে না — বই হাতে পেয়ে টাকা দাও</p>
           <p class="small muted">${LEAD_NOTE}</p>
@@ -144,7 +146,7 @@ export async function renderLp(id, { preview, swap } = {}) {
     root.innerHTML = `<div class="lpg bp lpb" style="--lp:${x.color || lp.page.color}">
       ${preview ? '<div class="lpg-prev">প্রিভিউ — এভাবেই দেখাবে। অর্ডার বোতাম এখানে কাজ করবে না।</div>' : ''}
       ${kit.bookPageHtml(lp.page, x)}
-      <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/privacy">প্রাইভেসি পলিসি</a></footer>
+      <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/page/terms">শর্তাবলি</a> · <a href="#/page/refund">রিফান্ড পলিসি</a> · <a href="#/page/privacy">প্রাইভেসি পলিসি</a> · <a href="#/page/about">আমাদের সম্পর্কে</a></footer>
       ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div>${waButton(main)}<button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
     </div>`;
     lc.bindPage(root);
@@ -212,7 +214,7 @@ export async function renderLp(id, { preview, swap } = {}) {
     <section class="bp-sec rv">${head('প্রশ্ন আছে?', 'সাধারণ প্রশ্ন')}<div class="bp-faq">${faqs.map((f) => `<details class="lpg-faq"><summary>${esc(f.q)}<i>${ic('plus')}</i></summary><p>${esc(f.a)}</p></details>`).join('')}</div></section>
 
     ${out ? '' : `<section class="bp-final rv"><h2>${esc(lp.headline || main.title)}</h2><p>${fmtTk(main.price)}${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}</p><button class="btn big cta lpg-cta" data-go>${ic('cart')} এখনই অর্ডার করো</button></section>`}
-    <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/privacy">প্রাইভেসি পলিসি</a></footer>
+    <footer class="lpg-foot">${esc(lp.brand || 'Orbit Academy')} · <a href="#/shop">সব বই</a> · <a href="#/track">অর্ডার ট্র্যাক</a> · <a href="#/page/terms">শর্তাবলি</a> · <a href="#/page/refund">রিফান্ড পলিসি</a> · <a href="#/page/privacy">প্রাইভেসি পলিসি</a> · <a href="#/page/about">আমাদের সম্পর্কে</a></footer>
     ${out ? '' : `<div class="lpg-bar" id="lpBar"><span class="lpg-barcover" style="${coverOf(main) ? `background-image:url('${esc(coverOf(main))}')` : ''}"></span><div class="grow"><b>${fmtTk(main.price)}</b>${off ? ` <s>${fmtTk(main.mrp)}</s>` : ''}<small>ক্যাশ অন ডেলিভারি</small></div>${waButton(main)}<button class="btn lpg-cta" data-go>অর্ডার করো</button></div>`}
   </div>`;
   }
@@ -289,7 +291,9 @@ export async function renderLp(id, { preview, swap } = {}) {
     pixel.checkout(lines().map((x) => ({ id: x.p.id, qty: x.qty, price: x.p.price })), subOf() + feeNow());
     an.checkoutStarted();
   }));
+  bindAgree(document);
   $('#lpGo').onclick = once($('#lpGo'), async () => {
+    if (!agreed(document, toast)) return;
     if (preview) return toast('প্রিভিউতে অর্ডার হয় না', 'bad');
     const bad = Object.keys(okOf).find((fid) => !okOf[fid]($('#' + fid).value));
     if (bad) { $('#' + bad).focus(); $('#' + bad).closest('.lpg-f').classList.add('shake'); setTimeout(() => $('#' + bad).closest('.lpg-f').classList.remove('shake'), 500); }

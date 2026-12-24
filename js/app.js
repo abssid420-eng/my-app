@@ -386,7 +386,7 @@ async function guestRoute() {
     case 'cart': return bookshop.renderCart();
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);
-    case 'privacy': return shopx.renderPrivacy();
+    case 'privacy': return go('#/page/privacy');
     case 'page': return import('./pages.js').then((m) => m.renderPage(S, root, parts[1], { setTop, staff: staffUser }));
     case 'parent': return import('./parent.js').then((m) => m.renderParent(parts[1], { S, root, setTop }));
     case 'gift': askLogin('#/' + parts.join('/'), 'গিফট কোড ব্যবহার করতে লগইন করো — অ্যাকাউন্ট না থাকলে এক মিনিটে খুলে নাও'); return;
@@ -948,7 +948,7 @@ function route() {
     case 'cart': return bookshop.renderCart();
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);
-    case 'privacy': return shopx.renderPrivacy();
+    case 'privacy': return go('#/page/privacy');
     case 'page': return import('./pages.js').then((m) => m.renderPage(S, root, parts[1], { setTop, staff: staffUser }));
     case 'parent': return import('./parent.js').then((m) => m.renderParent(parts[1], { S, root, setTop }));
     case 'gift': return import('./giftcode.js').then((m) => m.renderGift(parts[1], { S, root, setTop, user, settings, after: () => plus.refresh() }));
