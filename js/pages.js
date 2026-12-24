@@ -24,6 +24,13 @@ const DRAFT = {
 - অভিজ্ঞতা: গণিত শিক্ষক, চিফ ম্যাথ মেন্টর ও ম্যাথ অলিম্পিয়াড কোচ হিসেবে ৮ বছরেরও বেশি সময় ধরে শিক্ষকতা ও একাডেমিক কনটেন্ট ডেভেলপমেন্টের সাথে যুক্ত। এর আগে উদ্ভাস (Udvash), মেসন একাডেমি (Meson Academy) এবং সুইট এডু (Suite Edu)-তে ফ্যাকাল্টি মেম্বার হিসেবে দায়িত্ব পালন করেছেন।
 - অবস্থান: সাভার, ঢাকা।
 
+## প্রতিষ্ঠানের নিবন্ধন
+- নিবন্ধিত প্রতিষ্ঠান: TOUR SHONGI (ট্রেড নাম: Orbit Academy)
+- মালিক: মো. আবু বকর সিদ্দিক (Md Abu Baakr Siddique)
+- ট্রেড লাইসেন্স নং: 20242617278003838 — সাভার ইউনিয়ন পরিষদ, ঢাকা
+- নিবন্ধিত ঠিকানা: চাপাইন, সিআরপি-১৩৪৩, সাভার, ঢাকা
+- ব্যবসার ধরন: আইটি ব্যবসা (IT Business)
+
 ## যোগাযোগ
 - ঠিকানা: {ঠিকানা}
 - ফোন ও WhatsApp: {ফোন}
@@ -36,12 +43,18 @@ Orbit Academy (orbitacademyonline.com) is a modern EdTech platform, coaching cen
 Our mission is to make quality education accessible, engaging, and effective through clear concepts and modern learning tools.
 
 ## About the Founder & Director
-Engineer Abu Bakr Siddique
+Engineer Abu Baakr Siddique
 Founder & CEO, Orbit Academy
 - Education: B.Sc. in Wet Process Engineering (WPE), Bangladesh University of Textiles (BUTEX).
 - Leadership: Chairman, Savar Science Society.
 - Experience: Over 8 years in teaching, problem-solving, Math Olympiad coaching, and educational content development. Previously a faculty member at Udvash, Meson Academy, and Suite Edu.
-- Location: Savar, Dhaka, Bangladesh.`],
+- Location: Savar, Dhaka, Bangladesh.
+
+## Company Registration
+- Registered business: TOUR SHONGI (trading as Orbit Academy)
+- Owner: Md Abu Baakr Siddique
+- Trade License No: 20242617278003838, Savar Union Parishad, Dhaka
+- Registered address: Chapain CRP, CRP-1343, Savar, Dhaka, Bangladesh`],
   contact: ['যোগাযোগ', `যেকোনো প্রশ্ন বা সমস্যায় আমাদের জানাও।
 
 ## ঠিকানা
@@ -294,10 +307,11 @@ export function footer(el, site) {
   const banner = /^(data:image\/|https:\/\/)/.test(site.banner || '') ? `<img class="pay-banner" src="${esc(site.banner)}" alt="পেমেন্ট মাধ্যম">` : '';
   // the first page has its own footer with the contact details: only add what it does not have
   const own = !!el.querySelector(':scope > .lp-foot2');
-  if (own && !live.length && !banner && !site.licence) return;
+  if (own && !live.length && !banner && !site.licence && !site.legalName) return;
   el.insertAdjacentHTML('beforeend', `<footer class="site-foot">
     ${live.length ? `<nav>${live.map((p) => `<a href="#/page/${p}">${titleOf(p)}</a>`).join('')}</nav>` : ''}
     ${banner}
-    <small>${[site.licence ? `ট্রেড লাইসেন্স: ${esc(site.licence)}` : '', site.email && !own ? `${ic('mail')} ${esc(site.email)}` : ''].filter(Boolean).join(' · ')}</small>
+    ${site.legalName ? `<small class="sf-legal">Orbit Academy পরিচালিত হয় <b>${esc(site.legalName)}</b>${site.regAddress ? ` · নিবন্ধিত ঠিকানা: ${esc(site.regAddress)}` : ''}</small>` : ''}
+    <small>${[site.licence ? `ট্রেড লাইসেন্স নং: ${esc(site.licence)}` : '', site.email && !own ? `${ic('mail')} ${esc(site.email)}` : ''].filter(Boolean).join(' · ')}</small>
     ${own ? '' : `<small>© ${new Date().getFullYear()} Orbit Academy</small>`}</footer>`);
 }

@@ -49,12 +49,15 @@ export async function renderPagesAdmin(v, { S }) {
         <div class="row-end"><a class="btn ghost" href="https://orbitacademyonline.com/free-test" target="_blank" rel="noopener">দেখুন</a><button type="button" class="btn ghost" id="ftCopy">${ic('copy')} লিংক কপি</button><button type="button" class="btn" id="ftSave">সেভ</button></div></div>
       <div class="card"><h2>${ic('tag')} সব পাতার নিচে যা থাকবে</h2>
         <label class="field"><span>ট্রেড লাইসেন্স নম্বর</span><input id="stL"></label>
+        <div class="form-row"><label class="field"><span>লাইসেন্সে প্রতিষ্ঠানের নাম (যেমন TOUR SHONGI)</span><input id="stN"></label><label class="field"><span>লাইসেন্সে লেখা নিবন্ধিত ঠিকানা</span><input id="stA"></label></div>
         <p class="muted small">পেমেন্ট ব্যানার (SSLCommerz যে ছবি দেয়)</p><div id="stB" class="doc-thumbs"></div>
         <label class="btn small ghost">${ic('image')} ব্যানার বাছুন<input type="file" id="stFile" accept="image/*" hidden></label>
         <div class="row-end"><button type="button" class="btn" id="stSave">সেভ</button></div></div>`;
     $('#pgT', v).value = p.title || '';
     $('#pgB', v).value = p.body || '';
     $('#stL', v).value = site.licence || '';
+    $('#stN', v).value = site.legalName || '';
+    $('#stA', v).value = site.regAddress || '';
     Promise.all([S.getCurriculum(), S.getIndex()]).then(([cur, idx]) => {
       const sel = $('#ftKey', v);
       if (!sel) return;
@@ -122,8 +125,8 @@ export async function renderPagesAdmin(v, { S }) {
     });
     $('#stSave', v).onclick = once($('#stSave', v), async () => {
       try {
-        Object.assign(site, { licence: $('#stL', v).value.trim(), banner });
-        await S.setOne('config', 'siteinfo', { licence: site.licence, banner });
+        Object.assign(site, { licence: $('#stL', v).value.trim(), legalName: $('#stN', v).value.trim(), regAddress: $('#stA', v).value.trim(), banner });
+        await S.setOne('config', 'siteinfo', { licence: site.licence, legalName: site.legalName, regAddress: site.regAddress, banner });
         toast('সেভ হয়েছে', 'ok');
       } catch (e) { toast(e.message, 'bad'); }
     });
