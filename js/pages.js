@@ -5,19 +5,43 @@ import { esc, ic, toBn } from './ui.js';
 import { ORG, CONTACT_KEYS, applyContact, paintContact, waLink } from './config.js';
 
 const DRAFT = {
-  about: ['আমাদের সম্পর্কে', `Orbit Academy সাভারের একটি শিক্ষা প্রতিষ্ঠান। ২০২৪ সাল থেকে আমরা HSC ও SSC শিক্ষার্থীদের অফলাইন ক্লাস নিচ্ছি। এই ওয়েবসাইট আমাদের অনলাইন প্ল্যাটফর্ম।
+  about: ['আমাদের সম্পর্কে', `অরবিট একাডেমি (Orbit Academy) একটি আধুনিক এডটেক (EdTech) প্ল্যাটফর্ম, একাডেমিক কোচিং এবং প্রকাশনা প্রতিষ্ঠান, যা SSC ও HSC শিক্ষার্থীদের জন্য গণিত, পদার্থবিজ্ঞান, রসায়ন, জীববিজ্ঞান এবং আইসিটি (ICT) বিষয়ে মানসম্মত শিক্ষার সুযোগ তৈরি করে। আমরা বাংলা ও ইংরেজি উভয় ভার্সনের শিক্ষার্থীদের জন্য বোর্ড-ভিত্তিক প্রশ্নব্যাংক, অধ্যায়ভিত্তিক লেকচার শিট, একাডেমিক বই এবং ইন্টারঅ্যাক্টিভ অনলাইন কোর্স সরবরাহ করে থাকি।
+
+আমাদের মূল লক্ষ্য হলো গতানুগতিক মুখস্থবিদ্যার বাইরে গিয়ে সহজ, নির্ভুল ও প্রযুক্তি-নির্ভর শিক্ষণ পদ্ধতির মাধ্যমে শিক্ষার্থীদের দক্ষতা বৃদ্ধি করা।
 
 ## আমরা কী দিই
-- অধ্যায়ভিত্তিক MCQ প্র্যাকটিস ও ব্যাখ্যা
-- মডেল টেস্ট ও প্রোগ্রেসের হিসাব
-- অনলাইন কোর্স ও ভিডিও ক্লাস
-- বই ও শিক্ষা উপকরণ
+- বোর্ড-ভিত্তিক প্রশ্নব্যাংক ও অধ্যায়ভিত্তিক MCQ প্র্যাকটিস, ব্যাখ্যাসহ
+- অধ্যায়ভিত্তিক লেকচার শিট ও একাডেমিক বই
+- মডেল টেস্ট, মেরিট লিস্ট ও প্রোগ্রেসের হিসাব
+- ইন্টারঅ্যাক্টিভ অনলাইন কোর্স ও ভিডিও ক্লাস
+- বিশ্ববিদ্যালয় ভর্তি প্রস্তুতি
 
-## আমাদের লক্ষ্য
-[আপনার ভাষায় ২-৩ লাইন]
+## পরিচালক ও প্রতিষ্ঠাতার পরিচিতি
+ইঞ্জিনিয়ার আবু বকর সিদ্দিক
+প্রতিষ্ঠাতা ও প্রধান নির্বাহী কর্মকর্তা (Founder & CEO), অরবিট একাডেমি
+- শিক্ষাগত যোগ্যতা: বিএসসি ইঞ্জিনিয়ারিং (ওয়েট প্রসেস ইঞ্জিনিয়ারিং — WPE), বাংলাদেশ টেক্সটাইল বিশ্ববিদ্যালয় (BUTEX)।
+- নেতৃত্ব: সভাপতি (Chairman), সাভার সায়েন্স সোসাইটি (Savar Science Society)।
+- অভিজ্ঞতা: গণিত শিক্ষক, চিফ ম্যাথ মেন্টর ও ম্যাথ অলিম্পিয়াড কোচ হিসেবে ৮ বছরেরও বেশি সময় ধরে শিক্ষকতা ও একাডেমিক কনটেন্ট ডেভেলপমেন্টের সাথে যুক্ত। এর আগে উদ্ভাস (Udvash), মেসন একাডেমি (Meson Academy) এবং সুইট এডু (Suite Edu)-তে ফ্যাকাল্টি মেম্বার হিসেবে দায়িত্ব পালন করেছেন।
+- অবস্থান: সাভার, ঢাকা।
 
-## শিক্ষক
-[শিক্ষকদের নাম, বিষয় ও অভিজ্ঞতা]`],
+## যোগাযোগ
+- ঠিকানা: {ঠিকানা}
+- ফোন ও WhatsApp: {ফোন}
+- ইমেইল: {ইমেইল}
+- আমরা {সময়} খোলা থাকি।
+
+## About Us (English)
+Orbit Academy (orbitacademyonline.com) is a modern EdTech platform, coaching center, and academic publishing initiative dedicated to supporting SSC and HSC students across Bangladesh. We provide comprehensive, board-sorted question banks, structured lecture sheets, academic books, and interactive online courses in Mathematics, Physics, Chemistry, Biology, and ICT for both Bangla and English version students.
+
+Our mission is to make quality education accessible, engaging, and effective through clear concepts and modern learning tools.
+
+## About the Founder & Director
+Engineer Abu Bakr Siddique
+Founder & CEO, Orbit Academy
+- Education: B.Sc. in Wet Process Engineering (WPE), Bangladesh University of Textiles (BUTEX).
+- Leadership: Chairman, Savar Science Society.
+- Experience: Over 8 years in teaching, problem-solving, Math Olympiad coaching, and educational content development. Previously a faculty member at Udvash, Meson Academy, and Suite Edu.
+- Location: Savar, Dhaka, Bangladesh.`],
   contact: ['যোগাযোগ', `যেকোনো প্রশ্ন বা সমস্যায় আমাদের জানাও।
 
 ## ঠিকানা
@@ -102,7 +126,8 @@ const DRAFT = {
 সব বিষয়ের প্র্যাকটিসের অধ্যায় ও মডেল টেস্ট।`],
 };
 export const PAGE_IDS = Object.keys(DRAFT);
-export const draftOf = (id) => ({ title: DRAFT[id][0], body: DRAFT[id][1], images: [], published: false });
+// About Us starts with the founder's photo (icons/founder.jpg, served with the site)
+export const draftOf = (id) => ({ title: DRAFT[id][0], body: DRAFT[id][1], images: id === 'about' ? ['https://orbitacademyonline.com/icons/founder.jpg'] : [], published: false });
 export const titleOf = (id) => (DRAFT[id] || [id])[0];
 export const hasBlanks = (text) => /\[[^\]]{1,60}\]/.test(String(text || ''));
 
@@ -159,6 +184,65 @@ async function showStats(S, el) {
   el.hidden = false;
 }
 
+// ---------- About Us: its own layout, built from the page's text (so it stays editable in admin) ----------
+// intro paragraphs -> hero; "## আমরা কী দিই" list -> icon cards; a founder part -> spotlight with the photo;
+// "## যোগাযোগ" -> contact tiles; English parts -> folded under "Read in English"; anything else -> a plain card.
+const OFFER_ICONS = ['book', 'list', 'trophy', 'video', 'cap', 'target'];
+const POINT_ICON = (label) => (/শিক্ষা|Education/i.test(label) ? 'cap' : /নেতৃত্ব|Leader/i.test(label) ? 'trophy' : /অভিজ্ঞতা|Experience/i.test(label) ? 'clock' : /অবস্থান|Location/i.test(label) ? 'pin' : 'check');
+const isEnglish = (s) => /^## .*[A-Za-z]/.test(s) && !/[\u0980-\u09FF]/.test(s.split('\n')[0]);
+function founderHtml(sec, photo, withPhoto) {
+  const [h, name = '', role = '', ...rest] = sec.split('\n');
+  const points = rest.filter((l) => l.startsWith('- ')).map((l) => l.slice(2));
+  const other = rest.filter((l) => l.trim() && !l.startsWith('- ')).join('\n');
+  return `<section class="ab-founder">
+    ${withPhoto && photo ? `<div class="ab-fphoto"><img src="${esc(photo)}" alt="${esc(name)}" loading="lazy"></div>` : ''}
+    <div class="ab-fbody"><small class="ab-k">${esc(h.slice(3))}</small><h2>${esc(name)}</h2><p class="ab-role">${esc(role)}</p>
+      ${other ? `<p>${esc(other)}</p>` : ''}
+      <ul class="ab-points">${points.map((p) => { const i = p.indexOf(':'); const label = i > 0 ? p.slice(0, i) : ''; return `<li><span class="ab-pi">${ic(POINT_ICON(label))}</span><span>${label ? `<b>${esc(label)}</b>${esc(p.slice(i + 1))}` : esc(p)}</span></li>`; }).join('')}</ul></div>
+  </section>`;
+}
+function aboutHtml(page) {
+  const text = fill(page.body).replace(/\r/g, '');
+  const parts = text.split(/\n(?=## )/).filter((s) => s.trim());
+  const intro = parts[0] && !parts[0].startsWith('## ') ? parts.shift() : '';
+  const okSrc = (src) => /^(data:image\/|https:\/\/)/.test(src || '');
+  const photo = (page.images || []).find(okSrc) || '';
+  const founderOf = (s) => /^## .*(প্রতিষ্ঠাতা|পরিচালক|Founder|Director)/i.test(s);
+  const bn = parts.filter((s) => !isEnglish(s));
+  const en = parts.filter(isEnglish);
+  const founder = bn.find(founderOf);
+  // floating badges on the photo: years of experience and the university in brackets, when the text says them
+  const fl = founder ? founder.split('\n') : [];
+  const years = (fl.find((l) => /অভিজ্ঞতা/.test(l)) || '').match(/([০-৯\d]+)\s*বছর/);
+  const uni = (fl.find((l) => /শিক্ষা/.test(l)) || '').match(/\(([A-Z]{2,})\)/);
+  const name = fl[1] || '';
+  const paras = intro.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+  const hero = `<section class="ab-hero">
+      <div class="ab-htext"><span class="ab-kick">${ic('sparkle')} আমাদের সম্পর্কে</span>
+        <h1>মুখস্থ নয় — <em>বুঝে পড়া</em>, প্রযুক্তির সাহায্যে</h1>
+        ${paras[0] ? `<p>${esc(paras[0])}</p>` : ''}
+        <div class="ab-cta"><a class="btn big" href="#/signup">ফ্রি শুরু করো</a><a class="btn big ghost" href="#/courses">কোর্স দেখো</a></div></div>
+      ${photo ? `<div class="ab-hphoto"><img src="${esc(photo)}" alt="${esc(name)}">${years ? `<span class="ab-chip c1">${ic('clock')} ${esc(years[1])}+ বছরের শিক্ষকতা</span>` : ''}${uni ? `<span class="ab-chip c2">${ic('cap')} ${esc(uni[1])} ইঞ্জিনিয়ার</span>` : ''}</div>` : ''}
+    </section>
+    <div class="ab-stats" id="docStats" hidden></div>
+    ${paras.slice(1).map((p) => `<section class="ab-mission">${ic('target')}<p>${esc(p)}</p></section>`).join('')}`;
+  const body = bn.map((s) => {
+    if (founderOf(s)) return founderHtml(s, photo, true);
+    if (/^## .*(আমরা কী দিই|কী পাবে|সেবা)/.test(s)) {
+      const [h, ...rest] = s.split('\n');
+      const items = rest.filter((l) => l.startsWith('- ')).map((l) => l.slice(2));
+      return `<section class="ab-sec"><h2 class="ab-h">${esc(h.slice(3))}</h2><div class="ab-offer">${items.map((x, i) => `<div class="ab-card"><span class="ab-oi">${ic(OFFER_ICONS[i % OFFER_ICONS.length])}</span><span>${esc(x)}</span></div>`).join('')}</div></section>`;
+    }
+    if (/^## .*যোগাযোগ/.test(s)) {
+      return `<section class="ab-sec"><h2 class="ab-h">${esc(s.split('\n')[0].slice(3))}</h2><div class="card doc-body">${bodyHtml(s.split('\n').slice(1).join('\n'))}</div>
+        <nav class="doc-acts">${tiles().map(([ico, label, href]) => `<a href="${esc(href)}" ${href.startsWith('http') ? 'target="_blank" rel="noopener"' : ''}><span>${ic(ico)}</span><b>${label}</b></a>`).join('')}</nav></section>`;
+    }
+    return `<section class="card doc-body">${bodyHtml(s)}</section>`;
+  }).join('');
+  const english = en.length ? `<details class="ab-en"><summary>${ic('chat')} Read in English</summary>${en.map((s) => (founderOf(s) ? founderHtml(s, photo, false) : `<section class="card doc-body">${bodyHtml(s)}</section>`)).join('')}</details>` : '';
+  return hero + body + english;
+}
+
 export async function renderPage(S, root, id, { setTop, staff = false }) {
   if (!DRAFT[id]) { root.innerHTML = '<div class="card">পাতাটি পাওয়া যায়নি।</div>'; return; }
   const saved = await S.getOne('config', `page_${id}`).catch(() => null);
@@ -168,8 +252,25 @@ export async function renderPage(S, root, id, { setTop, staff = false }) {
   setTop(page.title || titleOf(id), true);
   const head = `<header class="doc-hero"><img src="icons/logo-192.png" alt=""><h1>${esc(page.title || titleOf(id))}</h1>${HERO_LINE()[id] ? `<p>${esc(HERO_LINE()[id])}</p>` : ''}</header>`;
   // each "## " part gets its own card
-  const cards = fill(page.body).replace(/\r/g, '').split(/\n(?=## )/).filter((s) => s.trim()).map((s) => `<section class="card doc-body">${bodyHtml(s)}</section>`).join('');
-  const pics = (page.images || []).map((src) => (/^(data:image\/|https:\/\/)/.test(src) ? `<img class="doc-img" src="${esc(src)}" alt="">` : '')).join('');
+  // About: a part whose heading names the founder is drawn as a card with the page's first picture
+  const okSrc = (src) => /^(data:image\/|https:\/\/)/.test(src || '');
+  const photo = id === 'about' ? (page.images || []).find(okSrc) : '';
+  let photoUsed = false;
+  const cards = fill(page.body).replace(/\r/g, '').split(/\n(?=## )/).filter((s) => s.trim()).map((s) => {
+    if (id === 'about' && /^## .*(প্রতিষ্ঠাতা|পরিচালক|Founder|Director)/i.test(s)) {
+      const [h, name = '', role = '', ...rest] = s.split('\n');
+      const pic = photo && !photoUsed ? (photoUsed = true, `<img class="fd-photo" src="${esc(photo)}" alt="${esc(name)}" loading="lazy">`) : '';
+      return `<section class="card doc-body fd-card"><h3>${esc(h.slice(3))}</h3><div class="fd-top">${pic}<div class="fd-who"><b>${esc(name)}</b><span>${esc(role)}</span></div></div>${bodyHtml(rest.join('\n'))}</section>`;
+    }
+    return `<section class="card doc-body">${bodyHtml(s)}</section>`;
+  }).join('');
+  const pics = (page.images || []).filter((src) => okSrc(src) && src !== photo).map((src) => `<img class="doc-img" src="${esc(src)}" alt="">`).join('');
+  if (id === 'about') {
+    root.innerHTML = `<article class="doc ab-page">${page.published ? '' : '<div class="card demo-note small">ড্রাফট — শুধু আপনি দেখছেন। অ্যাডমিন থেকে পাবলিশ করলে সবাই দেখবে।</div>'}${aboutHtml(page)}</article>`;
+    showStats(S, root.querySelector('#docStats'));
+    footer(root.querySelector('.doc'), site);
+    return;
+  }
   root.innerHTML = `<article class="doc">
     ${page.published ? '' : '<div class="card demo-note small">ড্রাফট — শুধু আপনি দেখছেন। অ্যাডমিন থেকে পাবলিশ করলে সবাই দেখবে।</div>'}
     ${head}
