@@ -44,7 +44,7 @@ export async function renderLanding(ctx) {
   const ps = prods.filter((p) => !p.demo).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 12);
   const monthly = (st.prices && st.prices.monthly) || 500;
   const yearly = (st.prices && st.prices.yearly) || monthly * 6;
-  const free = st.freeChapters ?? 3;
+  const free = st.freeChapters ?? 10;
   const tk = (n) => `৳${toBn(n)}`;
 
   // books first: the shop is the business — the newest/featured book large, the rest beside it

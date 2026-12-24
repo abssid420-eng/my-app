@@ -164,7 +164,7 @@ async function subjectPage(D, i) {
   const { c, adm, subjects } = D;
   const x = subjects[i];
   if (!x) return go(c);
-  if (!qIndex) qIndex = ((await C.S.getOne('index', 'main').catch(() => null)) || {}).chapters || {};
+  if (!qIndex) qIndex = ((await C.S.getOne('index', 'main').catch(() => null)) || {}).chapters || (C.S.getIndex ? await C.S.getIndex().catch(() => null) : null) || {}; // the test store keeps its index apart
   const res = results(c);
   const notes = adm.notes || {};
   const chs = x.books.flatMap((bk) => bk.chapters.map((ch, j) => ({ ...ch, no: j + 1, book: bk.name })));

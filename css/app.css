@@ -1256,7 +1256,7 @@ table.spec th { width: 34%; color: var(--muted); font-weight: 500; background: v
 .c-drop em { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,.6); color: #fff; font-style: normal; font-size: .78rem; padding: 3px; text-align: center; }
 
 /* ===== staff & teachers ===== */
-.staff-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.staff-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; margin-bottom: 14px; }
 .staff-card { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
 .staff-card.owner { background: linear-gradient(135deg, var(--brand-soft), var(--card)); }
 .staff-card .grow { flex: 1; min-width: 180px; }
@@ -1958,7 +1958,7 @@ body.adpage #root { padding-bottom: 90px; overflow-x: clip; }
 .in-tip.ok { background: var(--ok-soft); border-color: var(--ok); }
 .in-tip.warn { background: var(--warn-soft); border-color: var(--warn); }
 .in-tip.bad { background: var(--bad-soft); border-color: var(--bad); }
-.in-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.in-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 14px; }
 .in-grid > .card { margin: 0 0 14px; }
 .in-fun { margin: 8px 0; font-size: .9rem; }
 .in-fun i { display: block; height: 10px; border-radius: 9px; background: var(--line); overflow: hidden; margin-top: 4px; }
@@ -2594,3 +2594,4 @@ body { overflow-wrap: break-word; }
 @keyframes agree-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) { .agree.agree-need { animation: none; } }
 .pay-banner { display: block; width: 100%; max-width: 760px; height: auto; margin: 10px auto; border-radius: 10px; background: #fff; }
+.cel { overflow: hidden; } /* the rays stay inside small phones (320px) */

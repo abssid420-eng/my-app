@@ -106,7 +106,7 @@ export function plans(settings) {
     { id: 'yearly', name: 'বাৎসরিক', price: yearly, days: 365, note: `৩৬৫ দিন সব অধ্যায় খোলা — ${String(Math.round((1 - yearly / (monthly * 12)) * 100)).replace(/\d/g, (x) => '০১২৩৪৫৬৭৮৯'[x])}% সাশ্রয়` },
   ];
 }
-export const freeLimit = (settings) => (settings && settings.freeChapters != null ? Number(settings.freeChapters) : 3);
+export const freeLimit = (settings) => (settings && settings.freeChapters != null ? Number(settings.freeChapters) : 10);
 export const paywallOn = (settings) => !(settings && settings.paywall === false);
 // a chapter key without standard and version: the same chapter in any standard counts once
 export const chapterOf = (key) => splitBank(key).ck;
