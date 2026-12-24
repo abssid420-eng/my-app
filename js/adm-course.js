@@ -146,26 +146,75 @@ function home(D) {
 }
 
 // ---------- one subject: its chapters, like a board subject page ----------
-function subjectPage(D, i) {
+// one subject's chapters, drawn exactly like the board subject page (app.js: sx-hero, sx-path, sx-row):
+// a coloured head with the numbers, "where you stopped", a filter, then the chapter path.
+// A chapter opens a small sheet: practice, timed model test or the note.
+let qIndex = null; // index/main: how many questions each chapter's admission bank has
+const STATE_TAG = { done: `${ic('check')} শেষ`, left: 'শুরু করো' };
+async function subjectPage(D, i) {
   const { c, adm, subjects } = D;
   const x = subjects[i];
   if (!x) return go(c);
+  if (!qIndex) qIndex = ((await C.S.getOne('index', 'main').catch(() => null)) || {}).chapters || {};
   const res = results(c);
   const notes = adm.notes || {};
+  const chs = x.books.flatMap((bk) => bk.chapters.map((ch, j) => ({ ...ch, no: j + 1, book: bk.name })));
+  const count = (ch) => (qIndex[ch.bank] || {}).count || 0;
+  // a chapter is done once its best model test is 80% or more, running once practice or a test has begun
+  const pctOf = (ch) => { const r = res[ch.bank] || {}; return r.best != null ? r.best : r.practiced ? 5 : 0; };
+  const stateOf = (ch) => { const r = res[ch.bank] || {}; return r.best >= 80 ? 'done' : r.best != null || r.practiced ? 'run' : 'left'; };
+  const hue = HUES[i % HUES.length];
+  const total = chs.reduce((sum, ch) => sum + count(ch), 0);
+  const done = chs.filter((ch) => stateOf(ch) === 'done').length;
+  const tried = chs.filter((ch) => res[ch.bank] && res[ch.bank].best != null);
+  const avg = tried.length ? Math.round(tried.reduce((sum, ch) => sum + res[ch.bank].best, 0) / tried.length) : null;
+  const pct = chs.length ? chs.reduce((sum, ch) => sum + pctOf(ch), 0) / chs.length : 0;
+  const next = chs.find((ch) => stateOf(ch) === 'run' && D.open(ch.bank)) || chs.find((ch) => stateOf(ch) === 'left' && D.open(ch.bank));
+  const row = (ch) => {
+    const st = stateOf(ch); const lk = !D.open(ch.bank); const r = res[ch.bank] || {};
+    const tag = lk ? `${ic('lock')} কোর্সে` : st === 'run' ? `চলছে${r.best != null ? ` · ${toBn(Math.round(r.best))}%` : ''}` : STATE_TAG[st];
+    return `<button type="button" class="sx-row ${st} ${lk ? 'locked' : ''}" data-ch="${esc(ch.bank)}" data-st="${st}">
+      <span class="sx-dot">${st === 'done' ? ic('check') : toBn(ch.no)}</span>
+      <span class="sx-body"><span class="sx-name">${esc(ch.name)}${!D.owned && !lk ? ' <span class="ac-free">ফ্রি</span>' : ''}</span>
+        <span class="sx-meta">${count(ch) ? `<span>${toBn(count(ch))}টি MCQ</span>` : '<span>প্রশ্ন আসছে</span>'}${notes[ch.key] ? `<span>${ic('book')} নোট</span>` : ''}${r.best != null ? `<span>সেরা টেস্ট ${toBn(Math.round(r.best))}%</span>` : ''}</span>
+        <span class="sx-bar"><i style="width:${Math.round(pctOf(ch))}%"></i></span></span>
+      <span class="sx-tag">${tag}</span></button>`;
+  };
   set(`<div class="ac">${buyBar(D)}
     <button class="ac-back" id="acBack">${ic('back')} চার ধাপে ফিরে যাও</button>
-    <header class="ac-subhead" data-hue="${i % 6}"><span class="ac-sub-ic">${esc((x.name || '?').slice(0, 1))}</span><div><span class="ac-kick">ধাপ ২ · বিষয়</span><h1>${esc(x.name)}</h1><p>প্রতিটা অধ্যায়ে: প্র্যাকটিস (উত্তর সাথে সাথে), মডেল টেস্ট (সময় ধরে, প্রশ্ন এলোমেলো) আর নোট।</p></div></header>
-    ${x.books.map((b) => `<section class="ac-book">${x.books.length > 1 || b.name !== x.name ? `<h3>${esc(b.name)}</h3>` : ''}
-      ${b.chapters.map((ch, j) => { const r = res[ch.bank] || {}; const note = notes[ch.key]; const lk = !D.open(ch.bank); const fr = !D.owned && !lk; return `<div class="ac-ch${lk ? ' is-locked' : ''}">
-        <div class="ac-ch-t"><span class="ac-ch-n">${toBn(j + 1)}</span><div class="grow"><b>${esc(ch.name)}</b><small>${r.best != null ? `মডেল টেস্টে সেরা ${num(r.best)}%` : r.practiced ? 'প্র্যাকটিস শুরু হয়েছে' : 'এখনো শুরু হয়নি'}</small></div>${lk ? lockIc() : fr ? '<span class="ac-free">ফ্রি</span>' : ''}</div>
-        <div class="ac-ch-a"><button class="ac-pill p" data-p="${esc(ch.bank)}">${icon('practice')} প্র্যাকটিস</button><button class="ac-pill m" data-m="${esc(ch.bank)}">${icon('exam')} মডেল টেস্ট</button><button class="ac-pill n${note ? '' : ' off'}" data-n="${esc(ch.key)}">${icon('book')} নোট</button></div>
-      </div>`; }).join('')}</section>`).join('')}
+    <section class="sx-hero" style="--h:${hue}">
+      <div class="sx-top"><span class="sx-ico">${esc(monogram(x.name || '?'))}</span>
+        <div class="grow"><h2>${esc(x.name)}</h2><p>${toBn(chs.length)}টি অধ্যায় · ${toBn(total)}টি MCQ</p></div>
+        <div class="pct-ring light" style="--p:${pct}"><b>${toBn(Math.round(pct))}%</b></div></div>
+      <div class="sx-stats"><span><b>${toBn(done)}/${toBn(chs.length)}</b>অধ্যায় শেষ</span><span><b>${toBn(tried.length)}</b>টেস্ট দিয়েছ</span><span><b>${avg != null ? `${toBn(avg)}%` : '—'}</b>গড় নম্বর</span></div>
+      ${next ? `<button type="button" class="sx-go" data-ch="${esc(next.bank)}"><span class="grow"><small>${stateOf(next) === 'run' ? 'যেখানে থেমেছিলে' : 'এখান থেকে শুরু করো'}</small><b>অধ্যায় ${toBn(next.no)}: ${esc(next.name)}</b></span><span class="sx-go-btn">${stateOf(next) === 'run' ? 'চালিয়ে যাও' : 'শুরু করো'} ${ic('next')}</span></button>` : ''}
+    </section>
+    <div class="sx-listhead"><h3>অধ্যায়গুলো</h3>${chs.length > 3 ? '<div class="st-filter"><button type="button" data-f="all" class="on">সব</button><button type="button" data-f="run">চলছে</button><button type="button" data-f="left">শুরু হয়নি</button><button type="button" data-f="done">শেষ</button></div>' : ''}</div>
+    <p class="sx-legend"><span class="lg done"></span>শেষ <span class="lg run"></span>চলছে <span class="lg left"></span>শুরু হয়নি</p>
+    ${x.books.length > 1 ? x.books.map((bk) => `<h4 class="ac-bookname">${esc(bk.name)}</h4><div class="sx-path" style="--h:${hue}">${chs.filter((ch) => ch.book === bk.name).map(row).join('')}</div>`).join('') : `<div class="sx-path" style="--h:${hue}">${chs.map(row).join('')}</div>`}
   </div>`);
   $('#acBack').onclick = () => go(c);
-  const ok = (b) => !b.closest('.ac-ch').classList.contains('is-locked') || (locked(D), false);
-  $$('[data-p]', C.root).forEach((b) => b.onclick = () => ok(b) && go(c, `x~p~${b.dataset.p}~s${i}`));
-  $$('[data-m]', C.root).forEach((b) => b.onclick = () => ok(b) && go(c, `x~m~${b.dataset.m}~s${i}`));
-  $$('[data-n]', C.root).forEach((b) => b.onclick = () => ok(b) && openNote(notes[b.dataset.n], b.closest('.ac-ch').querySelector('b').textContent));
+  $$('[data-f]', C.root).forEach((bt) => bt.onclick = () => {
+    $$('[data-f]', C.root).forEach((y) => y.classList.toggle('on', y === bt));
+    $$('.sx-row[data-st]', C.root).forEach((r) => { r.hidden = bt.dataset.f !== 'all' && r.dataset.st !== bt.dataset.f; });
+  });
+  $$('[data-ch]', C.root).forEach((bt) => bt.onclick = () => {
+    const ch = chs.find((y) => y.bank === bt.dataset.ch);
+    if (!ch) return;
+    if (!D.open(ch.bank)) return locked(D);
+    // the three ways to study a chapter
+    const md = modal(`<h2>${esc(ch.name)}</h2><p class="muted small">${esc(x.name)} · অধ্যায় ${toBn(ch.no)}${count(ch) ? ` · ${toBn(count(ch))}টি MCQ` : ''}</p>
+      <div class="ac-sheet">
+        <button class="ac-pill p" data-go="p">${icon('practice')} প্র্যাকটিস<small>উত্তর সাথে সাথে</small></button>
+        <button class="ac-pill m" data-go="m">${icon('exam')} মডেল টেস্ট<small>সময় ধরে, প্রশ্ন এলোমেলো</small></button>
+        <button class="ac-pill n${notes[ch.key] ? '' : ' off'}" data-go="n">${icon('book')} নোট<small>${notes[ch.key] ? 'দেখো ও নামাও' : 'শিগগিরই আসছে'}</small></button>
+      </div>`);
+    $$('[data-go]', md.el).forEach((g) => g.onclick = () => {
+      md.close();
+      if (g.dataset.go === 'n') return openNote(notes[ch.key], ch.name);
+      go(c, `x~${g.dataset.go}~${ch.bank}~s${i}`);
+    });
+  });
   bindBuy(D);
 }
 
