@@ -976,7 +976,10 @@ async function renderTickets(v) {
       || (digits.length >= 5 && norm(t.phone).replace(/\D/g, '').includes(digits));
   };
   const draw = () => {
-    const list = tickets.filter((t) => (q.trim() ? true : filter === 'all' || (filter === 'mine' ? isMine(t) : t.status === filter)) && hit(t));
+    // open ones first, then answered, closed at the bottom (newest first inside each, as loaded)
+    const rank = (t) => (t.status === 'open' ? 0 : t.status === 'closed' ? 2 : 1);
+    const list = tickets.filter((t) => (q.trim() ? true : filter === 'all' || (filter === 'mine' ? isMine(t) : t.status === filter)) && hit(t))
+      .map((t, i) => [t, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([t]) => t);
     v.innerHTML = `<div class="tabs">
       <button data-f="mine">${ic('user')} আমার (${toBn(tickets.filter(isMine).length)})</button>
       <button data-f="open">খোলা (${toBn(tickets.filter((t) => t.status === 'open').length)})</button>
