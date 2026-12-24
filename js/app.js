@@ -64,6 +64,7 @@ import {
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, spreadTopics, stimLayout, openVideo,
 } from './ui.js';
 import { hooks } from './hooks.js';
+import { initOpens, ensureOpen, setOpenCap } from './opens.js';
 
 initTheme();
 const root = $('#root');
@@ -260,6 +261,7 @@ $('#bellBtn').onclick = () => go('#/notifs');
     try { await memberReady; } catch (e) { root.innerHTML = `<div class="card"><h2>লোড হয়নি</h2><p>ইন্টারনেট সংযোগ দেখে পাতাটি আবার খোলো।</p></div>`; return; }
     const staffRole = await S.isAdmin(u).catch(() => null);
     staffUser = !!staffRole; // staff also see sample items (marked নমুনা)
+    if (!staffRole) initOpens(S, u.uid, 60); // the daily cap on opening new chapters (opens.js)
     an.markStaff(!!staffRole);
     // a teacher's / staff member's account is not a student's: no exams from it
     if (staffRole === 'teacher') return renderStaffAccount();
@@ -586,7 +588,11 @@ function lockedBy(key) {
 }
 
 async function getQs(key) {
-  if (!qCache[key]) qCache[key] = await S.getQuestions(key);
+  if (!qCache[key]) {
+    // a student's account lists each chapter before reading it (the server limits new chapters a day)
+    if (user && !staffUser) { setOpenCap((settings || {}).chapterDayLimit); await ensureOpen(key); }
+    qCache[key] = await S.getQuestions(key);
+  }
   return qCache[key];
 }
 

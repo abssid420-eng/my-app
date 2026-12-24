@@ -16,6 +16,14 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/config/app) ? get(/databases/$(database)/documents/config/app).data : {};
     }
     function paywallOn() { return appCfg().get('paywall', true) != false; }
+    // a cap on opening NEW chapters per Bangladesh day, so one account cannot copy the whole question bank:
+    // a chapter's questions are readable once it is listed in opens/{uid} (see js/opens.js)
+    function bdDay() { return int((request.time.toMillis() + 21600000) / 86400000); }
+    function chapterCap() { return appCfg().get('chapterDayLimit', 60); }
+    function opened(key) {
+      let p = /databases/$(database)/documents/opens/$(request.auth.uid);
+      return exists(p) && key in get(p).data.get('all', []);
+    }
     function freeLimit() { return appCfg().get('freeChapters', 3); }
     function monthlyPrice() { return appCfg().get('prices', {}).get('monthly', 500); }
     function yearlyPrice() {
@@ -50,11 +58,23 @@ service cloud.firestore {
           || (key.split('[.]')[0] in myWallet().free && (key.split('[.]').size() == 1 || key.split('[.]')[1] == 'board'))
           || (key.split('[.]')[0].split('_')[0] + '_' + key.split('[.]')[0].split('_')[1]) in myWallet().get('owned', [])));
     }
+    // the chapters a student has opened; new ones count against today's cap (only growing, never removed)
+    match /opens/{uid} {
+      allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['all', 'day', 'n', 'at'])
+        && request.resource.data.all is list && request.resource.data.all.size() >= 1 && request.resource.data.day == bdDay()
+        && request.resource.data.n == request.resource.data.all.size() && request.resource.data.n <= chapterCap();
+      allow update: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['all', 'day', 'n', 'at'])
+        && request.resource.data.all is list && request.resource.data.all.hasAll(resource.data.all)
+        && request.resource.data.all.size() > resource.data.all.size() && request.resource.data.day == bdDay()
+        && request.resource.data.n == (resource.data.day == bdDay() ? resource.data.n : 0) + (request.resource.data.all.size() - resource.data.all.size())
+        && request.resource.data.n <= chapterCap();
+    }
     match /chapters/{key} {
       allow read: if isStaff() || (signedIn() && resource.data.published == true);
       allow write: if can('chapters') || can('dupes');
       match /parts/{part} {
-        allow read: if isStaff() || (signedIn() && get(/databases/$(database)/documents/chapters/$(key)).data.published == true && canStudy(key));
+        allow read: if isStaff() || (signedIn() && get(/databases/$(database)/documents/chapters/$(key)).data.published == true && canStudy(key) && opened(key));
         allow write: if can('chapters') || can('dupes');
       }
     }

@@ -27,6 +27,10 @@ export async function renderToday(el, S, can) {
     can('money') || can('shop') ? soft(S.recent('users', 300, 'createdAt')) : none,
     can('money') ? soft(S.recent('walletTx', 400, 'at')) : none,
   ]);
+  // accounts that opened many new chapters today (copying the question bank looks like this)
+  const today = Math.floor((Date.now() + 6 * 3600000) / DAY);
+  const heavy = can('money') || can('shop') ? (await soft(S.list('opens', 'day', today))).filter((o) => (o.n || 0) >= Math.round((cfg.chapterDayLimit || 60) * 0.6)).sort((a, b) => b.n - a.n).slice(0, 10) : [];
+  const heavyNames = await Promise.all(heavy.map((o) => S.getOne('users', o.id).catch(() => null)));
   if (!el.isConnected) return;
   const orders = [...guests, ...mine];
   const call = orders.filter((o) => o.status === 'new' && !o.confirmed && o.payment !== 'wallet').length;
@@ -56,6 +60,12 @@ export async function renderToday(el, S, can) {
     ${open.length ? `<h4 style="margin:12px 0 4px">অর্ডার শেষ করেনি (${toBn(open.length)})</h4>${open.slice(0, 8).map((l) => `<div class="row-between qrow"><span><b>${esc(l.name)}</b> · ${esc(l.phone)}<br><span class="small muted">${esc(l.title || '')}${l.value ? ` · ${fmtTk(l.value)}` : ''} · ${fmtDate(l.at)}</span></span><span class="row"><a class="btn small ghost" href="tel:${esc(l.phone)}">${ic('phone')}</a><a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/88${esc(l.phone)}?text=${encodeURIComponent(`আসসালামু আলাইকুম ${l.name}, Orbit Academy থেকে বলছি। আপনি "${l.title}" অর্ডার করতে গিয়েছিলেন — কোনো সাহায্য লাগবে?`)}">WhatsApp</a><button type="button" class="btn small ghost" data-ld="${esc(l.phone)}">${ic('check')}</button></span></div>`).join('')}` : ''}</div>`;
   $$('[data-go]', el).forEach((b) => b.onclick = () => { const s = $(`.side button[data-t="${b.dataset.go}"]`); if (s) s.click(); });
   glance(el, { orders, stT, stY, users, txs, t0, y0, can });
+  if (heavy.length) {
+    const box = document.createElement('div');
+    box.className = 'card';
+    box.innerHTML = `<h3>${ic('alert')} আজ অনেক নতুন অধ্যায় খুলেছে</h3><p class="small muted">দিনে সর্বোচ্চ ${toBn(cfg.chapterDayLimit || 60)}টা নতুন অধ্যায় খোলা যায়। এর কাছাকাছি গেলে এখানে দেখায় — প্রশ্ন কপি করার চেষ্টা হতে পারে; সন্দেহ হলে ছাত্রের প্রোফাইল দেখে অ্যাকাউন্ট বন্ধ করুন।</p>${heavy.map((o, i) => { const u = heavyNames[i] || {}; return `<div class="row-between" style="padding:6px 0;border-top:1px solid var(--line)"><span><b>${esc(u.name || o.id.slice(0, 8))}</b> <span class="small muted">${esc(u.phone || '')}</span></span><b>${toBn(o.n)}টি</b></div>`; }).join('')}`;
+    el.appendChild(box);
+  }
   $$('[data-ld]', el).forEach((b) => b.onclick = once(b, async () => {
     try { await S.setOne('leads', b.dataset.ld, { done: true }); toast('লিস্ট থেকে সরানো হলো', 'ok'); renderToday(el, S, can); } catch (e) { toast(e.message, 'bad'); }
   }));
