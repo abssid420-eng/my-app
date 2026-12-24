@@ -61,10 +61,10 @@ service cloud.firestore {
     // the chapters a student has opened; new ones count against today's cap (only growing, never removed)
     match /opens/{uid} {
       allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
-      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['all', 'day', 'n', 'at'])
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['all', 'day', 'n', 'at', 'updatedAt'])
         && request.resource.data.all is list && request.resource.data.all.size() >= 1 && request.resource.data.day == bdDay()
         && request.resource.data.n == request.resource.data.all.size() && request.resource.data.n <= chapterCap();
-      allow update: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['all', 'day', 'n', 'at'])
+      allow update: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['all', 'day', 'n', 'at', 'updatedAt'])
         && request.resource.data.all is list && request.resource.data.all.hasAll(resource.data.all)
         && request.resource.data.all.size() > resource.data.all.size() && request.resource.data.day == bdDay()
         && request.resource.data.n == (resource.data.day == bdDay() ? resource.data.n : 0) + (request.resource.data.all.size() - resource.data.all.size())
