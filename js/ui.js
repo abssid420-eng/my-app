@@ -202,8 +202,8 @@ export function questionHtml(q, { number, picked = -1, reveal = false, showExpl 
   }).join('');
   return `<div class="q" data-qid="${esc(q.id)}">
     ${q.stim && !hideStim ? `<div class="stim"><div class="stim-h">${stimNote || 'উদ্দীপক'}</div>${q.stim}</div>` : ''}
-    <div class="qhead">${number ? `<span class="qno">${toBn(number)}.</span>` : ''}<div class="stem">${q.stem}</div></div>
-    ${q.tags ? `<div class="qtag">[${esc(q.tags)}]</div>` : ''}
+    <div class="qhead">${number ? `<span class="qno">${q.lang === 'en' ? number : toBn(number)}.</span>` : ''}<div class="stem">${q.stem}</div></div>
+    ${q.tags ? `<div class="qtag">[${esc(String(q.tags).replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&'))}]</div>` : ''}
     <div class="opts">${optsHtml}</div>
     ${showExpl ? explHtml(q, picked) : ''}
   </div>`;

@@ -42,7 +42,12 @@ export const freeKeysOf = (subjects, adm) => [
   ...subjects.flatMap((x) => x.books.flatMap((b) => b.chapters).slice(0, FREE.chapters).flatMap((ch) => [ch.bank, noteKey((adm.notes || {})[ch.key])].filter(Boolean))),
   ...(adm.bank || []).slice(0, FREE.bank).map((t) => t.key),
   ...(adm.tests || []).slice(0, FREE.tests).map((t) => t.key),
-];
+].flatMap((k) => [k, `${k}.en`]); // each one's English Version copy is "<key>.en"
+// Bangla or English Version: a course with an English copy (c.admEn) lets the student choose; the choice
+// starts from the student's own version and is kept on this phone
+const VER_KEY = 'orbit_adm_ver';
+const verOf = (c) => (c && c.admEn ? (localStorage.getItem(VER_KEY) || ((C.profile || {}).ver === 'en' ? 'en' : 'bn')) : 'bn');
+const vk = (c, key) => (verOf(c) === 'en' ? `${key}.en` : key);
 const lockIc = () => `<span class="ac-lock">${icon('lock')}</span>`;
 
 // a student who bought one admission course reads every chapter's admission bank (database rule)
@@ -120,6 +125,7 @@ function home(D) {
       ${r.best != null ? `<span class="ac-best">সেরা ${num(r.best)}</span>` : `<span class="ac-go">${D.owned ? '' : 'ফ্রি · '}শুরু ${ic('next')}</span>`}</button>`;
   };
   set(`<div class="ac">${buyBar(D)}
+    ${c.admEn ? `<div class="ac-ver" role="group" aria-label="ভার্সন"><span>ভার্সন</span><button type="button" data-ver="bn" class="${verOf(c) === 'bn' ? 'on' : ''}">বাংলা</button><button type="button" data-ver="en" class="${verOf(c) === 'en' ? 'on' : ''}">English</button></div>` : ''}
     <header class="ac-hero">
       <div class="ac-hero-t"><span class="ac-kick">ভর্তি প্রস্তুতি কোর্স</span><h1>${esc(exam.name || c.title)}</h1>
         <div class="ac-chips">${exam.date ? `<span>${icon('calendar')} ${left > 0 ? `পরীক্ষার আর ${toBn(left)} দিন` : left === 0 ? 'পরীক্ষা আজ' : 'পরের পরীক্ষার প্রস্তুতি'}</span>` : ''}
@@ -142,6 +148,7 @@ function home(D) {
     </div></div>`);
   $$('[data-v]', C.root).forEach((b) => b.onclick = () => { const i = +b.dataset.v; const a = advice[i]; if (!D.owned && i >= FREE.advice) return locked(D); if (a && a.video) openVideo(a.video, a.title || 'পরামর্শ'); else toast('ভিডিওটা এখনো যোগ হয়নি', 'bad'); });
   $$('[data-lock]', C.root).forEach((b) => b.onclick = () => locked(D));
+  $$('[data-ver]', C.root).forEach((b) => b.onclick = () => { localStorage.setItem(VER_KEY, b.dataset.ver); toast(b.dataset.ver === 'en' ? 'এখন থেকে English Version-এর প্রশ্ন ও নোট' : 'এখন থেকে বাংলা ভার্সনের প্রশ্ন ও নোট', 'ok'); home(D); });
   bindBuy(D);
   $$('[data-s]', C.root).forEach((b) => b.onclick = () => go(c, `s${b.dataset.s}`));
   $$('[data-run]', C.root).forEach((b) => b.onclick = () => go(c, `x~${b.dataset.run}`));
@@ -242,8 +249,13 @@ async function runner(D, mode, key, from) {
   if (!D.open(key)) return locked(D);
   set('<div class="spinner"></div>');
   let all = [];
-  try { await ensureOpen(key); all = await C.S.getQuestions(key); } catch (e) { set(`<div class="ac"><div class="card">${esc(e.message || 'প্রশ্ন আনা যায়নি')}</div><button class="btn" id="acBack">${ic('back')} ফিরে যাও</button></div>`); $('#acBack').onclick = back; return; }
-  if (mode === 'n') return notePage(title, all.filter((x) => x && x.note), back);
+  try {
+    // the English copy when the student chose English Version (the Bangla one if that copy is not there yet)
+    const k = vk(c, key);
+    if (k !== key) { try { await ensureOpen(k); all = (await C.S.getQuestions(k)).map((q) => (q && q.opts ? { ...q, lang: 'en' } : q)); } catch { all = []; } }
+    if (!all.length) { await ensureOpen(key); all = await C.S.getQuestions(key); }
+  } catch (e) { set(`<div class="ac"><div class="card">${esc(e.message || 'প্রশ্ন আনা যায়নি')}</div><button class="btn" id="acBack">${ic('back')} ফিরে যাও</button></div>`); $('#acBack').onclick = back; return; }
+  if (mode === 'n') return notePage(title, all.filter((x) => x && x.note), back, all.filter((x) => x && x.pdf).sort((a, b) => (a.part || 0) - (b.part || 0)));
   all = all.filter((q) => q && Array.isArray(q.opts) && q.opts.length && q.ans >= 0);
   if (!all.length) { set(`<div class="ac"><div class="card ac-empty-big">${icon('bulb')}<b>${esc(title)}</b><p>এখানে এখনো প্রশ্ন যোগ হয়নি। শিগগিরই আসছে।</p></div><button class="btn" id="acBack">${ic('back')} ফিরে যাও</button></div>`); $('#acBack').onclick = back; return; }
   if (mode === 'p') return practice(D, key, title, shuffle(all), back);
@@ -253,12 +265,29 @@ async function runner(D, mode, key, from) {
   return timedTest(D, key, title, qs, minutes, back);
 }
 
-function notePage(title, blocks, back) {
+// the note's own PDF, made by Word from our Word file (same look, Orbit watermark): kept in pieces of base64
+const pdfUrl = (parts) => {
+  const bin = atob(parts.map((p) => p.pdf).join(''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+};
+function notePage(title, blocks, back, pdf = []) {
+  if (!blocks.length && pdf.length) blocks = [{ note: '<p>নিচের বোতাম থেকে নোটের PDF খোলো।</p>' }];
   if (!blocks.length) { set(`<div class="ac"><div class="card ac-empty-big">${icon('book')}<b>${esc(title)}</b><p>এই অধ্যায়ের নোট শিগগিরই আসছে।</p></div><button class="btn" id="acBack">${ic('back')} ফিরে যাও</button></div>`); $('#acBack').onclick = back; return; }
   set(`<div class="ac ac-run">
-    <div class="ac-runbar"><button class="ac-x" id="acBack" aria-label="ফিরে যাও">${ic('back')}</button><span class="grow"><b>${esc(title)}</b><small>অধ্যায়ের নোট · টাইপ ধরে তত্ত্ব আর সূত্র</small></span><button class="btn small ghost" id="acPrint">${ic('download')} PDF / প্রিন্ট</button></div>
+    <div class="ac-runbar"><button class="ac-x" id="acBack" aria-label="ফিরে যাও">${ic('back')}</button><span class="grow"><b>${esc(title)}</b><small>অধ্যায়ের নোট · টাইপ ধরে তত্ত্ব আর সূত্র</small></span>${pdf.length ? `<button class="btn small ok" id="acPdf">${ic('eye')} PDF</button><button class="btn small ghost" id="acPdfDl" aria-label="PDF নামাও">${ic('download')}</button>` : `<button class="btn small ghost" id="acPrint">${ic('download')} PDF / প্রিন্ট</button>`}</div>
+    ${pdf.length ? `<div class="ac-pdfnote">${icon('book')}<span><b>বইয়ের মতো নোট (PDF)</b><small>আমাদের Word ফাইলের হুবহু চেহারা — প্রিন্ট করেও পড়তে পারো</small></span><button class="btn small ok" id="acPdf2">খোলো</button></div>` : ''}
     <article class="ac-note" id="acNote">${blocks.map((b) => `<section class="ac-note-sec">${b.note}</section>`).join('')}</article></div>`);
   $('#acBack').onclick = back;
+  if (pdf.length) {
+    let url = '';
+    const get = () => { try { url = url || pdfUrl(pdf); return url; } catch { toast('PDF খোলা যায়নি — আবার চেষ্টা করো', 'bad'); return ''; } };
+    const open = () => { const u = get(); if (!u) return; const w = window.open(u, '_blank'); if (!w) location.href = u; };
+    $('#acPdf').onclick = open; $('#acPdf2').onclick = open;
+    $('#acPdfDl').onclick = () => { const u = get(); if (!u) return; const a = document.createElement('a'); a.href = u; a.download = `${title} — নোট (Orbit Academy).pdf`; document.body.appendChild(a); a.click(); a.remove(); };
+    return;
+  }
   $('#acPrint').onclick = () => {
     const w = window.open('', '_blank');
     if (!w) return toast('নতুন উইন্ডো খোলা যায়নি — ব্রাউজারে পপ-আপ চালু করো', 'bad');

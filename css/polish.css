@@ -1703,3 +1703,17 @@ html[data-theme="dark"] .ac-tgroup h3 span { color: #ffd66b; }
 .ac-note table.nt td p { margin: 0; }
 .ac-note img { max-width: 100%; height: auto; }
 .ac-note math { font-size: 1.05em; }
+
+/* course room: Bangla / English Version switch */
+.ac-ver { display: flex; align-items: center; gap: 6px; justify-content: flex-end; margin: 0 0 10px; font-size: 13px; }
+.ac-ver span { color: var(--muted, #6b6880); margin-right: 2px; }
+.ac-ver button { border: 1.5px solid var(--o-lav, #6d5df6); background: transparent; color: var(--o-lav, #6d5df6); border-radius: 999px; padding: 5px 14px; font: inherit; font-weight: 600; cursor: pointer; min-height: 34px; }
+.ac-ver button.on { background: var(--o-lav, #6d5df6); color: #fff; }
+
+/* admission note: the Word-made PDF on top */
+.ac-pdfnote { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: #fff7df; border: 1px solid #f3dc92; color: #17142a; }
+.ac-pdfnote > svg { width: 26px; height: 26px; flex: none; color: #b7860b; }
+.ac-pdfnote span { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ac-pdfnote small { color: #5c566e; }
+[data-theme="dark"] .ac-pdfnote { background: #2a2540; border-color: #4a4170; color: #f1eefc; }
+[data-theme="dark"] .ac-pdfnote small { color: #c4bedb; }
