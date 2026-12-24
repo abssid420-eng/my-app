@@ -21,7 +21,13 @@ export const publicOutline = (secs) => secs.map((s) => ({ s: s.t, l: s.lessons.m
 export const flat = (secs) => secs.flatMap((s) => s.lessons);
 
 // price right now: the offer price while its deadline has not passed
-export const priceNow = (c) => (c.salePrice > 0 && c.saleUntil > Date.now() && c.salePrice < c.price ? c.salePrice : c.price || 0);
+// a flash sale for each student: flashPrice for flashHours from the moment they first opened the course
+// (kept on this phone, and in flashSeen/{courseId}_{uid} for the database rule that checks the price)
+export const flashKey = (c) => `orbit_flash_${c.id}`;
+export const flashStart = (c) => { try { return Number(localStorage.getItem(flashKey(c))) || 0; } catch { return 0; } };
+export const flashEnd = (c) => (c && c.flashPrice > 0 ? (flashStart(c) || Date.now()) + (c.flashHours || 48) * 3600000 : 0);
+export const flashOn = (c) => !!(c && c.flashPrice > 0 && c.flashPrice < (c.price || 0) && Date.now() < flashEnd(c));
+export const priceNow = (c) => (flashOn(c) ? c.flashPrice : c.salePrice > 0 && c.saleUntil > Date.now() && c.salePrice < c.price ? c.salePrice : c.price || 0);
 export const oldPrice = (c) => { const p = priceNow(c); return Math.max(c.mrp || 0, c.price || 0) > p ? Math.max(c.mrp || 0, c.price || 0) : 0; };
 export const couponId = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
 

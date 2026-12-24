@@ -93,6 +93,15 @@ service cloud.firestore {
       return get(walletPath(request.auth.uid)).data.get('paid', {}).keys().hasAny(get(/databases/$(database)/documents/courseContent/$(cid)).data.get('keys', ['course_' + cid]).concat([monthKey(cid)]))
         && inTime(cid);
     }
+    // when a student first opened a course with a flash sale: written once, by them, with the real time
+    match /flashSeen/{id} {
+      allow read: if isStaff() || (signedIn() && id == resource.data.cid + '_' + request.auth.uid);
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['cid', 'uid', 'at', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid && id == request.resource.data.cid + '_' + request.auth.uid
+        && request.resource.data.at is int && request.resource.data.at <= request.time.toMillis() + 600000
+        && request.resource.data.at >= request.time.toMillis() - 600000;
+      allow delete: if isOwner();
+    }
     match /admPass/{uid} {
       allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
       allow create, update: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['cid', 'at', 'updatedAt'])
@@ -173,7 +182,10 @@ service cloud.firestore {
       let c = get(/databases/$(database)/documents/courses/$(id)).data;
       return c.published == true && c.get('demo', false) == false && (spent == c.price
         || (c.get('salePrice', 0) > 0 && c.get('saleUntil', 0) > request.time.toMillis() && spent == c.get('salePrice', 0))
-        || couponOk(id, n.get('lastCoupon', ''), spent) || referOk(n.get('lastCoupon', ''), c.price, spent));
+        || couponOk(id, n.get('lastCoupon', ''), spent) || referOk(n.get('lastCoupon', ''), c.price, spent)
+        // a flash sale for each student: flashPrice for flashHours after their first visit (flashSeen)
+        || (c.get('flashPrice', 0) > 0 && spent == c.get('flashPrice', 0)
+          && request.time.toMillis() < get(/databases/$(database)/documents/flashSeen/$(id + '_' + request.auth.uid)).data.at + c.get('flashHours', 48) * 3600000));
     }
     // a friend's refer code takes the refer discount off a course
     function referOk(code, price, spent) {

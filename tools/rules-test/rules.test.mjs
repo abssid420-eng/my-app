@@ -162,6 +162,29 @@ await t('a subscriber reads an admission-standard bank', async () => {
 });
 await t('a subscriber reads a board bank', () => assertSucceeds(getDoc(doc(student(), 'chapters/ssc_physics_c03/parts/0'))));
 
+// ---- flash sale: the cheap price only within the student's own window after their first visit ----
+const wallet0 = { balance: 5000, planUntil: 0, plan: '', free: [], joined: {}, lastJoin: '', paid: {}, lastPaid: '' };
+const buy = (db, spent) => setDoc(doc(db, 'wallets/rafi'), { ...wallet0, balance: 5000 - spent, paid: { course_med: Date.now() }, lastPaid: 'course_med', updatedAt: Date.now() });
+const flashSeed = (seenAt) => seed(true, async (db) => {
+  await setDoc(doc(db, 'courses/med'), { level: 'admission', published: true, price: 3999, mrp: 4999, flashPrice: 499, flashHours: 48 });
+  await setDoc(doc(db, 'wallets/rafi'), wallet0);
+  if (seenAt) await setDoc(doc(db, 'flashSeen/med_rafi'), { cid: 'med', uid: 'rafi', at: seenAt });
+});
+await flashSeed(0);
+await t('a student records the first visit with the real time', () => assertSucceeds(setDoc(doc(student(), 'flashSeen/med_rafi'), { cid: 'med', uid: 'rafi', at: Date.now() })));
+await flashSeed(0);
+await t('a first visit cannot be dated back', () => assertFails(setDoc(doc(student(), 'flashSeen/med_rafi'), { cid: 'med', uid: 'rafi', at: Date.now() - 3 * DAY })));
+await t('a first visit cannot be made for someone else', () => assertFails(setDoc(doc(other(), 'flashSeen/med_rafi'), { cid: 'med', uid: 'rafi', at: Date.now() })));
+await t('without a first visit, no flash price', () => assertFails(buy(student(), 499)));
+await t('the full price always works', () => assertSucceeds(buy(student(), 3999)));
+await flashSeed(Date.now() - 3600000);
+await t('inside the 2 days: the flash price works', () => assertSucceeds(buy(student(), 499)));
+await flashSeed(Date.now() - 3 * DAY);
+await t('after the 2 days: the flash price is refused', () => assertFails(buy(student(), 499)));
+await t('after the 2 days: the new price works', () => assertSucceeds(buy(student(), 3999)));
+await flashSeed(Date.now() - 3600000);
+await t('a price below the flash price is refused', () => assertFails(buy(student(), 199)));
+
 // ---- settings, errors, admins ----
 await seed();
 await t('anyone reads the app settings', () => assertSucceeds(getDoc(doc(guest(), 'config/app'))));

@@ -1682,3 +1682,7 @@ html[data-theme="dark"] .ac-buy { background: #2a2550; }
 .ac-tgroup h3 span { padding: 2px 8px; border-radius: 999px; font-size: .72rem; background: var(--o-but-s); color: #8a6400; }
 html[data-theme="dark"] .ac-tgroup h3 span { color: #ffd66b; }
 .ac-tgroup p { margin: 0 2px 8px; font-size: .8rem; opacity: .7; }
+#root .ac-buy .ac-buybtn.btn { background: #ffd66b !important; background-image: none !important; color: #17142a !important; box-shadow: none !important; }
+.ac-buy .btn s { text-decoration-thickness: 2px; }
+#root .ac-buy .ac-buybtn s { opacity: .6; font-weight: 600; margin-right: 2px; text-decoration-thickness: 2px; }
+#root .ac-cd { font-style: normal; font-weight: 800; color: #ffd66b; font-variant-numeric: tabular-nums; }

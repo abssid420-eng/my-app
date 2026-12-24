@@ -1,7 +1,7 @@
 // Student side of the courses: catalogue, sales page, classroom (player, sheets, quiz, written
 // work, questions, notes), live classes, reviews and the certificate.
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, openVideo, embedUrl, fmtDate, progressBar, compressImage } from './ui.js';
-import { LEVELS, GROUPS, CTYPES, sectionsOf, outlineOf, flat, priceNow, oldPrice, couponId, loadQuizDocs, courseRef, courseOver } from './course-data.js';
+import { LEVELS, GROUPS, CTYPES, sectionsOf, outlineOf, flat, priceNow, oldPrice, couponId, loadQuizDocs, courseRef, courseOver, flashKey, flashOn, flashEnd } from './course-data.js';
 import * as pixel from './pixel.js';
 import { catOf, catTabs, bySection } from './perks.js';
 import { badgeCard, badgesOf, weekBest, cardsOf, flashcards, formulaSheet } from './course-more.js';
@@ -103,6 +103,22 @@ function saveProg(p, now = false) {
 }
 
 // ---------------- one course ----------------
+// a course with a flash sale: this phone remembers when the student first opened it; a signed-in student's
+// first visit is also kept in the database (the price rule trusts only that one), and the earlier start wins
+async function markFlash(c) {
+  if (!(c.flashPrice > 0)) return;
+  const k = flashKey(c);
+  if (!localStorage.getItem(k)) localStorage.setItem(k, String(Date.now()));
+  if (C.user && !C.staff) {
+    const id = `${c.id}_${C.user.uid}`;
+    let d = await C.S.getOne('flashSeen', id).catch(() => null);
+    if (!d) { try { await C.S.setOne('flashSeen', id, { cid: c.id, uid: C.user.uid, at: Date.now() }, false); d = await C.S.getOne('flashSeen', id).catch(() => null); } catch { /* the phone's clock is far off: the normal price */ } }
+    if (d && d.at) localStorage.setItem(k, String(d.at));
+  }
+  // the sales page shows a running offer from salePrice/saleUntil: the student's own window
+  if (flashOn(c)) { c.salePrice = c.flashPrice; c.saleUntil = flashEnd(c); }
+}
+
 export async function renderCourse(ctx, id, lesson) {
   C = ctx; C.setTop('কোর্স', true); set('<div class="sk" aria-hidden="true"><div class="sk-hero"></div><div class="sk-line w70"></div><div class="sk-line w40"></div><div class="sk-row"><i></i><i></i><i></i></div><div class="sk-card"></div><div class="sk-card"></div></div>'); stopPlayer(); document.body.classList.remove('qz-on');
   // a visitor gets the course from the CDN, its pictures by address (lighter than the database copy)
@@ -110,6 +126,7 @@ export async function renderCourse(ctx, id, lesson) {
   const c = ready ? ready.item : await C.S.getOne('courses', id).catch(() => null);
   // the team can open a draft (e.g. "ছাত্রের চোখে দেখো" in the admin) before it is published
   if (!c || (!c.published && !C.staff) || (!visible(c) && !C.staff)) return set('<div class="card">কোর্সটি পাওয়া যায়নি।</div>');
+  await markFlash(c);
   if (C.user && (has(c) || C.staff)) {
     const content = await C.S.getOne('courseContent', id).catch(() => null);
     // an admission unit course opens in its own four-step room (adm-course.js)

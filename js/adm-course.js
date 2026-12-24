@@ -12,7 +12,7 @@ import { $, $$, esc, toBn, toast, modal, ic, icon, openVideo, questionHtml, stim
 import { admSubjects, unitRules } from './adm-plan.js';
 import { loadAdmission, examTime } from './admission.js';
 import { ensureOpen } from './opens.js';
-import { priceNow, billingText, courseOver } from './course-data.js';
+import { priceNow, oldPrice, billingText, courseOver, flashOn, flashEnd } from './course-data.js';
 
 let C = null;
 const DAY = 86400000;
@@ -69,8 +69,23 @@ export async function admRoom(ctx, c, content, sub, owned = true) {
 
 // ---------- home: the four steps ----------
 const buyBar = (D) => (D.owned ? '' : `<div class="ac-buy">${courseOver(D.c) ? `<span><b>কোর্সের মেয়াদ শেষ</b><small>পরীক্ষার ৭ দিন পর কোর্স বন্ধ হয়ে যায়</small></span>`
-  : `<span><b>পুরো প্রস্তুতি খুলে নাও</b><small>${toBn(FREE.chapters)}টি করে অধ্যায়, ${toBn(FREE.bank)}টি প্রশ্ন ব্যাংক, ${toBn(FREE.tests)}টি মডেল টেস্ট আর ${toBn(FREE.advice)}টি ভিডিও ফ্রি</small></span><button class="btn" data-buy>৳${toBn(priceNow(D.c))} · ${billingText(D.c)}</button>`}</div>`);
-const bindBuy = (D) => $$('[data-buy]', C.root).forEach((b) => b.onclick = () => go(D.c, 'buy'));
+  : flashOn(D.c) ? `<span><b>ফ্ল্যাশ সেল · ${toBn(Math.round((1 - priceNow(D.c) / (oldPrice(D.c) || D.c.price)) * 100))}% ছাড়</b><small>শেষ হতে <em class="ac-cd" data-acd="${flashEnd(D.c)}"></em></small></span><button class="btn light ac-buybtn" data-buy>${oldPrice(D.c) ? `<s>৳${toBn(oldPrice(D.c))}</s> ` : ''}৳${toBn(priceNow(D.c))}</button>`
+  : `<span><b>পুরো প্রস্তুতি খুলে নাও</b><small>${toBn(FREE.chapters)}টি করে অধ্যায়, ${toBn(FREE.bank)}টি প্রশ্ন ব্যাংক, ${toBn(FREE.tests)}টি মডেল টেস্ট আর ${toBn(FREE.advice)}টি ভিডিও ফ্রি</small></span><button class="btn light ac-buybtn" data-buy>${oldPrice(D.c) ? `<s>৳${toBn(oldPrice(D.c))}</s> ` : ''}৳${toBn(priceNow(D.c))} · ${billingText(D.c)}</button>`}</div>`);
+// the flash sale's clock: days, hours, minutes and seconds left, ticking while the page is open
+let cdTimer = null;
+const tickCd = () => {
+  const els = $$('[data-acd]', C.root);
+  if (!els.length) { clearInterval(cdTimer); cdTimer = null; return; }
+  els.forEach((el) => {
+    const ms = Math.max(0, Number(el.dataset.acd) - Date.now());
+    const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000), sec = Math.floor((ms % 60000) / 1000);
+    el.textContent = `${d ? `${toBn(d)} দিন ` : ''}${toBn(String(h).padStart(2, '0'))}:${toBn(String(m).padStart(2, '0'))}:${toBn(String(sec).padStart(2, '0'))}`;
+  });
+};
+const bindBuy = (D) => {
+  $$('[data-buy]', C.root).forEach((b) => b.onclick = () => go(D.c, 'buy'));
+  if ($$('[data-acd]', C.root).length) { tickCd(); if (!cdTimer) cdTimer = setInterval(tickCd, 1000); }
+};
 const locked = (D) => { toast('এটা পুরো কোর্সে আছে — কিনে নিলে খুলে যাবে', 'bad'); go(D.c, 'buy'); };
 
 function home(D) {

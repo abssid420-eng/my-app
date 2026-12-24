@@ -95,7 +95,10 @@ export async function openAdmEditor(S, cid, exam) {
   const m = modal(`<h2>${ic('edit')} কোর্স সাজাও — ${esc(exam.name)}</h2>
     <p class="small muted">ছাত্ররা যা দেখবে: ধাপ ১ পরামর্শ ও রিভিউ → ধাপ ২ বিষয় → অধ্যায় (প্র্যাকটিস, মডেল টেস্ট, নোট) → ধাপ ৩ প্রশ্ন ব্যাংক → ধাপ ৪ শিওর চান্স মডেল টেস্ট। খালি অংশে ছাত্র "শিগগিরই আসছে" দেখে।</p>
     <div class="card" style="padding:10px"><div class="row" style="align-items:flex-end;gap:8px">
-      <label class="field" style="max-width:130px"><span>কোর্স ফি (৳)</span><input class="input" type="number" min="0" id="aePrice" value="${course.price ?? 199}"></label>
+      <label class="field" style="max-width:120px"><span>কাটা দাম (৳)</span><input class="input" type="number" min="0" id="aeMrp" value="${course.mrp || ''}" placeholder="না দিলে নেই"></label>
+      <label class="field" style="max-width:120px"><span>কোর্স ফি (৳)</span><input class="input" type="number" min="0" id="aePrice" value="${course.price ?? 199}"></label>
+      <label class="field" style="max-width:130px"><span>ফ্ল্যাশ সেল দাম (৳)</span><input class="input" type="number" min="0" id="aeFlash" value="${course.flashPrice || ''}" placeholder="না দিলে বন্ধ"></label>
+      <label class="field" style="max-width:110px"><span>ফ্ল্যাশ কত দিন</span><input class="input" type="number" min="0" step="0.5" id="aeFlashD" value="${course.flashHours ? course.flashHours / 24 : ''}" placeholder="দিন"></label>
       <label class="field" style="max-width:170px"><span>কীভাবে</span><select class="input" id="aeBill"><option value="once"${course.billing !== 'monthly' ? ' selected' : ''}>এককালীন</option><option value="monthly"${course.billing === 'monthly' ? ' selected' : ''}>প্রতি মাসে</option></select></label>
       <span class="small muted grow">কোর্স খোলা থাকবে ${accessEnd(exam, course) ? `<b>পরীক্ষার ৭ দিন পর পর্যন্ত</b> (${esc(new Date(accessEnd(exam, course) + 216e5).toISOString().slice(0, 10))})` : 'পরের পরীক্ষার তারিখ দিলে তার ৭ দিন পর পর্যন্ত'}। ফ্রি: প্রতি বিষয়ের প্রথম ${toBn(FREE.chapters)}টি অধ্যায়, প্রথম ${toBn(FREE.bank)}টি সাল, প্রথম ${toBn(FREE.tests)}টি মডেল টেস্ট, প্রথম ${toBn(FREE.advice)}টি ভিডিও।</span></div></div>
     <div class="seg" id="aeTabs">${[['1', 'ধাপ ১'], ['2', 'ধাপ ২'], ['3', 'ধাপ ৩'], ['4', 'ধাপ ৪']].map(([k, n]) => `<button type="button" data-t="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}</div>
@@ -176,9 +179,14 @@ export async function openAdmEditor(S, cid, exam) {
     try {
       const price = Math.max(0, Number($('#aePrice', m.el).value) || 0);
       const billing = $('#aeBill', m.el).value === 'monthly' ? 'monthly' : 'once';
+      // a flash sale runs for each student from their first visit to the course page
+      const mrp = Math.max(0, Number($('#aeMrp', m.el).value) || 0);
+      const flashPrice = Math.max(0, Number($('#aeFlash', m.el).value) || 0);
+      const flashHours = Math.round(Math.max(0, Number($('#aeFlashD', m.el).value) || 0) * 24);
+      if (flashPrice && (flashPrice >= price || !flashHours)) { toast('ফ্ল্যাশ দাম কোর্স ফির চেয়ে কম আর দিন সংখ্যা দিতে হবে', 'bad'); btn.disabled = false; return; }
       await S.setOne('courseContent', cid, { adm }, true);
       const admPub = await syncFree(S, cid, exam, cur, adm);
-      await S.setOne('courses', cid, { outline: publicOutline(outlineSecs), lessonsCount: outlineSecs.reduce((a, s) => a + s.lessons.length, 0), price, billing, accessUntil: accessEnd(exam, course), admPub }, true);
+      await S.setOne('courses', cid, { outline: publicOutline(outlineSecs), lessonsCount: outlineSecs.reduce((a, s) => a + s.lessons.length, 0), price, billing, mrp, flashPrice: flashPrice || 0, flashHours: flashPrice ? flashHours : 0, accessUntil: accessEnd(exam, course), admPub }, true);
       toast('সেভ হয়েছে ✅', 'ok'); m.close();
     } catch (e) { toast(`সেভ হয়নি: ${e.message}`, 'bad'); btn.disabled = false; }
   };

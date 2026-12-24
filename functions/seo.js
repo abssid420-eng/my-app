@@ -268,7 +268,7 @@ async function start() {
     const pic = (kind, id, x) => (String(x.cover || '').startsWith('data:image/') ? `/og/${kind}/${id}.jpg?v=${x.updatedAt || 0}` : /^https:/.test(x.cover || '') ? x.cover : '');
     const pick = (x, keys) => Object.fromEntries(keys.filter((k) => x[k] !== undefined).map((k) => [k, x[k]]));
     const courses = cs.docs.map((d) => ({ id: d.id, ...d.data() })).filter((x) => !x.demo).map((x) => ({
-      ...pick(x, ['id', 'title', 'subject', 'level', 'type', 'badge', 'teacher', 'price', 'mrp', 'salePrice', 'saleUntil', 'createdAt', 'lessonsCount', 'inBundles']),
+      ...pick(x, ['id', 'title', 'subject', 'level', 'type', 'badge', 'teacher', 'price', 'mrp', 'salePrice', 'saleUntil', 'flashPrice', 'flashHours', 'billing', 'accessUntil', 'createdAt', 'lessonsCount', 'inBundles']),
       teacherBio: String(x.teacherBio || '').split('\n')[0].slice(0, 120),
       outline: (x.outline || []).map((s) => ({ l: ((s && s.l) || []).map((l) => ({ ...(l.p ? { p: 1 } : {}), ...(l.q ? { q: 1 } : {}) })) })),
       cover: pic('c', x.id, x),
