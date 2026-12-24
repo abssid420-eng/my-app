@@ -1693,3 +1693,13 @@ html[data-theme="dark"] .ac-tgroup h3 span { color: #ffd66b; }
 .ac-sheet .ac-pill { flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: 12px 14px; font-size: .95rem; white-space: normal; text-align: left; }
 .ac-sheet .ac-pill small { font-weight: 600; font-size: .76rem; opacity: .8; }
 .ac-sheet .ac-pill .icon { width: 18px; height: 18px; }
+/* admission course: a chapter's note (theory, type by type) */
+.ac-note { background: var(--card); border-radius: 18px; padding: 14px 16px; border: 1px solid var(--hair, rgba(0, 0, 0, .05)); line-height: 1.7; font-size: .95rem; overflow-wrap: anywhere; }
+.ac-note p { margin: 4px 0; }
+.ac-note h3.nt-type { margin: 18px 0 8px; padding: 8px 12px; border-radius: 12px; font-size: 1rem; background: var(--o-lav-s); color: var(--o-lav); }
+.ac-note-sec:first-child h3.nt-type { margin-top: 0; }
+.ac-note table.nt { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: .9rem; display: block; overflow-x: auto; }
+.ac-note table.nt td { border: 1px solid var(--line, #ddd); padding: 6px 8px; vertical-align: top; min-width: 80px; }
+.ac-note table.nt td p { margin: 0; }
+.ac-note img { max-width: 100%; height: auto; }
+.ac-note math { font-size: 1.05em; }

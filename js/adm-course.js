@@ -36,8 +36,10 @@ const groupedTests = (tests, card) => {
 };
 export const FREE = { advice: 1, chapters: 2, bank: 2, tests: 2 };
 // the keys a student who has not bought the course may open (also listed in config/admFree for the database)
+// a chapter's note is a Drive link, or "bank:<key>": the course's own protected note (read like questions)
+export const noteKey = (v) => (String(v || '').startsWith('bank:') ? String(v).slice(5) : '');
 export const freeKeysOf = (subjects, adm) => [
-  ...subjects.flatMap((x) => x.books.flatMap((b) => b.chapters).slice(0, FREE.chapters).map((ch) => ch.bank)),
+  ...subjects.flatMap((x) => x.books.flatMap((b) => b.chapters).slice(0, FREE.chapters).flatMap((ch) => [ch.bank, noteKey((adm.notes || {})[ch.key])].filter(Boolean))),
   ...(adm.bank || []).slice(0, FREE.bank).map((t) => t.key),
   ...(adm.tests || []).slice(0, FREE.tests).map((t) => t.key),
 ];
@@ -58,7 +60,7 @@ export async function admRoom(ctx, c, content, sub, owned = true) {
   // a buyer reads the whole plan (courseContent); anyone else the public copy on the course (admPub)
   const adm = (owned && content && content.adm) || c.admPub || {};
   const [{ exams }, cur] = await Promise.all([loadAdmission(C.S).catch(() => ({ exams: [] })), C.S.getCurriculum().catch(() => null)]);
-  const exam = exams.find((e) => e.id === c.admExam) || { name: c.title, tables: [], notes: [] };
+  const exam = exams.find((e) => e.id === c.admExam) || c.admUnit || { name: c.title, tables: [], notes: [] };
   const subjects = admSubjects(exam, cur, c.id);
   const rules = unitRules(exam);
   if (owned) await passOnce(c);
@@ -211,7 +213,7 @@ async function subjectPage(D, i) {
       </div>`);
     $$('[data-go]', md.el).forEach((g) => g.onclick = () => {
       md.close();
-      if (g.dataset.go === 'n') return openNote(notes[ch.key], ch.name);
+      if (g.dataset.go === 'n') return noteKey(notes[ch.key]) ? go(c, `x~n~${noteKey(notes[ch.key])}~s${i}`) : openNote(notes[ch.key], ch.name);
       go(c, `x~${g.dataset.go}~${ch.bank}~s${i}`);
     });
   });
@@ -235,11 +237,13 @@ async function runner(D, mode, key, from) {
   const back = () => go(c, from && from.startsWith('s') ? from : '');
   const entry = [...(adm.bank || []), ...(adm.tests || [])].find((t) => t.key === key);
   const ch = subjects.flatMap((x) => x.books.flatMap((b) => b.chapters)).find((y) => y.bank === key);
-  const title = entry ? entry.title : ch ? ch.name : 'প্রশ্ন';
+  const noteOf = subjects.flatMap((x) => x.books.flatMap((b) => b.chapters)).find((y) => noteKey((adm.notes || {})[y.key]) === key);
+  const title = entry ? entry.title : ch ? ch.name : noteOf ? noteOf.name : 'প্রশ্ন';
   if (!D.open(key)) return locked(D);
   set('<div class="spinner"></div>');
   let all = [];
   try { await ensureOpen(key); all = await C.S.getQuestions(key); } catch (e) { set(`<div class="ac"><div class="card">${esc(e.message || 'প্রশ্ন আনা যায়নি')}</div><button class="btn" id="acBack">${ic('back')} ফিরে যাও</button></div>`); $('#acBack').onclick = back; return; }
+  if (mode === 'n') return notePage(title, all.filter((x) => x && x.note), back);
   all = all.filter((q) => q && Array.isArray(q.opts) && q.opts.length && q.ans >= 0);
   if (!all.length) { set(`<div class="ac"><div class="card ac-empty-big">${icon('bulb')}<b>${esc(title)}</b><p>এখানে এখনো প্রশ্ন যোগ হয়নি। শিগগিরই আসছে।</p></div><button class="btn" id="acBack">${ic('back')} ফিরে যাও</button></div>`); $('#acBack').onclick = back; return; }
   if (mode === 'p') return practice(D, key, title, shuffle(all), back);
@@ -247,6 +251,20 @@ async function runner(D, mode, key, from) {
   const qs = entry ? (entry.shuffle === false ? all : shuffle(all)) : shuffle(all).slice(0, Math.min(25, all.length));
   const minutes = entry && entry.minutes > 0 ? entry.minutes : qs.length; // a minute a question unless the admin set the time
   return timedTest(D, key, title, qs, minutes, back);
+}
+
+function notePage(title, blocks, back) {
+  if (!blocks.length) { set(`<div class="ac"><div class="card ac-empty-big">${icon('book')}<b>${esc(title)}</b><p>এই অধ্যায়ের নোট শিগগিরই আসছে।</p></div><button class="btn" id="acBack">${ic('back')} ফিরে যাও</button></div>`); $('#acBack').onclick = back; return; }
+  set(`<div class="ac ac-run">
+    <div class="ac-runbar"><button class="ac-x" id="acBack" aria-label="ফিরে যাও">${ic('back')}</button><span class="grow"><b>${esc(title)}</b><small>অধ্যায়ের নোট · টাইপ ধরে তত্ত্ব আর সূত্র</small></span><button class="btn small ghost" id="acPrint">${ic('download')} PDF / প্রিন্ট</button></div>
+    <article class="ac-note" id="acNote">${blocks.map((b) => `<section class="ac-note-sec">${b.note}</section>`).join('')}</article></div>`);
+  $('#acBack').onclick = back;
+  $('#acPrint').onclick = () => {
+    const w = window.open('', '_blank');
+    if (!w) return toast('নতুন উইন্ডো খোলা যায়নি — ব্রাউজারে পপ-আপ চালু করো', 'bad');
+    w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><title>${esc(title)} — নোট</title><style>body{font-family:'Noto Sans Bengali','Hind Siliguri',Kalpurush,sans-serif;font-size:13px;line-height:1.6;color:#111;margin:18px}h1{font-size:18px;margin:0 0 10px}h3.nt-type{font-size:15px;margin:16px 0 6px;padding:6px 10px;background:#ecebff;border-radius:6px}table.nt{border-collapse:collapse;width:100%;margin:6px 0}table.nt td{border:1px solid #bbb;padding:4px 6px;vertical-align:top}table.nt td p{margin:0}p{margin:4px 0}img{max-width:100%}@page{size:A4;margin:12mm}</style></head><body><h1>${esc(title)} — নোট (Orbit Academy)</h1>${$('#acNote').innerHTML}</body></html>`);
+    w.document.close(); w.focus(); setTimeout(() => w.print(), 600);
+  };
 }
 
 function practice(D, key, title, qs, back) {
