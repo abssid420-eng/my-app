@@ -314,23 +314,6 @@ window.addEventListener('hashchange', () => { if (user) { if (memberOk) route();
 // to the page they were on, cart included.
 let guestSettings = null;
 const AFTER_LOGIN = 'orbit_after_login';
-// admission practice by subject: the HSC subjects that have questions at a standard, with counts
-function admSubjects(track) {
-  const L = (cur && cur.levels && cur.levels.hsc) || { subjects: [] };
-  return (L.subjects || []).filter((s) => !profile.group || !s.group || s.group === 'common' || s.group === profile.group).map((s) => {
-    const counts = s.chapters.map((c) => (index[bankKey(chapterKey('hsc', s.id, c.id), track, curVer())] || {}).count || 0);
-    return { id: s.id, name: s.name, chapters: counts.filter((n) => n > 0).length, qs: counts.reduce((a, b) => a + b, 0) };
-  }).filter((x) => x.qs > 0);
-}
-// open a subject at an admission standard: the whole app follows (as the home page's choice does)
-async function openAdmSubject(kind, sid) {
-  const patch = { level: 'hsc', mode: 'adm', admType: kind, track: kind };
-  if (Object.entries(patch).some(([k, v]) => profile[k] !== v)) {
-    Object.assign(profile, patch);
-    await S.saveProfile(user.uid, patch).catch(() => {});
-  }
-  go(`#/s/hsc/${sid}`);
-}
 // the exam the study plan counts down to: the student's own date, else the board exam date set in admin
 function myExamDate() {
   if (profile && profile.examDate) return profile.examDate;
@@ -954,7 +937,7 @@ function route() {
     case 'daily': return study.renderDaily();
     case 'learn': return shop.renderLearn();
     case 'courses': return shop.renderCourses(parts[1] === 'mine');
-    case 'admission': return import('./admission.js').then((m) => m.renderAdmission({ root, setTop, S, go, user, profile, admSubjects, openAdmSubject }, parts[1] || '', parts[2] || '')).catch((e) => { root.innerHTML = `<div class="card empty-state">পাতাটা খোলা যায়নি (${esc(e.message)})।<br><button class="btn" onclick="location.reload()">আবার চেষ্টা করো</button></div>`; });
+    case 'admission': return import('./admission.js').then((m) => m.renderAdmission({ root, setTop, S, go, user }, parts[1] || '', parts[2] || '')).catch((e) => { root.innerHTML = `<div class="card empty-state">পাতাটা খোলা যায়নি (${esc(e.message)})।<br><button class="btn" onclick="location.reload()">আবার চেষ্টা করো</button></div>`; });
     case 'course': return shop.renderCourse(parts[1], parts[2]);
     case 'app': return installPage();
     case 'cert': return shop.renderCert(parts[1]);
