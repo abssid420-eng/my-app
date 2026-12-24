@@ -8,7 +8,7 @@
 //   ধাপ ৪ শিওর চান্স মডেল টেস্ট — the team's own full model tests
 // What the admin adds lives in courseContent/{id}.adm (see admin-adm-course.js); the subjects and
 // chapters come from the unit's marks table, so a course works before anything is added.
-import { $, $$, esc, toBn, toast, modal, ic, icon, openVideo, questionHtml, stimLayout, shuffle } from './ui.js';
+import { $, $$, esc, toBn, toast, modal, ic, icon, openVideo, questionHtml, stimLayout, shuffle, progressBar } from './ui.js';
 import { admSubjects, unitRules } from './adm-plan.js';
 import { loadAdmission, examTime } from './admission.js';
 import { ensureOpen } from './opens.js';
@@ -24,6 +24,9 @@ const saveRes = (c, key, patch) => { const r = results(c); r[key] = { ...(r[key]
 const ytId = (u) => { const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; };
 const num = (n) => toBn(Math.round(n * 100) / 100);
 const TONES = ['lav', 'mint', 'coral', 'sun'];
+// the board home page's subject colours and first-letter mark (app.js)
+const HUES = [210, 165, 30, 340, 260, 190, 120, 15];
+const monogram = (name) => (name.match(/^[\u0980-\u09FF][\u09BE-\u09CC\u0981-\u0983]?|^[A-Za-z]/) || [name[0]])[0];
 // model tests may come in groups (e.g. medical: one paper, a whole subject, then the full exam's standard)
 export const TEST_GROUPS = [['paper', 'পেপার ফাইনাল', 'একটা পত্রের পুরো সিলেবাস'], ['subject', 'সাবজেক্ট ফাইনাল', 'একটা বিষয়ের দুই পত্র একসাথে'], ['medical', 'মেডিকেল স্ট্যান্ডার্ড', 'আসল ভর্তি পরীক্ষার মতো সব বিষয় মিলিয়ে'], ['full', 'পূর্ণাঙ্গ মডেল টেস্ট', 'আসল পরীক্ষার মানবণ্টনে']];
 const groupedTests = (tests, card) => {
@@ -126,7 +129,10 @@ function home(D) {
         `${advice.length ? `<div class="ac-vids">${advice.map((a, i) => { const id = ytId(a.video); const lk = !D.owned && i >= FREE.advice; return `<button class="ac-vid${lk ? ' is-locked' : ''}" data-v="${i}"><span class="ac-thumb"${id ? ` style="background-image:url('https://i.ytimg.com/vi/${id}/mqdefault.jpg')"` : ''}><i>${icon(lk ? 'lock' : 'play')}</i>${!lk && !D.owned ? '<em>ফ্রি</em>' : ''}</span><b>${esc(a.title || 'পরামর্শ')}</b>${a.by ? `<small>${esc(a.by)}</small>` : ''}</button>`; }).join('')}</div>` : empty('চান্সপ্রাপ্তদের ভিডিও শিগগিরই যোগ হচ্ছে।')}
         ${reviews.length ? `<div class="ac-revs"><h3>ইউনিট রিভিউ</h3>${reviews.map((r) => (D.owned ? `<details class="ac-rev"><summary>${esc(r.subject || 'ইউনিট')}</summary><div class="ac-rev-b">${esc(r.text).replace(/\n/g, '<br>')}</div></details>` : `<button class="ac-rev ac-rev-lock" data-lock="1">${esc(r.subject || 'ইউনিট')} ${lockIc()}</button>`)).join('')}</div>` : ''}`)}
       ${step(2, TONES[1], 'নোট, প্র্যাকটিস ও মডেল টেস্ট', 'বিষয় বেছে নাও, তারপর অধ্যায় ধরে ভর্তি পরীক্ষার গুরুত্বপূর্ণ প্রশ্ন', `${toBn(subjects.length)}টি বিষয়`,
-        subjects.length ? `<div class="ac-subs">${subjects.map((x, i) => { const chs = x.books.flatMap((b) => b.chapters); const d = chs.filter((ch) => res[ch.bank]).length; return `<button class="ac-sub" data-s="${i}" data-hue="${i % 6}"><span class="ac-sub-ic">${esc((x.name || '?').slice(0, 1))}</span><b>${esc(x.name)}</b><small>${toBn(chs.length)}টি অধ্যায়${d ? ` · ${toBn(d)}টি শুরু` : ''}</small><span class="ac-bar"><i style="width:${chs.length ? Math.round((d / chs.length) * 100) : 0}%"></i></span></button>`; }).join('')}</div>` : empty('এই ইউনিটের বিষয়ের তালিকা এখনো দেওয়া হয়নি।'))}
+        // the same subject cards as the board home page (.grid.subjects / .subj)
+        subjects.length ? `<div class="grid subjects ac-subgrid">${subjects.map((x, i) => { const chs = x.books.flatMap((b) => b.chapters); const d = chs.filter((ch) => res[ch.bank]).length; const pct = chs.length ? Math.round((d / chs.length) * 100) : 0; return `<button class="subj" data-s="${i}" style="--h:${HUES[i % HUES.length]}"><span class="ico">${esc(monogram(x.name || '?'))}</span>
+          <span class="nm">${esc(x.name)}</span>
+          <span class="subj-meta"><span>${toBn(chs.length)}টি অধ্যায়</span><b>${toBn(pct)}%</b></span>${progressBar(pct)}</button>`; }).join('')}</div>` : empty('এই ইউনিটের বিষয়ের তালিকা এখনো দেওয়া হয়নি।'))}
       ${step(3, TONES[2], 'প্রশ্ন ব্যাংক', 'বিগত সালের আসল প্রশ্ন, পরীক্ষার মতো সময় ধরে আর একই নম্বরের নিয়মে', bank.length ? `${toBn(bank.length)}টি সাল` : '',
         bank.length ? `<div class="ac-tests">${bank.map((t) => testCard(t, 'b')).join('')}</div>` : empty('বিগত সালের প্রশ্ন শিগগিরই যোগ হচ্ছে।'))}
       ${step(4, TONES[3], 'শিওর চান্স মডেল টেস্ট', 'আমাদের বানানো পূর্ণাঙ্গ মডেল টেস্ট, আসল পরীক্ষার মানবণ্টনে', tests.length ? `${toBn(tests.length)}টি টেস্ট` : '',
