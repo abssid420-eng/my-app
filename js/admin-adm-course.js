@@ -9,12 +9,18 @@ import { $, $$, esc, toBn, toast, modal, confirmBox, ic } from './ui.js';
 import { admSubjects, unitSubjectNames } from './adm-plan.js';
 import { publicOutline } from './course-data.js';
 import { examTime } from './admission.js';
-import { freeKeysOf, FREE } from './adm-course.js';
+import { freeKeysOf, FREE, TEST_GROUPS } from './adm-course.js';
 
 const rid = () => Math.random().toString(36).slice(2, 8);
 const DAY = 86400000;
-// a unit course stays open until 7 days after its exam
-export const accessEnd = (exam) => (exam && exam.date ? examTime(exam) + 8 * DAY - 1 : 0);
+// a unit course stays open until 7 days after its exam; one made after its exam is for the next one, so it stays
+// open until that exam's new date is set
+export const accessEnd = (exam, course) => {
+  if (!exam || !exam.date) return 0;
+  const t = examTime(exam);
+  if (course && course.createdAt && course.createdAt > t) return 0;
+  return t + 8 * DAY - 1;
+};
 
 // what a student who has not bought the course may see (on the public course doc) and open (config/admFree)
 export function publicPart(adm) {
@@ -22,7 +28,7 @@ export function publicPart(adm) {
     advice: (adm.advice || []).map((a, i) => ({ title: a.title || '', by: a.by || '', video: i < FREE.advice ? a.video || '' : '' })),
     review: (adm.review || []).filter((r) => r.text).map((r) => ({ subject: r.subject, text: '' })),
     bank: (adm.bank || []).map((t) => ({ key: t.key, title: t.title, minutes: t.minutes || 0, count: t.count || 0 })),
-    tests: (adm.tests || []).map((t) => ({ key: t.key, title: t.title, minutes: t.minutes || 0, count: t.count || 0 })),
+    tests: (adm.tests || []).map((t) => ({ key: t.key, title: t.title, minutes: t.minutes || 0, count: t.count || 0, ...(t.group ? { group: t.group } : {}) })),
     notes: {},
   };
 }
@@ -40,7 +46,7 @@ export async function syncFree(S, cid, exam, cur, adm) {
 const PART = 600000; // characters of JSON per part document (well under Firestore's 1 MB)
 
 // questions of one Word file -> a bank of the course's own
-async function saveBank(S, key, title, questions) {
+export async function saveBank(S, key, title, questions) {
   const info = { published: true, title, subject: 'ভর্তি প্রস্তুতি', level: 'admission', track: 'varsity', ver: 'bn' };
   // the demo keeps questions its own way; the real database: parts by hand, kept out of the public chapter index
   if (S.mode === 'local') { await S.saveChapter(key, info, questions); return questions.length; }
@@ -91,7 +97,7 @@ export async function openAdmEditor(S, cid, exam) {
     <div class="card" style="padding:10px"><div class="row" style="align-items:flex-end;gap:8px">
       <label class="field" style="max-width:130px"><span>কোর্স ফি (৳)</span><input class="input" type="number" min="0" id="aePrice" value="${course.price ?? 199}"></label>
       <label class="field" style="max-width:170px"><span>কীভাবে</span><select class="input" id="aeBill"><option value="once"${course.billing !== 'monthly' ? ' selected' : ''}>এককালীন</option><option value="monthly"${course.billing === 'monthly' ? ' selected' : ''}>প্রতি মাসে</option></select></label>
-      <span class="small muted grow">কোর্স খোলা থাকবে ${exam.date ? `<b>পরীক্ষার ৭ দিন পর পর্যন্ত</b> (${esc(new Date(accessEnd(exam) + 216e5).toISOString().slice(0, 10))})` : 'পরীক্ষার তারিখ দিলে তার ৭ দিন পর পর্যন্ত'}। ফ্রি: প্রতি বিষয়ের প্রথম ${toBn(FREE.chapters)}টি অধ্যায়, প্রথম ${toBn(FREE.bank)}টি সাল, প্রথম ${toBn(FREE.tests)}টি মডেল টেস্ট, প্রথম ${toBn(FREE.advice)}টি ভিডিও।</span></div></div>
+      <span class="small muted grow">কোর্স খোলা থাকবে ${accessEnd(exam, course) ? `<b>পরীক্ষার ৭ দিন পর পর্যন্ত</b> (${esc(new Date(accessEnd(exam, course) + 216e5).toISOString().slice(0, 10))})` : 'পরের পরীক্ষার তারিখ দিলে তার ৭ দিন পর পর্যন্ত'}। ফ্রি: প্রতি বিষয়ের প্রথম ${toBn(FREE.chapters)}টি অধ্যায়, প্রথম ${toBn(FREE.bank)}টি সাল, প্রথম ${toBn(FREE.tests)}টি মডেল টেস্ট, প্রথম ${toBn(FREE.advice)}টি ভিডিও।</span></div></div>
     <div class="seg" id="aeTabs">${[['1', 'ধাপ ১'], ['2', 'ধাপ ২'], ['3', 'ধাপ ৩'], ['4', 'ধাপ ৪']].map(([k, n]) => `<button type="button" data-t="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div id="aeBody" style="margin-top:12px"></div>
     <div class="row" style="margin-top:14px"><button class="btn ok" id="aeSave">${ic('check')} সেভ করো</button><a class="btn ghost" href="index.html${location.search}#/course/${esc(cid)}" target="_blank">${ic('eye')} ছাত্রের চোখে দেখো</a></div>`);
@@ -124,7 +130,7 @@ export async function openAdmEditor(S, cid, exam) {
       const kind = tab === '3' ? 'qb' : 'mt';
       const ph = tab === '3' ? 'যেমন: ২০২৪-২৫ সালের প্রশ্ন' : 'যেমন: শিওর চান্স মডেল টেস্ট ১';
       body().innerHTML = `<p class="small muted">${tab === '3' ? 'প্রতিটা সালের আসল প্রশ্ন এক একটা Word ফাইলে। সময় দিন পরীক্ষার সমান।' : 'আমাদের বানানো পূর্ণাঙ্গ মডেল টেস্ট, প্রতিটা এক একটা Word ফাইলে।'} নম্বরের নিয়ম (মান, ভুলে কাটা) এই ইউনিটের তথ্য থেকে নিজে নেয়।</p>
-        ${adm[list].map((t, i) => `<div class="card" style="padding:10px"><div class="row"><input class="input grow" data-f="${list}.${i}.title" value="${esc(t.title || '')}" placeholder="${ph}"><input class="input" type="number" min="1" style="max-width:110px" data-f="${list}.${i}.minutes" value="${t.minutes || ''}" placeholder="মিনিট"></div>
+        ${adm[list].map((t, i) => `<div class="card" style="padding:10px"><div class="row"><input class="input grow" data-f="${list}.${i}.title" value="${esc(t.title || '')}" placeholder="${ph}"><input class="input" type="number" min="1" style="max-width:110px" data-f="${list}.${i}.minutes" value="${t.minutes || ''}" placeholder="মিনিট">${list === 'tests' ? `<select class="input" style="max-width:170px" data-f="tests.${i}.group"><option value="">ভাগ নেই</option>${TEST_GROUPS.map(([g, n]) => `<option value="${g}"${t.group === g ? ' selected' : ''}>${n}</option>`).join('')}</select>` : ''}</div>
           <div class="row" style="margin-top:6px;align-items:center"><span class="small muted grow">${t.count ? `${toBn(t.count)}টি প্রশ্ন আছে` : 'এখনো প্রশ্ন নেই'}</span><button type="button" class="btn small" data-up="${esc(t.key)}" data-tt="${esc(t.title || '')}" data-li="${list}.${i}">${ic('file')} Word দিন</button><button type="button" class="btn small ghost" data-rm="${list}.${i}">${ic('trash')}</button></div></div>`).join('') || '<p class="small muted">এখনো কিছু নেই।</p>'}
         <button type="button" class="btn ghost" id="aeAddT">${ic('plus')} ${tab === '3' ? 'সাল যোগ' : 'মডেল টেস্ট যোগ'}</button>`;
       $('#aeAddT', m.el).onclick = () => { read(); adm[list].push({ id: rid(), key: `adm-${cid}-${kind}-${rid()}`, title: '', minutes: 0, count: 0 }); draw(); };
@@ -172,7 +178,7 @@ export async function openAdmEditor(S, cid, exam) {
       const billing = $('#aeBill', m.el).value === 'monthly' ? 'monthly' : 'once';
       await S.setOne('courseContent', cid, { adm }, true);
       const admPub = await syncFree(S, cid, exam, cur, adm);
-      await S.setOne('courses', cid, { outline: publicOutline(outlineSecs), lessonsCount: outlineSecs.reduce((a, s) => a + s.lessons.length, 0), price, billing, accessUntil: accessEnd(exam), admPub }, true);
+      await S.setOne('courses', cid, { outline: publicOutline(outlineSecs), lessonsCount: outlineSecs.reduce((a, s) => a + s.lessons.length, 0), price, billing, accessUntil: accessEnd(exam, course), admPub }, true);
       toast('সেভ হয়েছে ✅', 'ok'); m.close();
     } catch (e) { toast(`সেভ হয়নি: ${e.message}`, 'bad'); btn.disabled = false; }
   };

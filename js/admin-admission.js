@@ -76,8 +76,10 @@ export async function renderAdmissionAdmin(v, { S }) {
     await S.setOne('config', 'admission', { exams }, false); dropAdmissionCache();
     // a unit course closes 7 days after its exam: keep that in step with the exam's date
     for (const e of exams.filter((x) => x.prepCourse && x.date)) {
-      const until = new Date(`${e.date}T00:00:00+06:00`).getTime() + 8 * 86400000 - 1;
       const c = courses.find((y) => y.id === e.prepCourse);
+      const t0 = new Date(`${e.date}T00:00:00+06:00`).getTime();
+      // a course made after its exam is for the next one: open until the new date is set
+      const until = c && c.createdAt > t0 ? 0 : t0 + 8 * 86400000 - 1;
       if (c && c.accessUntil !== until) { c.accessUntil = until; await S.setOne('courses', c.id, { accessUntil: until }, true).catch(() => {}); }
     }
     toast('সেভ হয়েছে ✅', 'ok'); draw();

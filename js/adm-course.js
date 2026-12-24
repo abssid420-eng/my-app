@@ -24,6 +24,13 @@ const saveRes = (c, key, patch) => { const r = results(c); r[key] = { ...(r[key]
 const ytId = (u) => { const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; };
 const num = (n) => toBn(Math.round(n * 100) / 100);
 const TONES = ['lav', 'mint', 'coral', 'sun'];
+// model tests may come in groups (e.g. medical: one paper, a whole subject, then the full exam's standard)
+export const TEST_GROUPS = [['paper', 'পেপার ফাইনাল', 'একটা পত্রের পুরো সিলেবাস'], ['subject', 'সাবজেক্ট ফাইনাল', 'একটা বিষয়ের দুই পত্র একসাথে'], ['medical', 'মেডিকেল স্ট্যান্ডার্ড', 'আসল ভর্তি পরীক্ষার মতো সব বিষয় মিলিয়ে'], ['full', 'পূর্ণাঙ্গ মডেল টেস্ট', 'আসল পরীক্ষার মানবণ্টনে']];
+const groupedTests = (tests, card) => {
+  if (!tests.some((t) => t.group)) return `<div class="ac-tests">${tests.map(card).join('')}</div>`;
+  const known = TEST_GROUPS.map(([g]) => g);
+  return [...TEST_GROUPS, ['', 'অন্যান্য', '']].map(([g, name, sub]) => { const list = tests.filter((t) => (g ? t.group === g : !known.includes(t.group))); return list.length ? `<div class="ac-tgroup"><h3>${name} <span>${toBn(list.length)}টি</span></h3>${sub ? `<p>${sub}</p>` : ''}<div class="ac-tests">${list.map(card).join('')}</div></div>` : ''; }).join('');
+};
 export const FREE = { advice: 1, chapters: 2, bank: 2, tests: 2 };
 // the keys a student who has not bought the course may open (also listed in config/admFree for the database)
 export const freeKeysOf = (subjects, adm) => [
@@ -95,7 +102,7 @@ function home(D) {
   set(`<div class="ac">${buyBar(D)}
     <header class="ac-hero">
       <div class="ac-hero-t"><span class="ac-kick">ভর্তি প্রস্তুতি কোর্স</span><h1>${esc(exam.name || c.title)}</h1>
-        <div class="ac-chips">${exam.date ? `<span>${icon('calendar')} ${left > 0 ? `পরীক্ষার আর ${toBn(left)} দিন` : left === 0 ? 'পরীক্ষা আজ' : 'পরীক্ষা হয়ে গেছে'}</span>` : ''}
+        <div class="ac-chips">${exam.date ? `<span>${icon('calendar')} ${left > 0 ? `পরীক্ষার আর ${toBn(left)} দিন` : left === 0 ? 'পরীক্ষা আজ' : 'পরের পরীক্ষার প্রস্তুতি'}</span>` : ''}
           <span>প্রতি প্রশ্নে ${num(rules.mark)} নম্বর</span><span>${rules.neg ? `ভুলে −${num(rules.neg)}` : 'ভুলে কাটা নেই'}</span>${rules.qtime ? `<span>${toBn(rules.qtime)} মিনিট</span>` : ''}</div></div>
       <div class="ac-ring" style="--p:${pct}"><b>${toBn(pct)}%</b><small>প্রস্তুতি</small></div>
     </header>
@@ -108,7 +115,7 @@ function home(D) {
       ${step(3, TONES[2], 'প্রশ্ন ব্যাংক', 'বিগত সালের আসল প্রশ্ন, পরীক্ষার মতো সময় ধরে আর একই নম্বরের নিয়মে', bank.length ? `${toBn(bank.length)}টি সাল` : '',
         bank.length ? `<div class="ac-tests">${bank.map((t) => testCard(t, 'b')).join('')}</div>` : empty('বিগত সালের প্রশ্ন শিগগিরই যোগ হচ্ছে।'))}
       ${step(4, TONES[3], 'শিওর চান্স মডেল টেস্ট', 'আমাদের বানানো পূর্ণাঙ্গ মডেল টেস্ট, আসল পরীক্ষার মানবণ্টনে', tests.length ? `${toBn(tests.length)}টি টেস্ট` : '',
-        tests.length ? `<div class="ac-tests">${tests.map((t) => testCard(t, 't')).join('')}</div>` : empty('শিওর চান্স মডেল টেস্ট শিগগিরই যোগ হচ্ছে।'))}
+        tests.length ? groupedTests(tests, (t) => testCard(t, 't')) : empty('শিওর চান্স মডেল টেস্ট শিগগিরই যোগ হচ্ছে।'))}
     </div></div>`);
   $$('[data-v]', C.root).forEach((b) => b.onclick = () => { const i = +b.dataset.v; const a = advice[i]; if (!D.owned && i >= FREE.advice) return locked(D); if (a && a.video) openVideo(a.video, a.title || 'পরামর্শ'); else toast('ভিডিওটা এখনো যোগ হয়নি', 'bad'); });
   $$('[data-lock]', C.root).forEach((b) => b.onclick = () => locked(D));
