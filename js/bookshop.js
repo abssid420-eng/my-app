@@ -287,8 +287,11 @@ export async function openReader(p) {
     $$('.rd-thumbs button', ov).forEach((b, k) => b.classList.toggle('on', k === i));
     if ($('#rdBuy', ov)) $('#rdBuy', ov).onclick = () => { if (addToCart(p, 1)) { toast('কার্টে যোগ হয়েছে', 'ok'); close(); } };
     if ($('#rdAgain', ov)) $('#rdAgain', ov).onclick = () => go(0);
+    if (pages[i + 1]) { const nx = new Image(); nx.src = pages[i + 1].img; }
+    const th = $$('.rd-thumbs button', ov)[i]; if (th) th.scrollIntoView({ block: 'nearest', inline: 'center' });
   };
-  $('#rdT', ov).innerHTML = pages.map((pg, k) => `<button data-k="${k}"><img src="${esc(pg.img)}" alt=""></button>`).join('');
+  // a long sample (a whole chapter): thumbnails load only as they scroll into view; the next page is fetched ahead
+  $('#rdT', ov).innerHTML = pages.map((pg, k) => `<button data-k="${k}"><img src="${esc(pg.img)}" alt="" loading="lazy" decoding="async"></button>`).join('');
   $$('.rd-thumbs button', ov).forEach((b) => b.onclick = () => go(+b.dataset.k));
   $('#rdP', ov).onclick = () => go(i - 1);
   $('#rdF', ov).onclick = () => go(i + 1);
