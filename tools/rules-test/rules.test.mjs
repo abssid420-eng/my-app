@@ -8,7 +8,7 @@ import { doc, getDoc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firest
 
 const env = await initializeTestEnvironment({
   projectId: 'demo-orbit',
-  firestore: { rules: readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 },
+  firestore: { rules: readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8085 },
 });
 const DAY = 86400000;
 const bdDay = (ms = Date.now()) => Math.floor((ms + 6 * 3600000) / DAY);
@@ -16,7 +16,7 @@ const today = bdDay();
 
 let failed = 0, passed = 0;
 async function t(name, fn) {
-  try { await fn(); passed++; console.log('ok  ', name); } catch (e) { failed++; console.log('FAIL', name, '-', (e && e.message || e).toString().split('\n')[0]); }
+  try { await fn(); passed++; console.log('ok  ', name); } catch (e) { failed++; console.log('FAIL', name, '-', (e && e.message || e).toString().replace(/\s+/g, ' ').slice(0, 400)); }
 }
 // a fresh database for each group of checks
 async function seed(paywall = false, extra = async () => {}) {
@@ -146,6 +146,21 @@ await t('a closed course\'s own past year stays shut', async () => {
 });
 await admSeed2('course_ju1', { accessUntil: Date.now() + 5 * DAY });
 await t('before that day the course is open', () => assertSucceeds(getDoc(doc(student(), 'courseContent/ju1'))));
+
+// ---- a subscriber (monthly/yearly plan) still reads every bank, with payments on ----
+await seed(true, async (db) => {
+  await setDoc(doc(db, 'wallets/rafi'), { balance: 0, planUntil: Date.now() + 10 * DAY, plan: 'monthly', free: [], paid: {} });
+  await setDoc(doc(db, 'config/admFree'), { keys: {} });
+  for (const k of ['ssc_physics_c01.varsity', 'ssc_physics_c03']) {
+    await setDoc(doc(db, `chapters/${k}`), { published: true });
+    await setDoc(doc(db, `chapters/${k}/parts/0`), { json: '[]' });
+  }
+});
+await t('a subscriber reads an admission-standard bank', async () => {
+  await open(student(), ['ssc_physics_c01.varsity', 'ssc_physics_c03'], 2);
+  await assertSucceeds(getDoc(doc(student(), 'chapters/ssc_physics_c01.varsity/parts/0')));
+});
+await t('a subscriber reads a board bank', () => assertSucceeds(getDoc(doc(student(), 'chapters/ssc_physics_c03/parts/0'))));
 
 // ---- settings, errors, admins ----
 await seed();

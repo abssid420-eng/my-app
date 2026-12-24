@@ -7,3 +7,5 @@ functions/curriculum.mjs
 functions/config.mjs
 start.json
 tools/rules-test/node_modules/
+tools/node_modules/
+*-debug.log

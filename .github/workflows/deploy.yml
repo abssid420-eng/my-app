@@ -55,6 +55,16 @@ jobs:
           npm install --no-package-lock --no-audit --no-fund --loglevel=error
           npm test
 
+      # only the copy that goes live: small and hard to read (the repository keeps the readable code)
+      - name: Minify the JavaScript
+        run: |
+          cd tools && npm install --no-save --no-package-lock --no-audit --no-fund --loglevel=error terser@5 && cd ..
+          node tools/minify.mjs .
+          node --check sw.js
+          bad=0
+          for f in js/*.js; do node --input-type=module --check < "$f" || { echo "BAD $f"; bad=1; }; done
+          exit $bad
+
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: projects/57928567508/locations/global/workloadIdentityPools/github/providers/my-app

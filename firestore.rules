@@ -23,8 +23,7 @@ service cloud.firestore {
     function okDay(d) { return d is int && d >= bdDay() - 1 && d <= bdDay() + 1; }
     function chapterCap() { return appCfg().get('chapterDayLimit', 60); }
     function opened(key) {
-      let p = /databases/$(database)/documents/opens/$(request.auth.uid);
-      return exists(p) && key in get(p).data.get('all', []);
+      return key in get(/databases/$(database)/documents/opens/$(request.auth.uid)).data.get('all', []); // written before any read (opens.js)
     }
     function freeLimit() { return appCfg().get('freeChapters', 3); }
     function monthlyPrice() { return appCfg().get('prices', {}).get('monthly', 500); }
@@ -75,11 +74,24 @@ service cloud.firestore {
     }
     // an admission course: its buyer reads every chapter's admission banks (not the board one) and the
     // course's own banks (adm-<courseId>-…: past years, model tests, topics); see js/adm-course.js
-    function admOk(key) {
-      return (exists(/databases/$(database)/documents/config/admFree) && key in get(/databases/$(database)/documents/config/admFree).data.get('keys', {}))
-        || (key.matches('adm-[A-Za-z0-9]+-.+') && enrolled(key.split('-')[1]))
-        || (key.split('[.]').size() > 1 && key.split('[.]')[1] != 'board' && exists(/databases/$(database)/documents/admPass/$(request.auth.uid))
-          && enrolled(get(/databases/$(database)/documents/admPass/$(request.auth.uid)).data.cid));
+    // which questions a signed-in student may read (besides published and opened):
+    //  adm-<courseId>-…  an admission course's own bank: free (config/admFree) or its buyer
+    //  <chapter>.<std>   an admission standard: free, a buyer of an admission course (admPass), or the plan
+    //  <chapter>         the board bank: the plan or the free chapters
+    // A request may look at no more than 10 documents (exists() and get() count apart), so each path is short;
+    // config/admFree and a student's admPass are read with get() alone (a missing one just means "no").
+    function studyOk(key) {
+      let k = key.split('[.]');
+      return key.matches('adm-[A-Za-z0-9]+-.+') ? (inFree(key) || paidFor(key.split('-')[1]))
+        : (k.size() > 1 && k[1] != 'board') ? (inFree(key) || admPassOk() || canStudy(key))
+        : canStudy(key);
+    }
+    function inFree(key) { return key in get(/databases/$(database)/documents/config/admFree).data.get('keys', {}); }
+    function admPassOk() { return paidFor(get(/databases/$(database)/documents/admPass/$(request.auth.uid)).data.cid); }
+    // enrolled() without the exists() check: the wallet of a buyer is always there
+    function paidFor(cid) {
+      return get(walletPath(request.auth.uid)).data.get('paid', {}).keys().hasAny(get(/databases/$(database)/documents/courseContent/$(cid)).data.get('keys', ['course_' + cid]).concat([monthKey(cid)]))
+        && inTime(cid);
     }
     match /admPass/{uid} {
       allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
@@ -92,7 +104,7 @@ service cloud.firestore {
       allow read: if isStaff() || (signedIn() && resource.data.published == true);
       allow write: if can('chapters') || can('dupes');
       match /parts/{part} {
-        allow read: if isStaff() || (signedIn() && get(/databases/$(database)/documents/chapters/$(key)).data.published == true && (canStudy(key) || admOk(key)) && opened(key));
+        allow read: if isStaff() || (signedIn() && get(/databases/$(database)/documents/chapters/$(key)).data.published == true && studyOk(key) && opened(key));
         allow write: if can('chapters') || can('dupes');
       }
     }
