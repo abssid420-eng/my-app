@@ -1,7 +1,7 @@
 // Student side of the courses: catalogue, sales page, classroom (player, sheets, quiz, written
 // work, questions, notes), live classes, reviews and the certificate.
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, openVideo, embedUrl, fmtDate, progressBar, compressImage } from './ui.js';
-import { LEVELS, GROUPS, CTYPES, sectionsOf, outlineOf, flat, priceNow, oldPrice, couponId, loadQuizDocs } from './course-data.js';
+import { LEVELS, GROUPS, CTYPES, sectionsOf, outlineOf, flat, priceNow, oldPrice, couponId, loadQuizDocs, courseRef, courseOver } from './course-data.js';
 import * as pixel from './pixel.js';
 import { catOf, catTabs, bySection } from './perks.js';
 import { badgeCard, badgesOf, weekBest, cardsOf, flashcards, formulaSheet } from './course-more.js';
@@ -19,7 +19,7 @@ const fmtDT = (t) => { const d = new Date(new Date(t).getTime() + 216e5); d.getH
 const mmss = (s) => `${toBn(Math.floor(s / 60))}:${toBn(String(Math.floor(s % 60)).padStart(2, '0'))}`;
 const visible = (x) => !x.demo || !!C.staff;
 const paid = () => ((C.wallet() || {}).paid) || {};
-export const has = (c) => !!paid()[`course_${c.id}`] || (c.inBundles || []).some((b) => paid()[`course_${b}`]);
+export const has = (c) => !courseOver(c) && (!!paid()[courseRef(c)] || !!(c.billing !== 'monthly' && paid()[`course_${c.id}`]) || (c.inBundles || []).some((b) => paid()[`course_${b}`]));
 const stars = (n) => `<span class="stars">${'★'.repeat(Math.round(n))}<i>${'★'.repeat(5 - Math.round(n))}</i></span>`;
 const myName = () => String((C.profile || {}).name || '').trim().slice(0, 40) || 'শিক্ষার্থী';
 const set = (html) => { C.root.innerHTML = html; };
@@ -108,9 +108,12 @@ export async function renderCourse(ctx, id, lesson) {
   // a visitor gets the course from the CDN, its pictures by address (lighter than the database copy)
   const ready = !C.user && !C.staff ? await itemJson('c', id) : null;
   const c = ready ? ready.item : await C.S.getOne('courses', id).catch(() => null);
-  if (!c || !c.published || !visible(c)) return set('<div class="card">কোর্সটি পাওয়া যায়নি।</div>');
+  // the team can open a draft (e.g. "ছাত্রের চোখে দেখো" in the admin) before it is published
+  if (!c || (!c.published && !C.staff) || (!visible(c) && !C.staff)) return set('<div class="card">কোর্সটি পাওয়া যায়নি।</div>');
   if (C.user && (has(c) || C.staff)) {
     const content = await C.S.getOne('courseContent', id).catch(() => null);
+    // an admission unit course opens in its own four-step room (adm-course.js)
+    if (content && c.level === 'admission' && c.admExam && lesson !== 'buy') return (await import('./adm-course.js')).admRoom(C, c, content, lesson, true);
     if (content) {
       const secs = sectionsOf(content);
       await loadQuizDocs(C.S, secs); // big question sets live in extra documents
@@ -118,6 +121,9 @@ export async function renderCourse(ctx, id, lesson) {
       return l ? lessonPage(c, secs, l) : classroom(c, secs, content, lesson);
     }
   }
+  // a signed-in student who has not bought an admission course still walks its four steps: the free parts
+  // open (first two chapters of each subject, two past years, two model tests, one advice video), the rest is locked
+  if (C.user && c.level === 'admission' && c.admExam && lesson !== 'buy') return (await import('./adm-course.js')).admRoom(C, c, null, lesson, false);
   const { salesPage } = await import('./course-preview.js');
   // the preview page draws itself; after buying it asks for this page again
   const ctx2 = Object.create(C, { reload: { value: () => renderCourse(C, c.id) } });

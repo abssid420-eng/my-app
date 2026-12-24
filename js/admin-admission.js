@@ -4,6 +4,7 @@
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic } from './ui.js';
 import { ADM_TYPES, dropAdmissionCache } from './admission.js';
 import { publicOutline } from './course-data.js';
+import { BNUM, unitRules, SUBJECT_MAP, TOPICS, unitSubjectNames } from './adm-plan.js';
 
 const app = (hash) => `index.html${location.search}${hash}`;
 const bn = (s) => String(s ?? '');
@@ -34,52 +35,11 @@ function unitCourse(e, price) {
     highlights: [...subs.map((x) => `${x}: অধ্যায়ভিত্তিক প্র্যাকটিস ও মডেল টেস্ট`), 'ইউনিটের মানবণ্টন অনুযায়ী পূর্ণাঙ্গ মডেল টেস্ট', 'ভুল প্রশ্নের রিভিশন ও ব্যাখ্যা'],
     forWhom: [`${e.name}-এ আবেদন করা শিক্ষার্থী`], price, mrp: 0, salePrice: 0, saleUntil: 0, includes: [], inBundles: [],
     subDays: 0, outline: [], lessonsCount: 0, hours: 0, certificate: false, published: false, admExam: e.id, createdAt: Date.now(),
+    billing: 'once', accessUntil: e.date ? new Date(`${e.date}T00:00:00+06:00`).getTime() + 8 * 86400000 - 1 : 0, admPub: {}, // open until 7 days after the exam
   };
 }
 // a unit's exam rules, read from its circular data: cut per wrong answer, marks per question, time
-const BNUM = (x) => Number(String(x || '').replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[^\d.]/g, '')) || 0;
-export function unitRules(e) {
-  const text = [...(e.notes || []), ...(e.tables || []).flatMap((t) => (t.rows || []).map((r) => (r.c || r).join(' ')))].join(' \n ');
-  const neg = BNUM(e.neg);
-  const markM = text.match(/মান\s*([০-৯\d.]+)/) || text.match(/([০-৯\d.]+)\s*নম্বর\s*করে/);
-  let mark = markM ? BNUM(markM[1]) : 0;
-  // marks and questions in the "মোট" row (e.g. 100 questions, 500 marks -> 5 each)
-  // only when the table says which column is the number of questions and which the marks
-  const rows0 = ((e.tables || [])[0] || {}).rows || [];
-  const head = (rows0[0] && (rows0[0].c || rows0[0])) || [];
-  const qi = head.findIndex((h) => /প্রশ্ন/.test(h)); const mi = head.findIndex((h) => /নম্বর|মান/.test(h));
-  const tot = rows0.map((r) => r.c || r).find((r) => /^মোট/.test(r[0] || ''));
-  if (!mark && tot && qi > 0 && mi > 0) { const qn = BNUM(tot[qi]); const mk = BNUM(tot[mi]); if (qn && mk && mk !== qn) mark = +(mk / qn).toFixed(2); }
-  const minM = text.match(/মোট[^\n]*?([০-৯\d]+)\s*মিনিট/) || text.match(/([০-৯\d]+)\s*মিনিট/);
-  const hrM = text.match(/([০-৯\d.]+)\s*ঘণ্টা/);
-  const qtime = minM ? BNUM(minM[1]) : hrM ? Math.round(BNUM(hrM[1]) * 60) : 0;
-  return { neg, mark: mark || 1, qtime };
-}
-// ---------- a unit course, step by step ----------
-// ধাপ ১ পরামর্শ → ধাপ ২ প্রতিটা বিষয় অধ্যায় ধরে (নোট + প্র্যাকটিস) → ধাপ ৩ প্রশ্ন ব্যাংক → ধাপ ৪ স্পেশাল মডেল টেস্ট.
-// Every lesson starts empty: the team adds the advice video/text, a chapter's note or PDF and its MCQ
-// (Word file), each year's questions, and the model tests' questions; empty lessons stay hidden from students
-// until the course is published.
-// a subject in the unit's marks table -> HSC book subjects (chapters come from the curriculum), or topics
-const SUBJECT_MAP = [
-  [/উদ্ভিদ/, ['biology1']], [/প্রাণী/, ['biology2']], [/জীব/, ['biology1', 'biology2']],
-  [/পদার্থ/, ['physics1', 'physics2']], [/রসায়ন/, ['chemistry1', 'chemistry2']],
-  [/^(উচ্চতর )?গণিত$/, ['hmath1', 'hmath2']], [/আইসিটি|তথ্য ও যোগাযোগ/i, ['ict']],
-  [/হিসাববিজ্ঞান/, ['accounting1', 'accounting2']], [/ব্যবস্থাপনা|ব্যবসায় সংগঠন/, ['management1', 'management2']],
-  [/ফিন্যান্স/, ['finance1', 'finance2']], [/মার্কেটিং|বিপণন/, ['marketing1', 'marketing2']],
-  [/অর্থনীতি/, ['economics1', 'economics2']], [/^বাংলা$/, ['bangla1', 'bangla2']],
-];
-const TOPICS = [
-  [/ইংরেজি|english/i, ['Grammar — Parts of Speech, Tense', 'Grammar — Voice, Narration, Sentence Correction', 'Vocabulary — Synonym, Antonym, Idioms', 'Reading Comprehension']],
-  [/সাধারণ জ্ঞান|সাম্প্রতিক|general knowledge/i, ['বাংলাদেশ বিষয়াবলি', 'আন্তর্জাতিক বিষয়াবলি', 'সাম্প্রতিক ঘটনা']],
-  [/সাধারণ গণিত|mathematical|aptitude/i, ['পাটিগণিত', 'বীজগণিত', 'জ্যামিতি ও পরিমিতি']],
-  [/যৌক্তিক|বুদ্ধিমত্তা|IQ|মানসিক দক্ষতা|বিশ্লেষণ/i, ['সংখ্যা ও অক্ষরের ধারা', 'যুক্তি ও সিদ্ধান্ত', 'বিন্যাস, সম্পর্ক ও দিক']],
-];
 const lid = () => 'l' + Math.random().toString(36).slice(2, 8);
-const unitSubjectNames = (e) => {
-  const rows = ((e.tables || [])[0] || {}).rows || [];
-  return [...new Set(rows.map((r) => String((r.c || r)[0] || '').trim()).filter((s) => s && !/^(MCQ )?মোট|শাখা$|^লিখিত|^MCQ$|^বিষয়|^Subject$/i.test(s)))];
-};
 export function unitSteps(e, cur) {
   const subs = (((cur && cur.levels && cur.levels.hsc) || {}).subjects) || [];
   const r = unitRules(e);
@@ -112,7 +72,16 @@ export async function renderAdmissionAdmin(v, { S }) {
   let courses = [];
   try { courses = (await S.list('courses')).filter((c) => c.level === 'admission'); } catch { /* none */ }
   let q = '';
-  const save = async () => { await S.setOne('config', 'admission', { exams }, false); dropAdmissionCache(); toast('সেভ হয়েছে ✅', 'ok'); draw(); };
+  const save = async () => {
+    await S.setOne('config', 'admission', { exams }, false); dropAdmissionCache();
+    // a unit course closes 7 days after its exam: keep that in step with the exam's date
+    for (const e of exams.filter((x) => x.prepCourse && x.date)) {
+      const until = new Date(`${e.date}T00:00:00+06:00`).getTime() + 8 * 86400000 - 1;
+      const c = courses.find((y) => y.id === e.prepCourse);
+      if (c && c.accessUntil !== until) { c.accessUntil = until; await S.setOne('courses', c.id, { accessUntil: until }, true).catch(() => {}); }
+    }
+    toast('সেভ হয়েছে ✅', 'ok'); draw();
+  };
   // one unit's step-by-step course: a draft at 199, linked to the exam
   const makeUnitCourse = async (d, cur) => {
     const id = S.newId('courses'); const c = unitCourse(d, 199);
@@ -168,14 +137,15 @@ export async function renderAdmissionAdmin(v, { S }) {
           কোর্সে মডেল টেস্ট/লেসন যোগ করে "পাবলিশ" দিলে ছাত্র সেই ইউনিটে (হোমে, ক্যালেন্ডারে, পরীক্ষার পাতায়) দাম দেখে কিনতে পারে। যে ইউনিটের কোর্স নেই, সেখানে শুধু পরীক্ষার তথ্য দেখায়।</p>
         <p class="small muted">কোর্স আছে ${toBn(exams.filter((e) => e.prepCourse).length)}টি ইউনিটে · চালু ${toBn(exams.filter((e) => (courses.find((c) => c.id === e.prepCourse) || {}).published).length)}টি</p>
         <div class="row" style="margin-top:8px"><select class="input" id="uniSel" style="max-width:180px">${unis.map((u) => `<option>${esc(u)}</option>`).join('')}</select><button class="btn" id="uniAll">${ic('plus')} এই বিশ্ববিদ্যালয়ের সব ইউনিটের কোর্স বানাও</button></div>
-        <p class="small muted">প্রতিটা কোর্সে ধাপে ধাপে: ১. চান্সপ্রাপ্তদের পরামর্শ (ফ্রি প্রিভিউ) → ২. পরীক্ষার প্রতিটা বিষয় অধ্যায় ধরে (প্রতি লেসনে নোট/PDF + MCQ প্র্যাকটিস) → ৩. প্রশ্ন ব্যাংক (আগের ৫ বছর) → ৪. স্পেশাল মডেল টেস্ট (ইউনিটের নিয়মে)। সব খসড়া থাকে; কন্টেন্ট দিয়ে পাবলিশ করলে ছাত্ররা দেখে।</p></div>
+        <p class="small muted">প্রতিটা কোর্সে চার ধাপ: ১. চান্সপ্রাপ্তদের পরামর্শ ভিডিও ও ইউনিট রিভিউ → ২. বিষয় → অধ্যায় (প্র্যাকটিস, এলোমেলো মডেল টেস্ট, নোট — প্রশ্ন আসে অধ্যায়ের "বিশ্ববিদ্যালয় ভর্তি স্ট্যান্ডার্ড" ব্যাংক থেকে) → ৩. প্রশ্ন ব্যাংক (বিগত সাল, পরীক্ষার সময় ও নম্বরের নিয়মে) → ৪. শিওর চান্স মডেল টেস্ট। প্রতিটা ইউনিটের পাশে "কোর্স সাজাও" চেপে ভিডিও, রিভিউ, নোট আর Word ফাইল দিন; তারপর কোর্স মেনু থেকে পাবলিশ।</p></div>
       <div class="card">${list.map((e) => `<div class="row-between" style="padding:8px 0;border-top:1px solid var(--line)">
         <span><b>${esc(e.name)}</b><br><span class="small muted">${esc(e.date)} · ${esc(e.time || '')} · ${(e.types || []).map((t) => ADM_TYPES[t] ? ADM_TYPES[t].name : t).join(', ')}${e.date < today ? ' · <b>শেষ</b>' : ''}${(e.links || []).length || e.circular ? '' : ' · <b style="color:#dc2626">লিংক নেই</b>'}${e.prepCourse ? ` · <b>${(courses.find((c) => c.id === e.prepCourse) || {}).published ? 'কোর্স চালু' : 'কোর্স খসড়া'}</b>` : ''}</span></span>
-        <span class="row"><a class="btn small ghost" href="${app(`#/admission/e/${esc(e.id)}`)}" target="_blank">${ic('eye')}</a><button class="btn small ghost" data-ed="${esc(e.id)}">${ic('edit')}</button><button class="btn small ghost" data-del="${esc(e.id)}">${ic('trash')}</button></span></div>`).join('') || '<p class="muted">কোনো পরীক্ষা নেই</p>'}</div>`;
+        <span class="row"><a class="btn small ghost" href="${app(`#/admission/e/${esc(e.id)}`)}" target="_blank">${ic('eye')}</a>${e.prepCourse ? `<button class="btn small" data-ac="${esc(e.id)}">${ic('list')} কোর্স সাজাও</button>` : ''}<button class="btn small ghost" data-ed="${esc(e.id)}">${ic('edit')}</button><button class="btn small ghost" data-del="${esc(e.id)}">${ic('trash')}</button></span></div>`).join('') || '<p class="muted">কোনো পরীক্ষা নেই</p>'}</div>`;
     $('#aQ', v).oninput = (ev) => { q = ev.target.value.toLowerCase(); draw(); $('#aQ', v).focus(); };
     $('#aNew', v).onclick = () => edit(null);
     if ($('#uniAll', v)) $('#uniAll', v).onclick = (ev) => makeAll($('#uniSel', v).value, ev.currentTarget);
     $$('[data-ed]', v).forEach((b) => b.onclick = () => edit(exams.find((x) => x.id === b.dataset.ed)));
+    $$('[data-ac]', v).forEach((b) => b.onclick = async () => { const e = exams.find((x) => x.id === b.dataset.ac); (await import('./admin-adm-course.js')).openAdmEditor(S, e.prepCourse, e); });
     $$('[data-del]', v).forEach((b) => b.onclick = async () => {
       const e = exams.find((x) => x.id === b.dataset.del);
       if (!(await confirmBox(`"${e.name}" মুছে ফেলবেন?`))) return;

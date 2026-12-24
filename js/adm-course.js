@@ -1,0 +1,254 @@
+// The admission (unit) course, in four steps (opens instead of the ordinary classroom for a course
+// of level "admission" that is linked to an admission exam):
+//   ধাপ ১ চান্সপ্রাপ্তদের পরামর্শ ও ইউনিট রিভিউ — videos and a review of each subject
+//   ধাপ ২ নোট, প্র্যাকটিস ও মডেল টেস্ট — subject → chapters; each chapter's university-admission
+//         question bank (the same bank the admin fills under "বিশ্ববিদ্যালয় ভর্তি স্ট্যান্ডার্ড"),
+//         practice with answers, a shuffled timed model test, and the chapter's note (preview/download)
+//   ধাপ ৩ প্রশ্ন ব্যাংক — past years of this university, each a timed test with the unit's marking
+//   ধাপ ৪ শিওর চান্স মডেল টেস্ট — the team's own full model tests
+// What the admin adds lives in courseContent/{id}.adm (see admin-adm-course.js); the subjects and
+// chapters come from the unit's marks table, so a course works before anything is added.
+import { $, $$, esc, toBn, toast, modal, ic, icon, openVideo, questionHtml, stimLayout, shuffle } from './ui.js';
+import { admSubjects, unitRules } from './adm-plan.js';
+import { loadAdmission, examTime } from './admission.js';
+import { ensureOpen } from './opens.js';
+import { priceNow, billingText, courseOver } from './course-data.js';
+
+let C = null;
+const DAY = 86400000;
+const set = (h) => { C.root.innerHTML = h; window.scrollTo(0, 0); };
+const go = (c, sub) => C.go(`#/course/${c.id}${sub ? `/${sub}` : ''}`);
+const resKey = (c) => `orbit_adm_${(C.user && C.user.uid) || 'x'}_${c.id}`;
+const results = (c) => { try { return JSON.parse(localStorage.getItem(resKey(c)) || '{}'); } catch { return {}; } };
+const saveRes = (c, key, patch) => { const r = results(c); r[key] = { ...(r[key] || {}), ...patch, at: Date.now() }; localStorage.setItem(resKey(c), JSON.stringify(r)); };
+const ytId = (u) => { const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; };
+const num = (n) => toBn(Math.round(n * 100) / 100);
+const TONES = ['lav', 'mint', 'coral', 'sun'];
+export const FREE = { advice: 1, chapters: 2, bank: 2, tests: 2 };
+// the keys a student who has not bought the course may open (also listed in config/admFree for the database)
+export const freeKeysOf = (subjects, adm) => [
+  ...subjects.flatMap((x) => x.books.flatMap((b) => b.chapters).slice(0, FREE.chapters).map((ch) => ch.bank)),
+  ...(adm.bank || []).slice(0, FREE.bank).map((t) => t.key),
+  ...(adm.tests || []).slice(0, FREE.tests).map((t) => t.key),
+];
+const lockIc = () => `<span class="ac-lock">${icon('lock')}</span>`;
+
+// a student who bought one admission course reads every chapter's admission bank (database rule)
+async function passOnce(c) {
+  if (!C.user || C.staff) return;
+  const k = `orbit_admpass_${C.user.uid}`;
+  if (localStorage.getItem(k) === c.id) return; // the pass names the course it came from (its access must still be open)
+  try { await C.S.setOne('admPass', C.user.uid, { cid: c.id, at: Date.now() }, false); localStorage.setItem(k, c.id); } catch { /* tried again next time */ }
+}
+
+export async function admRoom(ctx, c, content, sub, owned = true) {
+  C = ctx;
+  C.setTop('ভর্তি প্রস্তুতি', true);
+  set('<div class="spinner"></div>');
+  // a buyer reads the whole plan (courseContent); anyone else the public copy on the course (admPub)
+  const adm = (owned && content && content.adm) || c.admPub || {};
+  const [{ exams }, cur] = await Promise.all([loadAdmission(C.S).catch(() => ({ exams: [] })), C.S.getCurriculum().catch(() => null)]);
+  const exam = exams.find((e) => e.id === c.admExam) || { name: c.title, tables: [], notes: [] };
+  const subjects = admSubjects(exam, cur, c.id);
+  const rules = unitRules(exam);
+  if (owned) await passOnce(c);
+  const free = new Set(freeKeysOf(subjects, adm));
+  const D = { c, adm, exam, subjects, rules, owned, open: (key) => owned || free.has(key) };
+  const s = String(sub || '');
+  if (s.startsWith('s')) return subjectPage(D, Number(s.slice(1)) || 0);
+  if (s.startsWith('x~')) { const [, mode, key, from] = s.split('~'); return runner(D, mode, key, from); }
+  return home(D);
+}
+
+// ---------- home: the four steps ----------
+const buyBar = (D) => (D.owned ? '' : `<div class="ac-buy">${courseOver(D.c) ? `<span><b>কোর্সের মেয়াদ শেষ</b><small>পরীক্ষার ৭ দিন পর কোর্স বন্ধ হয়ে যায়</small></span>`
+  : `<span><b>পুরো প্রস্তুতি খুলে নাও</b><small>${toBn(FREE.chapters)}টি করে অধ্যায়, ${toBn(FREE.bank)}টি প্রশ্ন ব্যাংক, ${toBn(FREE.tests)}টি মডেল টেস্ট আর ${toBn(FREE.advice)}টি ভিডিও ফ্রি</small></span><button class="btn" data-buy>৳${toBn(priceNow(D.c))} · ${billingText(D.c)}</button>`}</div>`);
+const bindBuy = (D) => $$('[data-buy]', C.root).forEach((b) => b.onclick = () => go(D.c, 'buy'));
+const locked = (D) => { toast('এটা পুরো কোর্সে আছে — কিনে নিলে খুলে যাবে', 'bad'); go(D.c, 'buy'); };
+
+function home(D) {
+  const { c, adm, exam, subjects, rules } = D;
+  const res = results(c);
+  const allCh = subjects.flatMap((x) => x.books.flatMap((b) => b.chapters));
+  const doneCh = allCh.filter((ch) => res[ch.bank] && (res[ch.bank].practiced || res[ch.bank].best != null)).length;
+  const pct = allCh.length ? Math.round((doneCh / allCh.length) * 100) : 0;
+  const left = exam.date ? Math.ceil((examTime(exam) - (Date.now() - ((Date.now() + 216e5) % DAY))) / DAY) : null;
+  const advice = adm.advice || [];
+  const reviews = (adm.review || []).filter((r) => r && r.text);
+  const bank = adm.bank || [];
+  const tests = adm.tests || [];
+  const step = (n, tone, title, sub2, count, body) => `<section class="ac-step" data-tone="${tone}">
+      <div class="ac-node">${toBn(n)}</div>
+      <div class="ac-card"><div class="ac-head"><div><span class="ac-kick">ধাপ ${toBn(n)}</span><h2>${title}</h2><p>${sub2}</p></div>${count ? `<span class="ac-count">${count}</span>` : ''}</div>${body}</div>
+    </section>`;
+  const empty = (t) => `<p class="ac-empty">${icon('bulb')} ${t}</p>`;
+  const testCard = (t, kind) => {
+    const r = res[t.key] || {};
+    if (!D.open(t.key)) return `<button class="ac-test is-locked" data-lock="1">
+      <span class="ac-test-ic">${icon(kind === 'b' ? 'book' : 'trophy')}</span>
+      <span class="ac-test-t"><b>${esc(t.title)}</b><small>${t.count ? `${toBn(t.count)}টি প্রশ্ন · ` : ''}${toBn(t.minutes || t.count || 0)} মিনিট</small></span>${lockIc()}</button>`;
+    return `<button class="ac-test" data-run="m~${esc(t.key)}~${kind}">
+      <span class="ac-test-ic">${icon(kind === 'b' ? 'book' : 'trophy')}</span>
+      <span class="ac-test-t"><b>${esc(t.title)}</b><small>${t.count ? `${toBn(t.count)}টি প্রশ্ন · ` : ''}${toBn(t.minutes || (t.count || 0) || 0)} মিনিট${rules.neg ? ` · ভুলে −${num(rules.neg)}` : ''}</small></span>
+      ${r.best != null ? `<span class="ac-best">সেরা ${num(r.best)}</span>` : `<span class="ac-go">${D.owned ? '' : 'ফ্রি · '}শুরু ${ic('next')}</span>`}</button>`;
+  };
+  set(`<div class="ac">${buyBar(D)}
+    <header class="ac-hero">
+      <div class="ac-hero-t"><span class="ac-kick">ভর্তি প্রস্তুতি কোর্স</span><h1>${esc(exam.name || c.title)}</h1>
+        <div class="ac-chips">${exam.date ? `<span>${icon('calendar')} ${left > 0 ? `পরীক্ষার আর ${toBn(left)} দিন` : left === 0 ? 'পরীক্ষা আজ' : 'পরীক্ষা হয়ে গেছে'}</span>` : ''}
+          <span>প্রতি প্রশ্নে ${num(rules.mark)} নম্বর</span><span>${rules.neg ? `ভুলে −${num(rules.neg)}` : 'ভুলে কাটা নেই'}</span>${rules.qtime ? `<span>${toBn(rules.qtime)} মিনিট</span>` : ''}</div></div>
+      <div class="ac-ring" style="--p:${pct}"><b>${toBn(pct)}%</b><small>প্রস্তুতি</small></div>
+    </header>
+    <div class="ac-path">
+      ${step(1, TONES[0], 'চান্সপ্রাপ্তদের পরামর্শ ও ইউনিট রিভিউ', 'যারা চান্স পেয়েছে, তাদের মুখে প্রস্তুতির পথ আর প্রতিটা বিষয়ের খুঁটিনাটি', advice.length ? `${toBn(advice.length)}টি ভিডিও` : '',
+        `${advice.length ? `<div class="ac-vids">${advice.map((a, i) => { const id = ytId(a.video); const lk = !D.owned && i >= FREE.advice; return `<button class="ac-vid${lk ? ' is-locked' : ''}" data-v="${i}"><span class="ac-thumb"${id ? ` style="background-image:url('https://i.ytimg.com/vi/${id}/mqdefault.jpg')"` : ''}><i>${icon(lk ? 'lock' : 'play')}</i>${!lk && !D.owned ? '<em>ফ্রি</em>' : ''}</span><b>${esc(a.title || 'পরামর্শ')}</b>${a.by ? `<small>${esc(a.by)}</small>` : ''}</button>`; }).join('')}</div>` : empty('চান্সপ্রাপ্তদের ভিডিও শিগগিরই যোগ হচ্ছে।')}
+        ${reviews.length ? `<div class="ac-revs"><h3>ইউনিট রিভিউ</h3>${reviews.map((r) => (D.owned ? `<details class="ac-rev"><summary>${esc(r.subject || 'ইউনিট')}</summary><div class="ac-rev-b">${esc(r.text).replace(/\n/g, '<br>')}</div></details>` : `<button class="ac-rev ac-rev-lock" data-lock="1">${esc(r.subject || 'ইউনিট')} ${lockIc()}</button>`)).join('')}</div>` : ''}`)}
+      ${step(2, TONES[1], 'নোট, প্র্যাকটিস ও মডেল টেস্ট', 'বিষয় বেছে নাও, তারপর অধ্যায় ধরে ভর্তি পরীক্ষার গুরুত্বপূর্ণ প্রশ্ন', `${toBn(subjects.length)}টি বিষয়`,
+        subjects.length ? `<div class="ac-subs">${subjects.map((x, i) => { const chs = x.books.flatMap((b) => b.chapters); const d = chs.filter((ch) => res[ch.bank]).length; return `<button class="ac-sub" data-s="${i}" data-hue="${i % 6}"><span class="ac-sub-ic">${esc((x.name || '?').slice(0, 1))}</span><b>${esc(x.name)}</b><small>${toBn(chs.length)}টি অধ্যায়${d ? ` · ${toBn(d)}টি শুরু` : ''}</small><span class="ac-bar"><i style="width:${chs.length ? Math.round((d / chs.length) * 100) : 0}%"></i></span></button>`; }).join('')}</div>` : empty('এই ইউনিটের বিষয়ের তালিকা এখনো দেওয়া হয়নি।'))}
+      ${step(3, TONES[2], 'প্রশ্ন ব্যাংক', 'বিগত সালের আসল প্রশ্ন, পরীক্ষার মতো সময় ধরে আর একই নম্বরের নিয়মে', bank.length ? `${toBn(bank.length)}টি সাল` : '',
+        bank.length ? `<div class="ac-tests">${bank.map((t) => testCard(t, 'b')).join('')}</div>` : empty('বিগত সালের প্রশ্ন শিগগিরই যোগ হচ্ছে।'))}
+      ${step(4, TONES[3], 'শিওর চান্স মডেল টেস্ট', 'আমাদের বানানো পূর্ণাঙ্গ মডেল টেস্ট, আসল পরীক্ষার মানবণ্টনে', tests.length ? `${toBn(tests.length)}টি টেস্ট` : '',
+        tests.length ? `<div class="ac-tests">${tests.map((t) => testCard(t, 't')).join('')}</div>` : empty('শিওর চান্স মডেল টেস্ট শিগগিরই যোগ হচ্ছে।'))}
+    </div></div>`);
+  $$('[data-v]', C.root).forEach((b) => b.onclick = () => { const i = +b.dataset.v; const a = advice[i]; if (!D.owned && i >= FREE.advice) return locked(D); if (a && a.video) openVideo(a.video, a.title || 'পরামর্শ'); else toast('ভিডিওটা এখনো যোগ হয়নি', 'bad'); });
+  $$('[data-lock]', C.root).forEach((b) => b.onclick = () => locked(D));
+  bindBuy(D);
+  $$('[data-s]', C.root).forEach((b) => b.onclick = () => go(c, `s${b.dataset.s}`));
+  $$('[data-run]', C.root).forEach((b) => b.onclick = () => go(c, `x~${b.dataset.run}`));
+}
+
+// ---------- one subject: its chapters, like a board subject page ----------
+function subjectPage(D, i) {
+  const { c, adm, subjects } = D;
+  const x = subjects[i];
+  if (!x) return go(c);
+  const res = results(c);
+  const notes = adm.notes || {};
+  set(`<div class="ac">${buyBar(D)}
+    <button class="ac-back" id="acBack">${ic('back')} চার ধাপে ফিরে যাও</button>
+    <header class="ac-subhead" data-hue="${i % 6}"><span class="ac-sub-ic">${esc((x.name || '?').slice(0, 1))}</span><div><span class="ac-kick">ধাপ ২ · বিষয়</span><h1>${esc(x.name)}</h1><p>প্রতিটা অধ্যায়ে: প্র্যাকটিস (উত্তর সাথে সাথে), মডেল টেস্ট (সময় ধরে, প্রশ্ন এলোমেলো) আর নোট।</p></div></header>
+    ${x.books.map((b) => `<section class="ac-book">${x.books.length > 1 || b.name !== x.name ? `<h3>${esc(b.name)}</h3>` : ''}
+      ${b.chapters.map((ch, j) => { const r = res[ch.bank] || {}; const note = notes[ch.key]; const lk = !D.open(ch.bank); const fr = !D.owned && !lk; return `<div class="ac-ch${lk ? ' is-locked' : ''}">
+        <div class="ac-ch-t"><span class="ac-ch-n">${toBn(j + 1)}</span><div class="grow"><b>${esc(ch.name)}</b><small>${r.best != null ? `মডেল টেস্টে সেরা ${num(r.best)}%` : r.practiced ? 'প্র্যাকটিস শুরু হয়েছে' : 'এখনো শুরু হয়নি'}</small></div>${lk ? lockIc() : fr ? '<span class="ac-free">ফ্রি</span>' : ''}</div>
+        <div class="ac-ch-a"><button class="ac-pill p" data-p="${esc(ch.bank)}">${icon('practice')} প্র্যাকটিস</button><button class="ac-pill m" data-m="${esc(ch.bank)}">${icon('exam')} মডেল টেস্ট</button><button class="ac-pill n${note ? '' : ' off'}" data-n="${esc(ch.key)}">${icon('book')} নোট</button></div>
+      </div>`; }).join('')}</section>`).join('')}
+  </div>`);
+  $('#acBack').onclick = () => go(c);
+  const ok = (b) => !b.closest('.ac-ch').classList.contains('is-locked') || (locked(D), false);
+  $$('[data-p]', C.root).forEach((b) => b.onclick = () => ok(b) && go(c, `x~p~${b.dataset.p}~s${i}`));
+  $$('[data-m]', C.root).forEach((b) => b.onclick = () => ok(b) && go(c, `x~m~${b.dataset.m}~s${i}`));
+  $$('[data-n]', C.root).forEach((b) => b.onclick = () => ok(b) && openNote(notes[b.dataset.n], b.closest('.ac-ch').querySelector('b').textContent));
+  bindBuy(D);
+}
+
+// a chapter's note: a Google Drive (or any) PDF link, shown inside the page and downloadable
+function openNote(url, title) {
+  if (!url) return toast('এই অধ্যায়ের নোট শিগগিরই যোগ হচ্ছে', 'bad');
+  const id = (String(url).match(/\/d\/([\w-]{20,})/) || String(url).match(/[?&]id=([\w-]{20,})/) || [])[1];
+  const view = id ? `https://drive.google.com/file/d/${id}/preview` : url;
+  const down = id ? `https://drive.google.com/uc?export=download&id=${id}` : url;
+  modal(`<h2>${icon('book')} ${esc(title)} — নোট</h2>
+    <iframe class="ac-pdf" src="${esc(view)}" title="নোট" loading="lazy" allow="autoplay"></iframe>
+    <div class="row"><a class="btn ok" href="${esc(down)}" target="_blank" rel="noopener">${ic('download')} নোট নামাও</a><a class="btn ghost" href="${esc(url)}" target="_blank" rel="noopener">${ic('eye')} বড় করে খোলো</a></div>`);
+}
+
+// ---------- practice and timed tests ----------
+async function runner(D, mode, key, from) {
+  const { c, adm, rules, subjects } = D;
+  const back = () => go(c, from && from.startsWith('s') ? from : '');
+  const entry = [...(adm.bank || []), ...(adm.tests || [])].find((t) => t.key === key);
+  const ch = subjects.flatMap((x) => x.books.flatMap((b) => b.chapters)).find((y) => y.bank === key);
+  const title = entry ? entry.title : ch ? ch.name : 'প্রশ্ন';
+  if (!D.open(key)) return locked(D);
+  set('<div class="spinner"></div>');
+  let all = [];
+  try { await ensureOpen(key); all = await C.S.getQuestions(key); } catch (e) { set(`<div class="ac"><div class="card">${esc(e.message || 'প্রশ্ন আনা যায়নি')}</div><button class="btn" id="acBack">${ic('back')} ফিরে যাও</button></div>`); $('#acBack').onclick = back; return; }
+  all = all.filter((q) => q && Array.isArray(q.opts) && q.opts.length && q.ans >= 0);
+  if (!all.length) { set(`<div class="ac"><div class="card ac-empty-big">${icon('bulb')}<b>${esc(title)}</b><p>এখানে এখনো প্রশ্ন যোগ হয়নি। শিগগিরই আসছে।</p></div><button class="btn" id="acBack">${ic('back')} ফিরে যাও</button></div>`); $('#acBack').onclick = back; return; }
+  if (mode === 'p') return practice(D, key, title, shuffle(all), back);
+  // a chapter test: 25 shuffled questions (or all, if fewer); a past year or our model test: all of them
+  const qs = entry ? (entry.shuffle === false ? all : shuffle(all)) : shuffle(all).slice(0, Math.min(25, all.length));
+  const minutes = entry && entry.minutes > 0 ? entry.minutes : qs.length; // a minute a question unless the admin set the time
+  return timedTest(D, key, title, qs, minutes, back);
+}
+
+function practice(D, key, title, qs, back) {
+  const { c } = D;
+  const picks = qs.map(() => -1);
+  let right = 0;
+  saveRes(c, key, { practiced: true });
+  const lay = stimLayout(qs);
+  set(`<div class="ac ac-run">
+    <div class="ac-runbar"><button class="ac-x" id="acBack" aria-label="ফিরে যাও">${ic('back')}</button><span class="grow"><b>${esc(title)}</b><small>প্র্যাকটিস · উত্তর দিলেই সঠিকটা দেখাবে</small></span><span class="ac-score" id="acSc">০/০</span></div>
+    ${qs.map((q, i) => `<div class="ac-q" id="q${i}">${questionHtml(q, { number: i + 1, ...lay[i] })}</div>`).join('')}
+    <button class="btn ok big" id="acDone" style="width:100%;margin:14px 0 30px">${ic('check')} শেষ করো</button></div>`);
+  const score = () => { const n = picks.filter((p) => p >= 0).length; $('#acSc').textContent = `${toBn(right)}/${toBn(n)}`; };
+  qs.forEach((q, i) => {
+    const box = $(`#q${i}`);
+    box.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-opt]');
+      if (!b || picks[i] >= 0) return;
+      picks[i] = +b.dataset.opt;
+      if (picks[i] === q.ans) right++;
+      box.innerHTML = questionHtml(q, { number: i + 1, picked: picks[i], reveal: true, showExpl: true, ...lay[i] });
+      score();
+    });
+  });
+  $('#acBack').onclick = back;
+  $('#acDone').onclick = () => { const n = picks.filter((p) => p >= 0).length; if (n) toast(`${toBn(n)}টির মধ্যে ${toBn(right)}টি সঠিক`, 'ok'); back(); };
+}
+
+function timedTest(D, key, title, qs, minutes, back) {
+  const { c, rules } = D;
+  const picks = qs.map(() => -1);
+  const end = Date.now() + minutes * 60000;
+  let timer = null;
+  let over = false;
+  const lay = stimLayout(qs);
+  set(`<div class="ac ac-run">
+    <div class="ac-runbar"><button class="ac-x" id="acBack" aria-label="ফিরে যাও">${ic('back')}</button><span class="grow"><b>${esc(title)}</b><small>${toBn(qs.length)}টি প্রশ্ন · প্রতিটায় ${num(rules.mark)}${rules.neg ? ` · ভুলে −${num(rules.neg)}` : ''}</small></span><span class="ac-timer" id="acTm">--:--</span></div>
+    ${qs.map((q, i) => `<div class="ac-q" id="q${i}">${questionHtml(q, { number: i + 1, ...lay[i] })}</div>`).join('')}
+    <div class="ac-submitbar"><span id="acAn">০/${toBn(qs.length)} উত্তর</span><button class="btn ok" id="acSub">${ic('check')} জমা দাও</button></div></div>`);
+  const answered = () => picks.filter((p) => p >= 0).length;
+  qs.forEach((q, i) => {
+    const box = $(`#q${i}`);
+    box.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-opt]');
+      if (!b || over) return;
+      picks[i] = +b.dataset.opt;
+      box.innerHTML = questionHtml(q, { number: i + 1, picked: picks[i], ...lay[i] });
+      $('#acAn').textContent = `${toBn(answered())}/${toBn(qs.length)} উত্তর`;
+    });
+  });
+  const tick = () => {
+    const ms = Math.max(0, end - Date.now());
+    const el = $('#acTm');
+    if (!el) { clearInterval(timer); return; } // the student left the page
+    el.textContent = `${toBn(String(Math.floor(ms / 60000)).padStart(2, '0'))}:${toBn(String(Math.floor((ms % 60000) / 1000)).padStart(2, '0'))}`;
+    el.classList.toggle('low', ms < 60000);
+    if (!ms) finish(true);
+  };
+  const finish = (timeUp) => {
+    if (over) return;
+    over = true; clearInterval(timer);
+    let r = 0, w = 0;
+    qs.forEach((q, i) => { if (picks[i] < 0) return; if (picks[i] === q.ans) r++; else w++; });
+    const total = qs.length * rules.mark;
+    const got = Math.max(0, r * rules.mark - w * (rules.neg || 0));
+    const pct = total ? Math.round((got / total) * 1000) / 10 : 0;
+    const prev = results(c)[key] || {};
+    saveRes(c, key, { last: pct, best: Math.max(prev.best ?? -1, pct), tries: (prev.tries || 0) + 1 });
+    set(`<div class="ac ac-run">
+      <section class="ac-result"><span class="ac-kick">${timeUp ? 'সময় শেষ' : 'জমা হয়েছে'}</span><h1>${num(got)} <small>/ ${num(total)}</small></h1>
+        <div class="ac-res-row"><span class="ok">${icon('check')} সঠিক ${toBn(r)}</span><span class="bad">ভুল ${toBn(w)}${rules.neg ? ` (−${num(w * rules.neg)})` : ''}</span><span>বাদ ${toBn(qs.length - r - w)}</span></div>
+        <p>${pct >= 80 ? 'দারুণ! এভাবে চললে চান্স তোমার হাতের কাছে।' : pct >= 50 ? 'ভালো হয়েছে, ভুলগুলো দেখে আরেকবার দাও।' : 'ভয় নেই, নিচে প্রতিটার ব্যাখ্যা দেখে আবার চেষ্টা করো।'}</p>
+        <div class="row" style="justify-content:center"><button class="btn ok" id="acAgain">${ic('refresh')} আবার দাও</button><button class="btn ghost" id="acBack">${ic('back')} ফিরে যাও</button></div></section>
+      <h3 style="margin:18px 4px 8px">উত্তর ও ব্যাখ্যা</h3>
+      ${qs.map((q, i) => `<div class="ac-q">${questionHtml(q, { number: i + 1, picked: picks[i], reveal: true, showExpl: true, ...lay[i] })}</div>`).join('')}</div>`);
+    $('#acBack').onclick = back;
+    $('#acAgain').onclick = () => timedTest(D, key, title, shuffle(qs), minutes, back);
+  };
+  $('#acSub').onclick = () => { if (answered() < qs.length && !confirm(`${toBn(qs.length - answered())}টি প্রশ্নের উত্তর দাওনি। এখনই জমা দেবে?`)) return; finish(false); };
+  $('#acBack').onclick = () => { if (!answered() || confirm('টেস্ট ছেড়ে যাবে? উত্তরগুলো জমা হবে না।')) { over = true; clearInterval(timer); back(); } };
+  tick(); timer = setInterval(tick, 1000);
+}

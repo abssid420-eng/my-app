@@ -77,6 +77,76 @@ await t('with payments on, no plan and no free chapter: refused', async () => {
   await assertFails(getDoc(doc(student(), 'chapters/ssc_physics_c01/parts/0')));
 });
 
+// ---- admission course: its buyer reads the admission banks, never the board bank ----
+const admSeed = (paid) => seed(true, async (db) => {
+  await setDoc(doc(db, 'courses/ju1'), { level: 'admission', published: true, price: 199 });
+  await setDoc(doc(db, 'courses/plain'), { level: 'hsc', published: true, price: 199 });
+  await setDoc(doc(db, 'courseContent/ju1'), { keys: ['course_ju1'] });
+  await setDoc(doc(db, 'courseContent/plain'), { keys: ['course_plain'] });
+  await setDoc(doc(db, 'wallets/rafi'), { balance: 0, planUntil: 0, free: [], paid: paid ? { [paid]: 1 } : {} });
+  for (const k of ['ssc_physics_c01.varsity', 'adm-ju1-qb-x1', 'adm-other-qb-x1']) {
+    await setDoc(doc(db, `chapters/${k}`), { published: true });
+    await setDoc(doc(db, `chapters/${k}/parts/0`), { json: '[]' });
+  }
+});
+const pass = (db, cid) => setDoc(doc(db, 'admPass/rafi'), { cid, at: 1 });
+await admSeed('course_ju1');
+await t('buyer of an admission course gets the admission pass', () => assertSucceeds(pass(student(), 'ju1')));
+await t('with the pass, a chapter\'s admission bank opens', async () => {
+  await open(student(), ['ssc_physics_c01.varsity', 'ssc_physics_c01', 'adm-ju1-qb-x1'], 3);
+  await assertSucceeds(getDoc(doc(student(), 'chapters/ssc_physics_c01.varsity/parts/0')));
+});
+await t('the pass does not open the board bank (payments on)', () => assertFails(getDoc(doc(student(), 'chapters/ssc_physics_c01/parts/0'))));
+await t('the course\'s own past-year bank opens for its buyer', () => assertSucceeds(getDoc(doc(student(), 'chapters/adm-ju1-qb-x1/parts/0'))));
+await admSeed('course_ju1');
+await t('another course\'s own bank stays closed', async () => {
+  await open(student(), ['adm-other-qb-x1'], 1);
+  await assertFails(getDoc(doc(student(), 'chapters/adm-other-qb-x1/parts/0')));
+});
+await admSeed('');
+await t('no pass without buying', () => assertFails(pass(student(), 'ju1')));
+await admSeed('course_plain');
+await t('no pass from an ordinary (non-admission) course', () => assertFails(pass(student(), 'plain')));
+await t('a pass cannot be made for someone else', () => assertFails(setDoc(doc(other(), 'admPass/rafi'), { cid: 'plain', at: 1 })));
+
+// ---- admission course: free parts, monthly fee, access ends 7 days after the exam ----
+const bdM = (t = Date.now()) => { const d = new Date(t + 6 * 3600000); return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}`; };
+const admSeed2 = (paid, course = {}) => seed(true, async (db) => {
+  await setDoc(doc(db, 'courses/ju1'), { level: 'admission', published: true, price: 199, ...course });
+  await setDoc(doc(db, 'courseContent/ju1'), { keys: ['course_ju1'], adm: {} });
+  await setDoc(doc(db, 'wallets/rafi'), { balance: 0, planUntil: 0, free: [], paid: paid ? { [paid]: 1 } : {} });
+  await setDoc(doc(db, 'config/admFree'), { keys: { 'ssc_physics_c01.varsity': true, 'adm-ju1-qb-free': true } });
+  for (const k of ['ssc_physics_c01.varsity', 'ssc_physics_c02.varsity', 'adm-ju1-qb-free', 'adm-ju1-qb-paid']) {
+    await setDoc(doc(db, `chapters/${k}`), { published: true });
+    await setDoc(doc(db, `chapters/${k}/parts/0`), { json: '[]' });
+  }
+});
+await admSeed2('');
+await t('a non-buyer opens a free chapter of an admission course', async () => {
+  await open(student(), ['ssc_physics_c01.varsity', 'adm-ju1-qb-free', 'ssc_physics_c02.varsity'], 3);
+  await assertSucceeds(getDoc(doc(student(), 'chapters/ssc_physics_c01.varsity/parts/0')));
+});
+await t('a non-buyer opens a free past year', () => assertSucceeds(getDoc(doc(student(), 'chapters/adm-ju1-qb-free/parts/0'))));
+await t('a non-buyer cannot open the third chapter', () => assertFails(getDoc(doc(student(), 'chapters/ssc_physics_c02.varsity/parts/0'))));
+await t('a non-buyer cannot read the full course plan', () => assertFails(getDoc(doc(student(), 'courseContent/ju1'))));
+await admSeed2(`course_ju1_m${bdM()}`, { billing: 'monthly' });
+await t('this month\'s monthly fee opens the course', () => assertSucceeds(getDoc(doc(student(), 'courseContent/ju1'))));
+await t('this month\'s monthly fee opens a paid past year', async () => {
+  await open(student(), ['adm-ju1-qb-paid'], 1);
+  await assertSucceeds(getDoc(doc(student(), 'chapters/adm-ju1-qb-paid/parts/0')));
+});
+await admSeed2(`course_ju1_m${bdM(Date.now() - 40 * DAY)}`, { billing: 'monthly' });
+await t('last month\'s fee does not open it this month', () => assertFails(getDoc(doc(student(), 'courseContent/ju1'))));
+await admSeed2('course_ju1', { accessUntil: Date.now() - DAY });
+await t('7 days after the exam the course is closed', () => assertFails(getDoc(doc(student(), 'courseContent/ju1'))));
+await t('a closed course gives no admission pass', () => assertFails(setDoc(doc(student(), 'admPass/rafi'), { cid: 'ju1', at: 1 })));
+await t('a closed course\'s own past year stays shut', async () => {
+  await open(student(), ['adm-ju1-qb-paid'], 1);
+  await assertFails(getDoc(doc(student(), 'chapters/adm-ju1-qb-paid/parts/0')));
+});
+await admSeed2('course_ju1', { accessUntil: Date.now() + 5 * DAY });
+await t('before that day the course is open', () => assertSucceeds(getDoc(doc(student(), 'courseContent/ju1'))));
+
 // ---- settings, errors, admins ----
 await seed();
 await t('anyone reads the app settings', () => assertSucceeds(getDoc(doc(guest(), 'config/app'))));

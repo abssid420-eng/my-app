@@ -80,3 +80,11 @@ export function splitQuizDocs(courseId, secs, keys) {
   }
   return docs;
 }
+
+// the wallet key a course is bought under: once (course_ID), or monthly, one key per Bangladesh month
+// (course_ID_m2026-12 — the database rule builds the same key, js months are 0-based, its are 1-based)
+export const bdMonth = (t = Date.now()) => { const d = new Date(t + 216e5); return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}`; };
+export const courseRef = (c) => (c.billing === 'monthly' ? `course_${c.id}_m${bdMonth()}` : `course_${c.id}`);
+// an admission course closes some days after its exam (accessUntil, set by the admin)
+export const courseOver = (c) => !!(c.accessUntil && Date.now() >= c.accessUntil);
+export const billingText = (c) => (c.billing === 'monthly' ? 'প্রতি মাসে' : 'এককালীন');
