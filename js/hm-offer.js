@@ -231,11 +231,8 @@ export async function renderHmOffer() {
 
       <section class="hmo-step" id="hmoSum">
         <h2><i>৩</i> তোমার অর্ডার</h2>
-        ${lines.length ? `<div class="card hmo-lines">${lines.filter((id) => !shownInAddon.has(id)).map((id) => `<div><span>${esc(P[id] ? P[id].title : id)}</span><b>${tk(price(id))}</b></div>`).join('')}
-          ${addons.length ? `<div class="hmo-ad"><div class="hmo-ad-h">${ic('play')} সাথে ভিডিও কোর্স <small>বই নিলে বিশেষ দাম</small></div>
-            ${addons.map((x) => `<label class="hmo-ad-row ${x.on ? 'on' : ''}"><input type="checkbox" data-addon="${x.k}" ${x.on ? 'checked' : ''}>
-              <span class="hmo-ad-t"><b>${x.t}</b><small>${x.s}</small></span>
-              <span class="hmo-ad-p"><b>+${tk(x.now)}</b><s>${tk(x.was)}</s><em class="hmo-off">${off(x.now, x.was)}% কম</em></span></label>`).join('')}</div>` : ''}
+        ${lines.length ? `<div class="card hmo-lines">${lines.map((id) => `<div><span>${esc(P[id] ? P[id].title : id)}</span><b>${tk(price(id))}</b></div>`).join('')}
+
           ${full > sub ? `<div class="hmo-save"><span>মোট সাশ্রয়</span><b>${tk(full - sub)} <small>(${off(sub, full)}% কম)</small></b></div>` : ''}</div>`
           : '<div class="card empty-state">উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও — তারপর নিচে অর্ডার করো।</div>'}
         ${lines.some((id) => id.startsWith('crs-') || id.startsWith('cpl-')) ? `<p class="hmo-note">${ic('sparkle')} কোর্স খুলবে অর্ডারের মোবাইল নম্বরের অ্যাকাউন্টে — অনলাইনে পেমেন্ট করলে সাথে সাথে, ক্যাশ অন ডেলিভারিতে বই পৌঁছানোর পর; খুললেই SMS যাবে। অ্যাকাউন্ট না থাকলে এই নম্বর দিয়ে খুলে নিও, তখনই কোর্স খুলে যাবে।</p>` : ''}
