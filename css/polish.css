@@ -2226,3 +2226,13 @@ html[data-theme="dark"] .hmo-sol2-h { background: #8b7dff; color: #17142a; } htm
 .hm-sk i { display: block; height: 86px; border-radius: 18px; background: linear-gradient(90deg, color-mix(in srgb, var(--text, #17142a) 6%, transparent) 25%, color-mix(in srgb, var(--text, #17142a) 11%, transparent) 50%, color-mix(in srgb, var(--text, #17142a) 6%, transparent) 75%); background-size: 200% 100%; animation: hmsk 1.2s linear infinite; }
 @keyframes hmsk { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .hm-sk i { animation: none; } }
+
+/* the "look inside" reader scrolls like a PDF: pages one under another */
+.reader.rd-scroll .rd-stage { display: block; overflow-y: auto; overflow-x: hidden; padding: 14px 10px 40px; scroll-behavior: auto; -webkit-overflow-scrolling: touch; }
+.reader.rd-scroll .rd-stage.zoom { overflow-x: auto; }
+.rd-pg { margin: 0 auto 14px; width: min(100%, 820px); }
+.rd-pg img { display: block; width: 100%; height: auto; aspect-ratio: 1000 / 1415; max-width: none; max-height: none; background: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.55); border-radius: 2px; }
+.reader.rd-scroll .rd-stage.zoom .rd-pg { width: min(1600px, 190%); }
+.rd-pg figcaption { text-align: center; font-size: 12px; color: rgba(255,255,255,.55); margin-top: 6px; }
+.reader.rd-scroll .rd-end { margin: 24px auto 10px; }
+.reader.rd-scroll #rdN { font-size: 13px; opacity: .85; white-space: nowrap; }

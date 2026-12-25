@@ -111,6 +111,8 @@ function markPapers(root) {
     }
   }
 }
+// blank pages of the print files, left out of the sample (bookprev/blank.json)
+const BLANK = { 'hm1-bv': 1, 'hm1-sol-bv': 1, 'hm2-bv': 1, 'hm2-ev': 1, 'hm2-sol-bv': 1, 'hm2-sol-ev': 1 };
 const DEMO_BOOKS = [['hm1', '১ম পত্র — মূল বই', '1st Paper — Main Book'], ['hm1-sol', '১ম পত্র — সমাধান বই', '1st Paper — Solution Book'],
   ['hm2', '২য় পত্র — মূল বই', '2nd Paper — Main Book'], ['hm2-sol', '২য় পত্র — সমাধান বই', '2nd Paper — Solution Book']];
 
@@ -377,7 +379,7 @@ export async function renderHmOffer() {
       $$('[data-dv]', md.el).forEach((b) => { const on = b.dataset.dv === dv; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
       $('#dmList', md.el).innerHTML = DEMO_BOOKS.map(([b, bn, en]) => { const p = P[vid(b, dv)]; return `<button type="button" class="dm-book" data-b="${b}" ${p && p.previewCount ? '' : 'disabled'}>
         <span class="dm-cv" style="${cover(vid(b, dv)) ? `background-image:url('${esc(cover(vid(b, dv)))}')` : ''}"></span>
-        <span><b>${dv === 'ev' ? en : bn}</b><small>${p && p.previewCount ? `${toBn(p.previewCount)} পৃষ্ঠা দেখা যাবে` : 'ডেমো শিগগিরই'}</small></span>${ic('back')}</button>`; }).join('');
+        <span><b>${dv === 'ev' ? en : bn}</b><small>${p && p.previewCount ? `${toBn(p.previewCount - (BLANK[vid(b, dv)] || 0))} পৃষ্ঠা দেখা যাবে` : 'ডেমো শিগগিরই'}</small></span>${ic('back')}</button>`; }).join('');
       $$('.dm-book', md.el).forEach((x) => x.onclick = () => { const p = P[vid(x.dataset.b, dv)]; md.close(); an.hit('hm_demo', { always: true }); openReader(p); });
     };
     $$('[data-dv]', md.el).forEach((b) => b.onclick = () => { dv = b.dataset.dv; list(); });

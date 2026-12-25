@@ -261,48 +261,53 @@ function stickyBuy(p) {
 }
 
 // ---------------- "look inside" reader ----------------
+// The sample reads like a PDF: every page one under the other, scrolled down; the page number in the
+// top bar follows the scroll; a blank page of the print file (bookprev/blank.json) is left out.
+let blankList = null;
+const blanks = () => (blankList = blankList || fetch('bookprev/blank.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+  .then((o) => new Set(Object.entries(o).flatMap(([d, fs]) => fs.map((f) => `bookprev/${d}/${f}`)))));
 export async function openReader(p) {
   if (!p.previewCount && p.previewPdf) { window.open(p.previewPdf, '_blank', 'noopener'); return; }
   const ov = document.createElement('div');
-  ov.className = 'reader';
+  ov.className = 'reader rd-scroll';
   ov.innerHTML = `<div class="rd-top"><b>${esc(p.title)}</b><span id="rdN"></span><button id="rdZ" aria-label="বড় করো">${ic('search')}</button><button id="rdX" aria-label="বন্ধ">${ic('close')}</button></div>
-    <div class="rd-stage" id="rdS"><div class="spinner"></div></div>
-    <button class="rd-nav prev" id="rdP" aria-label="আগের পাতা">‹</button><button class="rd-nav next" id="rdF" aria-label="পরের পাতা">›</button>
-    <div class="rd-thumbs" id="rdT"></div>`;
+    <div class="rd-stage" id="rdS"><div class="spinner"></div></div>`;
   document.body.appendChild(ov);
   document.body.style.overflow = 'hidden';
-  const close = () => { ov.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', key); };
-  const key = (e) => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') go(i + 1); if (e.key === 'ArrowLeft') go(i - 1); };
+  let io = null;
+  const close = () => { if (io) io.disconnect(); ov.remove(); document.body.style.overflow = ''; document.removeEventListener('keydown', key); };
+  const st = $('#rdS', ov);
+  const key = (e) => {
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); st.scrollBy({ top: st.clientHeight * .85, behavior: 'smooth' }); }
+    if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); st.scrollBy({ top: -st.clientHeight * .85, behavior: 'smooth' }); }
+  };
   document.addEventListener('keydown', key);
   $('#rdX', ov).onclick = close;
   let pages = [];
-  try { pages = (await C().S.listCached('productPages', 'pid', p.id)).sort((a, b) => a.i - b.i); } catch (e) { $('#rdS', ov).innerHTML = `<p style="color:#fff">খোলা গেল না: ${esc(e.message)}</p>`; return; }
-  let i = 0, zoom = false;
-  const total = pages.length + 1; // the last "page" invites to buy
-  const go = (n) => {
-    i = Math.max(0, Math.min(total - 1, n));
-    $('#rdN', ov).textContent = i < pages.length ? `পৃষ্ঠা ${toBn(i + 1)} / ${toBn(pages.length)}` : 'শেষ';
-    $('#rdS', ov).classList.toggle('zoom', zoom);
-    $('#rdS', ov).innerHTML = i < pages.length ? `<img src="${esc(pages[i].img)}" alt="পৃষ্ঠা ${i + 1}">`
-      : `<div class="rd-end">${icon('book')}<h2>পুরো বইটা পড়তে চাও?</h2><p>${esc(p.title)} — ${fmtTk(p.price)}</p><button class="btn big gold" id="rdBuy">${ic('cart')} কার্টে যোগ করো</button><button class="btn ghost" id="rdAgain">আবার প্রথম থেকে</button></div>`;
-    $('#rdP', ov).disabled = i === 0; $('#rdF', ov).disabled = i === total - 1;
-    $$('.rd-thumbs button', ov).forEach((b, k) => b.classList.toggle('on', k === i));
-    if ($('#rdBuy', ov)) $('#rdBuy', ov).onclick = () => { if (addToCart(p, 1)) { toast('কার্টে যোগ হয়েছে', 'ok'); close(); } };
-    if ($('#rdAgain', ov)) $('#rdAgain', ov).onclick = () => go(0);
-    if (pages[i + 1]) { const nx = new Image(); nx.src = pages[i + 1].img; }
-    const th = $$('.rd-thumbs button', ov)[i]; if (th) th.scrollIntoView({ block: 'nearest', inline: 'center' });
+  try {
+    const [list, skip] = await Promise.all([C().S.listCached('productPages', 'pid', p.id), blanks()]);
+    pages = list.sort((x, y) => x.i - y.i).filter((pg) => ![...skip].some((b) => String(pg.img || '').split('?')[0].endsWith(b)));
+  } catch (e) { st.innerHTML = `<p style="color:#fff">খোলা গেল না: ${esc(e.message)}</p>`; return; }
+  const n = pages.length;
+  st.innerHTML = `${pages.map((pg, k) => `<figure class="rd-pg" data-k="${k}"><img src="${esc(pg.img)}" alt="পৃষ্ঠা ${k + 1}" ${k > 1 ? 'loading="lazy"' : ''} decoding="async"><figcaption>${toBn(k + 1)} / ${toBn(n)}</figcaption></figure>`).join('')}
+    <div class="rd-end">${icon('book')}<h2>পুরো বইটা পড়তে চাও?</h2><p>${esc(p.title)} — ${fmtTk(p.price)}</p><button class="btn big gold" id="rdBuy">${ic('cart')} কার্টে যোগ করো</button><button class="btn ghost" id="rdAgain">আবার প্রথম থেকে</button></div>`;
+  const num = $('#rdN', ov);
+  num.textContent = n ? `পৃষ্ঠা ১ / ${toBn(n)}` : '';
+  // the page that fills most of the screen is the one being read
+  io = new IntersectionObserver((es) => {
+    for (const e of es) if (e.isIntersecting) num.textContent = `পৃষ্ঠা ${toBn(+e.target.dataset.k + 1)} / ${toBn(n)}`;
+  }, { root: st, rootMargin: '-45% 0px -45% 0px' });
+  $$('.rd-pg', st).forEach((f) => io.observe(f));
+  let zoom = false;
+  $('#rdZ', ov).onclick = () => {
+    // zoom keeps the reader on the same page
+    const at = st.scrollTop / Math.max(1, st.scrollHeight);
+    zoom = !zoom; st.classList.toggle('zoom', zoom);
+    st.scrollTop = at * st.scrollHeight;
   };
-  // a long sample (a whole chapter): small thumbnails (pg.thumb) that load as they scroll into view; the next page is fetched ahead
-  $('#rdT', ov).innerHTML = pages.map((pg, k) => `<button data-k="${k}"><img src="${esc(pg.thumb || pg.img)}" alt="" loading="lazy" decoding="async"></button>`).join('');
-  $$('.rd-thumbs button', ov).forEach((b) => b.onclick = () => go(+b.dataset.k));
-  $('#rdP', ov).onclick = () => go(i - 1);
-  $('#rdF', ov).onclick = () => go(i + 1);
-  $('#rdZ', ov).onclick = () => { zoom = !zoom; go(i); };
-  let x0 = null;
-  const st = $('#rdS', ov);
-  st.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
-  st.addEventListener('touchend', (e) => { if (x0 == null || zoom) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1)); x0 = null; });
-  go(0);
+  if ($('#rdBuy', ov)) $('#rdBuy', ov).onclick = () => { if (addToCart(p, 1)) { toast('কার্টে যোগ হয়েছে', 'ok'); close(); } };
+  $('#rdAgain', ov).onclick = () => st.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 // ---------------- cart & checkout ----------------
