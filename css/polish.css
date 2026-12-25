@@ -2124,3 +2124,12 @@ body.hmo-editing [data-ed]:hover { background: rgba(255, 214, 107, .25); }
 /* paper names marked (a soft lavender marker, ink text) */
 mark.hmo-pp { background: linear-gradient(transparent 52%, #d9d3ff 52%, #d9d3ff 92%, transparent 92%); color: inherit; padding: 0 2px; font-weight: 800; }
 html[data-theme="dark"] mark.hmo-pp { background: linear-gradient(transparent 52%, #4a3cc0 52%, #4a3cc0 92%, transparent 92%); }
+
+/* 7-day easy return: one calm reassurance line before the form */
+.hmo-ret { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0 10px; padding: 14px; border-radius: 16px; background: #fffdf3; border: 1.5px solid #ffd66b; }
+.hmo-ret-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #ffd66b; color: #17142a; }
+.hmo-ret-ic svg { width: 22px; height: 22px; }
+.hmo-ret-tx { display: grid; gap: 3px; min-width: 0; } .hmo-ret-tx b { font-size: 16px; color: #17142a; } .hmo-ret-tx small { font-size: 13.5px; line-height: 1.55; color: #4a4560; }
+.hmo-ret-tx a { font-size: 12.5px; font-weight: 700; color: #5b4be0; text-decoration: underline; }
+html[data-theme="dark"] .hmo-ret { background: #241f12; border-color: #8a6d1f; }
+html[data-theme="dark"] .hmo-ret-tx b { color: #ffd66b; } html[data-theme="dark"] .hmo-ret-tx small { color: #e9e6f7; } html[data-theme="dark"] .hmo-ret-tx a { color: #c4bbff; }

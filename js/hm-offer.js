@@ -261,6 +261,11 @@ export async function renderHmOffer() {
           ${full > sub ? `<div class="hmo-save"><span>মোট সাশ্রয়</span><b>${tk(full - sub)} <small>(${off(sub, full)}% কম)</small></b></div>` : ''}</div>`
           : '<div class="card empty-state">উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও — তারপর নিচে অর্ডার করো।</div>'}
         ${lines.some((id) => id.startsWith('crs-') || id.startsWith('cpl-')) ? `<p class="hmo-note">${ic('sparkle')} কোর্স খুলবে অর্ডারের মোবাইল নম্বরের অ্যাকাউন্টে — অনলাইনে পেমেন্ট করলে সাথে সাথে, ক্যাশ অন ডেলিভারিতে বই পৌঁছানোর পর; খুললেই SMS যাবে। অ্যাকাউন্ট না থাকলে এই নম্বর দিয়ে খুলে নিও, তখনই কোর্স খুলে যাবে।</p>` : ''}
+        <div class="hmo-ret">
+          <span class="hmo-ret-ic">${ic('shield')}</span>
+          <span class="hmo-ret-tx"><b>${E('retH', '৭ দিনের ইজি রিটার্ন')}</b><small>${E('retS', 'বই বা কোর্স পরে পছন্দ না হলে ৭ দিনের মধ্যে সহজে ফেরত দিতে পারবে। শুধু WhatsApp-এ অর্ডার নম্বর জানালেই হবে।')}</small>
+            <a href="/#/page/refund" target="_blank" rel="noopener">${E('retL', 'রিটার্ন ও রিফান্ড পলিসি')}</a></span>
+        </div>
         <div class="card hmo-form">
           <div class="form-row"><label class="field"><span>নাম</span><input id="hn" autocomplete="name" value="${esc(fv('n', last.name || prof.name))}"></label>
           <label class="field"><span>মোবাইল নম্বর</span><input id="hp" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(fv('p', last.phone || prof.phone))}"></label></div>
@@ -319,7 +324,8 @@ export async function renderHmOffer() {
       else if (grp === 'course') Object.assign(st, { c1: k === 'p1' || k === 'both', c2: k === 'p2' || k === 'both' });
       else st[grp] = st[grp] === k ? 'none' : k;
       draw();
-      if (grp === 'combo' || grp === 'course') $('#hmoSum').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (grp === 'combo') ($('.hmo-ad-tab') || $('#hmoSum')).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      else if (grp === 'course') $('#hmoSum').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     if ($('#hBar')) $('#hBar').onclick = () => ($('.hmo-form') || $('#hmoSum')).scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (!$('#hGo')) return;
