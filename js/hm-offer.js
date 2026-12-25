@@ -63,7 +63,7 @@ const WHY = {
     p: '',
     pts: [['জরুরি অঙ্ক আগে', '৩ বা তার বেশি বইয়ে থাকা অঙ্ক মূল অংশে, বাকিগুলো আলাদা অংশে।'],
       ['টাইপ ধরে সাজানো', 'এক টাইপ শেষ মানে ওই ধরনের সব অঙ্ক শেষ।'], ['বোর্ড ও ভর্তি প্রশ্ন', 'কোন অঙ্ক কোন বোর্ডে এসেছে, পাশেই লেখা; ভর্তি প্রশ্ন আলাদা অংশে।'],
-      ['সহজ থিওরি', 'সেরা ব্যাখ্যাগুলো মিলিয়ে লেখা, শিক্ষক ছাড়াও বোঝা যায়।'], ['যাচাই করা উত্তর', 'প্রতিটি উত্তর আবার কষে মেলানো; শেষে বোর্ড প্রশ্ন ২০২৫ ও ২০২৬।']],
+      ['সহজ থিওরি', 'সেরা ব্যাখ্যাগুলো মিলিয়ে লেখা, শিক্ষক ছাড়াও বোঝা যায়।'], ['আর কোনো বই কিনতে হবে না', 'জনপ্রিয় ৬ বইয়ের সব অঙ্ক তো আছেই, সাথে ২০২৫ ও ২০২৬ সালের বোর্ড প্রশ্ন — উচ্চতর গণিতে তোমার পুরো প্রস্তুতি এক বইয়ে।']],
     sol: ['সমাধান বই', 'মূল বইয়ের প্রতিটি অঙ্কের পূর্ণ সমাধান, বোর্ড ও ভর্তি প্রশ্নসহ। অনুশীলনী আর প্রশ্নের নম্বর মূল বইয়ের সাথে হুবহু এক; ধাপে ধাপে, পরীক্ষার খাতার নিয়মে লেখা।'],
     stats: [['২০', 'অধ্যায়'], ['৬৩', 'অনুশীলনী'], ['১৯,২৫৮+', 'শিক্ষার্থীর আস্থা']],
     ah: 'লেখকের কথা',
@@ -78,7 +78,7 @@ const WHY = {
     p: '',
     pts: [['What matters first', 'Questions in 3+ books form the main part; the rest have their own section.'],
       ['Sorted by type', 'Finish a type and you have done every sum of that kind.'], ['Board & admission', 'The boards where a sum came, written beside it; admission questions in a separate part.'],
-      ['Theory made easy', 'The clearest explanations put together, easy without a tutor.'], ['Checked answers', 'Every answer worked out again. Board Questions 2025 & 2026 at the end.']],
+      ['Theory made easy', 'The clearest explanations put together, easy without a tutor.'], ['No other book needed', 'Every sum of the six popular books, plus the 2025 and 2026 board questions: your whole Higher Math preparation in one book.']],
     sol: ['Solution Book', 'Full solutions to every question of the main book, board and admission ones included. The numbering matches the main book exactly; step by step, written the way that earns full marks.'],
     stats: [['20', 'chapters'], ['63', 'exercises'], ['19,258+', 'students trust us']],
     ah: "From the Author's Desk",
@@ -145,7 +145,7 @@ function countUp() {
   }, { threshold: .6 });
   io.observe(els[0].closest('.hmo-stats'));
 }
-const RV = '.hmo-step > h2, .hmo-ver, .hmo-tabs, .hmo-sec > h3, .hmo-sec > .hmo-opt, .hmo-ad-tab, .hmo-why > h2, .hmo-six-hd, .hmo-six-key, .hmo-six-row, .hmo-six figcaption, .hmo-why-pts > li, .hmo-sol2, .hmo-stats, .hmo-author, .hmo-ret, .hmo-form';
+const RV = '.hmo-step > h2, .hmo-ver, .hmo-tabs, .hmo-sec > h3, .hmo-sec > .hmo-opt, .hmo-ad-tab, .hmo-why > h2, .hmo-six-hd, .hmo-six-key, .hmo-six-row, .hmo-six figcaption, .hmo-why-pts > li, .hmo-sol2, .hmo-crs, .hmo-stats, .hmo-author, .hmo-ret, .hmo-form';
 function reveal(root) {
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const els = [...root.querySelectorAll(RV)];
@@ -287,6 +287,18 @@ export async function renderHmOffer() {
         ${W.p ? `<p class="hmo-why-p">${W.p}</p>` : ''}
         <ol class="hmo-why-pts">${W.pts.map(([t, s], i) => `<li><i aria-hidden="true">${isEn() ? String(i + 1).padStart(2, '0') : toBn(String(i + 1).padStart(2, '0'))}</i><div><b>${E(`why${i}t`, t)}</b><span>${E(`why${i}s`, s)}</span></div></li>`).join('')}</ol>
         <div class="hmo-sol2"><span class="hmo-sol2-h">${ic('checkCircle')}<b>${E('solT', W.sol[0])}</b></span><p>${E('solS', W.sol[1])}</p></div>
+        <div class="hmo-crs">
+          <div class="hmo-crs-screen" aria-hidden="true"><span class="hmo-crs-chap">${isEn() ? 'Chapter 1 · Exercise 1.1' : 'অধ্যায় ১ · অনুশীলনী ১.১'}</span><span class="hmo-crs-play">${ic('play')}</span>
+            <span class="hmo-crs-board"><i></i><i></i><i></i></span><span class="hmo-crs-bar"><i></i></span></div>
+          <div class="hmo-crs-tx"><span class="hmo-crs-k">${ic('play')} ${E('crsK', isEn() ? 'Video course' : 'ভিডিও কোর্স')}</span>
+            <h3>${E('crsH', isEn() ? 'Open the book, understand it on video' : 'বই খুলে বসো, ভিডিওতে বুঝে নাও')}</h3>
+            <ul class="hmo-crs-pts">
+              <li><b>${isEn() ? nVids('p1') + nVids('p2') : `${toBn(nVids('p1') + nVids('p2'))}টি`}</b><span>${isEn() ? `videos: ${nVids('p1')} for the 1st paper, ${nVids('p2')} for the 2nd` : `ভিডিও: ১ম পত্রে ${toBn(nVids('p1'))}, ২য় পত্রে ${toBn(nVids('p2'))}`}</span></li>
+              <li><b>${isEn() ? 'Every' : 'প্রতিটা'}</b><span>${isEn() ? 'exercise of the book explained in its own video' : 'অনুশীলনী আলাদা ভিডিওতে বুঝিয়ে দেওয়া'}</span></li>
+              <li><b>${isEn() ? 'Tests' : 'পরীক্ষা'}</b><span>${isEn() ? 'after every part and chapter, and 5 model tests per paper' : 'প্রতিটা অংশ আর অধ্যায়ের পরে, প্রতি পত্রে ৫টি মডেল টেস্ট'}</span></li>
+            </ul>
+            <p class="hmo-crs-p">${isEn() ? 'With a book: one paper ৳899 · both papers with the full set ৳999' : 'বইয়ের সাথে নিলে: এক পত্র ৳৮৯৯ · পুরো সেটের সাথে দুই পত্র ৳৯৯৯'}</p></div>
+        </div>
         <div class="hmo-stats">${W.stats.map(([n, t], i) => `<span><b>${E(`stat${i}n`, n)}</b>${E(`stat${i}t`, t)}</span>`).join('')}</div>
         <figure class="hmo-author">
           <blockquote><h3>${E('authH', W.ah)}</h3><p><span class="hmo-q" aria-hidden="true">“</span>${E('authA', W.a)}<span class="hmo-q end" aria-hidden="true">”</span></p></blockquote>
@@ -340,7 +352,7 @@ export async function renderHmOffer() {
           <label class="field"><span>জেলা</span><input id="hd" name="district" autocomplete="address-level2" value="${esc(fv('d', last.district))}"></label>
           <label class="field"><span>পূর্ণ ঠিকানা (বাড়ি, রোড, এলাকা, থানা)</span><textarea id="ha" name="address" autocomplete="street-address" rows="2">${esc(fv('a', last.address))}</textarea></label>
           ${online ? `<div class="hmo-pay" role="radiogroup">
-            <label class="${st.pay !== 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="cod" ${st.pay !== 'advance' ? 'checked' : ''}><span><b>${ic('truck')} ক্যাশ অন ডেলিভারি</b><small>বই হাতে পেয়ে টাকা। কোর্স খুলবে ডেলিভারির পর।</small></span></label>
+            <label class="${st.pay !== 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="cod" ${st.pay !== 'advance' ? 'checked' : ''}><span><b>${ic('truck')} ক্যাশ অন ডেলিভারি</b><small><b class="hmo-noadv">১ টাকাও অগ্রিম ছাড়া অর্ডার করো।</b> বই হাতে পেয়ে টাকা দাও; কোর্স খুলবে ডেলিভারির পর।</small></span></label>
             <label class="${st.pay === 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="advance" ${st.pay === 'advance' ? 'checked' : ''}><span><b>${ic('send')} অনলাইনে আগে পেমেন্ট${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি' : ''}${onlineBonus(cfg) ? ` <em class="hmo-bn">অনলাইন পেমেন্ট বোনাস +${toBn(Number(cfg.onlineBonusPct ?? 2) || 0)}%</em>` : ''}</b><small>বিকাশ · নগদ · রকেট · কার্ড। কোর্স খুলবে সাথে সাথে${onlineBonus(cfg) ? `, আর মোট থেকে ${toBn(Number(cfg.onlineBonusPct ?? 2) || 0)}% কম` : ''}।</small></span></label></div>`
             : `<div class="hmo-cod">${ic('truck')} ক্যাশ অন ডেলিভারি — অর্ডারের পর ফোন করে নিশ্চিত করা হবে, তারপর কুরিয়ার</div>`}
           <div class="hmo-tot" id="hmoTot"></div>
