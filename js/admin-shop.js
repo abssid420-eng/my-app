@@ -75,7 +75,7 @@ async function grantCourses(o) {
     if (!uid) { o.courseWait = true; await S().setOne(o._col || 'orders', o.id, { courseWait: true, rewardsDue: true }); toast(`কোর্স চালু হয়নি: ${o.phone} নম্বরে কোনো অ্যাকাউন্ট নেই — ছাত্র এই নম্বরে অ্যাকাউন্ট খুললে পরের বার নিজে চালু হবে`, 'bad'); return; }
     for (const c of cids) await S().grantCourse(uid, `course_${c}`, true);
     await S().setOne(o._col || 'orders', o.id, { coursesGiven: true, courseWait: false });
-    S().notify(uid, 'ভিডিও কোর্স খুলে গেছে!', 'তোমার অর্ডারের উচ্চতর গণিত কোর্স এখন "আমার কোর্স"-এ।', '#/courses/mine');
+    // the note and the SMS come from the server (functions/bookcourse.js) when the order turns delivered
   } catch (e) { toast('কোর্স চালু করা যায়নি: ' + e.message, 'bad'); }
 }
 // cashback: an account order that is delivered gives back a part of the book price to the wallet (once)

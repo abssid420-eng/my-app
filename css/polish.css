@@ -1797,3 +1797,10 @@ html[data-theme="dark"] .hmo-pr i, html[data-theme="dark"] .hmo-save { color: #4
 html[data-theme="dark"] .hmo-add.on { border-color: #ffd66b; }
 @media (max-width: 380px) { .hmo-opt, .hmo-add label { gap: 9px; padding: 12px; } .hmo-ot b { font-size: 14.5px; } .hmo-pr b { font-size: 15.5px; } .hmo-tabs button { font-size: 13px; } }
 .hmo.still { animation: none !important; opacity: 1 !important; transform: none !important; }
+
+.hmo-pay { display: grid; gap: 8px; }
+.hmo-pay label { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start; padding: 12px; border-radius: 14px; border: 1.5px solid var(--line); cursor: pointer; }
+.hmo-pay label.on { border-color: var(--o-lav, #6d5df6); background: color-mix(in srgb, var(--o-lav, #6d5df6) 7%, var(--card)); }
+.hmo-pay input { margin: 3px 0 0; width: 18px; height: 18px; accent-color: #6d5df6; }
+.hmo-pay b { display: flex; gap: 6px; align-items: center; font-size: 14.5px; } .hmo-pay b .i { width: 17px; height: 17px; }
+.hmo-pay small { color: var(--muted); font-size: 12.5px; }

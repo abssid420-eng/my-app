@@ -1,6 +1,6 @@
 // Offline support: the app's own files are always checked with the server when online (so a reload
 // shows the newest version at once) and served from cache only when offline. Firebase traffic is not touched (it has its own offline cache).
-const CACHE = 'orbit-v244';
+const CACHE = 'orbit-v245';
 const SHELL = [
   './', 'index.html', 'admin.html', 'teacher.html', 'css/app.css', 'css/theme.css', 'css/landing-page.css', 'css/book-page.css', 'css/dashboard.css', 'css/classroom.css', 'css/polish.css', 'css/game.css', 'css/admin-nav.css', 'manifest.json', 'icons/logo.png', 'icons/logo-192.png', 'icons/icon-192.png', 'icons/apple-180.png',
   'js/i18n.js', 'i18n/en.json', 'js/hm-offer.js',

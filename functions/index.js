@@ -132,3 +132,6 @@ Object.assign(exports, require('./weekly'));
 // engagement XP
 Object.assign(exports, require('./engage'));
 exports.battle = require('./battle').battle;
+// courses sold with books (#/hm): open on online payment / delivery (Steadfast checked every 30 min) + SMS
+const bookcourse = require('./bookcourse');
+for (const k of ['courseOnOrder', 'courseOnGuestOrder', 'courseOnPhone', 'courseCourierSync']) exports[k] = bookcourse[k];

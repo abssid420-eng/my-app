@@ -7,7 +7,7 @@ import { agreeHtml, agreed, bindAgree } from './agree.js';
 import { normalizePhone } from './store.js';
 import { shopCtx } from './shop.js';
 import { feeFor } from './coupon.js';
-import { placeGuestOrder, orderDone } from './bookshop.js';
+import { placeGuestOrder, orderDone, goPay } from './bookshop.js';
 import * as pixel from './pixel.js';
 import * as an from './analytics.js';
 
@@ -65,9 +65,11 @@ export async function renderHmOffer() {
   const mrpOf = (id) => { const p = P[id]; if (!p) return 0; if (p.includes && p.includes.length) return p.includes.reduce((a, x) => a + price(x), 0); return Math.max(p.mrp || 0, p.price || 0); };
   const cover = (id) => (P[id] && (P[id].cover || P[id].image) ? smallImg(P[id].cover || P[id].image) : '');
   const cfg = X.settings || {};
+  // paying online first is offered when the shop has it on (the course then opens at once)
+  const online = !!(cfg.advOn && cfg.sslOn && X.S.startOrderPay);
   const prof = X.profile || {};
   // Bangla or English Version: the student's own, else the language of the page
-  const st = { ver: prof.ver === 'en' || document.documentElement.lang === 'en' ? 'ev' : 'bv', tab: 'combo', p1: 'none', p2: 'none', c1: false, c2: false };
+  const st = { pay: 'cod', ver: prof.ver === 'en' || document.documentElement.lang === 'en' ? 'ev' : 'bv', tab: 'combo', p1: 'none', p2: 'none', c1: false, c2: false };
   try { Object.assign(st, JSON.parse(sessionStorage.getItem('hm_offer') || '{}')); } catch { /* fresh */ }
   const save = () => sessionStorage.setItem('hm_offer', JSON.stringify(st));
   const last = (() => { try { return JSON.parse(localStorage.getItem('orbit_addr') || '{}'); } catch { return {}; } })();
@@ -141,13 +143,16 @@ export async function renderHmOffer() {
         ${lines.length ? `<div class="card hmo-lines">${lines.map((id) => `<div><span>${esc(P[id] ? P[id].title : id)}</span><b>${tk(price(id))}</b></div>`).join('')}
           ${full > sub ? `<div class="hmo-save"><span>মোট সাশ্রয়</span><b>${tk(full - sub)}</b></div>` : ''}</div>`
           : '<div class="card empty-state">উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও।</div>'}
-        ${lines.some((id) => id.startsWith('crs-') || id.startsWith('cpl-')) ? `<p class="hmo-note">${ic('sparkle')} কোর্স চালু হবে অর্ডারের মোবাইল নম্বরের অ্যাকাউন্টে, ডেলিভারির পর। অ্যাকাউন্ট না থাকলে এই নম্বর দিয়ে খুলে নিও।</p>` : ''}
+        ${lines.some((id) => id.startsWith('crs-') || id.startsWith('cpl-')) ? `<p class="hmo-note">${ic('sparkle')} কোর্স খুলবে অর্ডারের মোবাইল নম্বরের অ্যাকাউন্টে — অনলাইনে পেমেন্ট করলে সাথে সাথে, ক্যাশ অন ডেলিভারিতে বই পৌঁছানোর পর; খুললেই SMS যাবে। অ্যাকাউন্ট না থাকলে এই নম্বর দিয়ে খুলে নিও, তখনই কোর্স খুলে যাবে।</p>` : ''}
         ${lines.length ? `<div class="card hmo-form">
           <div class="form-row"><label class="field"><span>নাম</span><input id="hn" autocomplete="name" value="${esc(last.name || prof.name || '')}"></label>
           <label class="field"><span>মোবাইল নম্বর</span><input id="hp" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(last.phone || prof.phone || '')}"></label></div>
           <label class="field"><span>জেলা</span><input id="hd" value="${esc(last.district || '')}"></label>
           <label class="field"><span>পূর্ণ ঠিকানা (বাড়ি, রোড, এলাকা, থানা)</span><textarea id="ha" rows="2">${esc(last.address || '')}</textarea></label>
-          <div class="hmo-cod">${ic('truck')} ক্যাশ অন ডেলিভারি — অর্ডারের পর ফোন করে নিশ্চিত করা হবে, তারপর কুরিয়ার</div>
+          ${online ? `<div class="hmo-pay" role="radiogroup">
+            <label class="${st.pay !== 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="cod" ${st.pay !== 'advance' ? 'checked' : ''}><span><b>${ic('truck')} ক্যাশ অন ডেলিভারি</b><small>বই হাতে পেয়ে টাকা। কোর্স খুলবে ডেলিভারির পর।</small></span></label>
+            <label class="${st.pay === 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="advance" ${st.pay === 'advance' ? 'checked' : ''}><span><b>${ic('send')} অনলাইনে আগে পেমেন্ট${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি' : ''}</b><small>বিকাশ · নগদ · রকেট · কার্ড। কোর্স খুলবে সাথে সাথে।</small></span></label></div>`
+            : `<div class="hmo-cod">${ic('truck')} ক্যাশ অন ডেলিভারি — অর্ডারের পর ফোন করে নিশ্চিত করা হবে, তারপর কুরিয়ার</div>`}
           <div class="hmo-tot" id="hmoTot"></div>
           ${agreeHtml()}
           <button class="btn block big" id="hGo">${ic('check')} অর্ডার কনফার্ম করো</button></div>` : ''}
@@ -155,12 +160,14 @@ export async function renderHmOffer() {
       ${lines.length ? `<div class="hmo-bar"><span><small>${toBn(lines.length)}টি আইটেম</small><b>${tk(sub)}</b></span><button type="button" class="btn" id="hBar">অর্ডার করো ${ic('next')}</button></div>` : ''}
     </div>`;
 
-    const total = () => { const fee = feeFor(sub, cfg, 'cod', ($('#hd') || {}).value); return { fee, total: sub + fee }; };
-    const drawTot = () => { const t = total(); if ($('#hmoTot')) $('#hmoTot').innerHTML = `<div><span>পণ্য</span><span>${tk(sub)}</span></div><div><span>ডেলিভারি চার্জ</span><span>${t.fee ? tk(t.fee) : 'ফ্রি'}</span></div><div class="big"><span>মোট (বই হাতে পেয়ে দেবে)</span><b>${tk(t.total)}</b></div>`; };
+    const payNow = () => (online && st.pay === 'advance' ? 'advance' : 'cod');
+    const total = () => { const fee = feeFor(sub, cfg, payNow(), ($('#hd') || {}).value); return { fee, total: sub + fee }; };
+    const drawTot = () => { const t = total(); if ($('#hmoTot')) $('#hmoTot').innerHTML = `<div><span>পণ্য</span><span>${tk(sub)}</span></div><div><span>ডেলিভারি চার্জ</span><span>${t.fee ? tk(t.fee) : 'ফ্রি'}</span></div><div class="big"><span>${payNow() === 'advance' ? 'মোট (এখন অনলাইনে)' : 'মোট (বই হাতে পেয়ে দেবে)'}</span><b>${tk(t.total)}</b></div>`; };
     drawn = true;
     drawTot();
     if ($('#hd')) $('#hd').addEventListener('input', drawTot);
 
+    $$('input[name=hpay]').forEach((r) => r.onchange = () => { st.pay = r.value; save(); $$('.hmo-pay label').forEach((l) => l.classList.toggle('on', l.contains(r))); drawTot(); });
     $$('[data-ver]').forEach((b) => b.onclick = () => { st.ver = b.dataset.ver; draw(); });
     $$('[data-tab]').forEach((b) => b.onclick = () => { st.tab = b.dataset.tab; draw(); });
     $$('[data-clear]').forEach((b) => b.onclick = () => { st[b.dataset.clear] = 'none'; draw(); });
@@ -182,9 +189,12 @@ export async function renderHmOffer() {
       const f = { name: $('#hn').value.trim(), phone: normalizePhone($('#hp').value), district: $('#hd').value.trim(), address: $('#ha').value.trim() };
       if (!f.phone) return toast('সঠিক মোবাইল নম্বর দাও, যেমন 01712345678', 'bad');
       const items = lines.map((id) => ({ id, title: P[id].title, qty: 1, price: P[id].price }));
-      const done = await placeGuestOrder({ ...f, items, fee: total().fee, payment: 'cod', src: 'hm-offer' });
+      const payment = payNow();
+      const done = await placeGuestOrder({ ...f, items, fee: total().fee, payment, ...(payment === 'advance' ? { trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), src: 'hm-offer' });
       if (!done) return;
       sessionStorage.removeItem('hm_offer');
+      // online: straight to the payment page; the course opens as soon as the payment is confirmed
+      if (payment === 'advance' && await goPay('guestOrders', done.id)) return;
       orderDone(done, X.root);
     });
   };
