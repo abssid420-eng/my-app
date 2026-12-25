@@ -164,7 +164,7 @@ export async function renderHmOffer() {
         <p class="hmo-sol"><b>${W.sol[0]}:</b> ${W.sol[1]}</p>
         <div class="hmo-stats">${W.stats.map(([n, t]) => `<span><b>${n}</b>${t}</span>`).join('')}</div>
         <figure class="hmo-author">
-          <blockquote><h3>${W.ah}</h3><p>${W.a}</p></blockquote>
+          <blockquote><h3>${W.ah}</h3><p><span class="hmo-q" aria-hidden="true">“</span>${W.a}<span class="hmo-q end" aria-hidden="true">”</span></p></blockquote>
           <figcaption><img src="icons/founder.jpg" alt="" width="64" height="64" loading="lazy"><span><b>${W.name}</b><small>${W.role}</small><small>${W.bio}</small>${W.aw.map((a) => `<em>★ ${a}</em>`).join('')}</span></figcaption>
         </figure>
       </section>

@@ -1873,3 +1873,18 @@ html[data-theme="dark"] .hmo-add.on { border-color: #ffd66b; }
 @media (max-width: 360px) { .hmo-why-pts { grid-template-columns: 1fr; } .hmo-stats b { font-size: 19px; } }
 @media (min-width: 900px) { .hmo-why-pts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .hmo-bn, .wl-bn { white-space: nowrap; display: inline-block; }
+
+/* the author's word: opening and closing quote marks in the text itself, not a mark floating in the corner */
+.hmo-author blockquote::before { content: none; }
+.hmo-q { font-family: Georgia, "Times New Roman", serif; color: #ffd66b; font-size: 1.9em; line-height: 0; vertical-align: -0.32em; margin-right: 3px; font-weight: 700; }
+.hmo-q.end { margin: 0 0 0 3px; }
+
+/* HM offer hero is dark in both modes: the marker is a solid butter block with ink text, the sample button is light on dark */
+.hmo-hero h1 mark { background: #ffd66b; color: #17142a; padding: 0 8px; border-radius: 8px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+#root .hmo-hero .hmo-demo { color: #fff; border-color: #ffd66b; background: rgba(255, 255, 255, .06); }
+#root .hmo-hero .hmo-demo b { color: #fff; }
+#root .hmo-hero .hmo-demo small { color: rgba(255, 255, 255, .78); }
+#root .hmo-hero .hmo-demo svg { color: #ffd66b; }
+#root .hmo-hero .hmo-demo:hover { background: rgba(255, 214, 107, .12); }
+html[data-theme="dark"] .hmo-author { background: #241f44; border: 1px solid rgba(255, 214, 107, .28); }
+html[data-theme="dark"] .hmo-why { background: #1c1834; border-color: rgba(255, 255, 255, .08); }
