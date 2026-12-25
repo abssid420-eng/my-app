@@ -4,7 +4,7 @@
 import { normalizePhone } from './store.js';
 
 // watch a form; get() gives { name, title, value, src }
-export function watchLead(S, nameEl, phoneEl, get) {
+export function watchLead(S, nameEl, phoneEl, get, onLead) {
   let last = '';
   const save = () => {
     const phone = normalizePhone(phoneEl.value);
@@ -16,6 +16,7 @@ export function watchLead(S, nameEl, phoneEl, get) {
     if (key === last) return;
     last = key;
     S.setOne('leads', phone, data, false).catch(() => { /* never gets in the buyer's way */ });
+    if (onLead) try { onLead(data); } catch { /* never gets in the buyer's way */ }
   };
   [nameEl, phoneEl].forEach((el) => el.addEventListener('blur', save));
 }

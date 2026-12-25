@@ -9,6 +9,7 @@ import { normalizePhone } from './store.js';
 import { shopCtx } from './shop.js';
 import { feeFor } from './coupon.js';
 import { placeGuestOrder, orderDone, goPay, openReader } from './bookshop.js';
+import { watchLead, LEAD_NOTE } from './leads.js';
 import * as pixel from './pixel.js';
 import * as an from './analytics.js';
 
@@ -117,6 +118,8 @@ export async function renderHmOffer() {
       <span class="hmo-ot"><b>${title}</b><small>${sub}</small>${badge ? `<em class="hmo-badge">${badge}</em>` : ''}</span>
       <span class="hmo-pr"><b>${tk(now)}</b>${was > now ? `<s>${tk(was)}</s><i>${tk(was - now)} বাঁচে</i>` : ''}</span></button>`;
 
+  st.f = st.f || {};
+  const fv = (k, dflt) => (st.f[k] != null ? st.f[k] : dflt || '');
   let drawn = false;
   const draw = () => {
     save();
@@ -208,20 +211,21 @@ export async function renderHmOffer() {
               <span class="hmo-ad-t"><b>${x.t}</b><small>${x.s}</small></span>
               <span class="hmo-ad-p"><b>+${tk(x.now)}</b><s>${tk(x.was)}</s></span></label>`).join('')}</div>` : ''}
           ${full > sub ? `<div class="hmo-save"><span>মোট সাশ্রয়</span><b>${tk(full - sub)}</b></div>` : ''}</div>`
-          : '<div class="card empty-state">উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও।</div>'}
+          : '<div class="card empty-state">উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও — তারপর নিচে অর্ডার করো।</div>'}
         ${lines.some((id) => id.startsWith('crs-') || id.startsWith('cpl-')) ? `<p class="hmo-note">${ic('sparkle')} কোর্স খুলবে অর্ডারের মোবাইল নম্বরের অ্যাকাউন্টে — অনলাইনে পেমেন্ট করলে সাথে সাথে, ক্যাশ অন ডেলিভারিতে বই পৌঁছানোর পর; খুললেই SMS যাবে। অ্যাকাউন্ট না থাকলে এই নম্বর দিয়ে খুলে নিও, তখনই কোর্স খুলে যাবে।</p>` : ''}
-        ${lines.length ? `<div class="card hmo-form">
-          <div class="form-row"><label class="field"><span>নাম</span><input id="hn" autocomplete="name" value="${esc(last.name || prof.name || '')}"></label>
-          <label class="field"><span>মোবাইল নম্বর</span><input id="hp" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(last.phone || prof.phone || '')}"></label></div>
-          <label class="field"><span>জেলা</span><input id="hd" value="${esc(last.district || '')}"></label>
-          <label class="field"><span>পূর্ণ ঠিকানা (বাড়ি, রোড, এলাকা, থানা)</span><textarea id="ha" rows="2">${esc(last.address || '')}</textarea></label>
+        <div class="card hmo-form">
+          <div class="form-row"><label class="field"><span>নাম</span><input id="hn" autocomplete="name" value="${esc(fv('n', last.name || prof.name))}"></label>
+          <label class="field"><span>মোবাইল নম্বর</span><input id="hp" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(fv('p', last.phone || prof.phone))}"></label></div>
+          <label class="field"><span>জেলা</span><input id="hd" value="${esc(fv('d', last.district))}"></label>
+          <label class="field"><span>পূর্ণ ঠিকানা (বাড়ি, রোড, এলাকা, থানা)</span><textarea id="ha" rows="2">${esc(fv('a', last.address))}</textarea></label>
           ${online ? `<div class="hmo-pay" role="radiogroup">
             <label class="${st.pay !== 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="cod" ${st.pay !== 'advance' ? 'checked' : ''}><span><b>${ic('truck')} ক্যাশ অন ডেলিভারি</b><small>বই হাতে পেয়ে টাকা। কোর্স খুলবে ডেলিভারির পর।</small></span></label>
             <label class="${st.pay === 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="advance" ${st.pay === 'advance' ? 'checked' : ''}><span><b>${ic('send')} অনলাইনে আগে পেমেন্ট${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি' : ''}${onlineBonus(cfg) ? ` <em class="hmo-bn">+${onlineBonus(cfg)}</em>` : ''}</b><small>বিকাশ · নগদ · রকেট · কার্ড। কোর্স খুলবে সাথে সাথে${onlineBonus(cfg) ? `, আর মোট টাকার ${onlineBonus(cfg)} ওয়ালেটে` : ''}।</small></span></label></div>`
             : `<div class="hmo-cod">${ic('truck')} ক্যাশ অন ডেলিভারি — অর্ডারের পর ফোন করে নিশ্চিত করা হবে, তারপর কুরিয়ার</div>`}
           <div class="hmo-tot" id="hmoTot"></div>
           ${agreeHtml()}
-          <button class="btn block big" id="hGo">${ic('check')} অর্ডার কনফার্ম করো</button></div>` : ''}
+          <button class="btn block big" id="hGo">${ic('check')} অর্ডার কনফার্ম করো</button>
+          <p class="small muted hmo-leadnote">${LEAD_NOTE}</p></div>
       </section>
       ${lines.length ? `<div class="hmo-bar"><span><small>${toBn(lines.length)}টি আইটেম</small><b>${tk(sub)}</b></span><button type="button" class="btn" id="hBar">অর্ডার করো ${ic('next')}</button></div>` : ''}
     </div>`;
@@ -257,8 +261,19 @@ export async function renderHmOffer() {
     });
     if ($('#hBar')) $('#hBar').onclick = () => ($('.hmo-form') || $('#hmoSum')).scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (!$('#hGo')) return;
+    const keep = () => { st.f = { n: $('#hn').value, p: $('#hp').value, d: $('#hd').value, a: $('#ha').value }; save(); };
+    ['#hn', '#hp', '#hd', '#ha'].forEach((q) => $(q).addEventListener('input', keep));
+    // a name and a right number without an order: kept for a call, and the visitor is told to Facebook
+    // (InitiateCheckout with the hashed number when advanced matching is on) so an ad can find them again
+    watchLead(X.S, $('#hn'), $('#hp'), () => ({ title: lines.map((id) => (P[id] ? P[id].title : id)).join(', ') || 'উচ্চতর গণিত কম্বাইন্ড বুক (কিছু বাছেনি)', value: sub, src: 'hm-offer' }), (d) => {
+      pixel.setUser({ phone: d.phone, name: d.name, district: $('#hd').value.trim() });
+      if (!window.__hmLeadSent) { window.__hmLeadSent = 1; pixel.checkout(lines.map((id) => ({ id, qty: 1, price: price(id) })), sub); pixel.lead('hm-offer', sub); }
+    });
+    // a choice changed after the number was typed: the kept entry shows the new choice
+    if ($('#hp').value && $('#hn').value && lines.length) $('#hp').dispatchEvent(new Event('blur'));
     bindAgree(document);
     $('#hGo').onclick = once($('#hGo'), async () => {
+      if (!lines.length) { $('#hmoSum').scrollIntoView({ behavior: 'smooth', block: 'start' }); return toast('আগে উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও', 'bad'); }
       if (!agreed(document, toast)) return;
       if (lines.some((id) => !P[id])) return toast('এই অপশনটা এখনো চালু হয়নি — WhatsApp-এ জানাও', 'bad');
       const f = { name: $('#hn').value.trim(), phone: normalizePhone($('#hp').value), district: $('#hd').value.trim(), address: $('#ha').value.trim() };

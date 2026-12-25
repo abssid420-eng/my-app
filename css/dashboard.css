@@ -225,3 +225,16 @@ html[data-theme="dark"] .al-num > span { background: #1c1834; }
 .al-card { grid-template-columns: minmax(0, 260px) 1fr; } .al-img { max-width: 360px; }
 @media (max-width: 720px) { .al-card { grid-template-columns: 1fr; } }
 html[data-theme="dark"] .al-link code { background: #221f3d; color: #e9e6f7; }
+
+/* admin landing pages: people who did not finish the order */
+.al-lt { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.al-seg { flex-wrap: wrap; }
+.al-rows { display: grid; gap: 8px; }
+.al-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(23, 20, 42, .08); }
+.al-who b { display: block; } .al-who a { font-weight: 700; } .al-who small { display: block; font-size: 12px; }
+.al-what small { display: block; font-size: 12.5px; line-height: 1.4; } .al-what b { font-size: 14px; }
+.al-act { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+html[data-theme="dark"] .al-row { border-color: rgba(255, 255, 255, .1); }
+.al-fb { margin-top: 14px; } .al-fb summary { cursor: pointer; font-weight: 700; display: flex; align-items: center; gap: 6px; } .al-fb summary svg { width: 18px; height: 18px; }
+.al-fb ol { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.6; }
+@media (max-width: 720px) { .al-row { grid-template-columns: 1fr; } .al-act { justify-content: flex-start; } }
