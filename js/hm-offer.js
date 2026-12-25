@@ -263,7 +263,7 @@ export async function renderHmOffer() {
         ${lines.some((id) => id.startsWith('crs-') || id.startsWith('cpl-')) ? `<p class="hmo-note">${ic('sparkle')} কোর্স খুলবে অর্ডারের মোবাইল নম্বরের অ্যাকাউন্টে — অনলাইনে পেমেন্ট করলে সাথে সাথে, ক্যাশ অন ডেলিভারিতে বই পৌঁছানোর পর; খুললেই SMS যাবে। অ্যাকাউন্ট না থাকলে এই নম্বর দিয়ে খুলে নিও, তখনই কোর্স খুলে যাবে।</p>` : ''}
         <div class="hmo-ret">
           <span class="hmo-ret-ic">${ic('shield')}</span>
-          <span class="hmo-ret-tx"><b>${E('retH', '৭ দিনের ইজি রিটার্ন')}</b><small>${E('retS', 'বই বা কোর্স পরে পছন্দ না হলে ৭ দিনের মধ্যে সহজে ফেরত দিতে পারবে, টাকা ৪৮ ঘণ্টায় ফেরত। বই ঠিক অবস্থায় (দাগ বা ছেঁড়া ছাড়া) থাকতে হবে।')}</small>
+          <span class="hmo-ret-tx"><b>${E('retH', '৭ দিনের <mark>ইজি রিটার্ন</mark>')}</b><small>${E('retS', 'বই বা কোর্স পরে পছন্দ না হলে ৭ দিনের মধ্যে সহজে ফেরত দিতে পারবে, টাকা ৪৮ ঘণ্টায় ফেরত। বই ঠিক অবস্থায় (দাগ বা ছেঁড়া ছাড়া) থাকতে হবে।')}</small>
             <a href="#/hm-return">${E('retL', 'ফেরতের নিয়ম দেখো')}</a></span>
         </div>
         <div class="card hmo-form">
@@ -400,8 +400,8 @@ export async function renderHmOffer() {
     e.preventDefault(); e.stopPropagation();
     const k = el.dataset.ed;
     const md = modal(`<h2>লেখা বদলাও</h2><p class="small muted">মোটা: &lt;b&gt;…&lt;/b&gt; · হাইলাইট: &lt;mark&gt;…&lt;/mark&gt; · নতুন লাইন: &lt;br&gt;</p>
-      <textarea id="edTx" rows="5" class="ed-tx">${esc(el.innerHTML)}</textarea>
-      <div class="row-end" style="gap:8px;margin-top:10px">${TX[k] != null || draft[k] != null ? '<button type="button" class="btn ghost small" id="edOrig">মূল লেখায় ফেরাও</button>' : ''}<button type="button" class="btn" id="edOk">রাখো</button></div>`);
+      <textarea id="edTx" rows="5" class="ed-tx">${esc(el.innerHTML.replace(/<mark class="hmo-pp">([\s\S]*?)<\/mark>/g, '$1'))}</textarea>
+      <div class="row-end" style="gap:8px;margin-top:10px">${TX[k] != null || draft[k] != null ? '<button type="button" class="btn ghost small" id="edOrig">মূল লেখায় ফেরাও</button>' : ''}<button type="button" class="btn" id="edOk">রাখো</button></div>`, { locked: true });
     $('#edOk', md.el).onclick = () => { draft[k] = clean($('#edTx', md.el).value); md.close(); editBar(); draw(); };
     if ($('#edOrig', md.el)) $('#edOrig', md.el).onclick = () => { draft[k] = null; md.close(); editBar(); draw(); };
   }, true);

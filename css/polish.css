@@ -2146,3 +2146,12 @@ html[data-theme="dark"] .hmo-ret-tx b { color: #ffd66b; } html[data-theme="dark"
 .hmr-foot { text-align: center; }
 html[data-theme="dark"] .hmr-hd { background: #241f12; border-color: #8a6d1f; } html[data-theme="dark"] .hmr-hd h1 { color: #ffd66b; } html[data-theme="dark"] .hmr-hd p { color: #e9e6f7; }
 #root .hmr-sec h2 { display: flex; align-items: center; gap: 8px; }
+
+/* the edit bar sits in the middle and never runs off the screen */
+.hmo-edbar { left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); justify-content: center; }
+/* 7-day easy return: a strong, calm highlight */
+#root .hmo-ret { background: #fff4cc; border: 2px solid #ffd66b; box-shadow: 0 10px 24px -16px rgba(180, 120, 0, .55); padding: 16px; }
+.hmo-ret-tx b { font-size: 18px; }
+.hmo-ret-tx b mark { background: #6d5df6; color: #fff; padding: 0 8px; border-radius: 6px; }
+.hmo-ret-ic { background: #17142a; color: #ffd66b; }
+html[data-theme="dark"] #root .hmo-ret { background: #2e2716; border-color: #ffd66b; }
