@@ -195,6 +195,19 @@ await t('an oversized error report is refused', () => assertFails(setDoc(doc(gue
 await t('a student cannot read other students', () => assertFails(getDoc(doc(student(), 'users/nusrat'))));
 await t('a student reads his own profile', () => assertSucceeds(getDoc(doc(student(), 'users/rafi'))));
 
+// ---- online payment bonus on a guest order: exactly 2% off the price, only when paid online ----
+const gOrder = (extra) => ({ name: 'Rafi', phone: '01712345678', district: 'Dhaka', address: 'House 1, Road 2, Savar', items: [{ id: 'hm1-bv', title: 'HM 1', qty: 1, price: 799 }],
+  title: 'HM 1', qty: 1, subtotal: 799, delivery: 60, status: 'new', guest: true, src: 'hm-offer', code: 'OATEST12', ...extra });
+await seed(false, async (db) => {
+  await setDoc(doc(db, 'config/app'), { advOn: true, sslOn: true, onlineBonusPct: 2, deliveryFee: 60 });
+  await setDoc(doc(db, 'products/hm1-bv'), { published: true, price: 799 });
+});
+// 799 + 60 = 859 -> 2% = 17.18 -> 17 off -> 842
+await t('online order takes exactly 2% off', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/g1'), gOrder({ payment: 'advance', trx: 'ONLINE', payFrom: 'SSLCommerz', onlineOff: 17, total: 842 }))));
+await t('a bigger online discount is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/g2'), gOrder({ payment: 'advance', trx: 'ONLINE', payFrom: 'SSLCommerz', onlineOff: 30, total: 829 }))));
+await t('cash on delivery gets no online discount', () => assertFails(setDoc(doc(guest(), 'guestOrders/g3'), gOrder({ payment: 'cod', onlineOff: 17, total: 842 }))));
+await t('cash on delivery at full price still works', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/g4'), gOrder({ payment: 'cod', total: 859 }))));
+
 await env.cleanup();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

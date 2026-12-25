@@ -2088,3 +2088,27 @@ html[data-theme="dark"] .hmo-off { background: #052e16; color: #86efac; }
 #root .hmo-six figcaption { margin-top: 14px; font-size: 14.5px; line-height: 1.7; text-align: left; color: #f2f1f7; }
 .hmo-six figcaption mark { display: inline; padding: 2px 6px; border-radius: 6px; background: #ffd66b; color: #17142a; font-weight: 800; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 @media (max-width: 360px) { .hmo-six-row { grid-template-columns: minmax(0, 1.35fr) 30px minmax(0, 1fr); } .hmo-join { width: 30px; } .hmo-spines .sp b { font-size: 11.5px; padding: 0 7px; } }
+
+/* 1 book = 6 books */
+.hmo-six-hd { text-align: center; margin: 2px 0 14px; }
+.hmo-six-hd b { display: block; font-size: clamp(26px, 8vw, 38px); line-height: 1.15; color: #fff; font-weight: 800; letter-spacing: -.01em; }
+.hmo-six-hd b i { font-style: normal; color: #ffd66b; margin: 0 4px; } .hmo-six-hd b em { font-style: normal; color: #ffd66b; }
+.hmo-six-hd small { display: block; margin-top: 4px; font-size: 13.5px; color: #e9e6f7; }
+#root .hmo-one b { font-size: 14px; padding: 4px 14px; }
+
+.hmo-ad-tab { margin-top: 14px; }
+#root .hmo-ad-tab .hmo-ad-row { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid #e6e3f3; cursor: pointer; }
+html[data-theme="dark"] #root .hmo-ad-tab .hmo-ad-row { background: #241f44; border-color: #3a3363; }
+#root .hmo-ad-tab .hmo-ad-row.on { border-color: #6d5df6; box-shadow: 0 0 0 1px #6d5df6 inset; }
+
+/* the online payment bonus in the totals: one tidy card (the totals' row layout does not reach inside it) */
+#root #hmoTot > .hmo-bn-card { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: #ecfdf3; border: 1px solid #bbf0cf; }
+.hmo-bn-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #16a34a; color: #fff; }
+.hmo-bn-ic svg { width: 18px; height: 18px; }
+.hmo-bn-tx { flex: 1; min-width: 0; display: grid; gap: 1px; } .hmo-bn-tx b { font-size: 14px; color: #14532d; } .hmo-bn-tx small { font-size: 12.5px; color: #3f6b50; }
+.hmo-bn-amt { flex: none; font-size: 16px; color: #15803d; }
+html[data-theme="dark"] #root #hmoTot > .hmo-bn-card { background: #0b2a1a; border-color: #14532d; }
+html[data-theme="dark"] .hmo-bn-tx b { color: #bbf7d0; } html[data-theme="dark"] .hmo-bn-tx small { color: #86efac; } html[data-theme="dark"] .hmo-bn-amt { color: #4ade80; }
+#root #hmoTot > .hmo-bn-net { display: flex; justify-content: space-between; margin-top: 8px; }
+.hmo-pay label b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.hmo-pay .hmo-bn { white-space: nowrap; }

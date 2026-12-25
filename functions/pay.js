@@ -197,7 +197,7 @@ async function settleOrder(db, ref, id, v, cfg = {}) {
     const at = Date.now();
     const trx = String(v.bank_tran_id || v.val_id || '').slice(0, 30);
     const risky = String(v.risk_level) === '1';
-    const ob = risky ? 0 : bonusOf(cfg, p.amount);
+    const ob = 0; // the online payment bonus of an order is taken off its price (onlineOff), never put in the app wallet
     if (o) t.update(oRef, risky ? { trx, payFrom: 'SSLCommerz (চেক দরকার)' } : { trx, payFrom: 'SSLCommerz', advOk: true, paidOnline: p.amount, paidAt: at, ...(ob ? { payBonus: ob, bonusWait: !bUid } : {}) });
     if (ob && bUid) {
       t.set(db.doc(`wallets/${bUid}`), { bonus: (w.bonus || 0) + ob, updatedAt: at }, { merge: true });
