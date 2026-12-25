@@ -2,12 +2,13 @@
 // Version) and the two book-explaining video courses, ordered from this one page (cash on delivery).
 // The cheapest way to the student's choice is worked out here; every line is a real product whose price
 // the database checks, so a changed page cannot order cheaper.
-import { $, $$, esc, toBn, toast, ic, icon, once, smallImg } from './ui.js';
+import { $, $$, esc, toBn, toast, ic, icon, once, smallImg, onlineBonus, modal } from './ui.js';
+import { isEn } from './i18n.js';
 import { agreeHtml, agreed, bindAgree } from './agree.js';
 import { normalizePhone } from './store.js';
 import { shopCtx } from './shop.js';
 import { feeFor } from './coupon.js';
-import { placeGuestOrder, orderDone, goPay } from './bookshop.js';
+import { placeGuestOrder, orderDone, goPay, openReader } from './bookshop.js';
 import * as pixel from './pixel.js';
 import * as an from './analytics.js';
 
@@ -52,6 +53,42 @@ export function linesFor(st) {
 }
 
 const VER = { bv: 'বাংলা ভার্সন', ev: 'English Version' };
+// "Why a combined book?" and the author's word, taken from page 2 of the books themselves (Bangla and English Version)
+const WHY = {
+  bv: {
+    h: 'কেন কম্বাইন্ড বুক?',
+    p: 'উচ্চতর গণিতের ভালো বই অনেক, কিন্তু প্রতিটিতেই এমন কিছু অঙ্ক থাকে যা অন্যটিতে নেই। তাই অনেকে দুই-তিনটা বই কেনে, আর একই অঙ্ক বারবার কষে সময় নষ্ট করে। এই বইয়ে ছয়টি বইয়ের প্রতিটি অনুশীলনী মিলিয়ে সব অঙ্ক এক জায়গায় আনা হয়েছে। যে অঙ্ক কয়েকটি বইয়ে আছে, সেটি একবারই ছাপা, পাশে লেখা কোন কোন বইয়ে আছে আর কোন বোর্ডে এসেছে।',
+    pts: [['৬ বই = ১ বই', 'ছয় বইয়ের অনুশীলনীর সব অঙ্ক, কোনোটি দুবার নয়।'], ['জরুরি অঙ্ক আগে', '৩ বা তার বেশি বইয়ে থাকা অঙ্ক মূল অংশে, বাকিগুলো আলাদা অংশে।'],
+      ['টাইপ ধরে সাজানো', 'এক টাইপ শেষ মানে ওই ধরনের সব অঙ্ক শেষ।'], ['বোর্ড ও ভর্তি প্রশ্ন', 'প্রতিটি অঙ্কের পাশে বোর্ড ট্যাগ; ভর্তি প্রশ্ন আলাদা অংশে।'],
+      ['সহজ থিওরি', 'ছয় বইয়ের সেরা ব্যাখ্যা মিলিয়ে, শিক্ষক ছাড়াও বোঝা যায়।'], ['যাচাই করা উত্তর', 'প্রতিটি উত্তর আবার কষে মেলানো; শেষে বোর্ড প্রশ্ন ২০২৫ ও ২০২৬।']],
+    sol: ['সমাধান বই', 'মূল বইয়ের প্রতিটি অঙ্কের পূর্ণ সমাধান, বোর্ড ও ভর্তি প্রশ্নসহ। অনুশীলনী আর প্রশ্নের নম্বর মূল বইয়ের সাথে হুবহু এক; ধাপে ধাপে, পরীক্ষার খাতার নিয়মে লেখা।'],
+    stats: [['৬', 'বইয়ের সমন্বয়'], ['২০', 'অধ্যায়'], ['৬৩', 'অনুশীলনী'], ['১০৫৩', 'পৃষ্ঠা (দুই পত্র)']],
+    ah: 'লেখকের কথা',
+    a: 'আট বছর ধরে ক্লাস নিতে গিয়ে একটা জিনিস বারবার দেখেছি। কেউ এক বই শেষ করে ভাবে প্রস্তুতি শেষ, তারপর পরীক্ষায় আসে অন্য বইয়ের অঙ্ক। আবার কেউ কয়েকটা বই একসাথে পড়ে, একই অঙ্ক তিন-চারবার করে ক্লান্ত হয়ে যায়। এই দুই সমস্যা মাথায় রেখেই বইটি লিখেছি। ছয় বইয়ের প্রতিটি অঙ্ক নিজে মিলিয়ে দেখেছি, কোনটা কোথায় বসবে ঠিক করেছি, আর থিওরি লিখেছি ঠিক যেভাবে ক্লাসে বুঝিয়ে বলি। দুই বছরের একাডেমিক পড়া আর ভর্তি পরীক্ষার পুরো প্রস্তুতির জন্য গণিতে এই একটি বই-ই যথেষ্ট।',
+    name: 'ইঞ্জিনিয়ার আবু বকর সিদ্দিক', role: 'WPE, BUTEX · প্রতিষ্ঠাতা, অরবিট একাডেমি',
+    bio: 'আট বছরের বেশি সময় ধরে গণিত পড়াচ্ছেন; কাজ করেছেন উদ্ভাস, মেসন একাডেমি, স্যুট এডু ও Axion Math Academy-র সাথে।',
+    aw: ['Best Math Teacher Award 2025 · Axion Math Academy (সারা বাংলাদেশ)', 'Best Math Olympiad Mentor 2026 · Savar Science Society'],
+    demo: 'বইয়ের ডেমো দেখুন', demoSub: 'প্রতিটা বইয়ের প্রথম অধ্যায় পুরোটা',
+  },
+  ev: {
+    h: 'Why a Combined Book?',
+    p: 'There are many good Higher Math books, but each has questions the others do not. So students buy two or three books and end up solving the same sums again and again. This book puts every exercise question of six books in one place. A question found in several books is printed once, with those books and the boards where it came written beside it.',
+    pts: [['6 books = 1 book', 'All exercise questions of six books, none twice.'], ['What matters first', 'Questions in 3+ books form the main part; the rest have their own section.'],
+      ['Sorted by type', 'Finish a type and you have done every sum of that kind.'], ['Board & admission', 'Board tags beside every question; admission questions in a separate part.'],
+      ['Theory made easy', 'The clearest explanations of six books, easy without a tutor.'], ['Checked answers', 'Every answer worked out again. Board Questions 2025 & 2026 at the end.']],
+    sol: ['Solution Book', 'Full solutions to every question of the main book, board and admission ones included. The numbering matches the main book exactly; step by step, written the way that earns full marks.'],
+    stats: [['6', 'books combined'], ['20', 'chapters'], ['63', 'exercises'], ['953', 'pages (both papers)']],
+    ah: "From the Author's Desk",
+    a: 'In eight years of teaching I have seen the same thing again and again. A student finishes one book and thinks the preparation is done, then a sum from another book comes in the exam. Others read several books together and get tired of doing the same sum three or four times. I wrote this book with both problems in mind. I checked every question of the six books myself, decided where each belongs, and wrote the theory the way I explain it in class. For two years of academic study and admission preparation, this one math book is all you need.',
+    name: 'Engineer Abu Bakar Siddique', role: 'WPE, BUTEX · Founder, Orbit Academy',
+    bio: 'Has taught mathematics for more than eight years, with Udvash, Meson Academy, Suite Edu and Axion Math Academy.',
+    aw: ['Best Math Teacher Award 2025 · Axion Math Academy (all Bangladesh)', 'Best Math Olympiad Mentor 2026 · Savar Science Society'],
+    demo: 'See a sample of the books', demoSub: 'The whole first chapter of each book',
+  },
+};
+const DEMO_BOOKS = [['hm1', '১ম পত্র — মূল বই', '1st Paper — Main Book'], ['hm1-sol', '১ম পত্র — সমাধান বই', '1st Paper — Solution Book'],
+  ['hm2', '২য় পত্র — মূল বই', '2nd Paper — Main Book'], ['hm2-sol', '২য় পত্র — সমাধান বই', '2nd Paper — Solution Book']];
+
 const PICK = [['main', 'শুধু মূল বই', 'অধ্যায়ের আলোচনা, উদাহরণ, অনুশীলনী আর বোর্ড প্রশ্ন'], ['sol', 'শুধু সমাধান বই', 'প্রতিটা অনুশীলনীর পূর্ণ সমাধান'], ['both', 'মূল বই + সমাধান বই', 'দুটো একসাথে — সবচেয়ে কাজের']];
 
 export async function renderHmOffer() {
@@ -88,6 +125,9 @@ export async function renderHmOffer() {
     const sub = lines.reduce((a, id) => a + price(id), 0);
     const full = lines.reduce((a, id) => a + mrpOf(id), 0);
     const covers = ['hm1', 'hm1-sol', 'hm2', 'hm2-sol'].map((b) => cover(vid(b, v))).filter(Boolean);
+    // the words follow the page's language; the page count follows the chosen version (the English books are shorter)
+    const W0 = WHY[isEn() ? 'ev' : 'bv'];
+    const W = { ...W0, stats: W0.stats.map((x, i) => (i === 3 ? [isEn() ? (v === 'ev' ? '953' : '1053') : (v === 'ev' ? '৯৫৩' : '১০৫৩'), x[1]] : x)) };
     const partTab = (p, n) => `<div class="hmo-sec">
         <h3>${n} পত্র — কোনটা নেবে?</h3>
         ${PICK.map(([k, t, s]) => opt(`${p}:${k}`, st[p] === k, t, s, price(vid(BOOK[p][k], v)), k === 'both' ? mrpOf(vid(BOOK[p].both, v)) : 0, k === 'both' ? 'সবচেয়ে জনপ্রিয়' : '')).join('')}
@@ -109,11 +149,24 @@ export async function renderHmOffer() {
           <ul class="hmo-pts"><li>${ic('check')} ক্যাশ অন ডেলিভারি — বই হাতে পেয়ে টাকা</li><li>${ic('check')} সারাদেশে হোম ডেলিভারি</li><li>${ic('check')} একসাথে নিলে ৭০০ টাকা পর্যন্ত কম</li></ul>
         </div>
         <div class="hmo-books" aria-hidden="true">${covers.map((c, i) => `<span class="hmo-cv c${i}" style="background-image:url('${esc(c)}')"></span>`).join('')}</div>
+        <button type="button" class="hmo-demo" id="hDemo">${ic('book')} <span><b>${W.demo}</b><small>${W.demoSub}</small></span></button>
       </section>
 
       <section class="hmo-step">
         <h2><i>১</i> তোমার ভার্সন বেছে নাও</h2>
         <div class="hmo-ver" role="radiogroup">${Object.entries(VER).map(([k, n]) => `<button type="button" role="radio" aria-checked="${st.ver === k}" class="${st.ver === k ? 'on' : ''}" data-ver="${k}">${n}</button>`).join('')}</div>
+      </section>
+
+      <section class="hmo-why" data-notr>
+        <h2>${W.h}</h2>
+        <p class="hmo-why-p">${W.p}</p>
+        <ol class="hmo-why-pts">${W.pts.map(([t, s]) => `<li><b>${t}</b><span>${s}</span></li>`).join('')}</ol>
+        <p class="hmo-sol"><b>${W.sol[0]}:</b> ${W.sol[1]}</p>
+        <div class="hmo-stats">${W.stats.map(([n, t]) => `<span><b>${n}</b>${t}</span>`).join('')}</div>
+        <figure class="hmo-author">
+          <blockquote><h3>${W.ah}</h3><p>${W.a}</p></blockquote>
+          <figcaption><img src="icons/founder.jpg" alt="" width="64" height="64" loading="lazy"><span><b>${W.name}</b><small>${W.role}</small><small>${W.bio}</small>${W.aw.map((a) => `<em>★ ${a}</em>`).join('')}</span></figcaption>
+        </figure>
       </section>
 
       <section class="hmo-step">
@@ -151,7 +204,7 @@ export async function renderHmOffer() {
           <label class="field"><span>পূর্ণ ঠিকানা (বাড়ি, রোড, এলাকা, থানা)</span><textarea id="ha" rows="2">${esc(last.address || '')}</textarea></label>
           ${online ? `<div class="hmo-pay" role="radiogroup">
             <label class="${st.pay !== 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="cod" ${st.pay !== 'advance' ? 'checked' : ''}><span><b>${ic('truck')} ক্যাশ অন ডেলিভারি</b><small>বই হাতে পেয়ে টাকা। কোর্স খুলবে ডেলিভারির পর।</small></span></label>
-            <label class="${st.pay === 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="advance" ${st.pay === 'advance' ? 'checked' : ''}><span><b>${ic('send')} অনলাইনে আগে পেমেন্ট${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি' : ''}</b><small>বিকাশ · নগদ · রকেট · কার্ড। কোর্স খুলবে সাথে সাথে।</small></span></label></div>`
+            <label class="${st.pay === 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="advance" ${st.pay === 'advance' ? 'checked' : ''}><span><b>${ic('send')} অনলাইনে আগে পেমেন্ট${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি' : ''}${onlineBonus(cfg) ? ` <em class="hmo-bn">+${onlineBonus(cfg)}</em>` : ''}</b><small>বিকাশ · নগদ · রকেট · কার্ড। কোর্স খুলবে সাথে সাথে${onlineBonus(cfg) ? `, আর মোট টাকার ${onlineBonus(cfg)} ওয়ালেটে` : ''}।</small></span></label></div>`
             : `<div class="hmo-cod">${ic('truck')} ক্যাশ অন ডেলিভারি — অর্ডারের পর ফোন করে নিশ্চিত করা হবে, তারপর কুরিয়ার</div>`}
           <div class="hmo-tot" id="hmoTot"></div>
           ${agreeHtml()}
@@ -169,6 +222,7 @@ export async function renderHmOffer() {
 
     $$('input[name=hpay]').forEach((r) => r.onchange = () => { st.pay = r.value; save(); $$('.hmo-pay label').forEach((l) => l.classList.toggle('on', l.contains(r))); drawTot(); });
     $$('[data-ver]').forEach((b) => b.onclick = () => { st.ver = b.dataset.ver; draw(); });
+    $('#hDemo').onclick = () => pickDemo();
     $$('[data-tab]').forEach((b) => b.onclick = () => { st.tab = b.dataset.tab; draw(); });
     $$('[data-clear]').forEach((b) => b.onclick = () => { st[b.dataset.clear] = 'none'; draw(); });
     $$('[data-c]').forEach((c) => c.onchange = () => { st[c.dataset.c] = c.checked; draw(); });
@@ -198,6 +252,22 @@ export async function renderHmOffer() {
       orderDone(done, X.root);
     });
   };
+  // the sample: a popup asks which of the four books (in either version), then the reader shows its first chapter
+  function pickDemo() {
+    let dv = st.ver;
+    const md = modal(`<h2>কোন বইয়ের ডেমো দেখবে?</h2><p class="small muted">প্রতিটা বইয়ের প্রথম অধ্যায় পুরোটা দেখা যাবে।</p>
+      <div class="hmo-ver dm-ver" role="radiogroup">${Object.entries(VER).map(([k, n]) => `<button type="button" role="radio" data-dv="${k}">${n}</button>`).join('')}</div>
+      <div class="dm-list" id="dmList"></div>`);
+    const list = () => {
+      $$('[data-dv]', md.el).forEach((b) => { const on = b.dataset.dv === dv; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+      $('#dmList', md.el).innerHTML = DEMO_BOOKS.map(([b, bn, en]) => { const p = P[vid(b, dv)]; return `<button type="button" class="dm-book" data-b="${b}" ${p && p.previewCount ? '' : 'disabled'}>
+        <span class="dm-cv" style="${cover(vid(b, dv)) ? `background-image:url('${esc(cover(vid(b, dv)))}')` : ''}"></span>
+        <span><b>${dv === 'ev' ? en : bn}</b><small>${p && p.previewCount ? `${toBn(p.previewCount)} পৃষ্ঠা দেখা যাবে` : 'ডেমো শিগগিরই'}</small></span>${ic('back')}</button>`; }).join('');
+      $$('.dm-book', md.el).forEach((x) => x.onclick = () => { const p = P[vid(x.dataset.b, dv)]; md.close(); an.hit('hm_demo', { always: true }); openReader(p); });
+    };
+    $$('[data-dv]', md.el).forEach((b) => b.onclick = () => { dv = b.dataset.dv; list(); });
+    list();
+  }
   draw();
   pixel.viewProduct({ id: 'hm-offer', title: 'HM Combined Book offer', price: 2499 });
 }

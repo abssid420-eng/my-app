@@ -73,6 +73,11 @@ exports.startRecharge = onCall({ region: REGION, maxInstances: 3 }, async (req) 
 });
 
 // Add the money once. Returns 'ok', 'review' or 'fail'.
+// every online payment (a recharge or an order) earns an extra bonus in the wallet: config/app.onlineBonusPct, default 2%
+const bonusPct = (cfg) => Math.max(0, Math.min(20, Number(cfg.onlineBonusPct ?? 2) || 0));
+const bonusOf = (cfg, amount) => Math.round((Number(amount) || 0) * bonusPct(cfg) / 100);
+const bonusNote = (cfg) => `অনলাইন পেমেন্ট বোনাস ${bonusPct(cfg)}%`;
+
 async function settle(db, id, valId) {
   const ref = db.doc(`payments/${id}`);
   const first = (await ref.get()).data();
@@ -84,7 +89,7 @@ async function settle(db, id, valId) {
   const v = await (await fetch(`${host(cfg)}/validator/api/validationserverAPI.php?${q}`)).json();
   const good = ['VALID', 'VALIDATED'].includes(v.status) && v.tran_id === id && v.currency_type === 'BDT' && Math.abs(Number(v.currency_amount) - first.amount) < 0.01;
   if (!good) return 'fail';
-  if (first.kind === 'order') return settleOrder(db, ref, id, v);
+  if (first.kind === 'order') return settleOrder(db, ref, id, v, cfg);
   return db.runTransaction(async (t) => {
     const p = (await t.get(ref)).data();
     if (p.status === 'paid') return 'ok';
@@ -104,6 +109,11 @@ async function settle(db, id, valId) {
     w.updatedAt = at;
     const note = `${p.direct ? 'সরাসরি পেমেন্ট · ' : ''}SSLCommerz · ${v.card_type || ''}`.trim();
     t.set(db.doc(`walletTx/${id}`), { uid: p.uid, amount: p.amount, kind: 'recharge', note, by: 'SSLCommerz', balance: w.balance, at, ...(p.direct ? { direct: true } : {}) });
+    const ob = bonusOf(cfg, p.amount);
+    if (ob > 0) {
+      w.bonus = (w.bonus || 0) + ob;
+      t.set(db.doc(`walletTx/obonus_${id}`), { uid: p.uid, amount: ob, kind: 'gift', note: bonusNote(cfg), by: 'SSLCommerz', balance: w.balance, at: at + 1 });
+    }
     // the one-time bonus promised to students who installed the app
     const bonus = cfg.appMatch ?? 200;
     if (w.appGift && !w.rechargeGift && bonus > 0 && p.amount >= (cfg.appMatchMin ?? 200)) {
@@ -174,17 +184,26 @@ exports.startOrderPay = onCall({ region: REGION, maxInstances: 3 }, async (req) 
 });
 
 // marks the order as paid and, for an account, writes the two history lines (in and out: balance unchanged)
-async function settleOrder(db, ref, id, v) {
+async function settleOrder(db, ref, id, v, cfg = {}) {
   return db.runTransaction(async (t) => {
     const p = (await t.get(ref)).data();
     if (p.status === 'paid') return 'ok';
     const oRef = db.doc(`${p.col}/${p.orderId}`);
     const o = (await t.get(oRef)).data();
-    const w = p.uid ? (await t.get(db.doc(`wallets/${p.uid}`))).data() || {} : {};
+    // the bonus goes to the buyer's account; a guest with no account yet gets it when one is opened with the order's number
+    let bUid = p.uid || '';
+    if (!bUid && o && /^01\d{9}$/.test(String(o.phone || ''))) bUid = ((await t.get(db.doc(`phones/${o.phone}`))).data() || {}).uid || '';
+    const w = bUid ? (await t.get(db.doc(`wallets/${bUid}`))).data() || {} : {};
     const at = Date.now();
     const trx = String(v.bank_tran_id || v.val_id || '').slice(0, 30);
     const risky = String(v.risk_level) === '1';
-    if (o) t.update(oRef, risky ? { trx, payFrom: 'SSLCommerz (চেক দরকার)' } : { trx, payFrom: 'SSLCommerz', advOk: true, paidOnline: p.amount, paidAt: at });
+    const ob = risky ? 0 : bonusOf(cfg, p.amount);
+    if (o) t.update(oRef, risky ? { trx, payFrom: 'SSLCommerz (চেক দরকার)' } : { trx, payFrom: 'SSLCommerz', advOk: true, paidOnline: p.amount, paidAt: at, ...(ob ? { payBonus: ob, bonusWait: !bUid } : {}) });
+    if (ob && bUid) {
+      t.set(db.doc(`wallets/${bUid}`), { bonus: (w.bonus || 0) + ob, updatedAt: at }, { merge: true });
+      t.set(db.doc(`walletTx/obonus_${id}`), { uid: bUid, amount: ob, kind: 'gift', note: bonusNote(cfg), by: 'SSLCommerz', balance: w.balance || 0, at: at + 2 });
+      t.set(db.collection('notes').doc(), { to: bUid, title: 'বোনাস যোগ হয়েছে', body: `অনলাইন পেমেন্টের জন্য ${ob} টাকা বোনাস ওয়ালেটে যোগ হয়েছে।`, link: '#/wallet', read: false, at: at + 3 });
+    }
     t.update(ref, { status: risky ? 'review' : 'paid', trx, paidAt: at });
     if (p.uid && !risky) {
       const balance = w.balance || 0;

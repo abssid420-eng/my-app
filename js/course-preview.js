@@ -1,3 +1,4 @@
+import { onlineBonus } from './ui.js';
 // A course before buying: open to everyone without logging in. The intro video and the free lessons
 // (video, sheet, sample questions) work right here; a locked lesson opens the buying window.
 import { $, $$, esc, toBn, toast, modal, ic, icon, once, embedUrl, fmtDate } from './ui.js';
@@ -135,7 +136,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
         ${priceNow(c) ? `<div class="cp-cpn"><input class="input" id="coC" placeholder="প্রোমো কোড" maxlength="20" value="${esc(coupon ? coupon.code : '')}"><button class="btn small ghost" id="coCgo">প্রয়োগ</button></div>` : ''}
         ${amt ? `<p class="small">ওয়ালেটে আছে <b>${fmtTk(have)}</b></p>` : ''}
         ${!short ? `<button class="btn big block" id="coBuy">${ic('unlock')} ${amt ? `${fmtTk(amt)} দিয়ে কিনে আনলক করুন` : 'ফ্রিতে এনরোল করুন'}</button>`
-          : (C.settings || {}).sslOn && C.S.startRecharge ? `<div class="cp-pay"><button class="btn big block" id="coSsl">${ic('card')} ${fmtTk(amt)} পেমেন্ট করো</button><p class="muted small">বিকাশ · নগদ · রকেট · কার্ড। তোমার ওয়ালেটের টাকা যেমন আছে তেমনই থাকবে।</p></div>`
+          : (C.settings || {}).sslOn && C.S.startRecharge ? `<div class="cp-pay"><button class="btn big block" id="coSsl">${ic('card')} ${fmtTk(amt)} পেমেন্ট করো</button><p class="muted small">বিকাশ · নগদ · রকেট · কার্ড।${onlineBonus(C.settings) ? ` অনলাইন পেমেন্টে ${onlineBonus(C.settings)} ওয়ালেটে যোগ হবে।` : ''} তোমার ওয়ালেটের টাকা যেমন আছে তেমনই থাকবে।</p></div>`
           : '<p class="cp-wait">অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।</p>'}`;
       if ($('#coCgo', body)) $('#coCgo', body).onclick = once($('#coCgo', body), async () => { if (await applyCoupon($('#coC', body).value)) draw(); });
       if ($('#coSsl', body)) $('#coSsl', body).onclick = once($('#coSsl', body), async () => {

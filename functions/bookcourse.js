@@ -99,7 +99,30 @@ exports.courseOnPhone = onDocumentCreated({ document: 'phones/{phone}', region: 
     const snap = await db.collection(col).where('courseWait', '==', true).where('phone', '==', ph).get().catch(() => ({ docs: [] }));
     for (const d of snap.docs) await openCourses(db, col, d.id, 'account');
   }
+  await giveWaitingBonus(db, ph);
 });
+
+// the online-payment bonus of orders paid before the buyer had an account
+async function giveWaitingBonus(db, ph) {
+  const uid = ((await db.doc(`phones/${ph}`).get()).data() || {}).uid;
+  if (!uid) return;
+  for (const col of COLS) {
+    const snap = await db.collection(col).where('bonusWait', '==', true).where('phone', '==', ph).get().catch(() => ({ docs: [] }));
+    for (const d of snap.docs) {
+      await db.runTransaction(async (t) => {
+        const o = (await t.get(d.ref)).data();
+        if (!o || !o.bonusWait || !(o.payBonus > 0)) return;
+        const wRef = db.doc(`wallets/${uid}`);
+        const w = (await t.get(wRef)).data() || {};
+        const at = Date.now();
+        t.set(wRef, { bonus: (w.bonus || 0) + o.payBonus, updatedAt: at }, { merge: true });
+        t.set(db.doc(`walletTx/obonus_${col}_${d.id}`), { uid, amount: o.payBonus, kind: 'gift', note: 'অনলাইন পেমেন্ট বোনাস', by: 'SSLCommerz', balance: w.balance || 0, at });
+        t.set(db.collection('notes').doc(), { to: uid, title: 'বোনাস যোগ হয়েছে', body: `অর্ডারের অনলাইন পেমেন্টের ${o.payBonus} টাকা বোনাস ওয়ালেটে যোগ হয়েছে।`, link: '#/wallet', read: false, at });
+        t.update(d.ref, { bonusWait: false, bonusTo: uid });
+      });
+    }
+  }
+}
 
 // Steadfast: orders with a course, sent by courier and not yet delivered, are asked about every 30 minutes;
 // a delivered parcel marks the order delivered (the admin panel later pays its referral/cashback: rewardsDue)

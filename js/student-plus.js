@@ -1,3 +1,4 @@
+import { onlineBonus } from './ui.js';
 // Student side: wallet & subscription, free chapters, campaigns (special exams, challenges),
 // announcements, "আমাদের সাফল্য", WhatsApp number and activity time for the admin dashboard.
 import { normalizePhone, trxKey } from './store.js';
@@ -255,7 +256,7 @@ export async function renderWallet() {
     </section>` : ''}
 
       ${wallet.appGift && !wallet.rechargeGift && (st.appMatch ?? 200) > 0 ? `<div class="card bonus-card"><b>${fmtTk(st.appMatchMin ?? 200)} রিচার্জ করো, ${fmtTk(st.appMatch ?? 200)} বোনাস পাও</b></div>` : ''}
-      ${online ? `<div class="card wl-step" id="wlTop"><h3 class="wl-h">ওয়ালেটে টাকা যোগ করো<small>একটা পরিমাণ বাছো বা লেখো — প্ল্যান, কোর্স, বই আর জেম সব এই টাকা দিয়ে</small></h3>
+      ${online ? `<div class="card wl-step" id="wlTop"><h3 class="wl-h">ওয়ালেটে টাকা যোগ করো${onlineBonus(st) ? ` <em class="wl-bn">+${onlineBonus(st)}</em>` : ''}<small>${onlineBonus(st) ? `অনলাইনে যত টাকা দেবে, তার ${onlineBonus(st)} বাড়তি পাবে। ` : ''}একটা পরিমাণ বাছো বা লেখো — প্ল্যান, কোর্স, বই আর জেম সব এই টাকা দিয়ে</small></h3>
         <div class="wl-chips">${chips.map((n) => `<button type="button" data-oamt="${n}">${fmtTk(n)}</button>`).join('')}</div>
         <label class="field"><span>কত টাকা</span><input id="oAmt" type="number" min="10" max="20000" inputmode="numeric" placeholder="৫০০"></label>
         ${agreeHtml()}

@@ -425,3 +425,6 @@ export const savingText = () => { if (!saving) return ''; const f = (b) => (b >=
 // the small copy of our own book covers (bookprev/…/cover-s.jpg, sets/…-s.jpg) for cards and lists;
 // any other picture is returned as it is
 export const smallImg = (u) => String(u || '').replace(/(\/bookprev\/[^/?#]+)\/cover\.jpg$/, '$1/cover-s.jpg').replace(/(\/bookprev\/sets\/[^/?#]+?)(?<!-s)\.jpg$/, '$1-s.jpg');
+
+// the extra bonus every online payment earns (config/app.onlineBonusPct, default 2): "" when it is off
+export const onlineBonus = (st) => { const n = Number((st || {}).onlineBonusPct ?? 2) || 0; return n > 0 ? `${toBn(n)}% বোনাস` : ''; };

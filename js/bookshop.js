@@ -1,3 +1,4 @@
+import { onlineBonus } from './ui.js';
 // Student side of the bookshop: a store front with search, categories and sorting; a page for each
 // book with "look inside" pages, details, price and discount; a cart and one checkout for up to
 // four different books (paid from the wallet, or cash on delivery).
@@ -337,7 +338,7 @@ export async function renderCart() {
       <label class="field"><span>পূর্ণ ঠিকানা (বাড়ি, রোড, এলাকা, থানা)</span><textarea id="oa" rows="2">${esc(last.address || '')}</textarea></label>
       <div class="pay-pick">${C().user ? payOpt('wallet', 'wallet', 'ওয়ালেট থেকে', `ব্যালেন্স ${fmtTk((C().wallet() || {}).balance || 0)}`, true) : ''}
         ${payOpt('cod', 'truck', 'ক্যাশ অন ডেলিভারি', C().user ? 'বই হাতে পেয়ে টাকা দাও' : 'লগইন লাগবে না — বই হাতে পেয়ে টাকা দিন', !C().user)}
-        ${online ? payOpt('advance', 'send', `অনলাইনে আগে পেমেন্ট${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি!' : ''}`, 'বিকাশ · নগদ · রকেট · কার্ড', false) : ''}</div>
+        ${online ? payOpt('advance', 'send', `অনলাইনে আগে পেমেন্ট${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি!' : ''}${onlineBonus(cfg) ? ` · ${onlineBonus(cfg)}` : ''}`, `বিকাশ · নগদ · রকেট · কার্ড${onlineBonus(cfg) ? ` — মোট টাকার ${onlineBonus(cfg)} ওয়ালেটে পাবে` : ''}`, false) : ''}</div>
       ${C().user ? '' : `<button class="linkbtn small" id="oLogin" type="button">${ic('wallet')} ওয়ালেট থেকে দিতে চাইলে লগইন করুন</button>`}</div>
     <div class="card cpn-card" id="cpnBox"></div>
     <div class="card order-sum" id="osum"></div>
@@ -462,7 +463,7 @@ export function nextSteps({ paid = false, course = false, phone = '' } = {}) {
   if (phone) try { sessionStorage.setItem('orbit_signup_phone', phone); } catch { /* private mode */ }
   const user = !!C().user;
   const main = paid && course
-    ? { t: 'কোর্সের অ্যাক্সেস নিন', d: `পেমেন্ট হয়ে গেছে — ${phone ? `<b>${esc(phone)}</b> নম্বর দিয়ে ` : 'অর্ডারের নম্বর দিয়ে '}${user ? 'এই অ্যাকাউন্টে' : 'অ্যাকাউন্ট খুলুন বা লগইন করুন'}, ভিডিও কোর্স "আমার কোর্স"-এ খোলা পাবেন।` }
+    ? { t: 'কোর্সের অ্যাক্সেস নিন', d: `পেমেন্ট হয়ে গেছে — ${phone ? `<b>${esc(phone)}</b> নম্বর দিয়ে ` : 'অর্ডারের নম্বর দিয়ে '}${user ? 'এই অ্যাকাউন্টে' : 'অ্যাকাউন্ট খুলুন বা লগইন করুন'}, ভিডিও কোর্স "আমার কোর্স"-এ খোলা পাবেন।${onlineBonus(C().settings) ? ` অনলাইন পেমেন্টের ${onlineBonus(C().settings)}ও ওয়ালেটে যোগ হবে।` : ''}` }
     : course
       ? { t: 'MCQ প্র্যাকটিস করতে লগইন করুন', d: `বই পৌঁছানোর পর ভিডিও কোর্সও এই নম্বরের অ্যাকাউন্টে নিজে খুলে যাবে${phone ? ` (<b>${esc(phone)}</b>)` : ''}। এর মধ্যে অ্যাপে অধ্যায় ধরে MCQ প্র্যাকটিস শুরু করুন।` }
       : { t: 'MCQ প্র্যাকটিস করতে লগইন করুন', d: 'বই আসতে আসতে অ্যাপে অধ্যায় ধরে MCQ প্র্যাকটিস আর মডেল টেস্ট শুরু করুন।' };
