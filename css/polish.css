@@ -2368,3 +2368,6 @@ html[lang="en"] #root .hmo-ot > small, html[lang="en"] #root .hmo-why-pts span, 
 html[lang="en"] #root .hmo-hero p, html[lang="en"] #root .hmo-six figcaption { line-height: 1.6; }
 html[lang="en"] #root .hmo-sec > h3 { font-size: 18px; }
 html[lang="en"] #root .hmo-author blockquote p { text-align: left; }
+/* the author's word in a book face: Tiro Bangla (Bangla), Lora (English) */
+#root .hmo-author blockquote p { font-family: "Tiro Bangla", "Hind Siliguri", serif; font-size: 16px; line-height: 1.75; }
+html[lang="en"] #root .hmo-author blockquote p { font-family: Lora, Georgia, serif; font-style: italic; font-size: 16px; line-height: 1.7; }

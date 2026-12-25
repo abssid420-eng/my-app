@@ -159,8 +159,8 @@ function hmFonts() {
   if (document.getElementById('hmFonts')) return;
   const l = document.createElement('link'); l.id = 'hmFonts'; l.rel = 'stylesheet';
   // English pages: Plus Jakarta Sans for headings and prices, Inter for text
-  l.href = isEn() ? 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap'
-    : 'https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap';
+  l.href = isEn() ? 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;1,500&display=swap'
+    : 'https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Tiro+Bangla:ital@0;1&display=swap';
   document.head.appendChild(l);
 }
 
