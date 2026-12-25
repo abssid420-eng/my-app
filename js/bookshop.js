@@ -454,6 +454,30 @@ export async function placeGuestOrder({ name, phone, district, address, items, f
   sessionStorage.removeItem('orbit_coupon');
   return { id, ...data };
 }
+// What to do after an order: everyone is told about the sure Tk 200 gift (account + app); a buyer who
+// paid gets the course access steps, one paying on delivery is asked to log in and practise MCQ.
+// The order's number goes into the sign-up form (orbit_signup_phone).
+export function nextSteps({ paid = false, course = false, phone = '' } = {}) {
+  const gift = (C().settings || {}).appGift ?? 200;
+  if (phone) try { sessionStorage.setItem('orbit_signup_phone', phone); } catch { /* private mode */ }
+  const user = !!C().user;
+  const main = paid && course
+    ? { t: 'কোর্সের অ্যাক্সেস নিন', d: `পেমেন্ট হয়ে গেছে — ${phone ? `<b>${esc(phone)}</b> নম্বর দিয়ে ` : 'অর্ডারের নম্বর দিয়ে '}${user ? 'এই অ্যাকাউন্টে' : 'অ্যাকাউন্ট খুলুন বা লগইন করুন'}, ভিডিও কোর্স "আমার কোর্স"-এ খোলা পাবেন।` }
+    : course
+      ? { t: 'MCQ প্র্যাকটিস করতে লগইন করুন', d: `বই পৌঁছানোর পর ভিডিও কোর্সও এই নম্বরের অ্যাকাউন্টে নিজে খুলে যাবে${phone ? ` (<b>${esc(phone)}</b>)` : ''}। এর মধ্যে অ্যাপে অধ্যায় ধরে MCQ প্র্যাকটিস শুরু করুন।` }
+      : { t: 'MCQ প্র্যাকটিস করতে লগইন করুন', d: 'বই আসতে আসতে অ্যাপে অধ্যায় ধরে MCQ প্র্যাকটিস আর মডেল টেস্ট শুরু করুন।' };
+  return `<div class="card nx-card">
+    <div class="nx-gift"><span class="nx-amt">৳${toBn(gift)}</span><span><b>নিশ্চিত ৳${toBn(gift)} উপহার</b><small>অ্যাকাউন্ট খুলুন আর অ্যাপ ডাউনলোড করুন — ${toBn(gift)} টাকা ওয়ালেটে যোগ হবে।</small></span></div>
+    <ol class="nx-steps">
+      <li><b>${main.t}</b><small>${main.d}</small></li>
+      <li><b>${user ? 'অ্যাপ ডাউনলোড করুন' : 'অ্যাকাউন্ট খুলুন ও অ্যাপ ডাউনলোড করুন'}</b><small>ফোনে অ্যাপ রাখলে এক ট্যাপে খুলবে, আর ৳${toBn(gift)} উপহার পাবেন।</small></li>
+    </ol>
+    <div class="nx-btns">${user ? `<a class="btn" href="${paid && course ? '#/courses/mine' : '#/'}">${ic(paid && course ? 'play' : 'practice')} ${paid && course ? 'আমার কোর্স খুলুন' : 'প্র্যাকটিস শুরু করুন'}</a>`
+      : `<a class="btn" href="#/signup">${ic('user')} অ্যাকাউন্ট খুলুন</a><a class="btn ghost" href="#/login">${ic('lock')} লগইন</a>`}
+      <a class="btn ghost" href="#/app">${ic('download')} অ্যাপ ডাউনলোড</a></div></div>`;
+}
+const hasCourseLine = (o) => (o.items || []).some((x) => /^(crs|cpl)-/.test(x.id));
+
 export function orderDone(o, root = C().root) {
   window.scrollTo(0, 0);
   root.innerHTML = `<div class="card od-done"><div class="od-tick">${icon('check')}</div><h2>অর্ডার হয়েছে, ধন্যবাদ!</h2>
@@ -462,6 +486,7 @@ export function orderDone(o, root = C().root) {
     <p class="muted"><b>${esc(o.phone)}</b> নম্বরে ফোন করে নিশ্চিত করা হবে${o.payment === 'advance' ? (o.trx === 'ONLINE' ? '। অনলাইন পেমেন্ট এখনো বাকি।' : '।') : ' — বই হাতে পেয়ে টাকা দেবেন।'}</p>
     <div class="order-sum">${o.items.map((x) => `<div><span>${esc(x.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.price * x.qty)}</span></div>`).join('')}${o.discount ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(o.discount)}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${o.delivery ? fmtTk(o.delivery) : 'ফ্রি'}</span></div><div><span>মোট (${o.payment === 'advance' ? 'অ্যাডভান্স — TrxID মিলিয়ে দেখা হচ্ছে' : 'ক্যাশ অন ডেলিভারি'})</span><span>${fmtTk(o.total)}</span></div></div>
     ${o.items.some((x) => hasGift((cache || []).find((p) => p.id === x.id))) ? `<div class="bk-gift" style="text-align:left">🎁 <span>বইয়ের সাথে অ্যাপ সাবস্ক্রিপশন ফ্রি — অ্যাকাউন্ট থাকলে বই পৌঁছালে নিজে থেকে যোগ হয়, নতুন হলে বইয়ের কোড বসাও (অ্যাপ → ওয়ালেট)।</span></div>` : ''}
+    ${nextSteps({ paid: !!o.advOk, course: hasCourseLine(o), phone: o.phone })}
     <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="odTrack">${ic('truck')} অর্ডার ট্র্যাক করুন</button><button class="btn ghost" id="odShop">${ic('book')} আরও বই দেখুন</button></div></div>`;
   $('#odShop', root).onclick = () => C().go('#/shop');
   $('#odTrack', root).onclick = () => C().go('#/track/' + o.code);

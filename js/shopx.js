@@ -1,3 +1,4 @@
+import { nextSteps } from './bookshop.js';
 // Shop extras: "tell me when it is back", reviews from real buyers, and order tracking without an
 // account. Kept apart from bookshop.js so that file stays readable.
 import { $, $$, esc, toBn, toast, ic, once, modal, courierUrl, courierName } from './ui.js';
@@ -81,7 +82,12 @@ const TRACK_ST = [['new', '📝', 'অর্ডার নেওয়া হয�
 const enDigits = (s) => String(s || '').replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
 export function renderTrack(code0) {
   C().setTop('অর্ডার ট্র্যাক', true);
-  C().root.innerHTML = `<div class="card trk-card"><h2>তোমার অর্ডার কোথায়?</h2><p class="muted small">অর্ডার নম্বর (OA দিয়ে শুরু) আর যে মোবাইল নম্বরে অর্ডার করেছ, তার শেষ ২ অঙ্ক দাও।</p>
+  const pay = (location.hash.split('?')[1] || '').match(/pay=(\w+)/);
+  const last = (() => { try { return JSON.parse(localStorage.getItem('orbit_addr') || '{}'); } catch { return {}; } })();
+  const paidNote = !pay ? '' : pay[1] === 'ok'
+    ? `<div class="card ok-card"><h2>${ic('check')} পেমেন্ট সফল হয়েছে</h2><p class="muted">অর্ডার নিশ্চিত — ফোন করে ঠিকানা মিলিয়ে নেওয়া হবে।</p></div>${nextSteps({ paid: true, course: true, phone: last.phone || '' })}`
+    : `<div class="card"><h2>পেমেন্ট সম্পন্ন হয়নি</h2><p class="muted">অর্ডারটি রাখা আছে — ক্যাশ অন ডেলিভারিতে পাবেন, অথবা WhatsApp-এ জানিয়ে আবার পেমেন্ট করুন।</p></div>${nextSteps({ phone: last.phone || '' })}`;
+  C().root.innerHTML = paidNote + `<div class="card trk-card"><h2>তোমার অর্ডার কোথায়?</h2><p class="muted small">অর্ডার নম্বর (OA দিয়ে শুরু) আর যে মোবাইল নম্বরে অর্ডার করেছ, তার শেষ ২ অঙ্ক দাও।</p>
     <div class="form-row"><label class="field"><span>অর্ডার নম্বর</span><input id="tkC" value="${esc(code0 || '')}" placeholder="OAXXXXXXX" autocapitalize="characters"></label><label class="field"><span>মোবাইলের শেষ ২ অঙ্ক</span><input id="tkP" inputmode="numeric" maxlength="2" placeholder="যেমন: ৭৮"></label></div>
     <button class="btn block" id="tkGo">${ic('search')} দেখাও</button><div id="tkOut"></div>
     ${C().user ? '<p class="small muted" style="margin:10px 0 0">অ্যাকাউন্ট থেকে করা অর্ডার "আমার অর্ডার"-এ দেখো।</p>' : ''}</div>`;

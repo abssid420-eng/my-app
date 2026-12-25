@@ -767,6 +767,8 @@ function renderAuth(mode = 'login') {
   </div>
   <p class="foot">© ${new Date().getFullYear()} Orbit Academy</p>`;
   $$('[data-m]').forEach((b) => b.onclick = () => go('#/' + b.dataset.m));
+  // after a book order the sign-up form already has the order's mobile number (the course opens for it)
+  try { const ph = sessionStorage.getItem('orbit_signup_phone'); if (ph && $('#mb') && !$('#mb').value) $('#mb').value = ph; } catch { /* private mode */ }
   const submit = async () => {
     const btn = $('#go');
     btn.disabled = true;

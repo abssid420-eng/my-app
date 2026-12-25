@@ -1804,3 +1804,25 @@ html[data-theme="dark"] .hmo-add.on { border-color: #ffd66b; }
 .hmo-pay input { margin: 3px 0 0; width: 18px; height: 18px; accent-color: #6d5df6; }
 .hmo-pay b { display: flex; gap: 6px; align-items: center; font-size: 14.5px; } .hmo-pay b .i { width: 17px; height: 17px; }
 .hmo-pay small { color: var(--muted); font-size: 12.5px; }
+
+/* after an order: the sure gift and the next steps */
+.nx-card { margin-top: 12px; text-align: left; display: grid; gap: 12px; }
+.nx-gift { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 16px; background: linear-gradient(135deg, #17142a, #2b2456); color: #fff; }
+.nx-amt { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: #ffd66b; color: #17142a; font-weight: 800; font-size: 19px; }
+.nx-gift b { display: block; font-size: 16px; color: #ffd66b; } .nx-gift small { font-size: 13px; opacity: .9; }
+.nx-steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; }
+.nx-steps b { display: block; font-size: 15px; } .nx-steps small { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.nx-btns { display: flex; flex-wrap: wrap; gap: 8px; } .nx-btns .btn { flex: 1 1 150px; justify-content: center; }
+
+/* home goal card: never wider than the phone; narrow phones put the goal on top and the 3 counts in a row below */
+.hb { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.hb-goal, .hb-gt, .hb-s { min-width: 0; }
+#root .hello2 .hb-gt .cd-chip { max-width: 100%; white-space: normal; text-align: left; line-height: 1.35; }
+@media (max-width: 420px) {
+  .hb { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto; }
+  .hb-goal { grid-column: 1 / -1; grid-row: auto; flex-direction: row; align-items: center; }
+  .hb-s { padding: 10px; min-height: 0; }
+  .hb-s b { font-size: 18px; }
+  .hb-s span { font-size: 11px; }
+}
+@media (min-width: 900px) { .hb { grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); } }
