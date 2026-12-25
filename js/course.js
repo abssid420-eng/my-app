@@ -133,8 +133,11 @@ export async function renderCourse(ctx, id, lesson) {
     if (content && c.level === 'admission' && c.admExam && lesson !== 'buy') return (await import('./adm-course.js')).admRoom(C, c, content, lesson, true);
     if (content) {
       const secs = sectionsOf(content);
-      await loadQuizDocs(C.S, secs); // big question sets live in extra documents
       const l = lesson && flat(secs).find((x) => x.id === lesson);
+      // big question sets live in extra documents: a lesson loads only its own; the classroom loads them
+      // all only when there are few (a course with an exam in every lesson stays quick to open)
+      if (l) await loadQuizDocs(C.S, [{ lessons: [l] }]);
+      else if (flat(secs).filter((x) => (x.qdoc || []).length).length <= 6) await loadQuizDocs(C.S, secs);
       return l ? lessonPage(c, secs, l) : classroom(c, secs, content, lesson);
     }
   }
@@ -289,6 +292,8 @@ async function lessonPage(c, secs, l) {
   const yt = src && src.includes('youtube');
   const cards = cardsOf(l.cards);
   const items = [['note', 'শিট ও নোট'], ...(cards.length ? [['cards', '🃏 ফ্ল্যাশকার্ড']] : []), ...((l.quiz || []).length ? [['quiz', 'পরীক্ষা']] : []), ...(l.task ? [['task', 'লিখিত']] : []), ['qa', 'প্রশ্ন'], ['mine', 'আমার নোট']];
+  // a lesson that is only an exam (no video) opens on the exam
+  const first = !l.video && (l.quiz || []).length ? 'quiz' : 'note';
   const secOf = secs.find((s) => s.lessons.some((x) => x.id === l.id));
   const doneN = all.filter((x) => pg.done[x.id]).length;
   const nextL = all[i + 1] || null;
@@ -305,7 +310,7 @@ async function lessonPage(c, secs, l) {
     ${yt && topics.length ? `<div class="topics">${topics.map((t) => `<button class="btn small ghost" data-tp="${t.t}">${mmss(t.t)} ${esc(t.x)}</button>`).join('')}</div>` : ''}
     <div class="row-between lnav"><button class="btn ghost" id="prev" ${i ? '' : 'disabled'}>আগের</button><button class="btn ${pg.done[l.id] ? 'ghost' : ''}" id="done">${pg.done[l.id] ? 'শেষ হয়েছে' : 'লেসন শেষ করলাম'}</button><button class="btn ghost" id="nxt" ${i < all.length - 1 ? '' : 'disabled'}>পরের</button></div>
     ${nextCard(nextL, nextL && locks[nextL.id])}
-    ${tabs(items, 'note')}</div>${sideList(secs, pg, locks, l.id)}</div>`);
+    ${tabs(items, first)}</div>${sideList(secs, pg, locks, l.id)}</div>`);
   $('#back', C.root).onclick = () => C.go(`#/course/${c.id}`);
   if (nextL && $('#nextCard', C.root)) $('#nextCard', C.root).onclick = () => (locks[nextL.id] ? toast(locks[nextL.id], 'bad') : C.go(`#/course/${c.id}/${nextL.id}`));
   $$('.ls-aside [data-l]', C.root).forEach((b) => b.onclick = () => (locks[b.dataset.l] ? toast(locks[b.dataset.l], 'bad') : C.go(`#/course/${c.id}/${b.dataset.l}`)));
@@ -413,7 +418,7 @@ async function lessonPage(c, secs, l) {
     }
   };
   bindTabs(show);
-  show('note');
+  show(first);
 }
 
 // ---------- quiz ----------
