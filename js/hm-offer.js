@@ -213,7 +213,10 @@ export async function renderHmOffer() {
           ${opt('combo:books', isAll && !st.c1 && !st.c2, 'বই + সমাধান (দুই পত্র)', '৪টি বই: ১ম ও ২য় পত্রের মূল বই আর সমাধান বই', price(vid(ALL_SET, v)), mrpOf(vid(ALL_SET, v)))}
           ${opt('combo:mains', st.p1 === 'main' && st.p2 === 'main', 'শুধু মূল বই (দুই পত্র)', 'সমাধান বই ছাড়া: ১ম ও ২য় পত্রের মূল বই', price(vid(MAINS, v)), mrpOf(vid(MAINS, v)))}
           ${opt('combo:all', isAll && st.c1 && st.c2, 'বই + সমাধান + কোর্স (দুই পত্র)', `৪টি বই আর দুই পত্রের ভিডিও কোর্স (${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও)`, price(vid(ALL_SET, v)) + price(WITH.both), mrpOf(vid(ALL_SET, v)) + price(COURSE.p1) + price(COURSE.p2), 'সবচেয়ে ভালো')}
-          ${tabAddon([{ k: 'both', on: st.c1 && st.c2, t: 'দুই পত্রের ভিডিও কোর্স', s: `${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও · প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া, পরীক্ষাসহ`, now: courseCost({ ...st, c1: true, c2: true }), was: price(COURSE.p1) + price(COURSE.p2) }])}
+          ${tabAddon([
+            { k: 'p1', on: st.c1 && !st.c2, t: '১ম পত্রের ভিডিও কোর্স', s: `${toBn(nVids('p1'))}টি ভিডিও · প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া, পরীক্ষাসহ`, now: courseCost({ ...st, c1: true, c2: false }), was: price(COURSE.p1) },
+            { k: 'p2', on: st.c2 && !st.c1, t: '২য় পত্রের ভিডিও কোর্স', s: `${toBn(nVids('p2'))}টি ভিডিও · প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া, পরীক্ষাসহ`, now: courseCost({ ...st, c1: false, c2: true }), was: price(COURSE.p2) },
+            { k: 'both', on: st.c1 && st.c2, t: 'দুই পত্রের ভিডিও কোর্স', s: `${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও · ১ম ও ২য় পত্র`, now: courseCost({ ...st, c1: true, c2: true }), was: price(COURSE.p1) + price(COURSE.p2) }])}
         </div>` : ''}
         ${st.tab === 'p1' ? partTab('p1', '১ম') : ''}
         ${st.tab === 'p2' ? partTab('p2', '২য়') : ''}
