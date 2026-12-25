@@ -1,4 +1,4 @@
-// The bar at the top of the home page: শ্রেণি (SSC / HSC / ভর্তি), বিভাগ, and for ভর্তি its kind
+// The bar at the top of the home page: শ্রেণি (SSC / HSC / ভর্তি), বিভাগ, ভার্সন (বাংলা / English), and for ভর্তি its kind
 // (মেডিকেল / ভার্সিটি / ইঞ্জিনিয়ারিং / বিভাগ পরিবর্তন) and the university unit. The whole app follows
 // it: subjects, chapters and the standard of the questions.
 import { $, $$, esc, toBn, icon } from './ui.js';
@@ -35,6 +35,7 @@ export function pickBarHtml(p) {
   return `<section class="pick-bar ${mode === 'adm' ? 'pk-adm' : ''}" id="pickBar">
     ${sel('pkLevel', 'শ্রেণি', [['ssc', 'SSC'], ['hsc', 'HSC'], ['adm', 'ভর্তি প্রস্তুতি']], mode)}
     ${sel('pkGroup', 'বিভাগ', Object.entries(GROUPS), p.group || 'science')}
+    ${sel('pkVer', 'ভার্সন', [['bn', 'বাংলা ভার্সন'], ['en', 'English Version']], p.ver === 'en' ? 'en' : 'bn').replace('class="pk"', 'class="pk pk-ver"')}
     ${mode === 'adm' ? sel('pkKind', 'ভর্তির ধরন', kindsFor(p.group).map((k) => [k, ADM_TYPES[k].name]), kindOf(p)) : ''}
     ${mode === 'adm' ? `<label class="pk pk-unit"><span>বিশ্ববিদ্যালয় / ইউনিট</span><select id="pkUnit"><option value="">সব ইউনিট</option></select></label>` : ''}
   </section>`;
@@ -56,6 +57,8 @@ export async function bindPickBar({ S, profile, save, hasTrack }) {
     if (modeOf(profile) === 'adm' && !kindsFor(g).includes(profile.admType)) { const k = kindsFor(g)[0]; Object.assign(patch, { admType: k, track: trackFor(k), admUnit: '' }); }
     return put(patch);
   };
+  // the version of the questions, notes and chapters (বাংলা ভার্সন / English Version)
+  $('#pkVer', bar).onchange = (ev) => put({ ver: ev.target.value === 'en' ? 'en' : 'bn' });
   if ($('#pkKind', bar)) $('#pkKind', bar).onchange = (ev) => put({ mode: 'adm', admType: ev.target.value, track: trackFor(ev.target.value), admUnit: '' });
   const us = $('#pkUnit', bar);
   if (us) {

@@ -1,10 +1,14 @@
 // The checkbox the payment gateway (SSLCommerz) requires right before an order or a payment:
 // it starts blank, the customer ticks it, and it links to the Terms, the Privacy Policy and the
 // Return & Refund Policy (each opens in a new tab, so the form being filled is not lost).
+import { isEn } from './i18n.js';
+
 const link = (id, name) => `<a href="/#/page/${id}" target="_blank" rel="noopener">${name}</a>`;
 
+// in English the sentence's order differs, so it is written whole (the page translator would not reorder it)
 export const agreeHtml = () => `<label class="agree"><input type="checkbox" class="agree-cb">
-  <span>আমি ${link('terms', 'শর্তাবলি')}, ${link('privacy', 'প্রাইভেসি পলিসি')} ও ${link('refund', 'রিটার্ন ও রিফান্ড পলিসি')} পড়েছি এবং মেনে নিচ্ছি।</span></label>`;
+  ${isEn() ? `<span data-notr>I have read and accept the ${link('terms', 'Terms and Conditions')}, ${link('privacy', 'Privacy Policy')} and ${link('refund', 'Return and Refund Policy')}.</span>`
+    : `<span>আমি ${link('terms', 'শর্তাবলি')}, ${link('privacy', 'প্রাইভেসি পলিসি')} ও ${link('refund', 'রিটার্ন ও রিফান্ড পলিসি')} পড়েছি এবং মেনে নিচ্ছি।</span>`}</label>`;
 
 // true when ticked; otherwise the box is highlighted and the student is told why nothing happened
 export function agreed(scope, toast) {

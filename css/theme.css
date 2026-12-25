@@ -514,3 +514,8 @@ h1, h2 { font-weight: 700; letter-spacing: -.1px; }
 .cat-h { margin-top: 18px; }
 .sub-perk { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 700; color: #157f43; margin: 8px 0; } .sub-perk .i { flex: none; }
 [data-theme="dark"] .sub-perk { color: #5fd08f; }
+
+/* language switch: a small pill beside the theme button; it shows the other language */
+.topbar .lang-btn { display: grid; place-items: center; min-width: 36px; height: 30px; padding: 0 8px; border-radius: 999px; border: 1.5px solid currentColor; background: transparent; color: inherit; font: 700 12px/1 system-ui, sans-serif; letter-spacing: .3px; cursor: pointer; opacity: .9; }
+.topbar .lang-btn:hover { opacity: 1; background: color-mix(in srgb, currentColor 10%, transparent); }
+@media (max-width: 360px) { .topbar .lang-btn { min-width: 30px; padding: 0 6px; font-size: 11px; } }

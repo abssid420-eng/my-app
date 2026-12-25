@@ -1717,3 +1717,6 @@ html[data-theme="dark"] .ac-tgroup h3 span { color: #ffd66b; }
 .ac-pdfnote small { color: #5c566e; }
 [data-theme="dark"] .ac-pdfnote { background: #2a2540; border-color: #4a4170; color: #f1eefc; }
 [data-theme="dark"] .ac-pdfnote small { color: #c4bedb; }
+/* the version choice in the home bar: full width under শ্রেণি/বিভাগ on a phone when there is no admission row */
+.pick-bar:not(.pk-adm) .pk-ver { grid-column: 1 / -1; }
+@media (min-width: 720px) { .pick-bar:not(.pk-adm) { grid-template-columns: repeat(3, minmax(0, 240px)); } .pick-bar:not(.pk-adm) .pk-ver { grid-column: auto; } .pick-bar.pk-adm { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
