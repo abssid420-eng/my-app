@@ -178,14 +178,15 @@ async function claimInstallGift() {
 }
 window.addEventListener('appinstalled', () => { import('./install.js').then((m) => m.installedModal()); setTimeout(() => claimInstallGift(), 1500); });
 const installPage = () => import('./install.js').then((m) => m.renderInstall({ root, setTop, get settings() { return (user ? settings : guestSettings) || {}; } }));
-const installApp = () => import('./install.js').then((m) => m.installNow());
+const appSettings = () => (user ? settings : guestSettings) || {};
+const installApp = () => import('./install.js').then((m) => { m.setInstallSettings(appSettings()); return m.installNow(); });
 // header "install" button beside WhatsApp: only in the browser; the installed app (standalone) never shows it
 {
   const standalone = () => window.matchMedia('(display-mode: standalone)').matches || !!navigator.standalone;
   const ib = document.getElementById('instTop');
   if (ib) {
     ib.classList.toggle('hidden', standalone());
-    ib.onclick = () => installApp();
+    ib.onclick = () => import('./install-video.js').then((m) => m.installSheet(appSettings(), installApp));
     window.addEventListener('appinstalled', () => ib.classList.add('hidden'));
   }
 }

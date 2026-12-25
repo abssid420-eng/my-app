@@ -230,6 +230,7 @@ const ICON_PATHS = {
   wallet: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 9h14a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-3"/><circle cx="16" cy="12" r=".6"/><path d="M6 6l9-3 1 3"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
   play: '<circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l5.5-3.5z"/>',
+  pause: '<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>',
   fire: '<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/>',
   // navigation & chrome
   back: '<path d="M15 5l-7 7 7 7"/>',
