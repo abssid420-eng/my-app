@@ -2155,3 +2155,46 @@ html[data-theme="dark"] .hmr-hd { background: #241f12; border-color: #8a6d1f; } 
 .hmo-ret-tx b mark { background: #6d5df6; color: #fff; padding: 0 8px; border-radius: 6px; }
 .hmo-ret-ic { background: #17142a; color: #ffd66b; }
 html[data-theme="dark"] #root .hmo-ret { background: #2e2716; border-color: #ffd66b; }
+
+/* 2026-12-25 polish: what's inside each option, return stamp */
+.hmo-inc { display: flex; flex-wrap: wrap; gap: 4px 5px; margin-top: 7px; }
+.hmo-inc i { font-style: normal; font-size: 11.5px; font-weight: 600; line-height: 1.5; padding: 1px 8px 1px 6px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.hmo-inc i svg { width: 12px; height: 12px; flex: none; }
+.hmo-inc i.m { background: #efecff; color: #3b2fb8; }
+.hmo-inc i.s { background: #fff1c2; color: #6a4b00; }
+.hmo-inc i.v { background: #17142a; color: #ffd66b; }
+html[data-theme="dark"] .hmo-inc i.m { background: #2b2552; color: #d6d0ff; }
+html[data-theme="dark"] .hmo-inc i.s { background: #3a3014; color: #ffe08a; }
+html[data-theme="dark"] .hmo-inc i.v { background: #ffd66b; color: #17142a; }
+#root .hmo-opt .hmo-ot > b { line-height: 1.35; }
+
+#root .hmo-ret { align-items: center; gap: 14px; background: #fff7dc; border: 1.5px solid #f3c94a; box-shadow: 0 12px 26px -20px rgba(150, 100, 0, .6); padding: 16px; }
+.hmo-ret-st { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-content: center; text-align: center; color: #17142a; border: 2px solid #17142a; box-shadow: inset 0 0 0 3px #fff7dc, inset 0 0 0 4.5px #17142a; transform: rotate(-8deg); }
+.hmo-ret-st b { font-size: 26px; line-height: .95; font-weight: 800; }
+.hmo-ret-st small { font-size: 11px; font-weight: 700; letter-spacing: .5px; }
+#root .hmo-ret-tx { gap: 5px; }
+#root .hmo-ret-tx > b { font-size: 18px; color: #17142a; }
+#root .hmo-ret-tx > b mark { background: linear-gradient(transparent 52%, #c9c1ff 52%, #c9c1ff 92%, transparent 92%); color: inherit; padding: 0 2px; border-radius: 0; }
+#root .hmo-ret-tx > small { font-size: 13.5px; color: #4a4560; }
+.hmo-ret-pts { display: flex; flex-wrap: wrap; gap: 5px; }
+.hmo-ret-pts i { font-style: normal; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 7px; border-radius: 999px; background: #fff; color: #17142a; border: 1px solid #f0dc9a; }
+.hmo-ret-pts i svg { width: 13px; height: 13px; color: #6d5df6; }
+#root .hmo-ret-tx a { display: inline-flex; align-items: center; gap: 3px; text-decoration: none; color: #4b3cd6; font-size: 13px; }
+#root .hmo-ret-tx a svg { width: 14px; height: 14px; }
+html[data-theme="dark"] #root .hmo-ret { background: #2a2414; border-color: #8a6d1f; }
+html[data-theme="dark"] .hmo-ret-st { color: #ffd66b; border-color: #ffd66b; box-shadow: inset 0 0 0 3px #2a2414, inset 0 0 0 4.5px #ffd66b; }
+html[data-theme="dark"] #root .hmo-ret-tx > b { color: #fff; }
+html[data-theme="dark"] #root .hmo-ret-tx > b mark { background: linear-gradient(transparent 52%, #5b4be0 52%, #5b4be0 92%, transparent 92%); }
+html[data-theme="dark"] #root .hmo-ret-tx > small { color: #e9e6f7; }
+html[data-theme="dark"] .hmo-ret-pts i { background: #1d1a2b; color: #f1effa; border-color: #4a3f1f; }
+html[data-theme="dark"] .hmo-ret-pts i svg { color: #c4bbff; }
+html[data-theme="dark"] #root .hmo-ret-tx a { color: #c4bbff; }
+#root .hmo-opt > .hmo-inc { grid-column: 2 / -1; margin-top: -4px; }
+
+/* best-pick ribbon on the card's top edge */
+#root .hmo-opt.has-bd { position: relative; margin-top: 16px; border: 2px solid #6d5df6; box-shadow: 0 14px 28px -20px rgba(109, 93, 246, .8); }
+#root .hmo-opt > .hmo-badge { position: absolute; top: -12px; left: 14px; margin: 0; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 800; padding: 3px 11px 3px 9px; border-radius: 999px; background: #6d5df6; color: #fff; box-shadow: 0 0 0 3px var(--card, #fff); }
+#root .hmo-opt > .hmo-badge svg { width: 13px; height: 13px; color: #ffd66b; }
+html[data-theme="dark"] #root .hmo-opt.has-bd { border-color: #8b7dff; }
+html[data-theme="dark"] #root .hmo-opt > .hmo-badge { background: #8b7dff; color: #17142a; }
+html[data-theme="dark"] #root .hmo-opt > .hmo-badge svg { color: #17142a; }
