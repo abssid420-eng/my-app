@@ -244,6 +244,9 @@ $('#loginBtn').onclick = () => go('#/login');
 $('#bellBtn').onclick = () => go('#/notifs');
 
 // ---------------- boot ----------------
+// the offer page opened from an ad is drawn as soon as this code is in, before the database library has come
+// (from the copy of its products kept with the site); it is drawn again once the app is ready
+if (/^#\/hm(\?|$)/.test(location.hash)) import('./hm-offer.js').then((m) => m.renderHmOffer()).catch(() => {});
 (async function main() {
   try { S = await initStore(); an.setAnalyticsStore(S); } catch (e) {
     root.innerHTML = `<div class="card"><h2>সংযোগ হয়নি</h2><p>${esc(e.message)}</p><p class="muted">ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</p></div>`;
@@ -266,7 +269,10 @@ $('#bellBtn').onclick = () => go('#/notifs');
       if (kickedOut) { const k = kickedOut; kickedOut = false; showKicked(k); }
       return;
     }
-    root.innerHTML = '<div class="spinner"></div>';
+    // the offer page opened from an ad needs nothing of the account: it is drawn now, while the account loads
+    // (it is drawn again, as quickly, once the account is in)
+    if (/^#\/hm(\?|$)/.test(location.hash)) import('./hm-offer.js').then((m) => m.renderHmOffer()).catch(() => {});
+    else root.innerHTML = '<div class="spinner"></div>';
     try { localStorage.setItem('orbit_seen_user', '1'); } catch { /* private mode */ }
     const memberReady = loadMember();
     await startSessionGuard(u);

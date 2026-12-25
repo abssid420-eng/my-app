@@ -122,6 +122,7 @@ const PICK = [['main', 'শুধু মূল বই', 'অধ্যায়�
 
 // "২০ · ৬৩ · ১৯,২৫৮+": counted up from 0 the first time they are seen (once per visit)
 let counted = false;
+let revealed = false; // texts rise in once per visit, not again when the page is drawn a second time
 function countUp() {
   const els = [...document.querySelectorAll('.hmo-stats b')];
   if (!els.length || editing || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -169,7 +170,9 @@ export async function renderHmOffer() {
   if (!X.root.querySelector('.hm-shell')) X.root.innerHTML = '<div class="spinner"></div>';
   // Drawn at once from a copy of the offer's products and texts (this phone's last one, else hm/offer.json
   // kept with the site), while the database is asked behind it; the live data redraws the page if it differs.
-  const live = Promise.all([X.S.listCached('products', 'published', true), X.S.getOne('config', 'offerText').catch(() => null)])
+  // (the page may be drawn before the database is ready: the app draws it as soon as its code is in)
+  const store = () => (C().S ? Promise.resolve(C().S) : new Promise((res) => { const t = setInterval(() => { if (C().S) { clearInterval(t); res(C().S); } }, 80); }));
+  const live = store().then((S) => Promise.all([S.listCached('products', 'published', true), S.getOne('config', 'offerText').catch(() => null)]))
     .then(([prods, tx]) => ({ prods: prods.filter((x) => HM_ID.test(x.id)), tx: (tx || {}).hm || {} }));
   let snap = null;
   try { snap = JSON.parse(localStorage.getItem('hm_snap') || 'null'); } catch { /* none */ }
@@ -185,7 +188,7 @@ export async function renderHmOffer() {
   const cover = (id) => (P[id] && (P[id].cover || P[id].image) ? smallImg(P[id].cover || P[id].image) : '');
   const cfg = X.settings || {};
   // paying online first is offered when the shop has it on (the course then opens at once)
-  const online = !!(cfg.advOn && cfg.sslOn && X.S.startOrderPay);
+  const online = !!(cfg.advOn && cfg.sslOn && X.S && X.S.startOrderPay);
   const prof = X.profile || {};
   // Bangla or English Version: the student's own, else the language of the page
   const st = { pay: 'cod', ver: prof.ver === 'en' || document.documentElement.lang === 'en' ? 'ev' : 'bv', tab: 'combo', p1: 'none', p2: 'none', c1: false, c2: false };
@@ -360,7 +363,7 @@ export async function renderHmOffer() {
     const firstDraw = !drawn;
     drawn = true;
     countUp();
-    if (firstDraw) reveal(X.root);
+    if (firstDraw && !revealed) { revealed = true; reveal(X.root); try { performance.mark("hm-drawn"); } catch { /* old browser */ } }
     drawTot();
     if ($('#hd')) $('#hd').addEventListener('input', drawTot);
 
@@ -400,7 +403,7 @@ export async function renderHmOffer() {
     ['#hn', '#hp', '#hd', '#ha'].forEach((q) => $(q).addEventListener('input', keep));
     // a name and a right number without an order: kept for a call, and the visitor is told to Facebook
     // (InitiateCheckout with the hashed number when advanced matching is on) so an ad can find them again
-    watchLead(X.S, $('#hn'), $('#hp'), () => ({ title: lines.map((id) => (P[id] ? P[id].title : id)).join(', ') || 'উচ্চতর গণিত কম্বাইন্ড বুক (কিছু বাছেনি)', value: sub, src: 'hm-offer' }), (d) => {
+    if (X.S) watchLead(X.S, $('#hn'), $('#hp'), () => ({ title: lines.map((id) => (P[id] ? P[id].title : id)).join(', ') || 'উচ্চতর গণিত কম্বাইন্ড বুক (কিছু বাছেনি)', value: sub, src: 'hm-offer' }), (d) => {
       pixel.setUser({ phone: d.phone, name: d.name, district: $('#hd').value.trim() });
       if (!window.__hmLeadSent) { window.__hmLeadSent = 1; an.hit(['hmf_lead', `hmf_lead_${ch}`]); pixel.checkout(lines.map((id) => ({ id, qty: 1, price: price(id) })), sub); pixel.lead('hm-offer', sub); }
     });
