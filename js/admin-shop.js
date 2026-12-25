@@ -50,6 +50,7 @@ const syncTrack = (o, patch) => { if (o && o.code && (o._col || 'orders') === 'g
 // a book that comes with practice: when an account order is delivered, the book's subjects open
 // in the student's MCQ app (wallets/{uid}.owned = ['hsc_physics1', …]; the database honours it)
 async function grantUnlocks(o) {
+  await grantCourses(o);
   if (!o || !o.uid || o.unlocked) return;
   try {
     const subs = new Set();
@@ -60,6 +61,22 @@ async function grantUnlocks(o) {
     await S().setOne(o._col || 'orders', o.id, { unlocked: true });
     S().notify(o.uid, 'বইয়ের সাথে MCQ প্র্যাকটিস খুলে গেছে!', 'তোমার কেনা বইয়ের বিষয়ের সব অধ্যায় এখন অ্যাপে ফ্রি — প্র্যাকটিস শুরু করো।', '#/');
   } catch (e) { toast('প্র্যাকটিস খোলা যায়নি: ' + e.message, 'bad'); }
+}
+// a video course sold with the books (#/hm, cash on delivery): when the order is delivered the course opens
+// in the account of the order's mobile number (products/{id}.courses = [courseId]); no account yet → it waits
+// (the order keeps courseWait) and opens on the next delivery check once the buyer signs up with that number
+async function grantCourses(o) {
+  if (!o || o.coursesGiven) return;
+  try {
+    const cids = new Set();
+    for (const it of books.itemsOf(o)) { const p = await S().getOne('products', it.id).catch(() => null); for (const c of (p && p.courses) || []) cids.add(c); }
+    if (!cids.size) return;
+    const uid = o.uid || await uidOfPhone(phoneOf(o));
+    if (!uid) { o.courseWait = true; await S().setOne(o._col || 'orders', o.id, { courseWait: true, rewardsDue: true }); toast(`কোর্স চালু হয়নি: ${o.phone} নম্বরে কোনো অ্যাকাউন্ট নেই — ছাত্র এই নম্বরে অ্যাকাউন্ট খুললে পরের বার নিজে চালু হবে`, 'bad'); return; }
+    for (const c of cids) await S().grantCourse(uid, `course_${c}`, true);
+    await S().setOne(o._col || 'orders', o.id, { coursesGiven: true, courseWait: false });
+    S().notify(uid, 'ভিডিও কোর্স খুলে গেছে!', 'তোমার অর্ডারের উচ্চতর গণিত কোর্স এখন "আমার কোর্স"-এ।', '#/courses/mine');
+  } catch (e) { toast('কোর্স চালু করা যায়নি: ' + e.message, 'bad'); }
 }
 // cashback: an account order that is delivered gives back a part of the book price to the wallet (once)
 // days that come with an order: each different book once (perks.js)
@@ -253,7 +270,7 @@ export async function autoSyncCouriers() {
     // parcels the Google script marked delivered still owe their referral, cashback, commission and
     // practice unlock: those are money rules and stay here
     const due = (await Promise.all(['orders', 'guestOrders'].map((col) => S().list(col, 'rewardsDue', true).then((l) => l.map((o) => ({ ...o, _col: col }))).catch(() => [])))).flat();
-    for (const o of due) { try { await payReferral(o); await payCashback(o); await noteCommission(o); await grantUnlocks(o); await S().setOne(o._col, o.id, { rewardsDue: false }); n += 1; } catch { /* next time */ } }
+    for (const o of due) { try { await payReferral(o); await payCashback(o); await noteCommission(o); await grantUnlocks(o); await S().setOne(o._col, o.id, { rewardsDue: !!o.courseWait }); n += 1; } catch { /* next time */ } }
     const cour = await S().getOne('secrets', 'courier').catch(() => null);
     const sf = cour && cour.sfKey && cour.sfSecret ? cour : null;
     const rx = rxConfig(cour);

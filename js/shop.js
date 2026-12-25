@@ -24,7 +24,8 @@ const owns = (ref) => { const w = C.wallet(); return !!(w && w.paid && w.paid[re
 const buyError = (e) => toast(e.message, 'bad');
 
 // sample items (demo: true) are only for the owner/teachers to see how things look; never sold
-export const visible = (x) => !x.demo || !!C.staff;
+// hidden: sold only on its own offer page (e.g. the course lines of #/hm), not listed in the shop
+export const visible = (x) => (!x.demo || !!C.staff) && !x.hidden;
 // a teacher with the admin panel open in the last 3 minutes is "online"
 export const isOnline = (t) => !!t.demoOnline || (t.lastSeen > 0 && Date.now() - t.lastSeen < 3 * 60000);
 const onDot = (t) => (isOnline(t) ? '<i class="on-dot" title="এখন অনলাইনে"></i>' : '');

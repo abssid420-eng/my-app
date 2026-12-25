@@ -50,7 +50,7 @@ export async function renderLanding(ctx) {
   const chapters = new Set(keys.map((k) => k.split('.')[0])).size;
   const subjects = new Set(keys.map((k) => k.split('.')[0].split('_').slice(0, 2).join('_'))).size;
   const cs = courses.filter((c) => !c.demo).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 10);
-  const ps = prods.filter((p) => !p.demo).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 12);
+  const ps = prods.filter((p) => !p.demo && !p.hidden).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 12);
   const monthly = (st.prices && st.prices.monthly) || 500;
   const yearly = (st.prices && st.prices.yearly) || monthly * 6;
   const free = st.freeChapters ?? 10;
