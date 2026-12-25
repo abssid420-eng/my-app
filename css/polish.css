@@ -1995,3 +1995,4 @@ html[data-theme="dark"] .is-gift b { color: #ffd66b; } html[data-theme="dark"] .
 @media (prefers-reduced-motion: reduce) { .iv-scr, .iv-dlg, .iv-sh { transition: none; } }
 .iv-prompt, .iv-sheet { background: transparent; }
 .iv-big.end { inset: auto 14px 14px auto; width: 46px; height: 46px; } .iv-big.end svg { width: 24px; height: 24px; }
+

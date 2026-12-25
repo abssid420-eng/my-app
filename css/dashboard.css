@@ -204,3 +204,24 @@ body:has(main .hello) .bnav button.on::before { background: var(--ink); }
 
 .plan-end { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; text-decoration: none; color: var(--text); border-left: 4px solid #f2b63d !important; }
 .plan-end small { display: block; color: var(--muted); } .plan-end .i { flex: none; color: #b7791f; }
+
+/* admin: landing pages */
+.al-head h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; } .al-head h2 svg { width: 22px; height: 22px; }
+.al-h { margin: 18px 4px 10px; font-size: 16px; }
+.al-list { display: grid; gap: 12px; }
+.al-card { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: start; }
+.al-img { width: 100%; border-radius: 12px; aspect-ratio: 1200 / 630; object-fit: cover; }
+.al-body b { display: block; font-size: 17px; } .al-body > small { display: block; margin-top: 2px; }
+.al-link { margin: 10px 0 8px; } .al-link code { display: inline-block; padding: 6px 10px; border-radius: 8px; background: #ecebff; font-size: 14px; word-break: break-all; }
+.al-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.al-num { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.al-num > span { padding: 8px; border-radius: 12px; background: #f6f5fb; text-align: center; }
+.al-num b { display: block; font-size: 18px; font-family: Inter, var(--font, sans-serif); } .al-num small { font-size: 11.5px; color: var(--muted); }
+html[data-theme="dark"] .al-num > span { background: #1c1834; }
+.al-tip { margin: 10px 0 0; } .al-tip code { font-size: 12px; }
+@media (max-width: 720px) { .al-card { grid-template-columns: 1fr; } .al-num { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.al-t { font-size: 17px; font-weight: 800; } .al-s { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.al-h small { font-weight: 500; font-size: 13px; }
+.al-card { grid-template-columns: minmax(0, 260px) 1fr; } .al-img { max-width: 360px; }
+@media (max-width: 720px) { .al-card { grid-template-columns: 1fr; } }
+html[data-theme="dark"] .al-link code { background: #221f3d; color: #e9e6f7; }

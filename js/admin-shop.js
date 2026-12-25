@@ -15,6 +15,8 @@ const levelOpts = (v) => `<option value="">সব লেভেল</option><optio
 const refundOnce = (uid, amount, note, col, id, patch) => S().credit(uid, amount, 'refund', note, C.adminName(), { txId: `refund_${col}_${id}`, mark: { col, id, flag: 'refunded', patch: { refunded: true, ...patch } } });
 
 // =================== courses ===================
+// the one-book landing page builder, also shown under "ল্যান্ডিং পেজ" in the menu
+export const renderLandingBuilder = (el) => import('./admin-lp.js').then((m) => m.renderLanding(el, C, () => renderLandingBuilder(el)));
 export const renderCoursesAdmin = (v) => import('./admin-course-hub.js').then((m) => m.renderCourseHub(v, C));
 export const demoPanel = (done) => import('./admin-demo.js').then((m) => m.demoPanel(C, done));
 // =================== books, materials & orders ===================
