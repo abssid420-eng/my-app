@@ -401,6 +401,7 @@ async function guestRoute() {
     case 'book': return bookshop.renderBook(parts[1]);
     case 'cart': return bookshop.renderCart();
     case 'hm': return import('./hm-offer.js').then((m) => m.renderHmOffer());
+    case 'hm-return': return import('./hm-offer.js').then((m) => m.renderHmReturn());
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);
     case 'privacy': return go('#/page/privacy');
@@ -977,6 +978,7 @@ function route() {
     case 'book': return bookshop.renderBook(parts[1]);
     case 'cart': return bookshop.renderCart();
     case 'hm': return import('./hm-offer.js').then((m) => m.renderHmOffer());
+    case 'hm-return': return import('./hm-offer.js').then((m) => m.renderHmReturn());
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);
     case 'privacy': return go('#/page/privacy');

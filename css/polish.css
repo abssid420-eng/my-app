@@ -2133,3 +2133,16 @@ html[data-theme="dark"] mark.hmo-pp { background: linear-gradient(transparent 52
 .hmo-ret-tx a { font-size: 12.5px; font-weight: 700; color: #5b4be0; text-decoration: underline; }
 html[data-theme="dark"] .hmo-ret { background: #241f12; border-color: #8a6d1f; }
 html[data-theme="dark"] .hmo-ret-tx b { color: #ffd66b; } html[data-theme="dark"] .hmo-ret-tx small { color: #e9e6f7; } html[data-theme="dark"] .hmo-ret-tx a { color: #c4bbff; }
+
+/* the Combined Book's return rules (#/hm-return) */
+.hmr { max-width: 760px; margin: 0 auto; display: grid; gap: 12px; }
+.hmr-hd { display: flex; gap: 14px; align-items: flex-start; padding: 18px; border-radius: 20px; background: #fffdf3; border: 1.5px solid #ffd66b; }
+.hmr-hd h1 { margin: 0 0 4px; font-size: 22px; color: #17142a; } .hmr-hd p { margin: 0; color: #4a4560; line-height: 1.6; }
+.hmr-sec h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 17px; }
+.hmr-sec h2 i { font-style: normal; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #6d5df6; color: #fff; font-size: 13px; flex: none; }
+.hmr-sec ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.65; font-size: 14.5px; }
+.hmr-call { display: grid; gap: 6px; } .hmr-call a[href^="tel"] { font-weight: 800; }
+.hmr-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.hmr-foot { text-align: center; }
+html[data-theme="dark"] .hmr-hd { background: #241f12; border-color: #8a6d1f; } html[data-theme="dark"] .hmr-hd h1 { color: #ffd66b; } html[data-theme="dark"] .hmr-hd p { color: #e9e6f7; }
+#root .hmr-sec h2 { display: flex; align-items: center; gap: 8px; }

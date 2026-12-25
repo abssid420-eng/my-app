@@ -263,8 +263,8 @@ export async function renderHmOffer() {
         ${lines.some((id) => id.startsWith('crs-') || id.startsWith('cpl-')) ? `<p class="hmo-note">${ic('sparkle')} কোর্স খুলবে অর্ডারের মোবাইল নম্বরের অ্যাকাউন্টে — অনলাইনে পেমেন্ট করলে সাথে সাথে, ক্যাশ অন ডেলিভারিতে বই পৌঁছানোর পর; খুললেই SMS যাবে। অ্যাকাউন্ট না থাকলে এই নম্বর দিয়ে খুলে নিও, তখনই কোর্স খুলে যাবে।</p>` : ''}
         <div class="hmo-ret">
           <span class="hmo-ret-ic">${ic('shield')}</span>
-          <span class="hmo-ret-tx"><b>${E('retH', '৭ দিনের ইজি রিটার্ন')}</b><small>${E('retS', 'বই বা কোর্স পরে পছন্দ না হলে ৭ দিনের মধ্যে সহজে ফেরত দিতে পারবে। শুধু WhatsApp-এ অর্ডার নম্বর জানালেই হবে।')}</small>
-            <a href="/#/page/refund" target="_blank" rel="noopener">${E('retL', 'রিটার্ন ও রিফান্ড পলিসি')}</a></span>
+          <span class="hmo-ret-tx"><b>${E('retH', '৭ দিনের ইজি রিটার্ন')}</b><small>${E('retS', 'বই বা কোর্স পরে পছন্দ না হলে ৭ দিনের মধ্যে সহজে ফেরত দিতে পারবে, টাকা ৪৮ ঘণ্টায় ফেরত। বই ঠিক অবস্থায় (দাগ বা ছেঁড়া ছাড়া) থাকতে হবে।')}</small>
+            <a href="#/hm-return">${E('retL', 'ফেরতের নিয়ম দেখো')}</a></span>
         </div>
         <div class="card hmo-form">
           <div class="form-row"><label class="field"><span>নাম</span><input id="hn" autocomplete="name" value="${esc(fv('n', last.name || prof.name))}"></label>
@@ -409,3 +409,55 @@ export async function renderHmOffer() {
   draw();
   pixel.viewProduct({ id: 'hm-offer', title: 'HM Combined Book offer', price: 2499 });
 }
+
+// ---------- the 7-day easy return rules of the Combined Book and its courses (#/hm-return) ----------
+const RET = [
+  ['কবে ফেরত দেওয়া যাবে', [
+    'বই হাতে পাওয়ার <b>৭ দিনের মধ্যে</b> জানাতে হবে।',
+    'বই ছাড়া শুধু কোর্স কিনলে: কেনার ৭ দিনের মধ্যে জানাতে হবে।',
+  ]],
+  ['বইয়ের অবস্থা কেমন থাকতে হবে', [
+    'বইয়ের ভেতরে কোনো <b>দাগ দেওয়া যাবে না</b> — কলম, পেন্সিল বা হাইলাইটার, কিছুই না।',
+    'কোনো <b>পাতা ছেঁড়া যাবে না</b>, ভাঁজ বা কাটা থাকবে না।',
+    'বইয়ের <b>কোনো রকম ক্ষতি করা যাবে না</b> — ভেজা, ময়লা বা মলাট নষ্ট হলে ফেরত নেওয়া হবে না।',
+    'সেট কিনলে সেটের সব বই একসাথে ফেরত দিতে হবে।',
+  ]],
+  ['কীভাবে ফেরত দেবে', [
+    'আগে ফোন বা WhatsApp-এ (০১৯৪০৩৯৭৭০৩) অর্ডার নম্বর দিয়ে জানাবে।',
+    'বই বা কোর্সের <b>কী পছন্দ হয়নি</b>, সেটা একটা কাগজে লিখে বইয়ের সাথে দেবে।',
+    'বই <b>ডগরমুড়া, সাভার, ঢাকা</b>-য় আমাদের ঠিকানায় হোম ডেলিভারি করে পাঠাতে হবে: ১৫, মোস্তফা মিয়া প্লাজা, ২৭ চাপাইন রোড, ডগরমুড়া (শাহবাগ ৩ রাস্তার মোড়), সাভার, ঢাকা ১৩৪৩। পাঠানোর খরচ ক্রেতার।',
+  ]],
+  ['কত টাকা, কবে ফেরত পাবে', [
+    'বই আমাদের হাতে পৌঁছে ঠিক অবস্থায় পেলে দামের <b>প্রায় ৭০%</b> টাকা ফেরত পাবে। ডেলিভারি চার্জ ফেরত হয় না।',
+    'বই হাতে পাওয়ার <b>৪৮ ঘণ্টার মধ্যে</b> টাকা পৌঁছে যাবে — বিকাশ, নগদ বা রকেটে (অনলাইনে দিলে যে মাধ্যমে দিয়েছিলে, সেখানে)।',
+    'কোর্স ফেরত দিলে কোর্সের অ্যাক্সেস বন্ধ হয়ে যাবে; শুধু কোর্স কিনলে জানানোর ৪৮ ঘণ্টার মধ্যে টাকা ফেরত।',
+  ]],
+  ['আরও কিছু নিয়ম', [
+    'ভুল বই, ছাপার ভুল বা ছেঁড়া বই এলে বই হাতে পাওয়ার ৩ দিনের মধ্যে ছবিসহ জানালে <b>বিনা খরচে বদলে দেওয়া হবে</b> — এটা ওপরের ৭০% নিয়মের বাইরে।',
+    'কম্বো বা সেটের একটা অংশ ফেরত দিলে, কম্বোর ছাড় বাদ দিয়ে শুধু ওই অংশের দামের হিসাবে টাকা ফেরত হবে।',
+    'একটা অর্ডার একবারই ফেরত দেওয়া যাবে।',
+    'বইয়ের সাথে পাওয়া গিফট কোড ফেরত দিলে ওই কোডের সুবিধা বন্ধ হয়ে যাবে।',
+  ]],
+];
+
+const RET_EN = [
+  ['When you can return', ['Tell us within <b>7 days</b> of getting the books.', 'Course bought without the books: tell us within 7 days of buying.']],
+  ['What the books must be like', ['<b>No marks</b> inside the books — no pen, pencil or highlighter.', '<b>No torn pages</b>, no folds or cuts.', '<b>No damage of any kind</b> — wet, dirty or broken covers are not taken back.', 'A set is returned as a whole set.']],
+  ['How to return', ['First call or WhatsApp us (01940397703) with your order number.', 'Write on a sheet <b>what you did not like</b> about the book or the course, and send it with the books.', 'Send the books by home delivery to our address in <b>Dogormura, Savar, Dhaka</b>: 15, Mostafa Mia Plaza, 27 Chapain Road, Dogormura (Shahbag 3-road crossing), Savar, Dhaka 1343. The sender pays the delivery.']],
+  ['How much, and when', ['When the books reach us in good shape you get <b>about 70%</b> of the price back. The delivery charge is not returned.', 'The money reaches you <b>within 48 hours</b> of the books reaching us — by bKash, Nagad or Rocket (or the way you paid online).', 'A returned course is closed; for a course bought alone the money comes within 48 hours of telling us.']],
+  ['A few more rules', ['A wrong, misprinted or torn copy reported with a photo within 3 days is <b>replaced free</b> — outside the 70% rule.', 'Returning part of a combo or set: the money is worked out on that part\'s own price, without the combo discount.', 'An order can be returned once.', 'A gift code that came with the book stops working when the book is returned.']],
+];
+
+export function renderHmReturn() {
+  const X = C();
+  X.setTop('ফেরতের নিয়ম', true);
+  const en = isEn();
+  X.root.innerHTML = `<div class="hmr">
+    <div class="hmr-hd" data-notr><span class="hmo-ret-ic">${ic('shield')}</span><div><h1>${en ? '7-day easy return' : '৭ দিনের ইজি রিটার্ন'}</h1><p>${en ? 'For the Higher Math Combined Book and its video course. Did not like it? Return it — just keep to these few rules.' : 'উচ্চতর গণিত কম্বাইন্ড বুক আর এর ভিডিও কোর্সের জন্য। পছন্দ না হলে ফেরত দিতে পারবে — শুধু এই কয়টা নিয়ম মানতে হবে।'}</p></div></div>
+    ${(en ? RET_EN : RET).map(([h, list], i) => `<section class="card hmr-sec" data-notr><h2><i>${toBn(i + 1)}</i> ${h}</h2><ul>${list.map((x) => `<li>${x}</li>`).join('')}</ul></section>`).join('')}
+    <div class="card hmr-call"><b>প্রয়োজনে যোগাযোগ</b><span>ফোন ও WhatsApp: <a href="tel:01940397703">০১৯৪০৩৯৭৭০৩</a></span>
+      <div class="hmr-btns"><a class="btn" href="https://wa.me/8801940397703?text=${encodeURIComponent('আসসালামু আলাইকুম, কম্বাইন্ড বুক ফেরতের বিষয়ে জানতে চাই।')}" target="_blank" rel="noopener">WhatsApp-এ লেখো</a><a class="btn ghost" href="#/hm">অফার পাতায় ফেরো</a></div></div>
+    <p class="small muted hmr-foot">বাকি সব পণ্যের জন্য সাইটের <a href="#/page/refund">রিটার্ন ও রিফান্ড পলিসি</a> প্রযোজ্য।</p>
+  </div>`;
+}
+
