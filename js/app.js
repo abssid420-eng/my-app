@@ -64,6 +64,7 @@ import {
   questionHtml, explHtml, progressBar, LABELS, setTheme, initTheme, stimUnits, pickGrouped, spreadTopics, stimLayout, openVideo,
 } from './ui.js';
 import { hooks } from './hooks.js';
+import { followVersion as langFollow } from './i18n.js';
 import { initOpens, ensureOpen, setOpenCap, todayLeft } from './opens.js';
 
 initTheme();
@@ -304,6 +305,7 @@ $('#bellBtn').onclick = () => go('#/notifs');
     }
     if (!profile.phone) return renderPhoneStep();
     if (!profile.ver || !profile.level || !profile.group || !profile.track) return renderOnboarding();
+    langFollow(profile.ver);
     route();
   });
 })();
@@ -641,6 +643,7 @@ function renderOnboarding(fromProfile = false) {
       if (st.level === 'ssc') st.track = 'board';
       Object.assign(profile, st);
       await S.saveProfile(user.uid, { ver: st.ver, level: st.level, group: st.group, track: st.track });
+      langFollow(st.ver);
       $('#menuBtn').classList.remove('hidden');
       toast('ঠিক আছে! এবার একটা বিষয় বেছে নাও', 'ok');
       if (fromProfile) go('#/'); else route();
@@ -1191,7 +1194,7 @@ function renderHome() {
     const slot = $('#pickSlot'); if (!slot) return;
     slot.innerHTML = hp.pickBarHtml(profile);
     hp.bindPickBar({ S, profile, hasTrack: (t) => Object.keys(index).some((k) => k.includes(`.${t}`)),
-      save: async (patch) => { Object.assign(profile, patch); await S.saveProfile(user.uid, patch); renderHome(); } });
+      save: async (patch) => { Object.assign(profile, patch); await S.saveProfile(user.uid, patch); if (patch.ver) langFollow(patch.ver); renderHome(); } });
     if (!admMode) return;
     await hp.unitCard($('#unitSlot'), { S, profile, go });
     // only the subjects the chosen unit asks for

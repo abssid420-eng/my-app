@@ -5,7 +5,16 @@ const KEY = 'orbit-lang';
 export const uiLang = () => { try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'bn'; } catch { return 'bn'; } };
 export const isEn = () => uiLang() === 'en';
 export function setLang(l) {
-  try { localStorage.setItem(KEY, l === 'en' ? 'en' : 'bn'); } catch { /* private mode: this visit only */ }
+  try { localStorage.setItem(KEY, l === 'en' ? 'en' : 'bn'); localStorage.setItem(KEY + '-own', '1'); } catch { /* private mode: this visit only */ }
+  location.reload();
+}
+// The app's language and the student's version are separate choices. Until the student picks a language
+// with the EN / বাং button, it follows the version: বাংলা ভার্সন → Bangla, English Version → English.
+export function followVersion(ver) {
+  try { if (localStorage.getItem(KEY + '-own')) return; } catch { return; }
+  const want = ver === 'en' ? 'en' : 'bn';
+  if (uiLang() === want) return;
+  try { localStorage.setItem(KEY, want); } catch { return; }
   location.reload();
 }
 
