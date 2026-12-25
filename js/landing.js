@@ -20,6 +20,15 @@ const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return
 const every = (fn, ms) => { const t = setInterval(fn, ms); timers.push(t); return t; };
 export function stopLanding() { timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); timers = []; if (X && X.root) delete X.root.dataset.lp; }
 
+// background pictures marked data-bg load when they are about to scroll into view
+function lazyBg(box) {
+  const els = [...box.querySelectorAll('[data-bg]')];
+  const show = (el) => { el.style.backgroundImage = `url('${el.dataset.bg}')`; el.removeAttribute('data-bg'); };
+  if (!('IntersectionObserver' in window)) { els.forEach(show); return; }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); show(e.target); } }), { rootMargin: '300px 0px' });
+  els.forEach((el) => io.observe(el));
+}
+
 export async function renderLanding(ctx) {
   X = ctx;
   stopLanding();
@@ -52,7 +61,8 @@ export async function renderLanding(ctx) {
   const bs = ps.map(eff);
   const top = bs[0];
   const off = (p) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0);
-  const cover = (p) => (p.cover ? `style="background-image:url('${esc(smallImg(p.cover))}')"` : ''); // small copy: a card needs no full-size cover
+  // small copy: a card needs no full-size cover; drawn only when the card comes near the screen (first open is lighter)
+  const cover = (p) => (p.cover ? `data-bg="${esc(smallImg(p.cover))}"` : '');
   const gift = st.giftText || 'বইয়ের সাথে অ্যাপ সাবস্ক্রিপশন ফ্রি — অ্যাকাউন্ট থাকলে বই পৌঁছালে নিজে থেকে যোগ হয়, নতুন হলে বইয়ের কোড বসাও';
   const booksHero = top ? `
   <section class="lp-bk">
@@ -197,6 +207,7 @@ export async function renderLanding(ctx) {
     $$('#hpGrid [data-c]').forEach((b) => b.onclick = () => X.go('#/course/' + b.dataset.c));
   };
   drawCourses('');
+  lazyBg(root);
   $$('[data-pill]', root).forEach((b) => b.onclick = () => { $$('[data-pill]', root).forEach((x) => x.classList.toggle('on', x === b)); drawCourses(b.dataset.pill); $('#hpCourses').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   // links inside the page
   $$('.hp-cats [data-cf]', root).forEach((a) => a.addEventListener('click', () => sessionStorage.setItem('orbit_cf', a.dataset.cf)));

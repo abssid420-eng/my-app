@@ -923,7 +923,8 @@ function route() {
   const runTex = tex.runningTex();
   if (runTex && !(parts[0] === 'texx' && parts[1] === runTex.eid)) { go('#/texx/' + runTex.eid); return; }
   // free chapters / subscription: ask before a chapter opens
-  if ((parts[0] === 'c' || parts[0] === 'practice') && parts[1] && plusReady && !plus.access(parts[1]).ok) {
+  // (a chapter that does not exist is not asked about: its page sends the student home)
+  if ((parts[0] === 'c' || parts[0] === 'practice') && parts[1] && index[parts[1]] && plusReady && !plus.access(parts[1]).ok) {
     root.innerHTML = '<div class="spinner"></div>';
     plus.guardChapter(parts[1]).then((ok) => { if (ok) route(); else if (history.length > 1) history.back(); else go('#/'); });
     return;

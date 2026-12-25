@@ -1720,3 +1720,6 @@ html[data-theme="dark"] .ac-tgroup h3 span { color: #ffd66b; }
 /* the version choice in the home bar: full width under শ্রেণি/বিভাগ on a phone when there is no admission row */
 .pick-bar:not(.pk-adm) .pk-ver { grid-column: 1 / -1; }
 @media (min-width: 720px) { .pick-bar:not(.pk-adm) { grid-template-columns: repeat(3, minmax(0, 240px)); } .pick-bar:not(.pk-adm) .pk-ver { grid-column: auto; } .pick-bar.pk-adm { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* segmented tabs never push the page wider: on a small phone the labels shrink and wrap (English labels are longer) */
+#root .seg button { min-width: 0; flex: 1 1 0; }
+@media (max-width: 380px) { #root .seg { gap: 3px; padding: 3px; } #root .seg button { padding: 8px 4px; gap: 4px; font-size: 12.5px; line-height: 1.2; text-align: center; white-space: normal; } #root .seg button svg { flex: none; width: 15px; height: 15px; } }
