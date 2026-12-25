@@ -1,3 +1,4 @@
+import { isEn as isEnUi, tr as trUi } from './i18n.js';
 import { initStore, normalizePhone, looksLikePhone } from './store.js';
 import { formHtml } from './form.js';
 import { paywallOn } from './campaigns.js';
@@ -1041,7 +1042,7 @@ function levelSubjects(level, track) {
 }
 const SUBJ_ICONS = { physics: '⚛️', chemistry: '🧪', biology: '🧬', math: '➗', hmath: '📐', ict: '💻', bangla: '📖', english: '🔤', science: '', history: '🏛️', geography: '🌍', economics: '💹', civics: '⚖️', accounting: '🧾', finance: '🏦', business: '', management: '', marketing: '🏭', islam: '☪️', hindu: '🕉️', agri: '🌾', bgs: '🇧🇩', sociology: '👥', logic: '🧠', statistics: '', ihistory: '🕌' };
 // first letter of the subject name (with its vowel sign), e.g. পদার্থবিজ্ঞান -> প
-const monogram = (name) => (name.match(/^[\u0980-\u09FF][\u09BE-\u09CC\u0981-\u0983]?|^[A-Za-z]/) || [name[0]])[0];
+const monogram = (name0) => { const name = isEnUi() ? trUi(name0) : name0; return (name.match(/^[\u0980-\u09FF][\u09BE-\u09CC\u0981-\u0983]?|^[A-Za-z]/) || [name[0]])[0]; };
 const iconOf = (id) => SUBJ_ICONS[id.replace(/[12]$/, '')] || SUBJ_ICONS[Object.keys(SUBJ_ICONS).find((k) => id.startsWith(k))] || '';
 
 // standard switcher; never mixes standards, just changes which bank you work in

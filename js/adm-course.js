@@ -1,3 +1,4 @@
+import { isEn as isEnUi, tr as trUi } from './i18n.js';
 // The admission (unit) course, in four steps (opens instead of the ordinary classroom for a course
 // of level "admission" that is linked to an admission exam):
 //   ধাপ ১ চান্সপ্রাপ্তদের পরামর্শ ও ইউনিট রিভিউ — videos and a review of each subject
@@ -26,7 +27,7 @@ const num = (n) => toBn(Math.round(n * 100) / 100);
 const TONES = ['lav', 'mint', 'coral', 'sun'];
 // the board home page's subject colours and first-letter mark (app.js)
 const HUES = [210, 165, 30, 340, 260, 190, 120, 15];
-const monogram = (name) => (name.match(/^[\u0980-\u09FF][\u09BE-\u09CC\u0981-\u0983]?|^[A-Za-z]/) || [name[0]])[0];
+const monogram = (name0) => { const name = isEnUi() ? trUi(name0) : name0; return (name.match(/^[\u0980-\u09FF][\u09BE-\u09CC\u0981-\u0983]?|^[A-Za-z]/) || [name[0]])[0]; };
 // model tests may come in groups (e.g. medical: one paper, a whole subject, then the full exam's standard)
 export const TEST_GROUPS = [['paper', 'পেপার ফাইনাল', 'একটা পত্রের পুরো সিলেবাস'], ['subject', 'সাবজেক্ট ফাইনাল', 'একটা বিষয়ের দুই পত্র একসাথে'], ['medical', 'মেডিকেল স্ট্যান্ডার্ড', 'আসল ভর্তি পরীক্ষার মতো সব বিষয় মিলিয়ে'], ['full', 'পূর্ণাঙ্গ মডেল টেস্ট', 'আসল পরীক্ষার মানবণ্টনে']];
 const groupedTests = (tests, card) => {
