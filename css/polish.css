@@ -2272,3 +2272,58 @@ html[data-theme="dark"] #root .hmo-stats b { color: #b3a9ff; }
 .hmo-one-bar { width: 100%; }
 @media (max-width: 380px) { .hmo-six-row > .hmo-one { width: 100%; } }
 @media (max-width: 480px) { .hmo-six-row { grid-template-columns: minmax(0, 1fr) 40px 100px; } .hmo-six-row > .hmo-one { width: 100%; } #root .hmo-spines .sp b { padding: 0 8px; font-size: 12px; } }
+
+/* v7: option cards — bigger text, less empty space, price in two short lines */
+#root .hmo-opt { padding: 14px 16px; gap: 10px 14px; border-radius: 18px; }
+#root .hmo-ot { gap: 3px; }
+#root .hmo-ot > b { font-size: 18.5px; line-height: 1.3; }
+#root .hmo-ot > small { font-size: 14.5px; line-height: 1.45; }
+#root .hmo-pr { gap: 3px; }
+#root .hmo-pr > b { font-size: 25px; line-height: 1.05; font-weight: 800; }
+.hmo-was { display: flex; align-items: center; justify-content: flex-end; gap: 6px; white-space: nowrap; }
+.hmo-was s { font-size: 13.5px; color: var(--muted); }
+#root .hmo-was .hmo-off { display: inline-block; margin: 0; font-size: 12.5px; padding: 2px 9px; }
+#root .hmo-opt > .hmo-inc { margin-top: -2px; gap: 6px; }
+#root .hmo-inc i { font-size: 13px; padding: 3px 10px 3px 8px; }
+#root .hmo-inc i svg { width: 14px; height: 14px; }
+#root .hmo-ad-row { padding: 12px 14px; }
+#root .hmo-ad-t b { font-size: 16px; line-height: 1.35; }
+#root .hmo-ad-t small { font-size: 13.5px; line-height: 1.45; }
+#root .hmo-ad-p b { font-size: 19px; font-family: "Baloo Da 2", "Hind Siliguri", sans-serif; }
+#root .hmo-ad-p s { font-size: 13px; }
+#root .hmo-sec > h3 { font-size: 19px; margin-bottom: 4px; }
+@media (max-width: 480px) {
+  #root .hmo-opt { padding: 13px 13px; gap: 8px 10px; }
+  #root .hmo-ot > b { font-size: 16.5px; }
+  #root .hmo-ot > small { font-size: 13.5px; }
+  #root .hmo-pr > b { font-size: 21px; }
+  .hmo-was { flex-direction: column; align-items: flex-end; gap: 3px; }
+  #root .hmo-inc i { font-size: 12px; padding: 2px 8px 2px 6px; }
+}
+
+/* v7b: the numbers' own text took the label's small size; why-points read clearly */
+#root .hmo-stats b span, #root .hmo-stats b [data-ed] { font: inherit; color: inherit; }
+#root .hmo-stats { margin: 22px 0 4px; padding: 16px 8px; border-radius: 18px; background: color-mix(in srgb, #6d5df6 6%, var(--card, #fff)); border: 1px solid color-mix(in srgb, #6d5df6 14%, transparent); gap: 0; }
+#root .hmo-stats > span + span { border-left: 1px dashed color-mix(in srgb, #6d5df6 30%, transparent); }
+#root .hmo-why-pts b { font-size: 17.5px; color: var(--text); font-weight: 700; }
+#root .hmo-why-pts span { font-size: 14.5px; color: color-mix(in srgb, var(--text) 78%, transparent); }
+@media (min-width: 720px) {
+  #root .hmo-why-pts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  #root .hmo-why-pts li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  #root .hmo-why-pts li { padding: 14px 16px; gap: 14px; }
+}
+@media (min-width: 1000px) { #root .hmo-why-pts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#root .hmo-sol2 { margin-top: 14px; }
+#root .hmo-sol2 p { font-size: 14.5px; }
+#root .hmo-stats { grid-template-columns: 1fr 1fr 1.5fr; }
+#root .hmo-stats b { white-space: nowrap; font-size: clamp(26px, 7.4vw, 44px); }
+/* v7c: the title's marked words stay on one line; the six-books picture fills a wide screen */
+#root .hmo-hero h1 mark { white-space: nowrap; }
+@media (min-width: 900px) {
+  .hmo-six-row { grid-template-columns: minmax(0, 330px) 96px auto; }
+  .hmo-six-row > .hmo-one { width: 190px; }
+  #root .hmo-spines .sp { height: 34px; }
+  #root .hmo-spines .sp b { font-size: 14px; }
+  .hmo-join { height: 229px; }
+}
+@media (min-width: 900px) { #root .hmo-hero .hmo-books { align-self: center; } }

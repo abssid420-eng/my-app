@@ -202,7 +202,7 @@ export async function renderHmOffer() {
   const opt = (key, on, title, sub, now, was, badge = '', inc = null) => `<button type="button" class="hmo-opt ${on ? 'on' : ''} ${badge ? 'has-bd' : ''}" data-k="${key}" aria-pressed="${on}">
       ${badge ? `<em class="hmo-badge">${ic('star')}${badge}</em>` : ''}<span class="hmo-radio" aria-hidden="true"></span>
       <span class="hmo-ot"><b>${E(`o_${key}_t`, title)}</b><small>${E(`o_${key}_s`, sub)}</small></span>
-      <span class="hmo-pr"><b>${tk(now)}</b>${was > now ? `<s>${tk(was)}</s><i>${tk(was - now)} বাঁচে</i><em class="hmo-off">${off(now, was)}% কম</em>` : ''}</span>${incHtml(inc)}</button>`;
+      <span class="hmo-pr"><b>${tk(now)}</b>${was > now ? `<span class="hmo-was"><s>${tk(was)}</s><em class="hmo-off">${off(now, was)}% কম</em></span>` : ''}</span>${incHtml(inc)}</button>`;
 
   st.f = st.f || {};
   const fv = (k, dflt) => (st.f[k] != null ? st.f[k] : dflt || '');
