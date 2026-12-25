@@ -2359,3 +2359,12 @@ html[data-theme="dark"] #root .hmo-ret-tx a { background: #ffd66b; color: #17142
 #root .hmo-tot .big { font-size: 17px; font-weight: 700; }
 #root .hmo-tot .big b { font-size: 22px; font-family: "Baloo Da 2", "Hind Siliguri", sans-serif; color: #4b3cd6; }
 html[data-theme="dark"] #root .hmo-tot .big b { color: #c4bbff; }
+
+/* English pages: Latin fonts (Plus Jakarta Sans headings, Inter text), a touch tighter */
+html[lang="en"] #root .hmo, html[lang="en"] #root .hmo button, html[lang="en"] #root .hmo input, html[lang="en"] #root .hmo textarea { font-family: Inter, "Hind Siliguri", system-ui, sans-serif; }
+html[lang="en"] #root .hmo h1, html[lang="en"] #root .hmo h2, html[lang="en"] #root .hmo h3, html[lang="en"] #root .hmo-six-hd b, html[lang="en"] #root .hmo-pr b, html[lang="en"] #root .hmo-ad-p b, html[lang="en"] #root .hmo-stats b, html[lang="en"] #root .hmo-ot > b, html[lang="en"] #root .hmo-tabs button, html[lang="en"] #root .hmo-bar b, html[lang="en"] #root .hmo-kick, html[lang="en"] #root .hmo-ret-tx > b, html[lang="en"] #root .hmo-ret-st b, html[lang="en"] #root .hmo-why-pts b, html[lang="en"] #root .hmo-why-pts li > i, html[lang="en"] #root .hmo-tot .big b, html[lang="en"] #root .hmo-ad-t b { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; letter-spacing: -.01em; }
+html[lang="en"] #root .hmo-ot > b { font-size: 17px; }
+html[lang="en"] #root .hmo-ot > small, html[lang="en"] #root .hmo-why-pts span, html[lang="en"] #root .hmo-sol2 p { font-size: 14px; line-height: 1.55; }
+html[lang="en"] #root .hmo-hero p, html[lang="en"] #root .hmo-six figcaption { line-height: 1.6; }
+html[lang="en"] #root .hmo-sec > h3 { font-size: 18px; }
+html[lang="en"] #root .hmo-author blockquote p { text-align: left; }

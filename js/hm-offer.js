@@ -158,7 +158,9 @@ function reveal(root) {
 function hmFonts() {
   if (document.getElementById('hmFonts')) return;
   const l = document.createElement('link'); l.id = 'hmFonts'; l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap';
+  // English pages: Plus Jakarta Sans for headings and prices, Inter for text
+  l.href = isEn() ? 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap'
+    : 'https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap';
   document.head.appendChild(l);
 }
 
@@ -283,7 +285,7 @@ export async function renderHmOffer() {
             : '৬টি বইয়ের ৯০% অঙ্ক একই, ১০% আলাদা। কমন অঙ্ক আর ৬ বইয়ের ইউনিক অঙ্ক নিয়ে সাজানো এই কম্বাইন্ড বুক, তাই এটা সমাধান করা মানে ৬টা বই একসাথে সমাধান করা। <mark>প্রশ্ন যে বই থেকেই আসুক, তুমি সমাধান করতে পারবেই।</mark>')}</figcaption>
         </figure>
         ${W.p ? `<p class="hmo-why-p">${W.p}</p>` : ''}
-        <ol class="hmo-why-pts">${W.pts.map(([t, s], i) => `<li><i aria-hidden="true">${toBn(i + 1).padStart(2, isEn() ? '0' : '০')}</i><div><b>${E(`why${i}t`, t)}</b><span>${E(`why${i}s`, s)}</span></div></li>`).join('')}</ol>
+        <ol class="hmo-why-pts">${W.pts.map(([t, s], i) => `<li><i aria-hidden="true">${isEn() ? String(i + 1).padStart(2, '0') : toBn(String(i + 1).padStart(2, '0'))}</i><div><b>${E(`why${i}t`, t)}</b><span>${E(`why${i}s`, s)}</span></div></li>`).join('')}</ol>
         <div class="hmo-sol2"><span class="hmo-sol2-h">${ic('checkCircle')}<b>${E('solT', W.sol[0])}</b></span><p>${E('solS', W.sol[1])}</p></div>
         <div class="hmo-stats">${W.stats.map(([n, t], i) => `<span><b>${E(`stat${i}n`, n)}</b>${E(`stat${i}t`, t)}</span>`).join('')}</div>
         <figure class="hmo-author">
@@ -346,7 +348,7 @@ export async function renderHmOffer() {
           <button class="btn block big" id="hGo">${ic('check')} অর্ডার কনফার্ম করো</button>
           <p class="small muted hmo-leadnote">${LEAD_NOTE}</p></div>
       </section>
-      ${lines.length ? `<div class="hmo-bar"><span><small>${toBn(lines.length)}টি আইটেম · মোট</small><b id="hBarT">${tk(sub)}</b></span><button type="button" class="btn" id="hBar">অর্ডার করো ${ic('next')}</button></div>` : ''}
+      ${lines.length ? `<div class="hmo-bar"><span><small>${isEn() ? `${lines.length} item${lines.length > 1 ? 's' : ''} · Total` : `${toBn(lines.length)}টি আইটেম · মোট`}</small><b id="hBarT">${tk(sub)}</b></span><button type="button" class="btn" id="hBar">অর্ডার করো ${ic('next')}</button></div>` : ''}
     </div>`;
 
     const payNow = () => (online && st.pay === 'advance' ? 'advance' : 'cod');
