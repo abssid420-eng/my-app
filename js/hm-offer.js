@@ -68,7 +68,7 @@ const WHY = {
     name: 'ইঞ্জিনিয়ার আবু বকর সিদ্দিক', role: 'WPE, BUTEX · প্রতিষ্ঠাতা, অরবিট একাডেমি',
     bio: 'কাজ করেছেন উদ্ভাস, মেসন একাডেমি, স্যুট এডু ও Axion Math Academy-র সাথে।',
     aw: ['Best Math Teacher Award 2025 · Axion Math Academy (সারা বাংলাদেশ)', 'Best Math Olympiad Mentor 2026 · Savar Science Society'],
-    demo: 'বইয়ের ডেমো দেখুন', demoSub: 'প্রতিটা বইয়ের প্রথম অধ্যায় পুরোটা',
+    demo: 'বইয়ের ভেতরটা পড়ে দেখুন', demoSub: '৪টি বইয়েরই প্রথম অধ্যায় পুরোটা',
   },
   ev: {
     h: 'Why a Combined Book?',
@@ -83,7 +83,7 @@ const WHY = {
     name: 'Engineer Abu Bakar Siddique', role: 'WPE, BUTEX · Founder, Orbit Academy',
     bio: 'Has worked with Udvash, Meson Academy, Suite Edu and Axion Math Academy.',
     aw: ['Best Math Teacher Award 2025 · Axion Math Academy (all Bangladesh)', 'Best Math Olympiad Mentor 2026 · Savar Science Society'],
-    demo: 'See a sample of the books', demoSub: 'The whole first chapter of each book',
+    demo: 'Read inside the books', demoSub: 'The whole first chapter of all 4 books',
   },
 };
 const DEMO_BOOKS = [['hm1', '১ম পত্র — মূল বই', '1st Paper — Main Book'], ['hm1-sol', '১ম পত্র — সমাধান বই', '1st Paper — Solution Book'],
@@ -149,7 +149,11 @@ export async function renderHmOffer() {
           <ul class="hmo-pts"><li>${ic('check')} ক্যাশ অন ডেলিভারি — বই হাতে পেয়ে টাকা</li><li>${ic('check')} সারাদেশে হোম ডেলিভারি</li><li>${ic('check')} একসাথে নিলে ৭০০ টাকা পর্যন্ত কম</li></ul>
         </div>
         <div class="hmo-books" aria-hidden="true">${covers.map((c, i) => `<span class="hmo-cv c${i}" style="background-image:url('${esc(c)}')"></span>`).join('')}</div>
-        <button type="button" class="hmo-demo" id="hDemo">${ic('book')} <span><b>${W.demo}</b><small>${W.demoSub}</small></span></button>
+        <button type="button" class="hmo-demo" id="hDemo" aria-label="${W.demo}">
+          <span class="hmo-pages" aria-hidden="true">${['t005', 't015', 't020'].map((t, i) => `<i class="pg${i}" style="background-image:url('bookprev/${vid('hm1', v)}/${t}.jpg')"></i>`).join('')}</span>
+          <span class="hmo-dt"><em>${isEn() ? 'Free sample' : 'ফ্রি ডেমো'}</em><b>${W.demo}</b><small>${W.demoSub}</small>
+            <span class="hmo-dgo">${isEn() ? 'Start reading' : 'পড়া শুরু করুন'} ${ic('next')}</span></span>
+        </button>
       </section>
 
       <section class="hmo-step">

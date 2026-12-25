@@ -1996,3 +1996,22 @@ html[data-theme="dark"] .is-gift b { color: #ffd66b; } html[data-theme="dark"] .
 .iv-prompt, .iv-sheet { background: transparent; }
 .iv-big.end { inset: auto 14px 14px auto; width: 46px; height: 46px; } .iv-big.end svg { width: 24px; height: 24px; }
 
+
+/* HM offer: the sample as a sheet of paper — three real pages fanned out, then what it is and a butter "start reading" */
+#root .hmo-hero .hmo-demo { display: flex; align-items: center; gap: 16px; width: 100%; margin-top: 16px; padding: 14px 16px 14px 14px; border: 0; border-radius: 18px; background: #fffdf6 !important; color: #17142a !important; text-align: left; cursor: pointer; box-shadow: 0 14px 30px -16px rgba(0, 0, 0, .65); transition: transform .2s, box-shadow .2s; }
+#root .hmo-hero .hmo-demo:hover { transform: translateY(-2px); box-shadow: 0 18px 34px -16px rgba(0, 0, 0, .7); }
+.hmo-pages { position: relative; flex: none; width: 92px; height: 86px; }
+.hmo-pages i { position: absolute; top: 4px; width: 56px; height: 79px; border-radius: 4px; background: #fff center / cover no-repeat; box-shadow: 0 4px 10px -4px rgba(23, 20, 42, .45), 0 0 0 1px rgba(23, 20, 42, .08); transition: transform .25s; }
+.hmo-pages .pg0 { left: 0; transform: rotate(-9deg); }
+.hmo-pages .pg1 { left: 18px; transform: rotate(-2deg); }
+.hmo-pages .pg2 { left: 36px; transform: rotate(6deg); }
+#root .hmo-hero .hmo-demo:hover .pg0 { transform: rotate(-13deg) translateX(-4px); }
+#root .hmo-hero .hmo-demo:hover .pg2 { transform: rotate(10deg) translateX(4px); }
+.hmo-dt { display: grid; gap: 2px; min-width: 0; }
+.hmo-dt em { font-style: normal; font-size: 11.5px; font-weight: 800; letter-spacing: .02em; color: #5b4be0; }
+#root .hmo-hero .hmo-dt b { color: #17142a !important; font-size: 16.5px; line-height: 1.3; }
+#root .hmo-hero .hmo-dt small { color: #5c5670 !important; font-size: 12.5px; }
+.hmo-dgo { display: inline-flex; align-items: center; gap: 4px; justify-self: start; margin-top: 6px; padding: 5px 12px; border-radius: 999px; background: #ffd66b; color: #17142a; font-size: 13px; font-weight: 800; }
+.hmo-dgo svg { width: 15px; height: 15px; }
+@media (max-width: 360px) { .hmo-pages { width: 76px; } .hmo-pages i { width: 46px; height: 65px; } .hmo-pages .pg1 { left: 14px; } .hmo-pages .pg2 { left: 28px; } }
+#root .hmo-hero .hmo-demo .hmo-dgo svg { color: #17142a; }
