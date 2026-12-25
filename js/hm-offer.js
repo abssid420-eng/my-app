@@ -87,7 +87,7 @@ const WHY = {
     demo: 'Read inside the books', demoSub: 'The whole first chapter of all 4 books',
   },
 };
-const SIX = { bv: ['রূপন্তি', 'কেতাব', 'এস ইউ আহমেদ', 'সিসটেক পাবলিকেশন্স', 'অক্ষরপত্র প্রকাশনী', 'লেকচার'], ev: ['Ruponti', 'Ketab', 'S U Ahmed', 'Systech Publications', 'Akkhar Patra Prokashoni', 'Lecture'] };
+const SIX = { bv: ['রূপন্তি', 'কেতাব', 'এস ইউ আহমেদ', 'সিসটেক', 'অক্ষরপত্র', 'লেকচার'], ev: ['Ruponti', 'Ketab', 'S U Ahmed', 'Systech', 'Akkhar Patra', 'Lecture'] }; // short names on the spines
 const DEMO_BOOKS = [['hm1', '১ম পত্র — মূল বই', '1st Paper — Main Book'], ['hm1-sol', '১ম পত্র — সমাধান বই', '1st Paper — Solution Book'],
   ['hm2', '২য় পত্র — মূল বই', '2nd Paper — Main Book'], ['hm2-sol', '২য় পত্র — সমাধান বই', '2nd Paper — Solution Book']];
 
@@ -133,15 +133,15 @@ export async function renderHmOffer() {
     // the words follow the page's language; the page count follows the chosen version (the English books are shorter)
     const W0 = WHY[isEn() ? 'ev' : 'bv'];
     const W = { ...W0, stats: W0.stats.map((x, i) => (i === 2 ? [isEn() ? (v === 'ev' ? '953' : '1053') : (v === 'ev' ? '৯৫৩' : '১০৫৩'), x[1]] : x)) };
+    const courseCost = (x) => linesFor(x).filter((id) => /^(crs|cpl)-/.test(id)).reduce((a, id) => a + price(id), 0);
     const partTab = (p, n) => `<div class="hmo-sec">
         <h3>${n} পত্র — কোনটা নেবে?</h3>
         ${PICK.map(([k, t, s]) => opt(`${p}:${k}`, st[p] === k, t, s, price(vid(BOOK[p][k], v)), k === 'both' ? mrpOf(vid(BOOK[p].both, v)) : 0, k === 'both' ? 'সবচেয়ে জনপ্রিয়' : '')).join('')}
         ${st[p] !== 'none' ? `<button type="button" class="linkbtn small" data-clear="${p}">${ic('trash')} ${n} পত্রের বই বাদ দাও</button>` : ''}
-        <div class="hmo-add ${st[p === 'p1' ? 'c1' : 'c2'] ? 'on' : ''}">
-          <label><input type="checkbox" data-c="${p === 'p1' ? 'c1' : 'c2'}" ${st[p === 'p1' ? 'c1' : 'c2'] ? 'checked' : ''}>
-          <span><b>সাথে ${n} পত্রের ভিডিও কোর্স</b><small>বইয়ের প্রতিটা অনুশীলনী ভিডিওতে বুঝিয়ে দেওয়া (${toBn(nVids(p))}টি ভিডিও)</small></span>
-          <span class="hmo-pr"><b>${st[p] !== 'none' ? `+${tk(899)}` : `+${tk(2999)}`}</b>${st[p] !== 'none' ? `<s>${tk(2999)}</s>` : '<i>বই নিলে মাত্র ৳৮৯৯</i>'}</span></label>
-        </div></div>`;
+        <h3 class="hmo-sub">ভিডিও কোর্স <small>— বইয়ের প্রতিটা অনুশীলনী ভিডিওতে বুঝিয়ে দেওয়া, পরীক্ষাসহ</small></h3>
+        ${opt(`pc:${p}`, st[p === 'p1' ? 'c1' : 'c2'] && !st[p === 'p1' ? 'c2' : 'c1'], `${n} পত্রের কোর্স`, `${toBn(nVids(p))}টি ভিডিও${st[p] !== 'none' ? ' · এই পত্রের বইয়ের সাথে বিশেষ দাম' : ''}`, st[p] !== 'none' ? price(WITH[p]) : price(COURSE[p]), price(COURSE[p]))}
+        ${opt('pc:both', st.c1 && st.c2, 'দুই পত্রের কোর্স', `${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও · ১ম ও ২য় পত্র`, courseCost({ ...st, c1: true, c2: true }), price(COURSE.p1) + price(COURSE.p2))}
+      </div>`;
     const tabs = [['combo', 'কম্বো'], ['p1', '১ম পত্র'], ['p2', '২য় পত্র'], ['course', 'কোর্স']];
     const isAll = st.p1 === 'both' && st.p2 === 'both';
     const isCourse = (id) => /^(crs|cpl)-/.test(id);
@@ -149,6 +149,8 @@ export async function renderHmOffer() {
     const addons = isAll
       ? [{ k: 'both', on: st.c1 && st.c2, t: 'দুই পত্রের ভিডিও কোর্স', s: `${toBn(vids.p1 + vids.p2)}টি ভিডিও · প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া, পরীক্ষাসহ`, now: price(WITH.both), was: price(COURSE.p1) + price(COURSE.p2) }]
       : ['p1', 'p2'].filter((p) => st[p] !== 'none').map((p) => ({ k: p, on: st[p === 'p1' ? 'c1' : 'c2'], t: `${p === 'p1' ? '১ম' : '২য়'} পত্রের ভিডিও কোর্স`, s: `${toBn(vids[p])}টি ভিডিও · প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া, পরীক্ষাসহ`, now: price(WITH[p]), was: price(COURSE[p]) }));
+    // a course line is listed once: in the add-on box when it has a row there, else in the order list
+    const shownInAddon = new Set(addons.flatMap((x) => (x.k === 'both' ? [WITH.both] : [WITH[x.k], COURSE[x.k]])));
     // the page rises in once; a change of choice redraws it in place, without the entrance again
     X.root.innerHTML = `<div class="hmo ${drawn ? 'still' : ''}">
       <section class="hmo-hero">
@@ -174,10 +176,17 @@ export async function renderHmOffer() {
       <section class="hmo-why" data-notr>
         <h2>${W.h}</h2>
         <figure class="hmo-six" aria-label="${isEn() ? 'Six books in one' : 'ছয়টি বই এক বইয়ে'}">
-          <div class="hmo-spines">${SIX[isEn() ? 'ev' : 'bv'].map((n, i) => `<span class="sp s${i}" style="--d:${i * 70}ms">${n}</span>`).join('')}</div>
-          <svg class="hmo-join" viewBox="0 0 60 200" aria-hidden="true"><path d="M2 8 C 34 8, 30 100, 56 100 M2 192 C 34 192, 30 100, 56 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M48 92 L58 100 L48 108" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div class="hmo-one"><span class="hmo-one-cv" style="${cover(vid('hm1', v)) ? `background-image:url('${esc(cover(vid('hm1', v)))}')` : ''}"></span><b>${isEn() ? '1 book' : '১টি বই'}</b></div>
-          <figcaption>${isEn() ? 'Every exercise sum of these six books, sorted by type, in one book — a sum found in several is printed once, with those books named beside it.' : 'এই ছয়টি বইয়ের অনুশীলনীর সব অঙ্ক, টাইপ ধরে সাজিয়ে এক বইয়ে। কয়েক বইয়ে থাকা অঙ্ক একবারই ছাপা, পাশে লেখা কোন কোন বইয়ে আছে।'}</figcaption>
+          <div class="hmo-six-key"><span><i class="k-c"></i>${isEn() ? 'Common sums (90%)' : 'কমন অঙ্ক (৯০%)'}</span><span><i class="k-u"></i>${isEn() ? 'Each book\'s own (10%)' : 'প্রতিটা বইয়ের নিজস্ব (১০%)'}</span></div>
+          <div class="hmo-six-row">
+            <div class="hmo-spines">${SIX[isEn() ? 'ev' : 'bv'].map((n, i) => `<span class="sp s${i}" style="--d:${i * 80}ms"><b>${n}</b><i class="u"></i></span>`).join('')}</div>
+            <svg class="hmo-join" viewBox="0 0 60 200" preserveAspectRatio="none" aria-hidden="true"><path d="M2 10 C 34 10, 28 100, 54 100 M2 190 C 34 190, 28 100, 54 100 M2 66 C 22 66, 30 100, 54 100 M2 134 C 22 134, 30 100, 54 100" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".9"/></svg>
+            <div class="hmo-one"><span class="hmo-one-cv" style="${cover(vid('hm1', v)) ? `background-image:url('${esc(cover(vid('hm1', v)))}')` : ''}"></span>
+              <span class="hmo-one-bar" aria-hidden="true"><i class="c"></i>${SIX.bv.map((_, i) => `<i class="u s${i}"></i>`).join('')}</span>
+              <b>${isEn() ? 'Common + every unique sum' : 'কমন + ৬ বইয়ের সব ইউনিক অঙ্ক'}</b></div>
+          </div>
+          <figcaption>${isEn()
+            ? 'About 90% of the sums in the six books are the same; 10% differ. The Combined Book holds the common sums plus every unique sum of the six books, so solving it means solving all six together. <mark>Whichever book a question comes from, you can solve it.</mark>'
+            : '৬টি বইয়ের ৯০% অঙ্ক একই, ১০% আলাদা। কমন অঙ্ক আর ৬ বইয়ের ইউনিক অঙ্ক নিয়ে সাজানো এই কম্বাইন্ড বুক, তাই এটা সমাধান করা মানে ৬টা বই একসাথে সমাধান করা। <mark>প্রশ্ন যে বই থেকেই আসুক, তুমি সমাধান করতে পারবেই।</mark>'}</figcaption>
         </figure>
         ${W.p ? `<p class="hmo-why-p">${W.p}</p>` : ''}
         <ol class="hmo-why-pts">${W.pts.map(([t, s]) => `<li><b>${t}</b><span>${s}</span></li>`).join('')}</ol>
@@ -194,7 +203,8 @@ export async function renderHmOffer() {
         <div class="hmo-tabs" role="tablist">${tabs.map(([k, n]) => `<button type="button" role="tab" aria-selected="${st.tab === k}" class="${st.tab === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>
         ${st.tab === 'combo' ? `<div class="hmo-sec">
           <h3>দুই পত্র একসাথে — সবচেয়ে বেশি সাশ্রয়</h3>
-          ${opt('combo:books', isAll && !st.c1 && !st.c2, 'বই + সমাধান (দুই পত্র)', '৪টি বই: ১ম ও ২য় পত্রের মূল বই আর সমাধান বই', price(vid(ALL_SET, v)), mrpOf(vid(ALL_SET, v)))}
+          ${opt('combo:books', isAll && !st.c1 && !st.c2, 'শুধু বই — বই + সমাধান (দুই পত্র)', '৪টি বই: ১ম ও ২য় পত্রের মূল বই আর সমাধান বই', price(vid(ALL_SET, v)), mrpOf(vid(ALL_SET, v)))}
+          ${opt('combo:course', st.p1 === 'none' && st.p2 === 'none' && st.c1 && st.c2, 'শুধু কোর্স — দুই পত্রের ভিডিও কোর্স', `${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও · বই ছাড়া`, price(COURSE.both), price(COURSE.p1) + price(COURSE.p2))}
           ${opt('combo:all', isAll && st.c1 && st.c2, 'বই + সমাধান + কোর্স (দুই পত্র)', `৪টি বই আর দুই পত্রের ভিডিও কোর্স (${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও)`, price(vid(ALL_SET, v)) + price(WITH.both), mrpOf(vid(ALL_SET, v)) + 4999, 'সবচেয়ে ভালো')}
         </div>` : ''}
         ${st.tab === 'p1' ? partTab('p1', '১ম') : ''}
@@ -213,7 +223,7 @@ export async function renderHmOffer() {
 
       <section class="hmo-step" id="hmoSum">
         <h2><i>৩</i> তোমার অর্ডার</h2>
-        ${lines.length ? `<div class="card hmo-lines">${lines.filter((id) => !(addons.length && isCourse(id))).map((id) => `<div><span>${esc(P[id] ? P[id].title : id)}</span><b>${tk(price(id))}</b></div>`).join('')}
+        ${lines.length ? `<div class="card hmo-lines">${lines.filter((id) => !shownInAddon.has(id)).map((id) => `<div><span>${esc(P[id] ? P[id].title : id)}</span><b>${tk(price(id))}</b></div>`).join('')}
           ${addons.length ? `<div class="hmo-ad"><div class="hmo-ad-h">${ic('play')} সাথে ভিডিও কোর্স <small>বই নিলে বিশেষ দাম</small></div>
             ${addons.map((x) => `<label class="hmo-ad-row ${x.on ? 'on' : ''}"><input type="checkbox" data-addon="${x.k}" ${x.on ? 'checked' : ''}>
               <span class="hmo-ad-t"><b>${x.t}</b><small>${x.s}</small></span>
@@ -261,7 +271,13 @@ export async function renderHmOffer() {
     $$('[data-addon]').forEach((c) => c.onchange = () => { const k = c.dataset.addon; if (k === 'both') { st.c1 = c.checked; st.c2 = c.checked; } else st[k === 'p1' ? 'c1' : 'c2'] = c.checked; draw(); });
     $$('.hmo-opt').forEach((b) => b.onclick = () => {
       const [grp, k] = b.dataset.k.split(':');
-      if (grp === 'combo') Object.assign(st, { p1: 'both', p2: 'both', c1: k === 'all', c2: k === 'all' });
+      if (grp === 'combo') Object.assign(st, k === 'course' ? { p1: 'none', p2: 'none', c1: true, c2: true } : { p1: 'both', p2: 'both', c1: k === 'all', c2: k === 'all' });
+      else if (grp === 'pc') {
+        // a paper's tab: its own course, or both papers' courses (a second tap takes it off)
+        const mine = st.tab === 'p1' ? 'c1' : 'c2'; const other = mine === 'c1' ? 'c2' : 'c1';
+        if (k === 'both') { const on = !(st.c1 && st.c2); st.c1 = on; st.c2 = on; }
+        else { const on = !(st[mine] && !st[other]); st[mine] = on; st[other] = false; }
+      }
       else if (grp === 'course') Object.assign(st, { c1: k === 'p1' || k === 'both', c2: k === 'p2' || k === 'both' });
       else st[grp] = st[grp] === k ? 'none' : k;
       draw();

@@ -2066,3 +2066,25 @@ html[data-theme="dark"] .hmo-bn-net { background: #2e2716; color: #ffd66b; }
 html[data-theme="dark"] .hmo-off { background: #052e16; color: #86efac; }
 .hmo-save small { font-weight: 700; font-size: 12px; }
 .hmo-spines .sp { white-space: normal; line-height: 1.25; }
+
+.hmo-sub { margin: 18px 0 8px; font-size: 15px; } .hmo-sub small { font-weight: 500; color: var(--muted); font-size: 12.5px; }
+
+/* six books → one book, v2: every spine is 90% the same colour (common) with its own colour at the end (unique);
+   the one book holds the common part and all six unique parts */
+#root .hmo-six { display: block; padding: 16px 14px 14px; }
+.hmo-six-key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 12px; font-size: 12.5px; color: #e9e6f7; }
+.hmo-six-key span { display: inline-flex; align-items: center; gap: 6px; } .hmo-six-key i { width: 22px; height: 10px; border-radius: 3px; }
+.hmo-six-key .k-c { background: #8b7cff; } .hmo-six-key .k-u { background: linear-gradient(90deg, #f59e0b, #ef4444, #22c55e); }
+.hmo-six-row { display: grid; grid-template-columns: minmax(0, 1.3fr) 40px minmax(0, 1fr); align-items: center; gap: 4px; }
+#root .hmo-spines .sp { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0; height: 30px; border-radius: 5px 3px 3px 5px; background: #6d5df6; margin-right: 0; overflow: hidden; }
+.hmo-spines .sp b { padding: 0 10px; font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hmo-spines .sp .u { flex: none; width: 12%; height: 100%; }
+.hmo-spines .s0 .u, .hmo-one-bar .s0 { background: #f59e0b; } .hmo-spines .s1 .u, .hmo-one-bar .s1 { background: #14b8a6; } .hmo-spines .s2 .u, .hmo-one-bar .s2 { background: #ef4444; }
+.hmo-spines .s3 .u, .hmo-one-bar .s3 { background: #38bdf8; } .hmo-spines .s4 .u, .hmo-one-bar .s4 { background: #e879f9; } .hmo-spines .s5 .u, .hmo-one-bar .s5 { background: #22c55e; }
+.hmo-one-bar { display: flex; width: min(140px, 100%); height: 12px; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 2px rgba(255,255,255,.15); }
+.hmo-one-bar .c { flex: 9; background: #8b7cff; } .hmo-one-bar .u { flex: .17; }
+#root .hmo-one b { padding: 4px 10px; font-size: 12px; text-align: center; line-height: 1.35; }
+.hmo-join { width: 40px; height: 200px; }
+#root .hmo-six figcaption { margin-top: 14px; font-size: 14.5px; line-height: 1.7; text-align: left; color: #f2f1f7; }
+.hmo-six figcaption mark { display: inline; padding: 2px 6px; border-radius: 6px; background: #ffd66b; color: #17142a; font-weight: 800; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+@media (max-width: 360px) { .hmo-six-row { grid-template-columns: minmax(0, 1.35fr) 30px minmax(0, 1fr); } .hmo-join { width: 30px; } .hmo-spines .sp b { font-size: 11.5px; padding: 0 7px; } }
