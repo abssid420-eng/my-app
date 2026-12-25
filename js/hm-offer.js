@@ -57,31 +57,31 @@ const VER = { bv: 'বাংলা ভার্সন', ev: 'English Version' };
 const WHY = {
   bv: {
     h: 'কেন কম্বাইন্ড বুক?',
-    p: 'উচ্চতর গণিতের ভালো বই অনেক, কিন্তু প্রতিটিতেই এমন কিছু অঙ্ক থাকে যা অন্যটিতে নেই। তাই অনেকে দুই-তিনটা বই কেনে, আর একই অঙ্ক বারবার কষে সময় নষ্ট করে। এই বইয়ে ছয়টি বইয়ের প্রতিটি অনুশীলনী মিলিয়ে সব অঙ্ক এক জায়গায় আনা হয়েছে। যে অঙ্ক কয়েকটি বইয়ে আছে, সেটি একবারই ছাপা, পাশে লেখা কোন কোন বইয়ে আছে আর কোন বোর্ডে এসেছে।',
-    pts: [['৬ বই = ১ বই', 'ছয় বইয়ের অনুশীলনীর সব অঙ্ক, কোনোটি দুবার নয়।'], ['জরুরি অঙ্ক আগে', '৩ বা তার বেশি বইয়ে থাকা অঙ্ক মূল অংশে, বাকিগুলো আলাদা অংশে।'],
-      ['টাইপ ধরে সাজানো', 'এক টাইপ শেষ মানে ওই ধরনের সব অঙ্ক শেষ।'], ['বোর্ড ও ভর্তি প্রশ্ন', 'প্রতিটি অঙ্কের পাশে বোর্ড ট্যাগ; ভর্তি প্রশ্ন আলাদা অংশে।'],
-      ['সহজ থিওরি', 'ছয় বইয়ের সেরা ব্যাখ্যা মিলিয়ে, শিক্ষক ছাড়াও বোঝা যায়।'], ['যাচাই করা উত্তর', 'প্রতিটি উত্তর আবার কষে মেলানো; শেষে বোর্ড প্রশ্ন ২০২৫ ও ২০২৬।']],
+    p: '',
+    pts: [['৬ বই = ১ বই', 'ছয় বইয়ের সব অঙ্ক এক বইয়ে; কয়েক বইয়ে থাকা অঙ্ক একবারই, পাশে লেখা কোন কোন বইয়ে আছে।'], ['জরুরি অঙ্ক আগে', '৩ বা তার বেশি বইয়ে থাকা অঙ্ক মূল অংশে, বাকিগুলো আলাদা অংশে।'],
+      ['টাইপ ধরে সাজানো', 'এক টাইপ শেষ মানে ওই ধরনের সব অঙ্ক শেষ।'], ['বোর্ড ও ভর্তি প্রশ্ন', 'কোন অঙ্ক কোন বোর্ডে এসেছে, পাশেই লেখা; ভর্তি প্রশ্ন আলাদা অংশে।'],
+      ['সহজ থিওরি', 'সেরা ব্যাখ্যাগুলো মিলিয়ে লেখা, শিক্ষক ছাড়াও বোঝা যায়।'], ['যাচাই করা উত্তর', 'প্রতিটি উত্তর আবার কষে মেলানো; শেষে বোর্ড প্রশ্ন ২০২৫ ও ২০২৬।']],
     sol: ['সমাধান বই', 'মূল বইয়ের প্রতিটি অঙ্কের পূর্ণ সমাধান, বোর্ড ও ভর্তি প্রশ্নসহ। অনুশীলনী আর প্রশ্নের নম্বর মূল বইয়ের সাথে হুবহু এক; ধাপে ধাপে, পরীক্ষার খাতার নিয়মে লেখা।'],
-    stats: [['৬', 'বইয়ের সমন্বয়'], ['২০', 'অধ্যায়'], ['৬৩', 'অনুশীলনী'], ['১০৫৩', 'পৃষ্ঠা (দুই পত্র)']],
+    stats: [['২০', 'অধ্যায়'], ['৬৩', 'অনুশীলনী'], ['১০৫৩', 'পৃষ্ঠা (দুই পত্র)']],
     ah: 'লেখকের কথা',
     a: 'আট বছর ধরে ক্লাস নিতে গিয়ে একটা জিনিস বারবার দেখেছি। কেউ এক বই শেষ করে ভাবে প্রস্তুতি শেষ, তারপর পরীক্ষায় আসে অন্য বইয়ের অঙ্ক। আবার কেউ কয়েকটা বই একসাথে পড়ে, একই অঙ্ক তিন-চারবার করে ক্লান্ত হয়ে যায়। এই দুই সমস্যা মাথায় রেখেই বইটি লিখেছি। ছয় বইয়ের প্রতিটি অঙ্ক নিজে মিলিয়ে দেখেছি, কোনটা কোথায় বসবে ঠিক করেছি, আর থিওরি লিখেছি ঠিক যেভাবে ক্লাসে বুঝিয়ে বলি। দুই বছরের একাডেমিক পড়া আর ভর্তি পরীক্ষার পুরো প্রস্তুতির জন্য গণিতে এই একটি বই-ই যথেষ্ট।',
     name: 'ইঞ্জিনিয়ার আবু বকর সিদ্দিক', role: 'WPE, BUTEX · প্রতিষ্ঠাতা, অরবিট একাডেমি',
-    bio: 'আট বছরের বেশি সময় ধরে গণিত পড়াচ্ছেন; কাজ করেছেন উদ্ভাস, মেসন একাডেমি, স্যুট এডু ও Axion Math Academy-র সাথে।',
+    bio: 'কাজ করেছেন উদ্ভাস, মেসন একাডেমি, স্যুট এডু ও Axion Math Academy-র সাথে।',
     aw: ['Best Math Teacher Award 2025 · Axion Math Academy (সারা বাংলাদেশ)', 'Best Math Olympiad Mentor 2026 · Savar Science Society'],
     demo: 'বইয়ের ডেমো দেখুন', demoSub: 'প্রতিটা বইয়ের প্রথম অধ্যায় পুরোটা',
   },
   ev: {
     h: 'Why a Combined Book?',
-    p: 'There are many good Higher Math books, but each has questions the others do not. So students buy two or three books and end up solving the same sums again and again. This book puts every exercise question of six books in one place. A question found in several books is printed once, with those books and the boards where it came written beside it.',
-    pts: [['6 books = 1 book', 'All exercise questions of six books, none twice.'], ['What matters first', 'Questions in 3+ books form the main part; the rest have their own section.'],
-      ['Sorted by type', 'Finish a type and you have done every sum of that kind.'], ['Board & admission', 'Board tags beside every question; admission questions in a separate part.'],
-      ['Theory made easy', 'The clearest explanations of six books, easy without a tutor.'], ['Checked answers', 'Every answer worked out again. Board Questions 2025 & 2026 at the end.']],
+    p: '',
+    pts: [['6 books = 1 book', 'Every sum of six books in one; a sum found in several is printed once, with those books named.'], ['What matters first', 'Questions in 3+ books form the main part; the rest have their own section.'],
+      ['Sorted by type', 'Finish a type and you have done every sum of that kind.'], ['Board & admission', 'The boards where a sum came, written beside it; admission questions in a separate part.'],
+      ['Theory made easy', 'The clearest explanations put together, easy without a tutor.'], ['Checked answers', 'Every answer worked out again. Board Questions 2025 & 2026 at the end.']],
     sol: ['Solution Book', 'Full solutions to every question of the main book, board and admission ones included. The numbering matches the main book exactly; step by step, written the way that earns full marks.'],
-    stats: [['6', 'books combined'], ['20', 'chapters'], ['63', 'exercises'], ['953', 'pages (both papers)']],
+    stats: [['20', 'chapters'], ['63', 'exercises'], ['953', 'pages (both papers)']],
     ah: "From the Author's Desk",
     a: 'In eight years of teaching I have seen the same thing again and again. A student finishes one book and thinks the preparation is done, then a sum from another book comes in the exam. Others read several books together and get tired of doing the same sum three or four times. I wrote this book with both problems in mind. I checked every question of the six books myself, decided where each belongs, and wrote the theory the way I explain it in class. For two years of academic study and admission preparation, this one math book is all you need.',
     name: 'Engineer Abu Bakar Siddique', role: 'WPE, BUTEX · Founder, Orbit Academy',
-    bio: 'Has taught mathematics for more than eight years, with Udvash, Meson Academy, Suite Edu and Axion Math Academy.',
+    bio: 'Has worked with Udvash, Meson Academy, Suite Edu and Axion Math Academy.',
     aw: ['Best Math Teacher Award 2025 · Axion Math Academy (all Bangladesh)', 'Best Math Olympiad Mentor 2026 · Savar Science Society'],
     demo: 'See a sample of the books', demoSub: 'The whole first chapter of each book',
   },
@@ -127,7 +127,7 @@ export async function renderHmOffer() {
     const covers = ['hm1', 'hm1-sol', 'hm2', 'hm2-sol'].map((b) => cover(vid(b, v))).filter(Boolean);
     // the words follow the page's language; the page count follows the chosen version (the English books are shorter)
     const W0 = WHY[isEn() ? 'ev' : 'bv'];
-    const W = { ...W0, stats: W0.stats.map((x, i) => (i === 3 ? [isEn() ? (v === 'ev' ? '953' : '1053') : (v === 'ev' ? '৯৫৩' : '১০৫৩'), x[1]] : x)) };
+    const W = { ...W0, stats: W0.stats.map((x, i) => (i === 2 ? [isEn() ? (v === 'ev' ? '953' : '1053') : (v === 'ev' ? '৯৫৩' : '১০৫৩'), x[1]] : x)) };
     const partTab = (p, n) => `<div class="hmo-sec">
         <h3>${n} পত্র — কোনটা নেবে?</h3>
         ${PICK.map(([k, t, s]) => opt(`${p}:${k}`, st[p] === k, t, s, price(vid(BOOK[p][k], v)), k === 'both' ? mrpOf(vid(BOOK[p].both, v)) : 0, k === 'both' ? 'সবচেয়ে জনপ্রিয়' : '')).join('')}
@@ -159,7 +159,7 @@ export async function renderHmOffer() {
 
       <section class="hmo-why" data-notr>
         <h2>${W.h}</h2>
-        <p class="hmo-why-p">${W.p}</p>
+        ${W.p ? `<p class="hmo-why-p">${W.p}</p>` : ''}
         <ol class="hmo-why-pts">${W.pts.map(([t, s]) => `<li><b>${t}</b><span>${s}</span></li>`).join('')}</ol>
         <p class="hmo-sol"><b>${W.sol[0]}:</b> ${W.sol[1]}</p>
         <div class="hmo-stats">${W.stats.map(([n, t]) => `<span><b>${n}</b>${t}</span>`).join('')}</div>

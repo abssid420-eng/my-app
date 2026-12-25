@@ -1888,3 +1888,5 @@ html[data-theme="dark"] .hmo-add.on { border-color: #ffd66b; }
 #root .hmo-hero .hmo-demo:hover { background: rgba(255, 214, 107, .12); }
 html[data-theme="dark"] .hmo-author { background: #241f44; border: 1px solid rgba(255, 214, 107, .28); }
 html[data-theme="dark"] .hmo-why { background: #1c1834; border-color: rgba(255, 255, 255, .08); }
+.hmo-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hmo-why h2 { margin-bottom: 14px; }
