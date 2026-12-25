@@ -581,11 +581,9 @@ const isPassed = (key) => {
 const lockKeyOf = (key) => { const { ck, track, ver } = splitBank(key); return ck.split('_').slice(0, 2).join('_') + '.' + track + '.' + ver; };
 // Bangla or English Version: chosen once, decides which MCQ banks the student sees
 const curVer = () => (profile.ver === 'en' ? 'en' : 'bn');
-function lockedBy(key) {
-  const active = prog.locks[lockKeyOf(key)];
-  if (!active || active === key || isPassed(active) || !index[active]) return null;
-  return active;
-}
+// The test lock (a subject's other chapters waiting until the running chapter's test is passed) is off:
+// every chapter's model test is always open. prog.locks still marks the running chapter for the home page.
+function lockedBy() { return null; }
 
 async function getQs(key) {
   if (!qCache[key]) {
@@ -1311,7 +1309,7 @@ function renderSubject(level, sid) {
   const keys = chaps.map((c) => bankKey(chapterKey(level, s.id, c.id), track, curVer()));
   root.innerHTML = `
     ${trackBar()}
-    ${activeLoc ? `<div class="lock-note">${ic('lock')} তুমি এখন <b>${esc(activeLoc.chapter.name)}</b> অধ্যায়ের মডেল টেস্ট দিচ্ছ। ${toBn(rules.questions)}-এ ${toBn(rules.pass)} না পাওয়া পর্যন্ত এই বিষয়ের অন্য অধ্যায়ের মডেল টেস্ট বন্ধ থাকবে। প্র্যাকটিস সবসময় খোলা। <a class="rules-link" href="#/rules/lock">নিয়ম দেখে নাও →</a></div>` : ''}
+    ${false && activeLoc ? `<div class="lock-note">${ic('lock')} তুমি এখন <b>${esc(activeLoc.chapter.name)}</b> অধ্যায়ের মডেল টেস্ট দিচ্ছ। ${toBn(rules.questions)}-এ ${toBn(rules.pass)} না পাওয়া পর্যন্ত এই বিষয়ের অন্য অধ্যায়ের মডেল টেস্ট বন্ধ থাকবে। প্র্যাকটিস সবসময় খোলা। <a class="rules-link" href="#/rules/lock">নিয়ম দেখে নাও →</a></div>` : ''}
     ${subjectHead(s, keys, subjectHue(level, s))}
     ${full.fullCard(level, sid)}
     ${chaps.length ? `<div class="sx-listhead"><h3>অধ্যায়গুলো</h3>${chaps.length > 3 ? '<div class="st-filter"><button type="button" data-f="all" class="on">সব</button><button type="button" data-f="run">চলছে</button><button type="button" data-f="left">শুরু হয়নি</button><button type="button" data-f="done">শেষ</button></div>' : ''}</div>
