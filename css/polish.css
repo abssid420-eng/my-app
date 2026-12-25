@@ -2236,3 +2236,26 @@ html[data-theme="dark"] .hmo-sol2-h { background: #8b7dff; color: #17142a; } htm
 .rd-pg figcaption { text-align: center; font-size: 12px; color: rgba(255,255,255,.55); margin-top: 6px; }
 .reader.rd-scroll .rd-end { margin: 24px auto 10px; }
 .reader.rd-scroll #rdN { font-size: 13px; opacity: .85; white-space: nowrap; }
+
+/* 2026-12-25 v5: fonts, six-book lines, big counting numbers */
+#root .hmo, #root .hmo button, #root .hmo input, #root .hmo textarea, #root .hm-shell { font-family: "Hind Siliguri", "Noto Sans Bengali", var(--font, sans-serif); }
+#root .hmo h1, #root .hmo h2, #root .hmo h3, #root .hmo-six-hd b, #root .hmo-pr b, #root .hmo-ad-p b, #root .hmo-stats b, #root .hmo-ot > b, #root .hmo-tabs button, #root .hmo-bar b, #root .hmo-kick, #root .hmo-ret-tx > b, #root .hmo-ret-st b, #root .hm-shell h1, #root .hmo-why-pts b, #root .hmo-why-pts li > i { font-family: "Baloo Da 2", "Hind Siliguri", var(--font, sans-serif); }
+#root .hmo h1 { letter-spacing: 0; }
+#root .hmo-ot > b { font-weight: 700; }
+
+.hmo-six-row { grid-template-columns: minmax(0, 1.15fr) minmax(54px, .55fr) minmax(0, 1fr); gap: 0; }
+.hmo-join { width: 100%; height: 205px; align-self: center; overflow: visible; color: #ffd66b; }
+.hmo-join path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .9; stroke-dasharray: 1; stroke-dashoffset: 1; animation: hmJoin .9s ease forwards; }
+.hmo-join .j0 { animation-delay: .15s; } .hmo-join .j1 { animation-delay: .25s; } .hmo-join .j2 { animation-delay: .35s; } .hmo-join .j3 { animation-delay: .45s; } .hmo-join .j4 { animation-delay: .55s; } .hmo-join .j5 { animation-delay: .65s; }
+.hmo-join circle { fill: #ffd66b; }
+@keyframes hmJoin { to { stroke-dashoffset: 0; } }
+.hmo.still .hmo-join path { animation: none; stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) { .hmo-join path { animation: none; stroke-dashoffset: 0; } }
+#root .hmo-spines .sp { height: 30px; }
+#root .hmo-spines { gap: 5px; }
+.hmo-one { padding-left: 6px; }
+
+#root .hmo-stats { gap: 10px; margin-top: 20px; }
+#root .hmo-stats span { font-size: 14px; font-weight: 600; color: var(--muted); }
+#root .hmo-stats b { font-size: clamp(30px, 9vw, 44px); font-weight: 800; line-height: 1.05; color: #6d5df6; font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+html[data-theme="dark"] #root .hmo-stats b { color: #b3a9ff; }

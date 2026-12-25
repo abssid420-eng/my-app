@@ -4,6 +4,7 @@
   try {
     if (!/^#\/hm(\?|$)/.test(location.hash) || localStorage.getItem('orbit-lang') === 'en') return;
     var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'js/hm-offer.js'; document.head.appendChild(l);
+    var f = document.createElement('link'); f.id = 'hmFonts'; f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap'; document.head.appendChild(f);
     var v = /"ver":"e[nv]"/.test(sessionStorage.getItem('hm_offer') || '') ? 'ev' : 'bv';
     var ck = '<svg class="i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     var cv = ['hm1', 'hm1-sol', 'hm2', 'hm2-sol'].map(function (b, i) { return '<span class="hmo-cv c' + i + '" style="background-image:url(\'bookprev/' + b + '-' + v + '/cover-s.jpg\')"></span>'; }).join('');

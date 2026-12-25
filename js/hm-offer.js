@@ -118,7 +118,40 @@ const DEMO_BOOKS = [['hm1', '১ম পত্র — মূল বই', '1st Pap
 
 const PICK = [['main', 'শুধু মূল বই', 'অধ্যায়ের আলোচনা, উদাহরণ, অনুশীলনী আর বোর্ড প্রশ্ন'], ['sol', 'শুধু সমাধান বই', 'প্রতিটা অনুশীলনীর পূর্ণ সমাধান'], ['both', 'মূল বই + সমাধান বই', 'দুটো একসাথে — সবচেয়ে কাজের']];
 
+// "২০ · ৬৩ · ১৯,২৫৮+": counted up from 0 the first time they are seen (once per visit)
+let counted = false;
+function countUp() {
+  const els = [...document.querySelectorAll('.hmo-stats b')];
+  if (!els.length || editing || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (counted) return;
+  const BN = '০১২৩৪৫৬৭৮৯';
+  const toN = (t) => Number(t.replace(/[০-৯]/g, (d) => BN.indexOf(d)).replace(/[^0-9]/g, '')) || 0;
+  const items = els.map((b) => { const leaf = b.querySelector('[data-ed]') || b; const full = leaf.textContent; return { leaf, full, n: toN(full), bn: /[০-৯]/.test(full), comma: full.includes(','), plus: full.trim().endsWith('+') }; }).filter((x) => x.n > 0);
+  const fmt = (x, v) => { let t = x.comma ? v.toLocaleString('en-US') : String(v); if (x.bn) t = t.replace(/\d/g, (d) => BN[d]); return t + (x.plus ? '+' : ''); };
+  items.forEach((x) => { x.leaf.textContent = fmt(x, 0); });
+  const io = new IntersectionObserver((es) => {
+    if (!es.some((e) => e.isIntersecting)) return;
+    io.disconnect(); counted = true;
+    const t0 = performance.now(), D = 1400;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      items.forEach((x) => { if (x.leaf.isConnected) x.leaf.textContent = fmt(x, Math.round(x.n * e)); });
+      if (k < 1) requestAnimationFrame(step); else items.forEach((x) => { if (x.leaf.isConnected) x.leaf.textContent = x.full; });
+    };
+    requestAnimationFrame(step);
+  }, { threshold: .6 });
+  io.observe(els[0].closest('.hmo-stats'));
+}
+// the page's own fonts (Baloo Da 2 for headings and prices, Hind Siliguri for text)
+function hmFonts() {
+  if (document.getElementById('hmFonts')) return;
+  const l = document.createElement('link'); l.id = 'hmFonts'; l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap';
+  document.head.appendChild(l);
+}
+
 export async function renderHmOffer() {
+  hmFonts();
   const X = C();
   X.setTop('উচ্চতর গণিত কম্বাইন্ড বুক', true);
   // a visitor from an ad already sees the page's top part (index.html drew it): keep it until the page is ready
@@ -217,7 +250,7 @@ export async function renderHmOffer() {
           <div class="hmo-six-key"><span><i class="k-c"></i>${isEn() ? 'Common sums (90%)' : 'কমন অঙ্ক (৯০%)'}</span><span><i class="k-u"></i>${isEn() ? 'Each book\'s own (10%)' : 'প্রতিটা বইয়ের নিজস্ব (১০%)'}</span></div>
           <div class="hmo-six-row">
             <div class="hmo-spines">${SIX[isEn() ? 'ev' : 'bv'].map((n, i) => `<span class="sp s${i}" style="--d:${i * 80}ms"><b>${n}</b><i class="u"></i></span>`).join('')}</div>
-            <svg class="hmo-join" viewBox="0 0 60 200" preserveAspectRatio="none" aria-hidden="true"><path d="M2 10 C 34 10, 28 100, 54 100 M2 190 C 34 190, 28 100, 54 100 M2 66 C 22 66, 30 100, 54 100 M2 134 C 22 134, 30 100, 54 100" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".9"/></svg>
+            <svg class="hmo-join" viewBox="0 0 100 205" preserveAspectRatio="none" aria-hidden="true">${[15, 50, 85, 120, 155, 190].map((y, i) => `<path class="j${i}" pathLength="1" d="M2 ${y} C 50 ${y}, 50 102.5, 96 102.5"/>`).join('')}<circle cx="96" cy="102.5" r="3.5"/></svg>
             <div class="hmo-one"><span class="hmo-one-cv" style="${cover(vid('hm1', v)) ? `background-image:url('${esc(cover(vid('hm1', v)))}')` : ''}"></span>
               <span class="hmo-one-bar" aria-hidden="true"><i class="c"></i>${SIX.bv.map((_, i) => `<i class="u s${i}"></i>`).join('')}</span>
               <b>${isEn() ? '1 book' : '১টি বই'}</b></div>
@@ -290,13 +323,13 @@ export async function renderHmOffer() {
           <button class="btn block big" id="hGo">${ic('check')} অর্ডার কনফার্ম করো</button>
           <p class="small muted hmo-leadnote">${LEAD_NOTE}</p></div>
       </section>
-      ${lines.length ? `<div class="hmo-bar"><span><small>${toBn(lines.length)}টি আইটেম</small><b>${tk(sub)}</b></span><button type="button" class="btn" id="hBar">অর্ডার করো ${ic('next')}</button></div>` : ''}
+      ${lines.length ? `<div class="hmo-bar"><span><small>${toBn(lines.length)}টি আইটেম · মোট</small><b id="hBarT">${tk(sub)}</b></span><button type="button" class="btn" id="hBar">অর্ডার করো ${ic('next')}</button></div>` : ''}
     </div>`;
 
     const payNow = () => (online && st.pay === 'advance' ? 'advance' : 'cod');
     const bonusPct = Number(cfg.onlineBonusPct ?? 2) || 0;
     const total = () => { const fee = feeFor(sub, cfg, payNow(), ($('#hd') || {}).value); const offNow = payNow() === 'advance' && bonusPct > 0 ? Math.floor((sub + fee) * bonusPct / 100) : 0; return { fee, off: offNow, total: sub + fee - offNow }; };
-    const drawTot = () => { const t = total(); if (!lines.length) { if ($('#hmoTot')) $('#hmoTot').innerHTML = ''; return; } if ($('#hmoTot')) $('#hmoTot').innerHTML = `<div><span>পণ্য</span><span>${tk(sub)}</span></div><div><span>ডেলিভারি চার্জ</span><span>${t.fee ? tk(t.fee) : 'ফ্রি'}</span></div><div class="big"><span>${payNow() === 'advance' ? 'মোট (এখন অনলাইনে)' : 'মোট (বই হাতে পেয়ে দেবে)'}</span><b>${tk(t.total)}</b></div>${bonusRows(t)}`; };
+    const drawTot = () => { const t = total(); if ($('#hBarT')) $('#hBarT').textContent = tk(t.total); if (!lines.length) { if ($('#hmoTot')) $('#hmoTot').innerHTML = ''; return; } if ($('#hmoTot')) $('#hmoTot').innerHTML = `<div><span>পণ্য</span><span>${tk(sub)}</span></div><div><span>ডেলিভারি চার্জ</span><span>${t.fee ? tk(t.fee) : 'ফ্রি'}</span></div><div class="big"><span>${payNow() === 'advance' ? 'মোট (এখন অনলাইনে)' : 'মোট (বই হাতে পেয়ে দেবে)'}</span><b>${tk(t.total)}</b></div>${bonusRows(t)}`; };
     // paying online: the 2% that comes back to the wallet, and what the order really costs then
     // the online payment bonus: that much off the price when paying online (nothing to do with the app wallet)
     const bonusRows = (t) => {
@@ -305,7 +338,7 @@ export async function renderHmOffer() {
       return `<div class="hmo-bn-card on"><span class="hmo-bn-ic">${ic('gift')}</span><span class="hmo-bn-tx"><b>অনলাইন পেমেন্ট বোনাস ${toBn(bonusPct)}%</b><small>দাম থেকে বাদ দেওয়া হয়েছে</small></span><b class="hmo-bn-amt">−${tk(t.off)}</b></div>`;
     };
     drawn = true;
-    if (!isEn()) markPapers(X.root);
+    countUp();
     drawTot();
     if ($('#hd')) $('#hd').addEventListener('input', drawTot);
 

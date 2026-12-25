@@ -13,6 +13,8 @@ export function setLang(l) {
 export function followVersion(ver, { chosen = false } = {}) {
   try { if (chosen) localStorage.removeItem(KEY + '-own'); else if (localStorage.getItem(KEY + '-own')) return; } catch { return; }
   const want = ver === 'en' ? 'en' : 'bn';
+  // a version picked by hand also fixes the language: the account's saved version must not switch it back on the next load
+  if (chosen) try { localStorage.setItem(KEY + '-own', '1'); } catch { /* private mode */ }
   if (uiLang() === want) return;
   try { localStorage.setItem(KEY, want); } catch { return; }
   location.reload();
