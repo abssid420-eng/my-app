@@ -179,6 +179,16 @@ async function claimInstallGift() {
 window.addEventListener('appinstalled', () => { import('./install.js').then((m) => m.installedModal()); setTimeout(() => claimInstallGift(), 1500); });
 const installPage = () => import('./install.js').then((m) => m.renderInstall({ root, setTop, get settings() { return (user ? settings : guestSettings) || {}; } }));
 const installApp = () => import('./install.js').then((m) => m.installNow());
+// header "install" button beside WhatsApp: only in the browser; the installed app (standalone) never shows it
+{
+  const standalone = () => window.matchMedia('(display-mode: standalone)').matches || !!navigator.standalone;
+  const ib = document.getElementById('instTop');
+  if (ib) {
+    ib.classList.toggle('hidden', standalone());
+    ib.onclick = () => installApp();
+    window.addEventListener('appinstalled', () => ib.classList.add('hidden'));
+  }
+}
 if ('serviceWorker' in navigator) {
   // a new version took over while the page was open: switch to it on the student's next tap on a link,
   // so nobody is thrown out of a video or an exam, but nobody stays on an old version either

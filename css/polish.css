@@ -1890,3 +1890,28 @@ html[data-theme="dark"] .hmo-author { background: #241f44; border: 1px solid rgb
 html[data-theme="dark"] .hmo-why { background: #1c1834; border-color: rgba(255, 255, 255, .08); }
 .hmo-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .hmo-why h2 { margin-bottom: 14px; }
+
+/* the streak number takes the pill's own colour (an old ".hello b" rule made it white on the pale pill) */
+#root .hello2 .hh-pill b, html[data-theme="dark"] #root .hello2 .hh-pill b { color: inherit !important; -webkit-text-fill-color: currentColor; }
+
+/* header: install button beside WhatsApp (browser only) */
+.topbar .inst-top { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 10px; border-radius: 999px; border: 0; background: #ffd66b; color: #17142a; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; flex: none; }
+.topbar .inst-top svg { width: 17px; height: 17px; }
+.topbar .inst-top.hidden { display: none; }
+.topbar:has(#backBtn:not(.hidden)) .inst-top { padding: 0 8px; }
+.topbar:has(#backBtn:not(.hidden)) .inst-top span { display: none; }
+@media (max-width: 380px) { .topbar .inst-top { padding: 0 8px; } .topbar .inst-top span { display: none; } }
+
+/* light mode: white text on the lavender and teal cards stays readable — the light ends of the gradients are darker
+   and the white glow in the corner becomes a small butter glow */
+html:not([data-theme="dark"]) #root .wl-card,
+html:not([data-theme="dark"]) #root .learn-hero2,
+html:not([data-theme="dark"]) body #root .hero.profile-hero { background: radial-gradient(circle at 92% 0%, rgba(255, 214, 107, .28), transparent 34%), linear-gradient(150deg, #4f3fd6, #5b4be0 55%, #6d5df6) !important; }
+html:not([data-theme="dark"]) .vt-banner { background: radial-gradient(circle at 90% 10%, rgba(255, 214, 107, .25), transparent 40%), linear-gradient(135deg, #0b5f59, #0f766e 60%, #0d8a80); }
+/* refer-a-friend card: same deep lavender as the wallet card, in both modes; its buttons white with ink text */
+#root .ref-card { background: radial-gradient(circle at 90% 10%, rgba(255, 214, 107, .26), transparent 36%), linear-gradient(140deg, #4f3fd6, #5b4be0 55%, #6d5df6) !important; }
+html[data-theme="dark"] #root .ref-card { background: radial-gradient(circle at 90% 10%, rgba(255, 214, 107, .18), transparent 40%), linear-gradient(140deg, #2e2580, #3b2f9e 60%, #4a3cc0) !important; }
+#root .ref-card .btn, #root .ref-card .btn.ghost { background: #fff !important; color: #3b2f9e !important; border-color: #fff !important; }
+html[data-theme="dark"] #root .wl-card, html[data-theme="dark"] #root .learn-hero2, html[data-theme="dark"] body #root .hero.profile-hero { background: radial-gradient(circle at 92% 0%, rgba(255, 214, 107, .18), transparent 38%), linear-gradient(150deg, #2e2580, #3b2f9e 55%, #4a3cc0) !important; }
+#root .hello2 .avatar, #root .avatar { color: #fff; font-weight: 800; }
+@media (max-width: 360px) { .topbar:has(#homeBtn:not(.hidden)) .inst-top { display: none !important; } }

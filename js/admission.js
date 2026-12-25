@@ -133,11 +133,15 @@ async function renderAdmissionInner(C, sub = '', id = '') {
   setTop('ভর্তি প্রস্তুতি', true);
   root.innerHTML = '<div class="vt-wrap"><div class="card skel" style="height:140px"></div><div class="card skel" style="height:300px"></div></div>';
   let data;
-  try { data = await loadAdmission(S); } catch (e) { root.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  const here = location.hash;
+  // the student may have left while the list was loading: then nothing is drawn or asked on the other page
+  const left = () => location.hash !== here;
+  try { data = await loadAdmission(S); } catch (e) { if (!left()) root.innerHTML = `<div class="card">আনা যায়নি: ${esc(e.message)}</div>`; return; }
+  if (left()) return;
   if (sub === 'e') return renderExam(C, data.exams.find((x) => x.id === id));
   if (sub === 'prep' || sub === 'elig') ST.tab = sub;
   let t = myTargets();
-  if (!t) { root.innerHTML = '<div class="vt-wrap"></div>'; t = await pickTargets(); }
+  if (!t) { root.innerHTML = '<div class="vt-wrap"></div>'; t = await pickTargets(); if (left()) return; }
   if (!ST.on) ST.on = new Set(t.length ? t : PICK);
   const draw = async () => {
     const tnames = (t.length ? t : PICK).map((k) => ADM_TYPES[k] && ADM_TYPES[k].name).filter(Boolean).join(' · ');
