@@ -113,6 +113,8 @@ function markPapers(root) {
 }
 // blank pages of the print files, left out of the sample (bookprev/blank.json)
 const BLANK = { 'hm1-bv': 1, 'hm1-sol-bv': 1, 'hm2-bv': 1, 'hm2-ev': 1, 'hm2-sol-bv': 1, 'hm2-sol-ev': 1 };
+const HM_ID = /^(hm|set-|crs-hm|cpl-hm)/;
+const canon = (o) => JSON.stringify(Object.entries(o || {}).sort(([x], [y]) => (x < y ? -1 : 1)));
 const DEMO_BOOKS = [['hm1', '১ম পত্র — মূল বই', '1st Paper — Main Book'], ['hm1-sol', '১ম পত্র — সমাধান বই', '1st Paper — Solution Book'],
   ['hm2', '২য় পত্র — মূল বই', '2nd Paper — Main Book'], ['hm2-sol', '২য় পত্র — সমাধান বই', '2nd Paper — Solution Book']];
 
@@ -142,6 +144,15 @@ function countUp() {
   }, { threshold: .6 });
   io.observe(els[0].closest('.hmo-stats'));
 }
+const RV = '.hmo-step > h2, .hmo-ver, .hmo-tabs, .hmo-sec > h3, .hmo-sec > .hmo-opt, .hmo-ad-tab, .hmo-why > h2, .hmo-six-hd, .hmo-six-key, .hmo-six-row, .hmo-six figcaption, .hmo-why-pts > li, .hmo-sol2, .hmo-stats, .hmo-author, .hmo-ret, .hmo-form';
+function reveal(root) {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const els = [...root.querySelectorAll(RV)];
+  const io = new IntersectionObserver((es) => {
+    es.filter((e) => e.isIntersecting).forEach((e, k) => { e.target.style.transitionDelay = `${Math.min(k, 6) * 70}ms`; e.target.classList.add('in'); io.unobserve(e.target); });
+  }, { rootMargin: '0px 0px -8% 0px' });
+  els.forEach((el) => { el.classList.add('rv'); io.observe(el); });
+}
 // the page's own fonts (Baloo Da 2 for headings and prices, Hind Siliguri for text)
 function hmFonts() {
   if (document.getElementById('hmFonts')) return;
@@ -156,10 +167,19 @@ export async function renderHmOffer() {
   X.setTop('উচ্চতর গণিত কম্বাইন্ড বুক', true);
   // a visitor from an ad already sees the page's top part (index.html drew it): keep it until the page is ready
   if (!X.root.querySelector('.hm-shell')) X.root.innerHTML = '<div class="spinner"></div>';
-  let prods = [];
-  try { prods = await X.S.listCached('products', 'published', true); } catch (e) { X.root.innerHTML = `<div class="card">পাতাটা খোলা যায়নি: ${esc(e.message)}</div>`; return; }
-  const P = Object.fromEntries(prods.map((p) => [p.id, p]));
-  TX = ((await X.S.getOne('config', 'offerText').catch(() => null)) || {}).hm || {}; draft = {};
+  // Drawn at once from a copy of the offer's products and texts (this phone's last one, else hm/offer.json
+  // kept with the site), while the database is asked behind it; the live data redraws the page if it differs.
+  const live = Promise.all([X.S.listCached('products', 'published', true), X.S.getOne('config', 'offerText').catch(() => null)])
+    .then(([prods, tx]) => ({ prods: prods.filter((x) => HM_ID.test(x.id)), tx: (tx || {}).hm || {} }));
+  let snap = null;
+  try { snap = JSON.parse(localStorage.getItem('hm_snap') || 'null'); } catch { /* none */ }
+  if (!snap) snap = await (window.__hmSnap || fetch('hm/offer.json').then((r) => (r.ok ? r.json() : null))).catch(() => null);
+  if (!snap || !(snap.prods || []).length) {
+    try { snap = await live; } catch (e) { X.root.innerHTML = `<div class="card">পাতাটা খোলা যায়নি: ${esc(e.message)}</div>`; return; }
+  }
+  const P = {};
+  const use = (d) => { for (const k of Object.keys(P)) delete P[k]; for (const x of d.prods) P[x.id] = x; TX = d.tx || {}; };
+  use(snap); draft = {};
   const price = (id) => (P[id] ? P[id].price : 0);
   const mrpOf = (id) => { const p = P[id]; if (!p) return 0; if (p.includes && p.includes.length) return p.includes.reduce((a, x) => a + price(x), 0); return Math.max(p.mrp || 0, p.price || 0); };
   const cover = (id) => (P[id] && (P[id].cover || P[id].image) ? smallImg(P[id].cover || P[id].image) : '');
@@ -250,7 +270,7 @@ export async function renderHmOffer() {
           <div class="hmo-six-key"><span><i class="k-c"></i>${isEn() ? 'Common sums (90%)' : 'কমন অঙ্ক (৯০%)'}</span><span><i class="k-u"></i>${isEn() ? 'Each book\'s own (10%)' : 'প্রতিটা বইয়ের নিজস্ব (১০%)'}</span></div>
           <div class="hmo-six-row">
             <div class="hmo-spines">${SIX[isEn() ? 'ev' : 'bv'].map((n, i) => `<span class="sp s${i}" style="--d:${i * 80}ms"><b>${n}</b><i class="u"></i></span>`).join('')}</div>
-            <svg class="hmo-join" viewBox="0 0 100 205" preserveAspectRatio="none" aria-hidden="true">${[15, 50, 85, 120, 155, 190].map((y, i) => `<path class="j${i}" pathLength="1" d="M2 ${y} C 50 ${y}, 50 102.5, 96 102.5"/>`).join('')}<circle cx="96" cy="102.5" r="3.5"/></svg>
+            <svg class="hmo-join" viewBox="0 0 100 205" preserveAspectRatio="none" aria-hidden="true">${[15, 50, 85, 120, 155, 190].map((y, i) => `<path class="j${i}" pathLength="1" d="M0 ${y} C 55 ${y}, 45 102.5, 100 102.5"/>`).join('')}</svg>
             <div class="hmo-one"><span class="hmo-one-cv" style="${cover(vid('hm1', v)) ? `background-image:url('${esc(cover(vid('hm1', v)))}')` : ''}"></span>
               <span class="hmo-one-bar" aria-hidden="true"><i class="c"></i>${SIX.bv.map((_, i) => `<i class="u s${i}"></i>`).join('')}</span>
               <b>${isEn() ? '1 book' : '১টি বই'}</b></div>
@@ -337,8 +357,10 @@ export async function renderHmOffer() {
       if (payNow() !== 'advance') return `<div class="hmo-bn-card"><span class="hmo-bn-ic">${ic('gift')}</span><span class="hmo-bn-tx"><b>অনলাইন পেমেন্ট বোনাস</b><small>অনলাইনে পেমেন্ট করলে ${tk(Math.floor((sub + t.fee) * bonusPct / 100))} (${toBn(bonusPct)}%) কম লাগবে</small></span></div>`;
       return `<div class="hmo-bn-card on"><span class="hmo-bn-ic">${ic('gift')}</span><span class="hmo-bn-tx"><b>অনলাইন পেমেন্ট বোনাস ${toBn(bonusPct)}%</b><small>দাম থেকে বাদ দেওয়া হয়েছে</small></span><b class="hmo-bn-amt">−${tk(t.off)}</b></div>`;
     };
+    const firstDraw = !drawn;
     drawn = true;
     countUp();
+    if (firstDraw) reveal(X.root);
     drawTot();
     if ($('#hd')) $('#hd').addEventListener('input', drawTot);
 
@@ -453,6 +475,11 @@ export async function renderHmOffer() {
   }, true);
   window.addEventListener('hashchange', () => { const b = document.getElementById('hmoEd'); if (b && !location.hash.startsWith('#/hm')) { b.remove(); document.body.classList.remove('hmo-editing'); editing = false; } }, { once: true });
   draw();
+  live.then((d) => {
+    const same = JSON.stringify(d.prods.map((x) => [x.id, x.price, x.mrp, x.cover, x.previewCount, x.includes])) === JSON.stringify(snap.prods.map((x) => [x.id, x.price, x.mrp, x.cover, x.previewCount, x.includes])) && canon(d.tx) === canon(snap.tx || {});
+    try { localStorage.setItem('hm_snap', JSON.stringify({ at: Date.now(), prods: d.prods.map(({ highlights, ...x }) => x), tx: d.tx })); } catch { /* full */ }
+    if (!same && !editing && X.root.querySelector('.hmo')) { use(d); draw(); }
+  }).catch(() => { /* the copy stays */ });
   pixel.viewProduct({ id: 'hm-offer', title: 'HM Combined Book offer', price: 2499 });
 }
 

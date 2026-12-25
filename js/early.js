@@ -27,7 +27,8 @@ try {
 // the styles that the first screen does not use (games, classroom, dashboard) load without holding it up
 document.querySelectorAll('link[data-late]').forEach(function (l) { l.media = 'all'; });
 
-// A loading bar with a percentage, shown only if the first screen takes more than half a second
+// A loading card with a percentage (logo, bar, "লোড হচ্ছে ৪৫%"), shown over the page only if the first
+// screen takes more than 0.4 s; the page's own text stays underneath for search engines.
 (function () {
   var root = document.getElementById('root');
   if (!root) return;
@@ -35,35 +36,42 @@ document.querySelectorAll('link[data-late]').forEach(function (l) { l.media = 'a
     var only = root.children.length === 1 ? root.firstElementChild : null;
     return !root.querySelector(':scope > .boot') && !(only && only.classList.contains('spinner'));
   };
-  var bar = null, pct = 0, timer = 0;
+  var card = null, fill = null, txt = null, pct = 0, timer = 0;
+  var en = false; try { en = localStorage.getItem('orbit-lang') === 'en'; } catch (e) { /* private mode */ }
+  var bn = function (n) { return en ? String(n) : String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); };
+  var show = function (p) { fill.style.width = p + '%'; txt.textContent = (en ? 'Loading ' : 'লোড হচ্ছে ') + bn(p) + '%'; };
   var finish = function () {
     clearInterval(timer);
-    if (!bar) return;
-    bar.firstChild.style.width = '100%';
-    bar.lastChild.textContent = '১০০%';
-    setTimeout(function () { bar.style.opacity = '0'; }, 250);
-    setTimeout(function () { bar.remove(); }, 700);
+    if (!card) return;
+    show(100);
+    setTimeout(function () { card.style.opacity = '0'; }, 200);
+    setTimeout(function () { card.remove(); }, 600);
   };
-  var bn = function (n) { return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); };
   var tick = function () {
     if (done()) { finish(); return; }
     // files arrived so far, against the number a first visit needs; never claims to be finished
     var got = performance.getEntriesByType('resource').filter(function (r) { return r.responseEnd > 0; }).length;
-    var want = Math.max(10, Math.min(95, Math.round(100 * (1 - Math.exp(-got / 30)))));
-    pct = Math.max(pct + 1 > 95 ? 95 : pct, Math.min(95, want));
-    bar.firstChild.style.width = pct + '%';
-    bar.lastChild.textContent = 'লোড হচ্ছে ' + bn(pct) + '%';
+    var want = Math.max(8, Math.min(95, Math.round(100 * (1 - Math.exp(-got / 30)))));
+    pct = Math.max(pct + 1 > 95 ? 95 : pct + 1, Math.min(95, want));
+    show(pct);
   };
   setTimeout(function () {
     if (done()) return;
-    bar = document.createElement('div');
-    bar.setAttribute('role', 'progressbar');
-    bar.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9999;transition:opacity .4s;pointer-events:none';
-    bar.innerHTML = '<i style="display:block;height:3px;width:0;background:#f2b63d;transition:width .3s;box-shadow:0 0 8px #f2b63d"></i><b style="position:absolute;right:10px;top:6px;font:600 12px system-ui,sans-serif;color:#062b58;background:#fff;padding:2px 8px;border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.15)"></b>';
-    document.body.appendChild(bar);
+    var t = document.documentElement.getAttribute('data-theme');
+    var dark = t === 'dark' || (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    card = document.createElement('div');
+    card.setAttribute('role', 'progressbar');
+    card.style.cssText = 'position:fixed;inset:0;z-index:9999;display:grid;place-items:center;transition:opacity .35s;font-family:system-ui,sans-serif;background:' + (dark ? '#0e0c1a' : '#f6f5fb');
+    card.innerHTML = '<div style="width:min(300px,82vw);padding:26px 24px 22px;border-radius:22px;text-align:center;background:' + (dark ? '#1d1934' : '#fff') + ';box-shadow:0 24px 60px -24px rgba(23,20,42,.45);border:1px solid ' + (dark ? 'rgba(255,255,255,.08)' : 'rgba(23,20,42,.06)') + '">'
+      + '<img src="icons/logo-192.png" alt="" width="64" height="64" style="display:block;margin:0 auto 10px;border-radius:16px">'
+      + '<div style="font-weight:700;font-size:17px;color:' + (dark ? '#fff' : '#17142a') + '">Orbit Academy</div>'
+      + '<div style="margin:16px 0 9px;height:8px;border-radius:99px;overflow:hidden;background:' + (dark ? 'rgba(255,255,255,.1)' : '#eeecf8') + '"><i style="display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#6d5df6,#9a8cff);transition:width .3s"></i></div>'
+      + '<b style="font-size:14px;font-weight:600;color:' + (dark ? '#c9c3ef' : '#5a5470') + '"></b></div>';
+    fill = card.querySelector('i'); txt = card.querySelector('b');
+    document.body.appendChild(card);
     tick();
     timer = setInterval(tick, 120);
-  }, 500);
+  }, 400);
   // stop watching after a while in any case
-  setTimeout(function () { if (bar) finish(); }, 30000);
+  setTimeout(function () { if (card) finish(); }, 30000);
 })();

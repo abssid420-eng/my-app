@@ -2259,3 +2259,16 @@ html[data-theme="dark"] .hmo-sol2-h { background: #8b7dff; color: #17142a; } htm
 #root .hmo-stats span { font-size: 14px; font-weight: 600; color: var(--muted); }
 #root .hmo-stats b { font-size: clamp(30px, 9vw, 44px); font-weight: 800; line-height: 1.05; color: #6d5df6; font-variant-numeric: tabular-nums; margin-bottom: 2px; }
 html[data-theme="dark"] #root .hmo-stats b { color: #b3a9ff; }
+
+/* v6: the six lines reach the book itself; texts rise in on scroll */
+.hmo-six-row { grid-template-columns: minmax(0, 250px) minmax(44px, 70px) auto; justify-content: center; }
+.hmo-one { padding-left: 0; }
+@media (max-width: 380px) { .hmo-six-row { grid-template-columns: minmax(0, 1fr) 40px minmax(0, 118px); } }
+.rv { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s cubic-bezier(.2, .7, .2, 1); }
+.rv.in { opacity: 1; transform: none; }
+.hmo.still .rv { opacity: 1; transform: none; transition: none; }
+.hmo-six-row > .hmo-one { width: clamp(104px, 30vw, 170px); }
+#root .hmo-one-cv { width: 100%; }
+.hmo-one-bar { width: 100%; }
+@media (max-width: 380px) { .hmo-six-row > .hmo-one { width: 100%; } }
+@media (max-width: 480px) { .hmo-six-row { grid-template-columns: minmax(0, 1fr) 40px 100px; } .hmo-six-row > .hmo-one { width: 100%; } #root .hmo-spines .sp b { padding: 0 8px; font-size: 12px; } }
