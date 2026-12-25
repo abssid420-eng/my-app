@@ -2,8 +2,8 @@
 // Version) and the two book-explaining video courses, ordered from this one page (cash on delivery).
 // The cheapest way to the student's choice is worked out here; every line is a real product whose price
 // the database checks, so a changed page cannot order cheaper.
-import { $, $$, esc, toBn, toast, ic, icon, once, smallImg, onlineBonus, modal } from './ui.js';
-import { isEn } from './i18n.js';
+import { $, $$, esc, toBn, toast, ic, icon, once, smallImg, onlineBonus, modal } from './ui.js'; // eslint-disable-line
+import { isEn, followVersion } from './i18n.js';
 import { agreeHtml, agreed, bindAgree } from './agree.js';
 import { normalizePhone } from './store.js';
 import { shopCtx } from './shop.js';
@@ -65,7 +65,7 @@ const WHY = {
       ['টাইপ ধরে সাজানো', 'এক টাইপ শেষ মানে ওই ধরনের সব অঙ্ক শেষ।'], ['বোর্ড ও ভর্তি প্রশ্ন', 'কোন অঙ্ক কোন বোর্ডে এসেছে, পাশেই লেখা; ভর্তি প্রশ্ন আলাদা অংশে।'],
       ['সহজ থিওরি', 'সেরা ব্যাখ্যাগুলো মিলিয়ে লেখা, শিক্ষক ছাড়াও বোঝা যায়।'], ['যাচাই করা উত্তর', 'প্রতিটি উত্তর আবার কষে মেলানো; শেষে বোর্ড প্রশ্ন ২০২৫ ও ২০২৬।']],
     sol: ['সমাধান বই', 'মূল বইয়ের প্রতিটি অঙ্কের পূর্ণ সমাধান, বোর্ড ও ভর্তি প্রশ্নসহ। অনুশীলনী আর প্রশ্নের নম্বর মূল বইয়ের সাথে হুবহু এক; ধাপে ধাপে, পরীক্ষার খাতার নিয়মে লেখা।'],
-    stats: [['২০', 'অধ্যায়'], ['৬৩', 'অনুশীলনী'], ['১০৫৩', 'পৃষ্ঠা (দুই পত্র)']],
+    stats: [['২০', 'অধ্যায়'], ['৬৩', 'অনুশীলনী'], ['১৯,২৫৮+', 'শিক্ষার্থীর আস্থা']],
     ah: 'লেখকের কথা',
     a: 'আট বছর ধরে ক্লাস নিতে গিয়ে একটা জিনিস বারবার দেখেছি। কেউ এক বই শেষ করে ভাবে প্রস্তুতি শেষ, তারপর পরীক্ষায় আসে অন্য বইয়ের অঙ্ক। আবার কেউ কয়েকটা বই একসাথে পড়ে, একই অঙ্ক তিন-চারবার করে ক্লান্ত হয়ে যায়। এই দুই সমস্যা মাথায় রেখেই বইটি লিখেছি। ছয় বইয়ের প্রতিটি অঙ্ক নিজে মিলিয়ে দেখেছি, কোনটা কোথায় বসবে ঠিক করেছি, আর থিওরি লিখেছি ঠিক যেভাবে ক্লাসে বুঝিয়ে বলি। দুই বছরের একাডেমিক পড়া আর ভর্তি পরীক্ষার পুরো প্রস্তুতির জন্য গণিতে এই একটি বই-ই যথেষ্ট।',
     name: 'ইঞ্জিনিয়ার আবু বকর সিদ্দিক', role: 'WPE, BUTEX · প্রতিষ্ঠাতা, অরবিট একাডেমি',
@@ -80,7 +80,7 @@ const WHY = {
       ['Sorted by type', 'Finish a type and you have done every sum of that kind.'], ['Board & admission', 'The boards where a sum came, written beside it; admission questions in a separate part.'],
       ['Theory made easy', 'The clearest explanations put together, easy without a tutor.'], ['Checked answers', 'Every answer worked out again. Board Questions 2025 & 2026 at the end.']],
     sol: ['Solution Book', 'Full solutions to every question of the main book, board and admission ones included. The numbering matches the main book exactly; step by step, written the way that earns full marks.'],
-    stats: [['20', 'chapters'], ['63', 'exercises'], ['953', 'pages (both papers)']],
+    stats: [['20', 'chapters'], ['63', 'exercises'], ['19,258+', 'students trust us']],
     ah: "From the Author's Desk",
     a: 'In eight years of teaching I have seen the same thing again and again. A student finishes one book and thinks the preparation is done, then a sum from another book comes in the exam. Others read several books together and get tired of doing the same sum three or four times. I wrote this book with both problems in mind. I checked every question of the six books myself, decided where each belongs, and wrote the theory the way I explain it in class. For two years of academic study and admission preparation, this one math book is all you need.',
     name: 'Engineer Abu Bakar Siddique', role: 'WPE, BUTEX · Founder, Orbit Academy',
@@ -90,6 +90,27 @@ const WHY = {
   },
 };
 const SIX = { bv: ['রূপন্তি', 'কেতাব', 'এস ইউ আহমেদ', 'সিসটেক', 'অক্ষরপত্র', 'লেকচার'], ev: ['Ruponti', 'Ketab', 'S U Ahmed', 'Systech', 'Akkhar Patra', 'Lecture'] }; // short names on the spines
+// Text editing by the owner, right on the page: every marked text (data-ed) can be changed; the changes are
+// kept in config/offerText.hm and shown to everyone (Bangla page; the English page keeps its English).
+let TX = {}; let draft = {}; let editing = false;
+const SAFE = /<(?!\/?(b|i|em|mark|small|br)\s*\/?>)[^>]*>/gi;
+const clean = (h) => String(h || '').replace(SAFE, '').replace(/\s+/g, ' ').trim().slice(0, 1500);
+const txt = (k, def) => (isEn() ? def : k in draft ? (draft[k] ?? def) : (TX[k] ?? def));
+const E = (k, def) => `<span data-ed="${k}">${txt(k, def)}</span>`;
+// "১ম পত্র", "২য় পত্র", "দুই পত্র" marked in the choices, the tab headings and the order list
+const PAPER = /((?:১ম ও ২য় পত্র|১ম পত্র|২য় পত্র|দুই পত্র)[\u0980-\u09FF]*|1st and 2nd paper|1st [Pp]aper|2nd [Pp]aper|[Bb]oth papers'?)/g; // the whole word (পত্রের stays one word)
+function markPapers(root) {
+  for (const box of root.querySelectorAll('.hmo-opt .hmo-ot, .hmo-sec > h3, .hmo-lines > div > span, .hmo-ad-t, .hmo-ver')) {
+    const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    const nodes = []; for (let n = w.nextNode(); n; n = w.nextNode()) if ((PAPER.lastIndex = 0, PAPER.test(n.data)) && !n.parentElement.closest('mark')) nodes.push(n);
+    for (const n of nodes) {
+      PAPER.lastIndex = 0;
+      const span = document.createElement('span');
+      span.innerHTML = n.data.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(PAPER, '<mark class="hmo-pp">$1</mark>');
+      n.replaceWith(...span.childNodes);
+    }
+  }
+}
 const DEMO_BOOKS = [['hm1', '১ম পত্র — মূল বই', '1st Paper — Main Book'], ['hm1-sol', '১ম পত্র — সমাধান বই', '1st Paper — Solution Book'],
   ['hm2', '২য় পত্র — মূল বই', '2nd Paper — Main Book'], ['hm2-sol', '২য় পত্র — সমাধান বই', '2nd Paper — Solution Book']];
 
@@ -102,6 +123,7 @@ export async function renderHmOffer() {
   let prods = [];
   try { prods = await X.S.listCached('products', 'published', true); } catch (e) { X.root.innerHTML = `<div class="card">পাতাটা খোলা যায়নি: ${esc(e.message)}</div>`; return; }
   const P = Object.fromEntries(prods.map((p) => [p.id, p]));
+  TX = ((await X.S.getOne('config', 'offerText').catch(() => null)) || {}).hm || {}; draft = {};
   const price = (id) => (P[id] ? P[id].price : 0);
   const mrpOf = (id) => { const p = P[id]; if (!p) return 0; if (p.includes && p.includes.length) return p.includes.reduce((a, x) => a + price(x), 0); return Math.max(p.mrp || 0, p.price || 0); };
   const cover = (id) => (P[id] && (P[id].cover || P[id].image) ? smallImg(P[id].cover || P[id].image) : '');
@@ -119,7 +141,7 @@ export async function renderHmOffer() {
   const off = (now, was) => toBn(Math.round((1 - now / was) * 100));
   const opt = (key, on, title, sub, now, was, badge = '') => `<button type="button" class="hmo-opt ${on ? 'on' : ''}" data-k="${key}" aria-pressed="${on}">
       <span class="hmo-radio" aria-hidden="true"></span>
-      <span class="hmo-ot"><b>${title}</b><small>${sub}</small>${badge ? `<em class="hmo-badge">${badge}</em>` : ''}</span>
+      <span class="hmo-ot"><b>${E(`o_${key}_t`, title)}</b><small>${E(`o_${key}_s`, sub)}</small>${badge ? `<em class="hmo-badge">${badge}</em>` : ''}</span>
       <span class="hmo-pr"><b>${tk(now)}</b>${was > now ? `<s>${tk(was)}</s><i>${tk(was - now)} বাঁচে</i><em class="hmo-off">${off(now, was)}% কম</em>` : ''}</span></button>`;
 
   st.f = st.f || {};
@@ -134,7 +156,7 @@ export async function renderHmOffer() {
     const covers = ['hm1', 'hm1-sol', 'hm2', 'hm2-sol'].map((b) => cover(vid(b, v))).filter(Boolean);
     // the words follow the page's language; the page count follows the chosen version (the English books are shorter)
     const W0 = WHY[isEn() ? 'ev' : 'bv'];
-    const W = { ...W0, stats: W0.stats.map((x, i) => (i === 2 ? [isEn() ? (v === 'ev' ? '953' : '1053') : (v === 'ev' ? '৯৫৩' : '১০৫৩'), x[1]] : x)) };
+    const W = W0;
     const courseCost = (x) => linesFor(x).filter((id) => /^(crs|cpl)-/.test(id)).reduce((a, id) => a + price(id), 0);
     const tabAddon = (rows) => `<div class="hmo-ad hmo-ad-tab"><div class="hmo-ad-h">${ic('play')} সাথে ভিডিও কোর্স <small>বইয়ের প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া</small></div>
       ${rows.map((x) => `<label class="hmo-ad-row ${x.on ? 'on' : ''}"><input type="checkbox" data-tc="${x.k}" ${x.on ? 'checked' : ''}>
@@ -146,7 +168,7 @@ export async function renderHmOffer() {
         ${st[p] !== 'none' ? `<button type="button" class="linkbtn small" data-clear="${p}">${ic('trash')} ${n} পত্রের বই বাদ দাও</button>` : ''}
         ${tabAddon([
           { k: p, on: st[p === 'p1' ? 'c1' : 'c2'] && !st[p === 'p1' ? 'c2' : 'c1'], t: `${n} পত্রের ভিডিও কোর্স`, s: `${toBn(nVids(p))}টি ভিডিও${st[p] !== 'none' ? ' · এই পত্রের বইয়ের সাথে বিশেষ দাম' : ''}`, now: st[p] !== 'none' ? price(WITH[p]) : price(COURSE[p]), was: price(COURSE[p]) },
-          { k: 'both', on: st.c1 && st.c2, t: 'দুই পত্রের ভিডিও কোর্স', s: `${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও · ১ম ও ২য় পত্র`, now: courseCost({ ...st, c1: true, c2: true }), was: price(COURSE.p1) + price(COURSE.p2) }])}
+          { k: 'both', on: st.c1 && st.c2, t: 'দুই পত্রের ভিডিও কোর্স', s: `${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও · ১ম ও ২য় পত্র`, now: courseCost({ ...st, c1: true, c2: true }), was: price(COURSE.both) }])}
       </div>`;
     const tabs = [['combo', 'কম্বো'], ['p1', '১ম পত্র'], ['p2', '২য় পত্র'], ['course', 'কোর্স']];
     const isAll = st.p1 === 'both' && st.p2 === 'both';
@@ -161,10 +183,10 @@ export async function renderHmOffer() {
     X.root.innerHTML = `<div class="hmo ${drawn ? 'still' : ''}">
       <section class="hmo-hero">
         <div class="hmo-copy">
-          <span class="hmo-kick">HSC উচ্চতর গণিত · ১ম ও ২য় পত্র</span>
-          <h1>উচ্চতর গণিত <mark>কম্বাইন্ড বুক</mark></h1>
-          <p>মূল বই আর সমাধান বই — সাথে বইয়ের প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া ভিডিও কোর্স। যেটা দরকার সেটাই নাও।</p>
-          <ul class="hmo-pts"><li>${ic('check')} ক্যাশ অন ডেলিভারি — বই হাতে পেয়ে টাকা</li><li>${ic('check')} সারাদেশে হোম ডেলিভারি</li><li>${ic('check')} একসাথে নিলে ৭০০ টাকা পর্যন্ত কম</li></ul>
+          <span class="hmo-kick">${E('kick', 'HSC উচ্চতর গণিত · ১ম ও ২য় পত্র')}</span>
+          <h1>${E('h1', 'উচ্চতর গণিত <mark>কম্বাইন্ড বুক</mark>')}</h1>
+          <p>${E('sub', 'মূল বই আর সমাধান বই — সাথে বইয়ের প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া ভিডিও কোর্স। যেটা দরকার সেটাই নাও।')}</p>
+          <ul class="hmo-pts"><li>${ic('check')} ${E('pt1', 'ক্যাশ অন ডেলিভারি — বই হাতে পেয়ে টাকা')}</li><li>${ic('check')} ${E('pt2', 'সারাদেশে হোম ডেলিভারি')}</li><li>${ic('check')} ${E('pt3', 'একসাথে নিলে ৭০০ টাকা পর্যন্ত কম')}</li></ul>
         </div>
         <div class="hmo-books" aria-hidden="true">${covers.map((c, i) => `<span class="hmo-cv c${i}" style="background-image:url('${esc(c)}')"></span>`).join('')}</div>
         <button type="button" class="hmo-demo" id="hDemo" aria-label="${W.demo}">
@@ -175,14 +197,14 @@ export async function renderHmOffer() {
       </section>
 
       <section class="hmo-step">
-        <h2><i>১</i> তোমার ভার্সন বেছে নাও</h2>
+        <h2><i>১</i> ${E('st1', 'তোমার ভার্সন বেছে নাও')}</h2>
         <div class="hmo-ver" role="radiogroup">${Object.entries(VER).map(([k, n]) => `<button type="button" role="radio" aria-checked="${st.ver === k}" class="${st.ver === k ? 'on' : ''}" data-ver="${k}">${n}</button>`).join('')}</div>
       </section>
 
       <section class="hmo-why" data-notr>
-        <h2>${W.h}</h2>
+        <h2>${E('whyH', W.h)}</h2>
         <figure class="hmo-six" aria-label="${isEn() ? 'Six books in one' : 'ছয়টি বই এক বইয়ে'}">
-          <div class="hmo-six-hd"><b>${isEn() ? '1 book <i>=</i> <em>6 books</em>' : '১টি বই <i>=</i> <em>৬টি বই</em>'}</b><small>${isEn() ? 'Reading this one book means reading all six' : 'এই একটি বই পড়া মানেই ছয়টি বই পড়া'}</small></div>
+          <div class="hmo-six-hd"><b>${E('sixH', isEn() ? '1 book <i>=</i> <em>6 books</em>' : '১টি বই <i>=</i> <em>৬টি বই</em>')}</b><small>${E('sixS', isEn() ? 'Reading this one book means reading all six' : 'এই একটি বই পড়া মানেই ছয়টি বই পড়া')}</small></div>
           <div class="hmo-six-key"><span><i class="k-c"></i>${isEn() ? 'Common sums (90%)' : 'কমন অঙ্ক (৯০%)'}</span><span><i class="k-u"></i>${isEn() ? 'Each book\'s own (10%)' : 'প্রতিটা বইয়ের নিজস্ব (১০%)'}</span></div>
           <div class="hmo-six-row">
             <div class="hmo-spines">${SIX[isEn() ? 'ev' : 'bv'].map((n, i) => `<span class="sp s${i}" style="--d:${i * 80}ms"><b>${n}</b><i class="u"></i></span>`).join('')}</div>
@@ -191,32 +213,32 @@ export async function renderHmOffer() {
               <span class="hmo-one-bar" aria-hidden="true"><i class="c"></i>${SIX.bv.map((_, i) => `<i class="u s${i}"></i>`).join('')}</span>
               <b>${isEn() ? '1 book' : '১টি বই'}</b></div>
           </div>
-          <figcaption>${isEn()
+          <figcaption>${E('sixC', isEn()
             ? 'About 90% of the sums in the six books are the same; 10% differ. The Combined Book holds the common sums plus every unique sum of the six books, so solving it means solving all six together. <mark>Whichever book a question comes from, you can solve it.</mark>'
-            : '৬টি বইয়ের ৯০% অঙ্ক একই, ১০% আলাদা। কমন অঙ্ক আর ৬ বইয়ের ইউনিক অঙ্ক নিয়ে সাজানো এই কম্বাইন্ড বুক, তাই এটা সমাধান করা মানে ৬টা বই একসাথে সমাধান করা। <mark>প্রশ্ন যে বই থেকেই আসুক, তুমি সমাধান করতে পারবেই।</mark>'}</figcaption>
+            : '৬টি বইয়ের ৯০% অঙ্ক একই, ১০% আলাদা। কমন অঙ্ক আর ৬ বইয়ের ইউনিক অঙ্ক নিয়ে সাজানো এই কম্বাইন্ড বুক, তাই এটা সমাধান করা মানে ৬টা বই একসাথে সমাধান করা। <mark>প্রশ্ন যে বই থেকেই আসুক, তুমি সমাধান করতে পারবেই।</mark>')}</figcaption>
         </figure>
         ${W.p ? `<p class="hmo-why-p">${W.p}</p>` : ''}
-        <ol class="hmo-why-pts">${W.pts.map(([t, s]) => `<li><b>${t}</b><span>${s}</span></li>`).join('')}</ol>
-        <p class="hmo-sol"><b>${W.sol[0]}:</b> ${W.sol[1]}</p>
-        <div class="hmo-stats">${W.stats.map(([n, t]) => `<span><b>${n}</b>${t}</span>`).join('')}</div>
+        <ol class="hmo-why-pts">${W.pts.map(([t, s], i) => `<li><b>${E(`why${i}t`, t)}</b><span>${E(`why${i}s`, s)}</span></li>`).join('')}</ol>
+        <p class="hmo-sol"><b>${E('solT', W.sol[0])}:</b> ${E('solS', W.sol[1])}</p>
+        <div class="hmo-stats">${W.stats.map(([n, t], i) => `<span><b>${E(`stat${i}n`, n)}</b>${E(`stat${i}t`, t)}</span>`).join('')}</div>
         <figure class="hmo-author">
-          <blockquote><h3>${W.ah}</h3><p><span class="hmo-q" aria-hidden="true">“</span>${W.a}<span class="hmo-q end" aria-hidden="true">”</span></p></blockquote>
-          <figcaption><img src="icons/founder.jpg" alt="" width="64" height="64" loading="lazy"><span><b>${W.name}</b><small>${W.role}</small><small>${W.bio}</small>${W.aw.map((a) => `<em>★ ${a}</em>`).join('')}</span></figcaption>
+          <blockquote><h3>${E('authH', W.ah)}</h3><p><span class="hmo-q" aria-hidden="true">“</span>${E('authA', W.a)}<span class="hmo-q end" aria-hidden="true">”</span></p></blockquote>
+          <figcaption><img src="icons/founder.jpg" alt="" width="64" height="64" loading="lazy"><span><b>${E('authN', W.name)}</b><small>${E('authR', W.role)}</small><small>${E('authB', W.bio)}</small>${W.aw.map((a) => `<em>★ ${a}</em>`).join('')}</span></figcaption>
         </figure>
       </section>
 
       <section class="hmo-step">
-        <h2><i>২</i> কী নেবে?</h2>
+        <h2><i>২</i> ${E('st2', 'কী নেবে?')}</h2>
         <div class="hmo-tabs" role="tablist">${tabs.map(([k, n]) => `<button type="button" role="tab" aria-selected="${st.tab === k}" class="${st.tab === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>
         ${st.tab === 'combo' ? `<div class="hmo-sec">
-          <h3>দুই পত্র একসাথে — সবচেয়ে বেশি সাশ্রয়</h3>
+          <h3>${E('comboH', 'দুই পত্র একসাথে — সবচেয়ে বেশি সাশ্রয়')}</h3>
           ${opt('combo:books', isAll && !st.c1 && !st.c2, 'বই + সমাধান (দুই পত্র)', '৪টি বই: ১ম ও ২য় পত্রের মূল বই আর সমাধান বই', price(vid(ALL_SET, v)), mrpOf(vid(ALL_SET, v)))}
           ${opt('combo:mains', st.p1 === 'main' && st.p2 === 'main', 'শুধু মূল বই (দুই পত্র)', 'সমাধান বই ছাড়া: ১ম ও ২য় পত্রের মূল বই', price(vid(MAINS, v)), mrpOf(vid(MAINS, v)))}
-          ${opt('combo:all', isAll && st.c1 && st.c2, 'বই + সমাধান + কোর্স (দুই পত্র)', `৪টি বই আর দুই পত্রের ভিডিও কোর্স (${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও)`, price(vid(ALL_SET, v)) + price(WITH.both), mrpOf(vid(ALL_SET, v)) + price(COURSE.p1) + price(COURSE.p2), 'সবচেয়ে ভালো')}
+          ${opt('combo:all', isAll && st.c1 && st.c2, 'বই + সমাধান + কোর্স (দুই পত্র)', `৪টি বই আর দুই পত্রের ভিডিও কোর্স (${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও)`, price(vid(ALL_SET, v)) + price(WITH.both), mrpOf(vid(ALL_SET, v)) + price(COURSE.both), 'সবচেয়ে ভালো')}
           ${tabAddon([
             { k: 'p1', on: st.c1 && !st.c2, t: '১ম পত্রের ভিডিও কোর্স', s: `${toBn(nVids('p1'))}টি ভিডিও · প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া, পরীক্ষাসহ`, now: courseCost({ ...st, c1: true, c2: false }), was: price(COURSE.p1) },
             { k: 'p2', on: st.c2 && !st.c1, t: '২য় পত্রের ভিডিও কোর্স', s: `${toBn(nVids('p2'))}টি ভিডিও · প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া, পরীক্ষাসহ`, now: courseCost({ ...st, c1: false, c2: true }), was: price(COURSE.p2) },
-            { k: 'both', on: st.c1 && st.c2, t: 'দুই পত্রের ভিডিও কোর্স', s: `${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও · ১ম ও ২য় পত্র`, now: courseCost({ ...st, c1: true, c2: true }), was: price(COURSE.p1) + price(COURSE.p2) }])}
+            { k: 'both', on: st.c1 && st.c2, t: 'দুই পত্রের ভিডিও কোর্স', s: `${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও · ১ম ও ২য় পত্র`, now: courseCost({ ...st, c1: true, c2: true }), was: price(COURSE.both) }])}
         </div>` : ''}
         ${st.tab === 'p1' ? partTab('p1', '১ম') : ''}
         ${st.tab === 'p2' ? partTab('p2', '২য়') : ''}
@@ -233,7 +255,7 @@ export async function renderHmOffer() {
       </section>
 
       <section class="hmo-step" id="hmoSum">
-        <h2><i>৩</i> তোমার অর্ডার</h2>
+        <h2><i>৩</i> ${E('st3', 'তোমার অর্ডার')}</h2>
         ${lines.length ? `<div class="card hmo-lines">${lines.map((id) => `<div><span>${esc(P[id] ? P[id].title : id)}</span><b>${tk(price(id))}</b></div>`).join('')}
 
           ${full > sub ? `<div class="hmo-save"><span>মোট সাশ্রয়</span><b>${tk(full - sub)} <small>(${off(sub, full)}% কম)</small></b></div>` : ''}</div>`
@@ -268,11 +290,12 @@ export async function renderHmOffer() {
       return `<div class="hmo-bn-card on"><span class="hmo-bn-ic">${ic('gift')}</span><span class="hmo-bn-tx"><b>অনলাইন পেমেন্ট বোনাস ${toBn(bonusPct)}%</b><small>দাম থেকে বাদ দেওয়া হয়েছে</small></span><b class="hmo-bn-amt">−${tk(t.off)}</b></div>`;
     };
     drawn = true;
+    markPapers(X.root);
     drawTot();
     if ($('#hd')) $('#hd').addEventListener('input', drawTot);
 
     $$('input[name=hpay]').forEach((r) => r.onchange = () => { st.pay = r.value; save(); $$('.hmo-pay label').forEach((l) => l.classList.toggle('on', l.contains(r))); drawTot(); });
-    $$('[data-ver]').forEach((b) => b.onclick = () => { st.ver = b.dataset.ver; draw(); });
+    $$('[data-ver]').forEach((b) => b.onclick = () => { st.ver = b.dataset.ver; save(); if ((st.ver === 'ev') !== isEn()) followVersion(st.ver === 'ev' ? 'en' : 'bn', { chosen: true }); else draw(); });
     $('#hDemo').onclick = () => pickDemo();
     $$('[data-tab]').forEach((b) => b.onclick = () => { st.tab = b.dataset.tab; draw(); });
     $$('[data-clear]').forEach((b) => b.onclick = () => { st[b.dataset.clear] = 'none'; draw(); });
@@ -343,6 +366,40 @@ export async function renderHmOffer() {
     $$('[data-dv]', md.el).forEach((b) => b.onclick = () => { dv = b.dataset.dv; list(); });
     list();
   }
+  if (X.staff) editBar();
+  function editBar() {
+    let bar = document.getElementById('hmoEd');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'hmoEd'; bar.className = 'hmo-edbar'; document.body.appendChild(bar); }
+    const n = Object.keys(draft).length;
+    bar.innerHTML = editing
+      ? `<span>${ic('edit')} লেখায় চাপো, বদলাও${n ? ` · ${toBn(n)}টি বদল` : ''}</span><button type="button" class="btn small" id="edSave" ${n ? '' : 'disabled'}>সেভ করো</button><button type="button" class="btn small ghost" id="edStop">শেষ</button><button type="button" class="linkbtn small" id="edReset">সব আগের লেখায়</button>`
+      : `<button type="button" class="btn small" id="edGo">${ic('edit')} লেখা এডিট</button>`;
+    const go = (on) => { editing = on; document.body.classList.toggle('hmo-editing', on); editBar(); };
+    if ($('#edGo', bar)) $('#edGo', bar).onclick = () => { if (isEn()) return toast('বাংলা ভাষায় এডিট করো (EN বোতাম বন্ধ করে)', 'bad'); go(true); };
+    if ($('#edStop', bar)) $('#edStop', bar).onclick = () => { if (Object.keys(draft).length && !confirm('সেভ না করা বদল বাদ যাবে। শেষ করবে?')) return; draft = {}; go(false); draw(); };
+    if ($('#edSave', bar)) $('#edSave', bar).onclick = once($('#edSave', bar), async () => {
+      const hm = { ...TX, ...draft };
+      for (const k of Object.keys(hm)) if (hm[k] == null) delete hm[k];
+      try { await X.S.setOne('config', 'offerText', { hm, updatedAt: Date.now() }, true); TX = hm; draft = {}; toast('সেভ হয়েছে — সবাই নতুন লেখা দেখবে', 'ok'); editBar(); draw(); } catch (e) { toast(`সেভ হয়নি: ${e.message}`, 'bad'); }
+    });
+    if ($('#edReset', bar)) $('#edReset', bar).onclick = async () => {
+      if (!confirm('পাতার সব লেখা আগের (মূল) লেখায় ফিরবে। নিশ্চিত?')) return;
+      try { await X.S.setOne('config', 'offerText', { hm: {}, updatedAt: Date.now() }, true); TX = {}; draft = {}; toast('আগের লেখায় ফেরানো হয়েছে', 'ok'); editBar(); draw(); } catch (e) { toast(e.message, 'bad'); }
+    };
+  }
+  // while editing, a tap on a marked text opens it (and does not choose an option)
+  X.root.addEventListener('click', (e) => {
+    if (!editing) return;
+    const el = e.target.closest('[data-ed]'); if (!el) return;
+    e.preventDefault(); e.stopPropagation();
+    const k = el.dataset.ed;
+    const md = modal(`<h2>লেখা বদলাও</h2><p class="small muted">মোটা: &lt;b&gt;…&lt;/b&gt; · হাইলাইট: &lt;mark&gt;…&lt;/mark&gt; · নতুন লাইন: &lt;br&gt;</p>
+      <textarea id="edTx" rows="5" class="ed-tx">${esc(el.innerHTML)}</textarea>
+      <div class="row-end" style="gap:8px;margin-top:10px">${TX[k] != null || draft[k] != null ? '<button type="button" class="btn ghost small" id="edOrig">মূল লেখায় ফেরাও</button>' : ''}<button type="button" class="btn" id="edOk">রাখো</button></div>`);
+    $('#edOk', md.el).onclick = () => { draft[k] = clean($('#edTx', md.el).value); md.close(); editBar(); draw(); };
+    if ($('#edOrig', md.el)) $('#edOrig', md.el).onclick = () => { draft[k] = null; md.close(); editBar(); draw(); };
+  }, true);
+  window.addEventListener('hashchange', () => { const b = document.getElementById('hmoEd'); if (b && !location.hash.startsWith('#/hm')) { b.remove(); document.body.classList.remove('hmo-editing'); editing = false; } }, { once: true });
   draw();
   pixel.viewProduct({ id: 'hm-offer', title: 'HM Combined Book offer', price: 2499 });
 }

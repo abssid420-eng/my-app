@@ -654,7 +654,7 @@ function renderOnboarding(fromProfile = false) {
       if (st.level === 'ssc') st.track = 'board';
       Object.assign(profile, st);
       await S.saveProfile(user.uid, { ver: st.ver, level: st.level, group: st.group, track: st.track });
-      langFollow(st.ver);
+      langFollow(st.ver, { chosen: true });
       $('#menuBtn').classList.remove('hidden');
       toast('ঠিক আছে! এবার একটা বিষয় বেছে নাও', 'ok');
       if (fromProfile) go('#/'); else route();
@@ -1209,7 +1209,7 @@ function renderHome() {
     const slot = $('#pickSlot'); if (!slot) return;
     slot.innerHTML = hp.pickBarHtml(profile);
     hp.bindPickBar({ S, profile, hasTrack: (t) => Object.keys(index).some((k) => k.includes(`.${t}`)),
-      save: async (patch) => { Object.assign(profile, patch); await S.saveProfile(user.uid, patch); if (patch.ver) langFollow(patch.ver); renderHome(); } });
+      save: async (patch) => { Object.assign(profile, patch); await S.saveProfile(user.uid, patch); if (patch.ver) langFollow(patch.ver, { chosen: true }); renderHome(); } });
     if (!admMode) return;
     await hp.unitCard($('#unitSlot'), { S, profile, go });
     // only the subjects the chosen unit asks for

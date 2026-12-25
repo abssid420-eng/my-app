@@ -10,8 +10,8 @@ export function setLang(l) {
 }
 // The app's language and the student's version are separate choices. Until the student picks a language
 // with the EN / বাং button, it follows the version: বাংলা ভার্সন → Bangla, English Version → English.
-export function followVersion(ver) {
-  try { if (localStorage.getItem(KEY + '-own')) return; } catch { return; }
+export function followVersion(ver, { chosen = false } = {}) {
+  try { if (chosen) localStorage.removeItem(KEY + '-own'); else if (localStorage.getItem(KEY + '-own')) return; } catch { return; }
   const want = ver === 'en' ? 'en' : 'bn';
   if (uiLang() === want) return;
   try { localStorage.setItem(KEY, want); } catch { return; }

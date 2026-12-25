@@ -2112,3 +2112,15 @@ html[data-theme="dark"] .hmo-bn-tx b { color: #bbf7d0; } html[data-theme="dark"]
 #root #hmoTot > .hmo-bn-net { display: flex; justify-content: space-between; margin-top: 8px; }
 .hmo-pay label b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .hmo-pay .hmo-bn { white-space: nowrap; }
+
+/* owner's text editing on the offer page */
+.hmo-edbar { position: fixed; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: calc(100vw - 24px); padding: 8px 10px; border-radius: 14px; background: #17142a; color: #fff; box-shadow: 0 12px 28px -12px rgba(0,0,0,.6); font-size: 13px; }
+.hmo-edbar span { display: inline-flex; align-items: center; gap: 6px; } .hmo-edbar svg { width: 16px; height: 16px; }
+.hmo-edbar .linkbtn { color: #ffd66b; }
+body.hmo-editing [data-ed] { outline: 2px dashed #ffb020; outline-offset: 2px; border-radius: 4px; cursor: text; }
+body.hmo-editing [data-ed]:hover { background: rgba(255, 214, 107, .25); }
+.ed-tx { width: 100%; font: inherit; font-size: 15px; line-height: 1.6; padding: 10px; border-radius: 12px; border: 1px solid var(--line, #ddd); }
+
+/* paper names marked (a soft lavender marker, ink text) */
+mark.hmo-pp { background: linear-gradient(transparent 52%, #d9d3ff 52%, #d9d3ff 92%, transparent 92%); color: inherit; padding: 0 2px; font-weight: 800; }
+html[data-theme="dark"] mark.hmo-pp { background: linear-gradient(transparent 52%, #4a3cc0 52%, #4a3cc0 92%, transparent 92%); }
