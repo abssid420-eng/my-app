@@ -119,7 +119,8 @@ const PICK = [['main', 'শুধু মূল বই', 'অধ্যায়�
 export async function renderHmOffer() {
   const X = C();
   X.setTop('উচ্চতর গণিত কম্বাইন্ড বুক', true);
-  X.root.innerHTML = '<div class="spinner"></div>';
+  // a visitor from an ad already sees the page's top part (index.html drew it): keep it until the page is ready
+  if (!X.root.querySelector('.hm-shell')) X.root.innerHTML = '<div class="spinner"></div>';
   let prods = [];
   try { prods = await X.S.listCached('products', 'published', true); } catch (e) { X.root.innerHTML = `<div class="card">পাতাটা খোলা যায়নি: ${esc(e.message)}</div>`; return; }
   const P = Object.fromEntries(prods.map((p) => [p.id, p]));
@@ -222,8 +223,8 @@ export async function renderHmOffer() {
             : '৬টি বইয়ের ৯০% অঙ্ক একই, ১০% আলাদা। কমন অঙ্ক আর ৬ বইয়ের ইউনিক অঙ্ক নিয়ে সাজানো এই কম্বাইন্ড বুক, তাই এটা সমাধান করা মানে ৬টা বই একসাথে সমাধান করা। <mark>প্রশ্ন যে বই থেকেই আসুক, তুমি সমাধান করতে পারবেই।</mark>')}</figcaption>
         </figure>
         ${W.p ? `<p class="hmo-why-p">${W.p}</p>` : ''}
-        <ol class="hmo-why-pts">${W.pts.map(([t, s], i) => `<li><b>${E(`why${i}t`, t)}</b><span>${E(`why${i}s`, s)}</span></li>`).join('')}</ol>
-        <p class="hmo-sol"><b>${E('solT', W.sol[0])}:</b> ${E('solS', W.sol[1])}</p>
+        <ol class="hmo-why-pts">${W.pts.map(([t, s], i) => `<li><i aria-hidden="true">${toBn(i + 1).padStart(2, isEn() ? '0' : '০')}</i><div><b>${E(`why${i}t`, t)}</b><span>${E(`why${i}s`, s)}</span></div></li>`).join('')}</ol>
+        <div class="hmo-sol2"><span class="hmo-sol2-h">${ic('checkCircle')}<b>${E('solT', W.sol[0])}</b></span><p>${E('solS', W.sol[1])}</p></div>
         <div class="hmo-stats">${W.stats.map(([n, t], i) => `<span><b>${E(`stat${i}n`, n)}</b>${E(`stat${i}t`, t)}</span>`).join('')}</div>
         <figure class="hmo-author">
           <blockquote><h3>${E('authH', W.ah)}</h3><p><span class="hmo-q" aria-hidden="true">“</span>${E('authA', W.a)}<span class="hmo-q end" aria-hidden="true">”</span></p></blockquote>
@@ -272,10 +273,10 @@ export async function renderHmOffer() {
             <a href="#/hm-return">${E('retL', 'ফেরতের নিয়ম দেখো')} ${ic('next')}</a></span>
         </div>
         <div class="card hmo-form">
-          <div class="form-row"><label class="field"><span>নাম</span><input id="hn" autocomplete="name" value="${esc(fv('n', last.name || prof.name))}"></label>
-          <label class="field"><span>মোবাইল নম্বর</span><input id="hp" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(fv('p', last.phone || prof.phone))}"></label></div>
-          <label class="field"><span>জেলা</span><input id="hd" value="${esc(fv('d', last.district))}"></label>
-          <label class="field"><span>পূর্ণ ঠিকানা (বাড়ি, রোড, এলাকা, থানা)</span><textarea id="ha" rows="2">${esc(fv('a', last.address))}</textarea></label>
+          <div class="form-row"><label class="field"><span>নাম</span><input id="hn" name="name" autocomplete="name" value="${esc(fv('n', last.name || prof.name))}"></label>
+          <label class="field"><span>মোবাইল নম্বর</span><input id="hp" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX" value="${esc(fv('p', last.phone || prof.phone))}"></label></div>
+          <label class="field"><span>জেলা</span><input id="hd" name="district" autocomplete="address-level2" value="${esc(fv('d', last.district))}"></label>
+          <label class="field"><span>পূর্ণ ঠিকানা (বাড়ি, রোড, এলাকা, থানা)</span><textarea id="ha" name="address" autocomplete="street-address" rows="2">${esc(fv('a', last.address))}</textarea></label>
           ${online ? `<div class="hmo-pay" role="radiogroup">
             <label class="${st.pay !== 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="cod" ${st.pay !== 'advance' ? 'checked' : ''}><span><b>${ic('truck')} ক্যাশ অন ডেলিভারি</b><small>বই হাতে পেয়ে টাকা। কোর্স খুলবে ডেলিভারির পর।</small></span></label>
             <label class="${st.pay === 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="advance" ${st.pay === 'advance' ? 'checked' : ''}><span><b>${ic('send')} অনলাইনে আগে পেমেন্ট${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি' : ''}${onlineBonus(cfg) ? ` <em class="hmo-bn">অনলাইন পেমেন্ট বোনাস +${toBn(Number(cfg.onlineBonusPct ?? 2) || 0)}%</em>` : ''}</b><small>বিকাশ · নগদ · রকেট · কার্ড। কোর্স খুলবে সাথে সাথে${onlineBonus(cfg) ? `, আর মোট থেকে ${toBn(Number(cfg.onlineBonusPct ?? 2) || 0)}% কম` : ''}।</small></span></label></div>`

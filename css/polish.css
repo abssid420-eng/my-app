@@ -2198,3 +2198,31 @@ html[data-theme="dark"] #root .hmo-ret-tx a { color: #c4bbff; }
 html[data-theme="dark"] #root .hmo-opt.has-bd { border-color: #8b7dff; }
 html[data-theme="dark"] #root .hmo-opt > .hmo-badge { background: #8b7dff; color: #17142a; }
 html[data-theme="dark"] #root .hmo-opt > .hmo-badge svg { color: #17142a; }
+
+/* why-points: tidy numbered list (phone = one column rows, desktop = cards) */
+#root .hmo-why-pts { grid-template-columns: 1fr; gap: 0; }
+#root .hmo-why-pts li { counter-increment: none; padding: 12px 0; display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; border-top: 1px dashed color-mix(in srgb, var(--text, #17142a) 14%, transparent); }
+#root .hmo-why-pts li:first-child { border-top: 0; padding-top: 2px; }
+#root .hmo-why-pts li::before { content: none; }
+#root .hmo-why-pts li > i { font-style: normal; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #fff1c2; color: #17142a; font-weight: 800; font-size: 15px; }
+#root .hmo-why-pts b { font-size: 15.5px; margin-bottom: 2px; }
+#root .hmo-why-pts span { font-size: 13.5px; line-height: 1.6; text-align: left; }
+@media (min-width: 720px) {
+  #root .hmo-why-pts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  #root .hmo-why-pts li { border: 1px solid color-mix(in srgb, var(--text, #17142a) 10%, transparent); border-radius: 16px; padding: 14px; }
+  #root .hmo-why-pts li:first-child { padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--text, #17142a) 10%, transparent); }
+}
+@media (min-width: 1000px) { #root .hmo-why-pts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.hmo-sol2 { margin: 16px 0 0; padding: 14px; border-radius: 16px; background: #f4f2ff; border: 1px solid #ddd8ff; }
+.hmo-sol2-h { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 8px; border-radius: 999px; background: #6d5df6; color: #fff; font-size: 13px; }
+.hmo-sol2-h svg { width: 15px; height: 15px; color: #ffd66b; }
+.hmo-sol2 p { margin: 8px 0 0; font-size: 13.5px; line-height: 1.65; color: var(--text); text-align: left; }
+html[data-theme="dark"] #root .hmo-why-pts li > i { background: #3a3014; color: #ffd66b; }
+html[data-theme="dark"] .hmo-sol2 { background: #221d40; border-color: #3a3270; }
+html[data-theme="dark"] .hmo-sol2-h { background: #8b7dff; color: #17142a; } html[data-theme="dark"] .hmo-sol2-h svg { color: #17142a; }
+
+/* the offer page's instant shell: grey option cards breathing until the page arrives */
+.hm-sk { display: grid; gap: 12px; margin: 18px 0; }
+.hm-sk i { display: block; height: 86px; border-radius: 18px; background: linear-gradient(90deg, color-mix(in srgb, var(--text, #17142a) 6%, transparent) 25%, color-mix(in srgb, var(--text, #17142a) 11%, transparent) 50%, color-mix(in srgb, var(--text, #17142a) 6%, transparent) 75%); background-size: 200% 100%; animation: hmsk 1.2s linear infinite; }
+@keyframes hmsk { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .hm-sk i { animation: none; } }
