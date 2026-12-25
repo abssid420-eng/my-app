@@ -238,3 +238,14 @@ html[data-theme="dark"] .al-row { border-color: rgba(255, 255, 255, .1); }
 .al-fb { margin-top: 14px; } .al-fb summary { cursor: pointer; font-weight: 700; display: flex; align-items: center; gap: 6px; } .al-fb summary svg { width: 18px; height: 18px; }
 .al-fb ol { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.6; }
 @media (max-width: 720px) { .al-row { grid-template-columns: 1fr; } .al-act { justify-content: flex-start; } }
+
+/* landing page ad report */
+.al-fun { margin-top: 12px; }
+.al-fh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 8px; font-size: 15px; }
+.al-fh .btn { margin-left: auto; }
+.al-steps { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.al-steps li { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr auto; align-items: center; gap: 8px; font-size: 13px; }
+.al-steps li i { display: block; height: 10px; border-radius: 6px; background: #6d5df6; }
+.al-steps li small { grid-column: 2 / -1; margin-top: -4px; color: var(--muted); font-size: 11.5px; }
+.al-tb { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0 8px; }
+.al-tb th, .al-tb td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line, rgba(0,0,0,.08)); }

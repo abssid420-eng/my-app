@@ -138,6 +138,8 @@ export async function renderHmOffer() {
   const save = () => sessionStorage.setItem('hm_offer', JSON.stringify(st));
   const last = (() => { try { return JSON.parse(localStorage.getItem('orbit_addr') || '{}'); } catch { return {}; } })();
   an.hit('hm_offer_open', { always: true });
+  const ch = an.channel();
+  an.hit(['hmf_open', `hmf_open_${ch}`]);
 
   const off = (now, was) => toBn(Math.round((1 - now / was) * 100));
   const INC_IC = { m: 'book', s: 'checkCircle', v: 'play' };
@@ -319,6 +321,7 @@ export async function renderHmOffer() {
     });
     $$('[data-addon]').forEach((c) => c.onchange = () => { const k = c.dataset.addon; if (k === 'both') { st.c1 = c.checked; st.c2 = c.checked; } else st[k === 'p1' ? 'c1' : 'c2'] = c.checked; draw(); });
     $$('.hmo-opt').forEach((b) => b.onclick = () => {
+      an.hit(['hmf_pick', `hmf_pick_${b.dataset.k.replace(':', '_')}`]);
       const [grp, k] = b.dataset.k.split(':');
       if (grp === 'combo') Object.assign(st, k === 'mains' ? { p1: 'main', p2: 'main' } : { p1: 'both', p2: 'both', c1: k === 'all', c2: k === 'all' });
       else if (grp === 'pc') {
@@ -335,13 +338,14 @@ export async function renderHmOffer() {
     });
     if ($('#hBar')) $('#hBar').onclick = () => ($('.hmo-form') || $('#hmoSum')).scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (!$('#hGo')) return;
+    if (!window.__hmFormSeen && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { window.__hmFormSeen = 1; an.hit('hmf_form'); io.disconnect(); } }); io.observe($('.hmo-form')); }
     const keep = () => { st.f = { n: $('#hn').value, p: $('#hp').value, d: $('#hd').value, a: $('#ha').value }; save(); };
     ['#hn', '#hp', '#hd', '#ha'].forEach((q) => $(q).addEventListener('input', keep));
     // a name and a right number without an order: kept for a call, and the visitor is told to Facebook
     // (InitiateCheckout with the hashed number when advanced matching is on) so an ad can find them again
     watchLead(X.S, $('#hn'), $('#hp'), () => ({ title: lines.map((id) => (P[id] ? P[id].title : id)).join(', ') || 'উচ্চতর গণিত কম্বাইন্ড বুক (কিছু বাছেনি)', value: sub, src: 'hm-offer' }), (d) => {
       pixel.setUser({ phone: d.phone, name: d.name, district: $('#hd').value.trim() });
-      if (!window.__hmLeadSent) { window.__hmLeadSent = 1; pixel.checkout(lines.map((id) => ({ id, qty: 1, price: price(id) })), sub); pixel.lead('hm-offer', sub); }
+      if (!window.__hmLeadSent) { window.__hmLeadSent = 1; an.hit(['hmf_lead', `hmf_lead_${ch}`]); pixel.checkout(lines.map((id) => ({ id, qty: 1, price: price(id) })), sub); pixel.lead('hm-offer', sub); }
     });
     // a choice changed after the number was typed: the kept entry shows the new choice
     if ($('#hp').value && $('#hn').value && lines.length) $('#hp').dispatchEvent(new Event('blur'));
@@ -359,6 +363,7 @@ export async function renderHmOffer() {
       sessionStorage.removeItem('hm_offer');
       // online: straight to the payment page; the course opens as soon as the payment is confirmed
       if (payment === 'advance' && await goPay('guestOrders', done.id)) return;
+      an.hit(['hmf_order', `hmf_order_${ch}`, `hmf_${payment === 'advance' ? 'online' : 'cod'}`]);
       orderDone(done, X.root);
     });
   };
