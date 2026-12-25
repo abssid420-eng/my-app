@@ -139,6 +139,11 @@ export async function renderHmOffer() {
         </div></div>`;
     const tabs = [['combo', 'কম্বো'], ['p1', '১ম পত্র'], ['p2', '২য় পত্র'], ['course', 'কোর্স']];
     const isAll = st.p1 === 'both' && st.p2 === 'both';
+    const isCourse = (id) => /^(crs|cpl)-/.test(id);
+    const vids = { p1: nVids('p1'), p2: nVids('p2') };
+    const addons = isAll
+      ? [{ k: 'both', on: st.c1 && st.c2, t: 'দুই পত্রের ভিডিও কোর্স', s: `${toBn(vids.p1 + vids.p2)}টি ভিডিও · প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া, পরীক্ষাসহ`, now: price(WITH.both), was: price(COURSE.p1) + price(COURSE.p2) }]
+      : ['p1', 'p2'].filter((p) => st[p] !== 'none').map((p) => ({ k: p, on: st[p === 'p1' ? 'c1' : 'c2'], t: `${p === 'p1' ? '১ম' : '২য়'} পত্রের ভিডিও কোর্স`, s: `${toBn(vids[p])}টি ভিডিও · প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া, পরীক্ষাসহ`, now: price(WITH[p]), was: price(COURSE[p]) }));
     // the page rises in once; a change of choice redraws it in place, without the entrance again
     X.root.innerHTML = `<div class="hmo ${drawn ? 'still' : ''}">
       <section class="hmo-hero">
@@ -197,7 +202,11 @@ export async function renderHmOffer() {
 
       <section class="hmo-step" id="hmoSum">
         <h2><i>৩</i> তোমার অর্ডার</h2>
-        ${lines.length ? `<div class="card hmo-lines">${lines.map((id) => `<div><span>${esc(P[id] ? P[id].title : id)}</span><b>${tk(price(id))}</b></div>`).join('')}
+        ${lines.length ? `<div class="card hmo-lines">${lines.filter((id) => !(addons.length && isCourse(id))).map((id) => `<div><span>${esc(P[id] ? P[id].title : id)}</span><b>${tk(price(id))}</b></div>`).join('')}
+          ${addons.length ? `<div class="hmo-ad"><div class="hmo-ad-h">${ic('play')} সাথে ভিডিও কোর্স <small>বই নিলে বিশেষ দাম</small></div>
+            ${addons.map((x) => `<label class="hmo-ad-row ${x.on ? 'on' : ''}"><input type="checkbox" data-addon="${x.k}" ${x.on ? 'checked' : ''}>
+              <span class="hmo-ad-t"><b>${x.t}</b><small>${x.s}</small></span>
+              <span class="hmo-ad-p"><b>+${tk(x.now)}</b><s>${tk(x.was)}</s></span></label>`).join('')}</div>` : ''}
           ${full > sub ? `<div class="hmo-save"><span>মোট সাশ্রয়</span><b>${tk(full - sub)}</b></div>` : ''}</div>`
           : '<div class="card empty-state">উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও।</div>'}
         ${lines.some((id) => id.startsWith('crs-') || id.startsWith('cpl-')) ? `<p class="hmo-note">${ic('sparkle')} কোর্স খুলবে অর্ডারের মোবাইল নম্বরের অ্যাকাউন্টে — অনলাইনে পেমেন্ট করলে সাথে সাথে, ক্যাশ অন ডেলিভারিতে বই পৌঁছানোর পর; খুললেই SMS যাবে। অ্যাকাউন্ট না থাকলে এই নম্বর দিয়ে খুলে নিও, তখনই কোর্স খুলে যাবে।</p>` : ''}
@@ -219,7 +228,14 @@ export async function renderHmOffer() {
 
     const payNow = () => (online && st.pay === 'advance' ? 'advance' : 'cod');
     const total = () => { const fee = feeFor(sub, cfg, payNow(), ($('#hd') || {}).value); return { fee, total: sub + fee }; };
-    const drawTot = () => { const t = total(); if ($('#hmoTot')) $('#hmoTot').innerHTML = `<div><span>পণ্য</span><span>${tk(sub)}</span></div><div><span>ডেলিভারি চার্জ</span><span>${t.fee ? tk(t.fee) : 'ফ্রি'}</span></div><div class="big"><span>${payNow() === 'advance' ? 'মোট (এখন অনলাইনে)' : 'মোট (বই হাতে পেয়ে দেবে)'}</span><b>${tk(t.total)}</b></div>`; };
+    const drawTot = () => { const t = total(); if ($('#hmoTot')) $('#hmoTot').innerHTML = `<div><span>পণ্য</span><span>${tk(sub)}</span></div><div><span>ডেলিভারি চার্জ</span><span>${t.fee ? tk(t.fee) : 'ফ্রি'}</span></div><div class="big"><span>${payNow() === 'advance' ? 'মোট (এখন অনলাইনে)' : 'মোট (বই হাতে পেয়ে দেবে)'}</span><b>${tk(t.total)}</b></div>${bonusRows(t.total)}`; };
+    // paying online: the 2% that comes back to the wallet, and what the order really costs then
+    const bonusRows = (paid) => {
+      const pct = Number(cfg.onlineBonusPct ?? 2) || 0;
+      if (payNow() !== 'advance' || !(pct > 0)) return online && pct > 0 ? `<div class="hmo-bn-hint">${ic('sparkle')} অনলাইনে পেমেন্ট করলে <b>${tk(Math.round(paid * pct / 100))}</b> (${toBn(pct)}%) ওয়ালেটে ফেরত পাবে</div>` : '';
+      const back = Math.round(paid * pct / 100);
+      return `<div class="hmo-bn-row"><span>${ic('gift')} অনলাইন বোনাস ${toBn(pct)}% — ওয়ালেটে ফেরত</span><b>−${tk(back)}</b></div><div class="hmo-bn-net"><span>আসলে খরচ পড়বে</span><b>${tk(paid - back)}</b></div>`;
+    };
     drawn = true;
     drawTot();
     if ($('#hd')) $('#hd').addEventListener('input', drawTot);
@@ -230,6 +246,7 @@ export async function renderHmOffer() {
     $$('[data-tab]').forEach((b) => b.onclick = () => { st.tab = b.dataset.tab; draw(); });
     $$('[data-clear]').forEach((b) => b.onclick = () => { st[b.dataset.clear] = 'none'; draw(); });
     $$('[data-c]').forEach((c) => c.onchange = () => { st[c.dataset.c] = c.checked; draw(); });
+    $$('[data-addon]').forEach((c) => c.onchange = () => { const k = c.dataset.addon; if (k === 'both') { st.c1 = c.checked; st.c2 = c.checked; } else st[k === 'p1' ? 'c1' : 'c2'] = c.checked; draw(); });
     $$('.hmo-opt').forEach((b) => b.onclick = () => {
       const [grp, k] = b.dataset.k.split(':');
       if (grp === 'combo') Object.assign(st, { p1: 'both', p2: 'both', c1: k === 'all', c2: k === 'all' });

@@ -2015,3 +2015,30 @@ html[data-theme="dark"] .is-gift b { color: #ffd66b; } html[data-theme="dark"] .
 .hmo-dgo svg { width: 15px; height: 15px; }
 @media (max-width: 360px) { .hmo-pages { width: 76px; } .hmo-pages i { width: 46px; height: 65px; } .hmo-pages .pg1 { left: 14px; } .hmo-pages .pg2 { left: 28px; } }
 #root .hmo-hero .hmo-demo .hmo-dgo svg { color: #17142a; }
+
+/* HM offer: the course as an add-on inside the order */
+.hmo-ad { margin-top: 10px; padding: 10px; border-radius: 14px; border: 1.5px dashed #b9b0ff; background: #f7f5ff; }
+.hmo-ad-h { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 14px; color: #3b2f9e; margin-bottom: 6px; }
+.hmo-ad-h svg { width: 18px; height: 18px; } .hmo-ad-h small { font-weight: 600; color: #6b6790; }
+#root .hmo-lines .hmo-ad-row { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid #e6e3f3; cursor: pointer; }
+.hmo-ad-row + .hmo-ad-row { margin-top: 6px; }
+.hmo-ad-row.on { border-color: #6d5df6; box-shadow: 0 0 0 1px #6d5df6 inset; }
+.hmo-ad-row input { width: 20px; height: 20px; accent-color: #6d5df6; flex: none; margin: 0; }
+.hmo-ad-t { flex: 1; min-width: 0; } .hmo-ad-t b { display: block; font-size: 14px; color: #17142a; } .hmo-ad-t small { font-size: 12px; color: #6b6790; }
+.hmo-ad-p { text-align: right; flex: none; } .hmo-ad-p b { display: block; color: #17142a; } .hmo-ad-p s { font-size: 12px; color: #8a86a0; }
+html[data-theme="dark"] .hmo-ad { background: #1c1834; border-color: #4a3cc0; }
+html[data-theme="dark"] .hmo-ad-h { color: #c4bbff; } html[data-theme="dark"] .hmo-ad-h small { color: #a9a3c4; }
+html[data-theme="dark"] #root .hmo-lines .hmo-ad-row { background: #241f44; border-color: #3a3363; }
+html[data-theme="dark"] .hmo-ad-t b, html[data-theme="dark"] .hmo-ad-p b { color: #f2f1f7; }
+html[data-theme="dark"] .hmo-ad-t small { color: #b8b3d1; } html[data-theme="dark"] .hmo-ad-p s { color: #9e98bb; }
+
+/* HM offer totals: the online bonus */
+.hmo-bn-row, .hmo-bn-net { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; }
+.hmo-bn-row { color: #0f7a3c; font-weight: 700; font-size: 14px; } .hmo-bn-row span { display: inline-flex; align-items: center; gap: 6px; } .hmo-bn-row svg { width: 16px; height: 16px; }
+.hmo-bn-net { margin-top: 2px; padding: 8px 10px; border-radius: 10px; background: #fff4cc; color: #17142a; font-weight: 800; }
+.hmo-bn-hint { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: #0f7a3c; } .hmo-bn-hint svg { width: 16px; height: 16px; flex: none; }
+html[data-theme="dark"] .hmo-bn-row, html[data-theme="dark"] .hmo-bn-hint { color: #6ee7a0; }
+html[data-theme="dark"] .hmo-bn-net { background: #2e2716; color: #ffd66b; }
+#root .hmo-lines > .hmo-ad { display: block; }
+#root .hmo-lines > .hmo-ad span { min-width: 0; }
+.hmo-ad-h { flex-wrap: wrap; }
