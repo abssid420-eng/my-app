@@ -1723,3 +1723,6 @@ html[data-theme="dark"] .ac-tgroup h3 span { color: #ffd66b; }
 /* segmented tabs never push the page wider: on a small phone the labels shrink and wrap (English labels are longer) */
 #root .seg button { min-width: 0; flex: 1 1 0; }
 @media (max-width: 380px) { #root .seg { gap: 3px; padding: 3px; } #root .seg button { padding: 8px 4px; gap: 4px; font-size: 12.5px; line-height: 1.2; text-align: center; white-space: normal; } #root .seg button svg { flex: none; width: 15px; height: 15px; } }
+
+/* a crown not won yet stays quiet but visible in dark mode too */
+html[data-theme="dark"] .crown:not(.bronze):not(.silver):not(.gold) { color: color-mix(in srgb, var(--muted) 70%, transparent); }
