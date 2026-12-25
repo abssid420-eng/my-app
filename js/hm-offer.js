@@ -59,7 +59,7 @@ const WHY = {
   bv: {
     h: 'কেন কম্বাইন্ড বুক?',
     p: '',
-    pts: [['৬ বই = ১ বই', 'ছয় বইয়ের সব অঙ্ক এক বইয়ে; কয়েক বইয়ে থাকা অঙ্ক একবারই, পাশে লেখা কোন কোন বইয়ে আছে।'], ['জরুরি অঙ্ক আগে', '৩ বা তার বেশি বইয়ে থাকা অঙ্ক মূল অংশে, বাকিগুলো আলাদা অংশে।'],
+    pts: [['জরুরি অঙ্ক আগে', '৩ বা তার বেশি বইয়ে থাকা অঙ্ক মূল অংশে, বাকিগুলো আলাদা অংশে।'],
       ['টাইপ ধরে সাজানো', 'এক টাইপ শেষ মানে ওই ধরনের সব অঙ্ক শেষ।'], ['বোর্ড ও ভর্তি প্রশ্ন', 'কোন অঙ্ক কোন বোর্ডে এসেছে, পাশেই লেখা; ভর্তি প্রশ্ন আলাদা অংশে।'],
       ['সহজ থিওরি', 'সেরা ব্যাখ্যাগুলো মিলিয়ে লেখা, শিক্ষক ছাড়াও বোঝা যায়।'], ['যাচাই করা উত্তর', 'প্রতিটি উত্তর আবার কষে মেলানো; শেষে বোর্ড প্রশ্ন ২০২৫ ও ২০২৬।']],
     sol: ['সমাধান বই', 'মূল বইয়ের প্রতিটি অঙ্কের পূর্ণ সমাধান, বোর্ড ও ভর্তি প্রশ্নসহ। অনুশীলনী আর প্রশ্নের নম্বর মূল বইয়ের সাথে হুবহু এক; ধাপে ধাপে, পরীক্ষার খাতার নিয়মে লেখা।'],
@@ -74,7 +74,7 @@ const WHY = {
   ev: {
     h: 'Why a Combined Book?',
     p: '',
-    pts: [['6 books = 1 book', 'Every sum of six books in one; a sum found in several is printed once, with those books named.'], ['What matters first', 'Questions in 3+ books form the main part; the rest have their own section.'],
+    pts: [['What matters first', 'Questions in 3+ books form the main part; the rest have their own section.'],
       ['Sorted by type', 'Finish a type and you have done every sum of that kind.'], ['Board & admission', 'The boards where a sum came, written beside it; admission questions in a separate part.'],
       ['Theory made easy', 'The clearest explanations put together, easy without a tutor.'], ['Checked answers', 'Every answer worked out again. Board Questions 2025 & 2026 at the end.']],
     sol: ['Solution Book', 'Full solutions to every question of the main book, board and admission ones included. The numbering matches the main book exactly; step by step, written the way that earns full marks.'],
@@ -87,6 +87,7 @@ const WHY = {
     demo: 'Read inside the books', demoSub: 'The whole first chapter of all 4 books',
   },
 };
+const SIX = { bv: ['রূপন্তি', 'কেতাব', 'এস ইউ আহমেদ', 'সিসটেক পাবলিকেশন্স', 'অক্ষরপত্র প্রকাশনী', 'লেকচার'], ev: ['Ruponti', 'Ketab', 'S U Ahmed', 'Systech Publications', 'Akkhar Patra Prokashoni', 'Lecture'] };
 const DEMO_BOOKS = [['hm1', '১ম পত্র — মূল বই', '1st Paper — Main Book'], ['hm1-sol', '১ম পত্র — সমাধান বই', '1st Paper — Solution Book'],
   ['hm2', '২য় পত্র — মূল বই', '2nd Paper — Main Book'], ['hm2-sol', '২য় পত্র — সমাধান বই', '2nd Paper — Solution Book']];
 
@@ -113,10 +114,11 @@ export async function renderHmOffer() {
   const last = (() => { try { return JSON.parse(localStorage.getItem('orbit_addr') || '{}'); } catch { return {}; } })();
   an.hit('hm_offer_open', { always: true });
 
+  const off = (now, was) => toBn(Math.round((1 - now / was) * 100));
   const opt = (key, on, title, sub, now, was, badge = '') => `<button type="button" class="hmo-opt ${on ? 'on' : ''}" data-k="${key}" aria-pressed="${on}">
       <span class="hmo-radio" aria-hidden="true"></span>
       <span class="hmo-ot"><b>${title}</b><small>${sub}</small>${badge ? `<em class="hmo-badge">${badge}</em>` : ''}</span>
-      <span class="hmo-pr"><b>${tk(now)}</b>${was > now ? `<s>${tk(was)}</s><i>${tk(was - now)} বাঁচে</i>` : ''}</span></button>`;
+      <span class="hmo-pr"><b>${tk(now)}</b>${was > now ? `<s>${tk(was)}</s><i>${tk(was - now)} বাঁচে</i><em class="hmo-off">${off(now, was)}% কম</em>` : ''}</span></button>`;
 
   st.f = st.f || {};
   const fv = (k, dflt) => (st.f[k] != null ? st.f[k] : dflt || '');
@@ -171,6 +173,12 @@ export async function renderHmOffer() {
 
       <section class="hmo-why" data-notr>
         <h2>${W.h}</h2>
+        <figure class="hmo-six" aria-label="${isEn() ? 'Six books in one' : 'ছয়টি বই এক বইয়ে'}">
+          <div class="hmo-spines">${SIX[isEn() ? 'ev' : 'bv'].map((n, i) => `<span class="sp s${i}" style="--d:${i * 70}ms">${n}</span>`).join('')}</div>
+          <svg class="hmo-join" viewBox="0 0 60 200" aria-hidden="true"><path d="M2 8 C 34 8, 30 100, 56 100 M2 192 C 34 192, 30 100, 56 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M48 92 L58 100 L48 108" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div class="hmo-one"><span class="hmo-one-cv" style="${cover(vid('hm1', v)) ? `background-image:url('${esc(cover(vid('hm1', v)))}')` : ''}"></span><b>${isEn() ? '1 book' : '১টি বই'}</b></div>
+          <figcaption>${isEn() ? 'Every exercise sum of these six books, sorted by type, in one book — a sum found in several is printed once, with those books named beside it.' : 'এই ছয়টি বইয়ের অনুশীলনীর সব অঙ্ক, টাইপ ধরে সাজিয়ে এক বইয়ে। কয়েক বইয়ে থাকা অঙ্ক একবারই ছাপা, পাশে লেখা কোন কোন বইয়ে আছে।'}</figcaption>
+        </figure>
         ${W.p ? `<p class="hmo-why-p">${W.p}</p>` : ''}
         <ol class="hmo-why-pts">${W.pts.map(([t, s]) => `<li><b>${t}</b><span>${s}</span></li>`).join('')}</ol>
         <p class="hmo-sol"><b>${W.sol[0]}:</b> ${W.sol[1]}</p>
@@ -209,8 +217,8 @@ export async function renderHmOffer() {
           ${addons.length ? `<div class="hmo-ad"><div class="hmo-ad-h">${ic('play')} সাথে ভিডিও কোর্স <small>বই নিলে বিশেষ দাম</small></div>
             ${addons.map((x) => `<label class="hmo-ad-row ${x.on ? 'on' : ''}"><input type="checkbox" data-addon="${x.k}" ${x.on ? 'checked' : ''}>
               <span class="hmo-ad-t"><b>${x.t}</b><small>${x.s}</small></span>
-              <span class="hmo-ad-p"><b>+${tk(x.now)}</b><s>${tk(x.was)}</s></span></label>`).join('')}</div>` : ''}
-          ${full > sub ? `<div class="hmo-save"><span>মোট সাশ্রয়</span><b>${tk(full - sub)}</b></div>` : ''}</div>`
+              <span class="hmo-ad-p"><b>+${tk(x.now)}</b><s>${tk(x.was)}</s><em class="hmo-off">${off(x.now, x.was)}% কম</em></span></label>`).join('')}</div>` : ''}
+          ${full > sub ? `<div class="hmo-save"><span>মোট সাশ্রয়</span><b>${tk(full - sub)} <small>(${off(sub, full)}% কম)</small></b></div>` : ''}</div>`
           : '<div class="card empty-state">উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও — তারপর নিচে অর্ডার করো।</div>'}
         ${lines.some((id) => id.startsWith('crs-') || id.startsWith('cpl-')) ? `<p class="hmo-note">${ic('sparkle')} কোর্স খুলবে অর্ডারের মোবাইল নম্বরের অ্যাকাউন্টে — অনলাইনে পেমেন্ট করলে সাথে সাথে, ক্যাশ অন ডেলিভারিতে বই পৌঁছানোর পর; খুললেই SMS যাবে। অ্যাকাউন্ট না থাকলে এই নম্বর দিয়ে খুলে নিও, তখনই কোর্স খুলে যাবে।</p>` : ''}
         <div class="card hmo-form">
