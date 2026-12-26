@@ -93,11 +93,19 @@ const SIX = { bv: ['রূপন্তি', 'কেতাব', 'এস ইউ �
 // Text editing by the owner, right on the page: every marked text (data-ed) can be changed; the changes are
 // kept in config/offerText.hm and shown to everyone (Bangla page; the English page keeps its English).
 let TX = {}; let draft = {}; let editing = false;
-// The flash sale (2 days): it ends at a real time, kept with the page's texts as hm.__flash (ms; '0' = off).
-// When it has ended the strip goes away by itself; the owner starts a new one from the edit bar.
-const FLASH_FIRST = Date.UTC(2026, 11, 27, 18, 0, 0); // 28 Dec 2026, 00:00 Dhaka (today + tomorrow)
-const FLASH_LEN = 2 * 864e5;
-const flashEnd = () => { const x = TX.__flash; if (x === '0' || x === 0) return 0; return +x || FLASH_FIRST; };
+// The flash sale (3 days), kept with the page's texts: hm.__flash = its end (ms; '0' = off) and
+// hm.__flashAuto ('0' = stopped). While it runs on its own, every morning at 7:00 (Dhaka) it gains one more
+// day, so at 7:00 there are again 3 days left. When the owner presses "আর বাড়বে না", the end is fixed where
+// it is; the sale then ends at that time and the strip goes away by itself.
+const FLASH_FIRST = Date.UTC(2026, 11, 26, 1, 0, 0); // 26 Dec 2026, 07:00 Dhaka: the first sale starts
+const FLASH_LEN = 3 * 864e5;
+const last7 = (t = Date.now()) => { const d = new Date(t + 6 * 36e5); let x = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 1, 0, 0); if (x > t) x -= 864e5; return x; };
+const flashAuto = () => TX.__flashAuto !== '0';
+const flashEnd = () => {
+  const x = TX.__flash; if (x === '0' || x === 0) return 0;
+  const base = +x || FLASH_FIRST + FLASH_LEN;
+  return flashAuto() ? Math.max(base, last7() + FLASH_LEN) : base;
+};
 const SAFE = /<(?!\/?(b|i|em|mark|small|br)\s*\/?>)[^>]*>/gi;
 const clean = (h) => String(h || '').replace(SAFE, '').replace(/\s+/g, ' ').trim().slice(0, 1500);
 const txt = (k, def) => (isEn() ? def : k in draft ? (draft[k] ?? def) : (TX[k] ?? def));
@@ -224,7 +232,7 @@ export async function renderHmOffer() {
     const u = en ? ['days', 'hrs', 'min', 'sec'] : ['দিন', 'ঘণ্টা', 'মিনিট', 'সেকেন্ড'];
     return `<section class="hmo-flash" id="hmoFlash" data-end="${end}">
       <div class="hf-hd"><span class="hf-bolt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></svg></span>
-        <span class="hf-tt"><b>${en ? 'Flash Sale' : 'ফ্ল্যাশ সেল'}</b><small>${en ? 'Only for 2 days · ends in' : 'মাত্র ২ দিনের অফার · শেষ হতে বাকি'}</small></span></div>
+        <span class="hf-tt"><b>${en ? 'Flash Sale' : 'ফ্ল্যাশ সেল'}</b><small>${en ? 'Limited-time offer · ends in' : 'সীমিত সময়ের অফার · শেষ হতে বাকি'}</small></span></div>
       <div class="hf-clock" role="timer">${['d', 'h', 'm', 's'].map((k, i) => `<span><b data-u="${k}">00</b><i>${u[i]}</i></span>`).join('')}</div>
       <div class="hf-left"><i id="hfBar"></i></div>
       <div class="hf-deal"><span>${en ? '4 books + video course for both papers' : '৪টি বই + দুই পত্রের ভিডিও কোর্স'}</span>
@@ -511,7 +519,8 @@ export async function renderHmOffer() {
   function flashCtl() {
     const end = flashEnd(); const on = end > Date.now();
     const when = on ? new Date(end).toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
-    return `<span class="hmo-edfs">⚡ ${on ? `সেল শেষ: ${when}` : 'ফ্ল্যাশ সেল বন্ধ'}</span><button type="button" class="btn small ghost" id="edFlash">${on ? 'আবার ২ দিন' : '২ দিনের সেল চালু'}</button>${on ? '<button type="button" class="btn small ghost" id="edFlashOff">বন্ধ</button>' : ''}`;
+    const auto = on && flashAuto();
+    return `<span class="hmo-edfs">⚡ ${on ? `সেল শেষ: ${when}${auto ? ' · প্রতিদিন সকাল ৭টায় ১ দিন বাড়ছে' : ' · আর বাড়বে না'}` : 'ফ্ল্যাশ সেল বন্ধ'}</span>${auto ? '<button type="button" class="btn small ghost" id="edFlashStop">আর দিন বাড়বে না</button>' : ''}${on ? '' : '<button type="button" class="btn small ghost" id="edFlash">নতুন ৩ দিনের সেল</button>'}${on ? '<button type="button" class="btn small ghost" id="edFlashOff">এখনই বন্ধ</button>' : ''}`;
   }
   function editBar() {
     let bar = document.getElementById('hmoEd');
@@ -521,10 +530,11 @@ export async function renderHmOffer() {
       ? `<span>${ic('edit')} লেখায় চাপো, বদলাও${n ? ` · ${toBn(n)}টি বদল` : ''}</span><button type="button" class="btn small" id="edSave" ${n ? '' : 'disabled'}>সেভ করো</button><button type="button" class="btn small ghost" id="edStop">শেষ</button><button type="button" class="linkbtn small" id="edReset">সব আগের লেখায়</button>`
       : `<button type="button" class="btn small" id="edGo">${ic('edit')} লেখা এডিট</button>${flashCtl()}`;
     const fsave = async (val, msg) => {
-      try { const hm = { ...TX, __flash: String(val) }; await X.S.setOne('config', 'offerText', { hm, updatedAt: Date.now() }, true); TX = hm; toast(msg, 'ok'); editBar(); draw(); } catch (e) { toast(e.message, 'bad'); }
+      try { const hm = { ...TX, ...val }; await X.S.setOne('config', 'offerText', { hm, updatedAt: Date.now() }, true); TX = hm; toast(msg, 'ok'); editBar(); draw(); } catch (e) { toast(e.message, 'bad'); }
     };
-    if ($('#edFlash', bar)) $('#edFlash', bar).onclick = () => fsave(Date.now() + FLASH_LEN, 'ফ্ল্যাশ সেল চালু — আজ থেকে ২ দিন');
-    if ($('#edFlashOff', bar)) $('#edFlashOff', bar).onclick = () => { if (confirm('ফ্ল্যাশ সেল এখনই বন্ধ হবে। নিশ্চিত?')) fsave(0, 'ফ্ল্যাশ সেল বন্ধ'); };
+    if ($('#edFlash', bar)) $('#edFlash', bar).onclick = () => fsave({ __flash: String(Date.now() + FLASH_LEN), __flashAuto: '1' }, 'নতুন ৩ দিনের ফ্ল্যাশ সেল চালু — প্রতিদিন সকাল ৭টায় ১ দিন বাড়বে');
+    if ($('#edFlashStop', bar)) $('#edFlashStop', bar).onclick = () => { if (confirm('আর দিন বাড়বে না — সেল এখনকার শেষ সময়েই শেষ হবে। নিশ্চিত?')) fsave({ __flash: String(flashEnd()), __flashAuto: '0' }, 'দিন বাড়ানো বন্ধ — সেল নির্ধারিত সময়ে শেষ হবে'); };
+    if ($('#edFlashOff', bar)) $('#edFlashOff', bar).onclick = () => { if (confirm('ফ্ল্যাশ সেল এখনই বন্ধ হবে। নিশ্চিত?')) fsave({ __flash: '0' }, 'ফ্ল্যাশ সেল বন্ধ'); };
     const go = (on) => { editing = on; document.body.classList.toggle('hmo-editing', on); editBar(); };
     if ($('#edGo', bar)) $('#edGo', bar).onclick = () => { if (isEn()) return toast('বাংলা ভাষায় এডিট করো (EN বোতাম বন্ধ করে)', 'bad'); go(true); };
     if ($('#edStop', bar)) $('#edStop', bar).onclick = () => { if (Object.keys(draft).length && !confirm('সেভ না করা বদল বাদ যাবে। শেষ করবে?')) return; draft = {}; go(false); draw(); };
