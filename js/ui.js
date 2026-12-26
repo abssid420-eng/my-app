@@ -42,11 +42,14 @@ export function modal(html, { wide = false, locked = false, onClose } = {}) {
     <button class="modal-x" aria-label="বন্ধ করুন">${ic('close')}</button>${html}</div></div>`);
   document.body.appendChild(wrap);
   document.body.classList.add('no-scroll');
+  const onKey = (e) => { if (e.key === 'Escape' && !locked && document.querySelector('.modal-back:last-of-type') === wrap) close(); };
   const close = () => {
+    removeEventListener('keydown', onKey);
     wrap.remove();
     if (!$('.modal-back')) document.body.classList.remove('no-scroll');
     if (onClose) onClose();
   };
+  addEventListener('keydown', onKey);
   wrap.addEventListener('click', (e) => { if (e.target === wrap && !locked) close(); });
   $('.modal-x', wrap).addEventListener('click', close);
   return { el: $('.modal', wrap), close };

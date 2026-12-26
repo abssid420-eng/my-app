@@ -3261,3 +3261,48 @@ body.cp2-co-on { overflow: hidden; }
 #root .cp2-bon { justify-self: start; display: inline-block; margin-bottom: 4px; padding: 2px 9px; border-radius: 99px; background: #e7f7ee; color: #1a7f4b; font-weight: 900; font-size: .74rem; }
 #root .cp2-bon[hidden] { display: none; }
 [data-theme="dark"] #root .cp2-bon { background: #17352a; color: #5fd99a; }
+/* 2026-12-26 phone gift card: bigger books and text, less empty space */
+@media (max-width: 860px) {
+  #root .cp2-gwrap { padding-left: 12px; padding-right: 12px; }
+  #root .cp2-gwrap .cp2-gift-h { font-size: 1.08rem; margin: 4px 0 10px; }
+  #root .cp2-gift-bks { gap: 10px; }
+  #root .cp2-gb { gap: 6px; padding: 10px 6px 10px; }
+  #root .cp2-gb img { width: 108px; height: 152px; }
+  #root .cp2-gb-t small { font-size: .74rem; }
+  #root .cp2-gb-t b { font-size: .98rem; }
+  #root .cp2-gb-t i { font-size: .78rem; }
+  #root .cp2-gb-t em { font-size: 1.02rem; }
+  #root .cp2-gsub { flex-wrap: nowrap; align-items: center; padding: 12px; }
+  #root .cp2-gsub > span { flex: 1 1 auto; }
+  #root .cp2-gsub b { font-size: .96rem; line-height: 1.35; }
+  #root .cp2-gsub small { font-size: .8rem; }
+  #root .cp2-gsub em { flex: none; padding-left: 0; display: grid; justify-items: end; font-size: 1.02rem; line-height: 1.2; }
+  #root .cp2-gsub em s { margin: 0; font-size: .8rem; }
+}
+
+/* 2026-12-26 section bar: the part on screen is marked */
+#root .cp2-nav a { transition: background .2s, color .2s; }
+#root .cp2-nav a.on { background: #17142a; color: #fff; box-shadow: inset 0 -3px 0 #ffd66b; }
+[data-theme="dark"] #root .cp2-nav a.on { background: #ffd66b; color: #17142a; box-shadow: none; }
+@media (max-width: 400px) { #root .cp2-nav a { padding: 8px 11px; font-size: .84rem; } }
+
+/* 2026-12-26 teacher card */
+#root .cp2-tch { position: relative; overflow: hidden; padding: 0 0 16px; border-radius: 22px; }
+#root .cp2-tch-top { display: flex; align-items: flex-end; gap: 14px; padding: 18px 18px 14px; background: linear-gradient(135deg, #17142a 0%, #2c2460 60%, #6d5df6 130%); color: #fff; }
+#root .cp2-tch-top img, #root .cp2-tch-top .tc-ph { flex: none; width: 92px; height: 92px; border-radius: 50%; object-fit: cover; border: 3px solid #ffd66b; box-shadow: 0 10px 24px -10px rgba(0,0,0,.6); background: #fff; }
+#root .cp2-tch-top > span { display: grid; gap: 3px; min-width: 0; }
+#root .cp2-tch .cp2-trole { justify-self: start; background: #ffd66b; color: #17142a; }
+#root .cp2-tch-top h3 { margin: 0; color: #fff; font-family: 'Anek Bangla', 'Hind Siliguri', sans-serif; font-size: 1.3rem; line-height: 1.3; }
+#root .cp2-tch-cred { margin: 0; font-size: .84rem; color: #d9d4f5; }
+#root .cp2-tch-bio { margin: 14px 18px 0; line-height: 1.7; font-size: .93rem; color: var(--text); }
+#root .cp2-tch-aw { list-style: none; display: grid; gap: 8px; margin: 12px 18px 0; padding: 0; }
+#root .cp2-tch-aw li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(135deg, #fff8e1, #fff1c4); border: 1px solid #f3d98a; }
+#root .cp2-aw-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #ffd66b; color: #17142a; }
+#root .cp2-aw-ic .i { width: 18px; height: 18px; }
+#root .cp2-tch-aw li > span:last-child { display: grid; gap: 1px; }
+#root .cp2-tch-aw b { font-size: .9rem; color: #3b2f05; }
+#root .cp2-tch-aw small { font-size: .78rem; color: #6b5a1c; }
+[data-theme="dark"] #root .cp2-tch-aw li { background: #2a2414; border-color: #5c4d1f; }
+[data-theme="dark"] #root .cp2-tch-aw b { color: #ffe9a8; }
+[data-theme="dark"] #root .cp2-tch-aw small { color: #cdbb85; }
+#root .cp2-tch .cp2-trole { display: inline-block; padding: 3px 11px; border-radius: 99px; font-weight: 800; font-size: .74rem; margin-bottom: 2px; }

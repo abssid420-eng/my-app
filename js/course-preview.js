@@ -144,7 +144,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
         <ul class="cp2-perks">${perks.map(([i, t]) => `<li>${i} ${t}</li>`).join('')}</ul>
         <div class="cp-cta">${free.length ? `<button class="btn" id="fp">${PLAY} ফ্রি প্রিভিউ দেখুন</button>` : ''}${c.trailer ? `<button class="btn ghost" id="tr">${ic('video')} পরিচিতি ভিডিও</button>` : ''}<button class="btn ghost cp2-shr" id="shr" aria-label="শেয়ার">${ic('send')} শেয়ার</button></div></section>
       <div class="cp2-slot" id="cpSlotM"></div>
-      ${nav.length > 1 ? `<nav class="cp2-nav" aria-label="কোর্সের অংশ">${nav.map(([id, t]) => `<a href="#${id}" data-jump="${id}">${t}</a>`).join('')}</nav>` : ''}
+      ${nav.length > 1 ? `<nav class="cp2-nav" aria-label="কোর্সের অংশ">${nav.map(([id, t], i) => `<a href="#${id}" data-jump="${id}"${i === 0 ? ' class="on" aria-current="true"' : ''}>${t}</a>`).join('')}</nav>` : ''}
       ${freeStrip}
       ${secs.length ? `<section class="card cp-cur cp2-cur" id="cpCur"><div class="cp2-h"><h3>কোর্স কারিকুলাম</h3><p class="small muted">${chapters.length > 1 ? `${toBn(chapters.length)}টি অধ্যায় · ` : ''}${toBn(nClass)}টি ক্লাস${nExam ? ` · ${toBn(nExam)}টি পরীক্ষা` : ''}${all.some((l) => l.dur) ? ` · ${hhmm(all.reduce((a2, l) => a2 + (l.dur || 0), 0))}` : ''}${free.length ? ` · ${toBn(free.length)}টি ফ্রিতে দেখা যায়` : ''}</p></div>${c.hmBook && c.gift ? '<div id="cpPath" class="cp2-path"><div class="spinner"></div></div>' : secs.map(secHtml).join('')}</section>` : ''}
       ${steps}
@@ -158,7 +158,12 @@ export async function salesPage(C, c, reopen, readyReviews) {
         ${c.gift ? '' : `<div class="cp2-two">${list('কাদের জন্য', c.forWhom)}${list('শুরু করতে যা লাগবে', c.requirements)}</div>`}
       </section>
       ${c.routine || safeUrl(c.routinePdf) ? `<div class="card"><h3>ক্লাস রুটিন</h3>${c.routine ? `<p class="pre">${esc(c.routine)}</p>` : ''}${safeUrl(c.routinePdf) ? `<a class="btn small ghost" href="${esc(c.routinePdf)}" target="_blank" rel="noopener">${ic('download')} রুটিন / সিলেবাস PDF</a>` : ''}</div>` : ''}
-      ${c.teacher ? `<div class="card teacher-card">${c.teacherPhoto ? `<img src="${esc(c.teacherPhoto)}" alt="">` : `<span class="tc-ph">${icon('user')}</span>`}<div>${c.hmBook ? `<small class="cp2-trole">${isEn() ? 'Author & Moderator' : 'লেখক ও মডারেটর'}</small>` : ''}<h3>${esc(c.teacher)}</h3><p class="pre small">${esc(c.teacherBio || 'কোর্স ইন্সট্রাক্টর')}</p></div></div>` : ''}
+      ${c.teacher && c.hmBook ? (() => { const L = String(c.teacherBio || '').split('\n').map((x) => x.trim()).filter(Boolean); const aw = L.filter((x) => /^★/.test(x)).map((x) => x.replace(/^★\s*/, '')); const tx = L.filter((x) => !/^★/.test(x)); const cred = tx[0] || ''; const bio = tx.slice(1).join(' ');
+        return `<div class="card cp2-tch"><div class="cp2-tch-top">${c.teacherPhoto ? `<img src="${esc(c.teacherPhoto)}" alt="" width="96" height="96" loading="lazy">` : `<span class="tc-ph">${icon('user')}</span>`}
+          <span><small class="cp2-trole">${isEn() ? 'Author & Moderator' : 'লেখক ও মডারেটর'}</small><h3>${esc(c.teacher)}</h3>${cred ? `<p class="cp2-tch-cred">${esc(cred)}</p>` : ''}</span></div>
+          ${bio ? `<p class="cp2-tch-bio">${esc(bio)}</p>` : ''}
+          ${aw.length ? `<ul class="cp2-tch-aw">${aw.map((a) => { const [t, ...r] = a.split(' · '); return `<li><span class="cp2-aw-ic">${ic('trophy')}</span><span><b>${esc(t)}</b>${r.length ? `<small>${esc(r.join(' · '))}</small>` : ''}</span></li>`; }).join('')}</ul>` : ''}</div>`; })() : ''}
+      ${c.teacher && !c.hmBook ? `<div class="card teacher-card">${c.teacherPhoto ? `<img src="${esc(c.teacherPhoto)}" alt="">` : `<span class="tc-ph">${icon('user')}</span>`}<div>${c.hmBook ? `<small class="cp2-trole">${isEn() ? 'Author & Moderator' : 'লেখক ও মডারেটর'}</small>` : ''}<h3>${esc(c.teacher)}</h3><p class="pre small">${esc(c.teacherBio || 'কোর্স ইন্সট্রাক্টর')}</p></div></div>` : ''}
       <div class="cp-rv" id="cpRv">${rv.length || !c.hmBook ? `<h3>শিক্ষার্থীদের রিভিউ</h3>${rv.length ? ratingHtml(rv) : '<div class="card"><p class="muted small">এখনো রিভিউ নেই। ভর্তি হয়ে প্রথম রিভিউটা তুমিই দাও।</p></div>'}` : ''}<div class="card cp2-tm" id="cpTm" hidden></div></div>
       ${(c.faq || []).length ? `<div class="card cp2-faq" id="cpFaq"><h3>সাধারণ প্রশ্ন</h3>${c.faq.map((f, i) => `<details class="sec${i >= 4 ? ' cp2-fmore' : ''}" ${i === 0 ? 'open' : ''}><summary><i class="cp2-fq-n">${toBn(String(i + 1).padStart(2, '0'))}</i><span class="grow">${esc(f.q)}</span><span class="cp2-chev">${ic('next')}</span></summary><p class="pre">${esc(f.a)}</p></details>`).join('')}${c.faq.length > 4 ? `<button type="button" class="cp2-fbtn" data-fmore>${isEn() ? `See ${c.faq.length - 4} more questions` : `আরও ${toBn(c.faq.length - 4)}টি প্রশ্ন দেখো`} ${ic('next')}</button>` : ''}</div>` : ''}
       <div class="cp2-slot cp2-slot-end" id="cpSlotEnd"></div>
@@ -203,6 +208,13 @@ export async function salesPage(C, c, reopen, readyReviews) {
   const bar = $('.cp-bar', C.root);
   // the bar with the price stays at the bottom all the time (2026-12-26), so buying is one tap from anywhere
   void bar;
+  const navMark = (id) => $$('[data-jump]', C.root).forEach((a) => { const on = a.dataset.jump === id; a.classList.toggle('on', on); if (on) { a.setAttribute('aria-current', 'true'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else a.removeAttribute('aria-current'); });
+  if ('IntersectionObserver' in window && $('.cp2-nav', C.root)) {
+    const seen = new Map();
+    const io = new IntersectionObserver((es) => { es.forEach((e) => seen.set(e.target.id, e.isIntersecting)); const first = nav.map(([id]) => id).find((id) => seen.get(id)); navMark(first || nav[0][0]); }, { rootMargin: '-130px 0px -55% 0px' });
+    nav.forEach(([id]) => { const t = document.getElementById(id); if (t) io.observe(t); });
+  }
+  $$('[data-jump]', C.root).forEach((x) => x.addEventListener('click', () => navMark(x.dataset.jump)));
   $$('[data-jump]', C.root).forEach((x) => x.onclick = (e) => { e.preventDefault(); const t = document.getElementById(x.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
   // ---------- the player at the top ----------
