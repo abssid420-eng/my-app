@@ -334,7 +334,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
   });
   // the bottom bar on a phone: down to the buying part (gift, the two ways to pay), where the choice is made
   const barBuy = $('.cp-bar [data-buy]', C.root);
-  if (barBuy && card) barBuy.onclick = () => { if (mq.matches) return coWin ? coOpen() : buy(); card.scrollIntoView({ behavior: 'smooth', block: 'start' }); card.classList.add('cp2-flash'); setTimeout(() => card.classList.remove('cp2-flash'), 1400); };
+  if (barBuy && card) barBuy.onclick = () => { if (mq.matches) return coWin ? coOpen() : buy(); const t = $('#cpAddr', C.root) || card; t.scrollIntoView({ behavior: 'smooth', block: 'start' }); t.classList.add('cp2-flash'); setTimeout(() => t.classList.remove('cp2-flash'), 1400); };
   if ($('#cpnGo', C.root)) $('#cpnGo', C.root).onclick = once($('#cpnGo', C.root), () => applyCoupon($('#cpnIn', C.root).value));
   if ($('#tr', C.root)) $('#tr', C.root).onclick = () => { stage.innerHTML = frame(c.trailer); stage.scrollIntoView({ behavior: 'smooth' }); };
   if ($('#fp', C.root)) $('#fp', C.root).onclick = () => play(free.find((l) => l.video) || free[0]);

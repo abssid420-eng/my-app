@@ -3138,3 +3138,5 @@ body.cp2-co-on { overflow: hidden; }
 @media (max-width: 600px) { #root .cp2 .cp2-cur .cp2-h h3, #root .cp2 .cp2-feat > h3, #root .cp2 .tm-hd h3, #root .cp2 .cp2-faq > h3 { font-size: 1.28rem; } }
 [data-theme="dark"] #root .cp2 .cp2-cur .cp2-h h3, [data-theme="dark"] #root .cp2 .cp2-feat > h3, [data-theme="dark"] #root .cp2 .tm-hd h3, [data-theme="dark"] #root .cp2 .cp2-faq > h3, [data-theme="dark"] #root .cp2 .cp-rv > h3 {
   background: linear-gradient(transparent 60%, rgba(109, 93, 246, .55) 60%, rgba(109, 93, 246, .55) 92%, transparent 92%); }
+#root .cp2-addr { scroll-margin-top: 76px; }
+#root .cp2-addr.cp2-flash { animation: cp2Flash 1.4s ease; }
