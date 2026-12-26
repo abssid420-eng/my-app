@@ -1,6 +1,6 @@
 // Offline support: the app's own files are always checked with the server when online (so a reload
 // shows the newest version at once) and served from cache only when offline. Firebase traffic is not touched (it has its own offline cache).
-const CACHE = 'orbit-v362';
+const CACHE = 'orbit-v363';
 const SHELL = [
   './', 'index.html', 'admin.html', 'teacher.html', 'css/app.css', 'css/theme.css', 'css/landing-page.css', 'css/book-page.css', 'css/dashboard.css', 'css/classroom.css', 'css/polish.css', 'css/game.css', 'css/admin-nav.css', 'manifest.json', 'icons/logo.png', 'icons/logo-192.png', 'icons/icon-192.png', 'icons/apple-180.png',
   'js/i18n.js', 'i18n/en.json', 'js/hm-offer.js',
@@ -55,13 +55,16 @@ self.addEventListener('fetch', (e) => {
   // a new version replaces the whole set together (see 'install'), and every open page then reloads itself
   e.respondWith(caches.open(CACHE).then(async (cache) => {
     const hit = await cache.match(req, { ignoreSearch: req.mode === 'navigate' });
-    if (hit) return hit;
+    if (hit && !hit.redirected) return hit;
     return fetchAndKeep(req, url, cache);
   }));
 });
 
 function fetchAndKeep(req, url, cache) {
   return fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => {
+    // an address the server sends on (/hm -> /hm/): the browser refuses a page that a worker answers with
+    // an already-followed redirect (ERR_FAILED), so the redirect itself is passed on, and never kept
+    if (res.redirected) return req.mode === 'navigate' ? Response.redirect(res.url, 302) : res;
     if (res.ok) cache.put(req, res.clone());
     return res;
   }).catch(() => offline(req, url));
