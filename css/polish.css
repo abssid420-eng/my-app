@@ -2605,3 +2605,20 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
 #root .cp2-gp small { font-size: .76rem; color: #5a5470; }
 .cp2-gform { display: grid; gap: 8px; margin: 10px 0 12px; padding: 12px; border-radius: 14px; background: #fff8e1; border: 1px solid #f3dca0; }
 .cp2-gform b { display: flex; align-items: center; gap: 6px; color: #17142a; }
+
+/* make your own model test (every course with exams) */
+#root .mt-make { display: grid; gap: 16px; }
+#root .mt-hd { display: flex; gap: 12px; align-items: flex-start; } #root .mt-hd h3 { margin: 0 0 4px; }
+#root .mt-hd .si { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(135deg, #6d5df6, #4a3ad8); color: #fff; }
+#root .mt-row { display: grid; gap: 8px; }
+#root .mt-l { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+#root .mt-chs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+#root .mt-chs button { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--line); background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+#root .mt-chs button span { font-weight: 700; font-size: .86rem; line-height: 1.35; } #root .mt-chs button small { font-size: .74rem; color: var(--muted); }
+#root .mt-chs button.on { border-color: var(--brand); background: var(--brand-soft); }
+#root .mt-seg { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#root .mt-seg button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 700; font-size: .86rem; cursor: pointer; }
+#root .mt-seg button.on { border-color: var(--brand); background: var(--brand); color: #fff; }
+#root .mt-num { width: 120px; min-height: 40px; }
+#root .mt-sum { padding: 12px 14px; border-radius: 14px; background: var(--brand-soft); font-size: .9rem; }
+#root .mt-sum span { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }

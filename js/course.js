@@ -163,7 +163,8 @@ async function classroom(c, secs, content, tab) {
   const locks = C.staff ? {} : lockedMap(c, secs, pg);
   const next = all.find((l) => l.id === pg.last && !locks[l.id]) || all.find((l) => !pg.done[l.id] && !locks[l.id]) || all[0];
   const lives = (content.live || []).slice().sort((a, b) => b.at - a.at);
-  const items = [['cur', 'কারিকুলাম'], ['ov', 'সারাংশ'], ['files', 'নোট ও ফাইল'], ...(lives.length ? [['live', 'লাইভ']] : []), ['res', 'রেজাল্ট'], ...(content.formula ? [['formula', 'সূত্র']] : []), ['qa', 'প্রশ্ন-উত্তর'], ['info', 'তথ্য ও রিভিউ']];
+  const hasQz = all.some((l) => (l.quiz || []).length || (l.qdoc || []).length);
+  const items = [['cur', 'কারিকুলাম'], ...(hasQz ? [['mine', 'নিজের টেস্ট']] : []), ['ov', 'সারাংশ'], ['files', 'নোট ও ফাইল'], ...(lives.length ? [['live', 'লাইভ']] : []), ['res', 'রেজাল্ট'], ...(content.formula ? [['formula', 'সূত্র']] : []), ['qa', 'প্রশ্ন-উত্তর'], ['info', 'তথ্য ও রিভিউ']];
   const st = statsOf(all, pg);
   const left = all.length - n;
   // a student who has not finished anything yet gets three plain steps instead of numbers
@@ -210,6 +211,7 @@ async function classroom(c, secs, content, tab) {
       if (ex) ex.onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([notesText(c, secs, pg)], { type: 'text/plain;charset=utf-8' })); a.download = 'আমার-নোট.txt'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
     }
     if (k === 'live') { box().innerHTML = `<div class="card">${lives.map((l) => liveRow(l)).join('')}</div>`; bindRec(); tick(); $$('[data-att]', box()).forEach((a) => a.addEventListener('click', () => { pg.att = pg.att || {}; pg.att[a.dataset.att] = Date.now(); saveProg(pg, true); })); }
+    if (k === 'mine') import('./course-maketest.js').then((m) => m.makeTest(box(), { C, c, secs, pg, run: (l) => renderQuiz(box(), { C, c, l, pg, markDone: () => saveProg(pg, true), saveProg, myName, liveRanking, tick, fmtDT }) }));
     if (k === 'formula') formulaSheet(box(), c, content.formula);
     if (k === 'res') results(box(), c, secs, pg);
     if (k === 'qa') qaBox(box(), c, null);
