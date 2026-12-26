@@ -1,0 +1,35 @@
+// What buyers of the Higher Math Combined Book said (real messages the owner collected), kept in
+// config/featuredReviews.hm as [{ n: name, r: 'শিক্ষার্থী' | 'অভিভাবক', t: text }]. Shown on the offer page
+// (#/hm) and on the two book courses. The texts stay in the buyer's own words and language.
+import { esc, toBn } from './ui.js';
+
+let cache = null;
+export async function featured(S) {
+  if (cache) return cache;
+  try { const d = await S.getOne('config', 'featuredReviews'); cache = ((d && d.hm) || []).filter((x) => x && x.n && x.t); } catch { cache = []; }
+  return cache;
+}
+
+const COL = ['#6d5df6', '#e4572e', '#2a9d8f', '#3a6ea5', '#d4a017', '#8e44ad', '#c0392b'];
+const card = (x, i) => `<figure class="tm-card${i >= 6 ? ' tm-more' : ''}">
+    <blockquote><span class="tm-q" aria-hidden="true">“</span>${esc(x.t)}</blockquote>
+    <figcaption><i class="tm-av" style="background:${COL[i % COL.length]}" aria-hidden="true">${esc([...x.n.trim()][0] || '?')}</i>
+      <span><b>${esc(x.n)}</b><small>${esc(x.r || 'শিক্ষার্থী')}</small></span></figcaption>
+  </figure>`;
+
+export function testimonialsHtml(list, { title = 'শিক্ষার্থী ও অভিভাবকেরা যা বলছে', sub = 'কম্বাইন্ড বুক ও কোর্সের ক্রেতাদের কিছু মতামত' } = {}) {
+  if (!list || !list.length) return '';
+  const rest = Math.max(0, list.length - 6);
+  return `<div class="tm">
+    <div class="tm-hd"><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>
+    <div class="tm-grid" data-notr>${list.map(card).join('')}</div>
+    ${rest ? `<button type="button" class="tm-btn" data-tm-more>আরও ${toBn(rest)}টি মতামত দেখো</button>` : ''}
+  </div>`;
+}
+
+// the "show more" button opens the rest
+export function wireTestimonials(root) {
+  for (const b of root.querySelectorAll('[data-tm-more]')) {
+    b.onclick = () => { b.closest('.tm').classList.add('tm-open'); b.remove(); };
+  }
+}

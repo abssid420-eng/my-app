@@ -439,7 +439,32 @@ function quizTab(el, c, l, pg, markDone) {
     tick(); setTimeout(() => { if (document.body.contains(el) && $('[data-cd]', el)) quizTab(el, c, l, pg, markDone); }, Math.min(2 ** 31 - 1, l.liveAt - Date.now() + 500));
     return;
   }
+  if (l.qpool && (l.quiz || []).length > 10) return poolPick(el, c, l, pg, markDone);
   renderQuiz(el, { C, c, l, pg, markDone, saveProg, myName, liveRanking, tick, fmtDT });
+}
+// the question bank of a chapter: choose 10–50 questions (a minute each); questions not seen yet come first
+function poolPick(el, c, l, pg, markDone) {
+  const all = l.quiz; const seenKey = `qb_${c.id}_${l.id}`;
+  const sizes = [10, 20, 30, 50].filter((n) => n <= all.length);
+  let n = sizes[1] || sizes[0];
+  const draw = () => {
+    el.innerHTML = `<div class="card qb-pick"><div class="qb-hd"><span class="si">${ic('layers')}</span><div><h3>প্রশ্নব্যাংক থেকে পরীক্ষা</h3><p class="small muted">এই অধ্যায়ের ${toBn(all.length)}টি প্রশ্ন থেকে — প্রতিবার নতুন প্রশ্ন, আগে না দেখাগুলো আগে।</p></div></div>
+      <p class="qb-l">কতটি প্রশ্ন নেবে?</p>
+      <div class="qb-n" role="radiogroup">${sizes.map((k) => `<button type="button" role="radio" aria-checked="${k === n}" class="${k === n ? 'on' : ''}" data-n="${k}"><b>${toBn(k)}</b><small>${toBn(k)} মিনিট</small></button>`).join('')}</div>
+      <button type="button" class="btn big block" id="qbGo">${ic('exam')} পরীক্ষা শুরু করো</button></div>`;
+    el.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => { n = +b.dataset.n; draw(); });
+    el.querySelector('#qbGo').onclick = () => {
+      let seen = []; try { seen = JSON.parse(localStorage.getItem(seenKey) || '[]'); } catch { /* none */ }
+      const S0 = new Set(seen);
+      const mix = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      const ids = all.map((_, i) => i);
+      let pickI = mix(ids.filter((i) => !S0.has(i))).slice(0, n);
+      if (pickI.length < n) pickI = pickI.concat(mix(ids.filter((i) => S0.has(i))).slice(0, n - pickI.length));
+      const next = [...S0, ...pickI]; localStorage.setItem(seenKey, JSON.stringify(next.length >= all.length ? pickI : next));
+      renderQuiz(el, { C, c, l: { ...l, quiz: pickI.map((i) => all[i]), qtime: n, qpool: false }, pg, markDone, saveProg, myName, liveRanking, tick, fmtDT });
+    };
+  };
+  draw();
 }
 
 // ---------- written (CQ) work: photos of the script, checked by the teacher ----------

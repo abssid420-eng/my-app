@@ -12,6 +12,7 @@ import { placeGuestOrder, orderDone, goPay, openReader } from './bookshop.js';
 import { watchLead, LEAD_NOTE } from './leads.js';
 import * as pixel from './pixel.js';
 import * as an from './analytics.js';
+import { featured, testimonialsHtml, wireTestimonials } from './testimonials.js';
 
 const C = () => shopCtx();
 const tk = (n) => `৳${toBn(Math.round(n || 0))}`;
@@ -326,7 +327,8 @@ export async function renderHmOffer() {
             <ul class="hmo-crs-pts">
               <li><b>${isEn() ? nVids('p1') + nVids('p2') : `${toBn(nVids('p1') + nVids('p2'))}টি`}</b><span>${isEn() ? `videos: ${nVids('p1')} for the 1st paper, ${nVids('p2')} for the 2nd` : `ভিডিও: ১ম পত্রে ${toBn(nVids('p1'))}, ২য় পত্রে ${toBn(nVids('p2'))}`}</span></li>
               <li><b>${isEn() ? 'Every' : 'প্রতিটা'}</b><span>${isEn() ? 'exercise of the book explained in its own video' : 'অনুশীলনী আলাদা ভিডিওতে বুঝিয়ে দেওয়া'}</span></li>
-              <li><b>${isEn() ? 'Tests' : 'পরীক্ষা'}</b><span>${isEn() ? 'after every part and chapter, and 5 model tests per paper' : 'প্রতিটা অংশ আর অধ্যায়ের পরে, প্রতি পত্রে ৫টি মডেল টেস্ট'}</span></li>
+              <li><b>${isEn() ? 'Tests' : 'পরীক্ষা'}</b><span>${isEn() ? 'after every part and chapter, 10 model tests per paper' : 'প্রতিটা অংশ আর অধ্যায়ের পরে, প্রতি পত্রে ১০টি মডেল টেস্ট'}</span></li>
+              <li><b>${isEn() ? 'Question bank' : 'প্রশ্নব্যাংক'}</b><span>${isEn() ? '5,047 questions: pick a chapter and how many, a fresh set every time' : '৫,০৪৭টি প্রশ্ন — অধ্যায় আর প্রশ্নসংখ্যা বেছে যতবার খুশি পরীক্ষা, প্রতিবার নতুন প্রশ্ন'}</span></li>
             </ul>
             <p class="hmo-crs-p">${isEn() ? 'With a book: one paper ৳899 · both papers with the full set ৳999' : 'বইয়ের সাথে নিলে: এক পত্র ৳৮৯৯ · পুরো সেটের সাথে দুই পত্র ৳৯৯৯'}</p></div>
         </div>
@@ -336,6 +338,7 @@ export async function renderHmOffer() {
           <figcaption><img src="icons/founder.jpg" alt="" width="64" height="64" loading="lazy"><span><b>${E('authN', W.name)}</b><small>${E('authR', W.role)}</small><small>${E('authB', W.bio)}</small>${W.aw.map((a) => `<em>★ ${a}</em>`).join('')}</span></figcaption>
         </figure>
       </section>
+      <section class="hmo-rv" id="hmoRv"></section>
 
       <section class="hmo-step">
         <h2><i>২</i> ${E('st2', 'কী নেবে?')}</h2>
@@ -417,6 +420,7 @@ export async function renderHmOffer() {
     $('#hDemo').onclick = () => pickDemo();
     $$('[data-tab]').forEach((b) => b.onclick = () => { st.tab = b.dataset.tab; draw(); });
     flashTick();
+    fillRv();
     if ($('#hfGo')) $('#hfGo').onclick = () => {
       an.hit('hm_flash_go', { always: true });
       if (st.tab !== 'combo') { st.tab = 'combo'; draw(); }
@@ -496,6 +500,14 @@ export async function renderHmOffer() {
     $$('[data-dv]', md.el).forEach((b) => b.onclick = () => { dv = b.dataset.dv; list(); });
     list();
   }
+  // buyers' words, under the trust numbers (loaded once, put in again after every redraw)
+  let RV = null;
+  function fillRv() {
+    const el = $('#hmoRv'); if (!el || !RV || !RV.length) return;
+    el.innerHTML = testimonialsHtml(RV, isEn() ? { title: 'What students and parents say', sub: 'A few words from buyers of the Combined Book and course' } : {});
+    wireTestimonials(el);
+  }
+  store().then((S) => featured(S)).then((l) => { RV = l; fillRv(); }).catch(() => {});
   function flashTick() {
     clearInterval(window.__hmFlashT);
     const el = $('#hmoFlash'); if (!el) return;

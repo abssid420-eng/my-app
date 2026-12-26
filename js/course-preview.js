@@ -11,6 +11,7 @@ import { courseCard, tick } from './course.js';
 import { freeDays, freeDaysLine } from './perks.js';
 import { hhmm, PLAY, ratingHtml } from './course-room.js';
 import { ORG } from './config.js';
+import { featured, testimonialsHtml, wireTestimonials } from './testimonials.js';
 
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const stars = (n) => `<span class="stars">${'★'.repeat(Math.round(n))}<i>${'★'.repeat(5 - Math.round(n))}</i></span>`;
@@ -34,10 +35,12 @@ export async function salesPage(C, c, reopen, readyReviews) {
   const buyText = () => (price() ? `কোর্সটি কিনুন — ${fmtTk(price())}` : 'ফ্রিতে এনরোল করুন');
   // what the course holds, counted once: classes (video lessons), exams, chapters, hours
   const nClass = classCount(all) || c.lessonsCount || 0;
-  const nExam = all.filter((l) => l.hasQuiz).length;
+  const isBank = (l) => !!(l.b || l.qpool || l.bank);
+  const nExam = all.filter((l) => l.hasQuiz && !isBank(l)).length;
+  const nBank = all.filter(isBank).reduce((a2, l) => a2 + (l.n || l.qcount || 0), 0);
   const chapters = secs.filter((s) => s.lessons.some((l) => !isExamOnly(l)));
   const stats = [[ic('video'), toBn(nClass), 'ভিডিও ক্লাস'], nExam ? [ic('exam'), toBn(nExam), 'পরীক্ষা'] : null, chapters.length > 1 ? [ic('layers'), toBn(chapters.length), 'অধ্যায়'] : null,
-    c.hours ? [ic('clock'), toBn(c.hours), 'ঘণ্টা'] : null, all.some((l) => l.hasPdf) ? [ic('file'), toBn(all.filter((l) => l.hasPdf).length), 'লেকচার শিট'] : null].filter(Boolean).slice(0, 4);
+    nBank ? [ic('layers'), toBn(nBank.toLocaleString('en-US')), 'প্রশ্নব্যাংক'] : null, c.hours ? [ic('clock'), toBn(c.hours), 'ঘণ্টা'] : null, all.some((l) => l.hasPdf) ? [ic('file'), toBn(all.filter((l) => l.hasPdf).length), 'লেকচার শিট'] : null].filter(Boolean).slice(0, 4);
   const perks = [c.type === 'live' ? [ic('calendar'), 'লাইভ ক্লাস'] : null, c.certificate ? [ic('medal'), 'সার্টিফিকেট'] : null, [ic('unlock'), 'পেমেন্টের সাথে সাথে চালু'], [ic('chat'), 'WhatsApp সাপোর্ট']].filter(Boolean);
   const list = (title, arr, cls = '') => ((arr || []).length ? `<div class="card cp2-list ${cls}"><h3>${title}</h3><ul>${arr.map((h) => `<li>${ic('check')} <span>${esc(h)}</span></li>`).join('')}</ul></div>` : '');
   // "what you will learn" is left out when it only repeats the chapter names of the curriculum
@@ -45,10 +48,10 @@ export async function salesPage(C, c, reopen, readyReviews) {
   const learn = (c.highlights || []).filter((h) => !secText.includes(h));
   const lesson = (l) => {
     const open = canPlay(l); const ex = isExamOnly(l);
-    const bits = [ex ? [ic('exam'), 'পূর্ণাঙ্গ পরীক্ষা'] : [ic('video'), 'ভিডিও ক্লাস'], l.dur ? [ic('clock'), hhmm(l.dur)] : null, l.hasPdf ? [ic('file'), 'শিট'] : null, !ex && l.hasQuiz ? [ic('exam'), 'পরীক্ষা'] : null, l.hasTask ? [ic('edit'), 'লিখিত'] : null].filter(Boolean);
+    const bits = [isBank(l) ? [ic('layers'), `${toBn(l.n || l.qcount || 0)}টি প্রশ্ন থেকে নিজের পছন্দমতো পরীক্ষা`] : ex ? [ic('exam'), 'পূর্ণাঙ্গ পরীক্ষা'] : [ic('video'), 'ভিডিও ক্লাস'], l.dur ? [ic('clock'), hhmm(l.dur)] : null, l.hasPdf ? [ic('file'), 'শিট'] : null, !ex && l.hasQuiz ? [ic('exam'), 'পরীক্ষা'] : null, l.hasTask ? [ic('edit'), 'লিখিত'] : null].filter(Boolean);
     return `<button type="button" class="cp-les ${open ? 'open' : 'lock'} ${ex ? 'exam' : ''}" data-l="${esc(l.id)}"><span class="st">${open ? PLAY : ex ? ic('exam') : ic('lock')}</span><span class="grow"><b>${esc(l.title)}</b><small>${bits.map(([i, t]) => `<span>${i} ${t}</span>`).join('')}</small></span>${open ? '<em>ফ্রি</em>' : ''}</button>`;
   };
-  const secMeta = (x) => { const k = x.lessons.filter((l) => !isExamOnly(l)).length; const e = x.lessons.filter((l) => l.hasQuiz).length; return [k ? `${toBn(k)}টি ক্লাস` : '', e ? `${toBn(e)}টি পরীক্ষা` : ''].filter(Boolean).join(' · '); };
+  const secMeta = (x) => { const k = x.lessons.filter((l) => !isExamOnly(l)).length; const e = x.lessons.filter((l) => l.hasQuiz && !isBank(l)).length; const q = x.lessons.filter(isBank).reduce((a2, l) => a2 + (l.n || l.qcount || 0), 0); return [k ? `${toBn(k)}টি ক্লাস` : '', e ? `${toBn(e)}টি পরীক্ষা` : '', q ? `${toBn(q.toLocaleString('en-US'))}টি প্রশ্ন · ${toBn(x.lessons.length)}টি অধ্যায়` : ''].filter(Boolean).join(' · '); };
   let chapNo = 0;
   const secHtml = (x, i) => { const isCh = x.lessons.some((l) => !isExamOnly(l)); if (isCh) chapNo++;
     return `<details class="sec cp-sec" ${i === 0 || x.lessons.some(canPlay) ? 'open' : ''}><summary><i class="cp2-n ${isCh ? '' : 'mt'}">${isCh ? toBn(chapNo) : ic('exam')}</i><span class="grow"><b>${esc(String(x.t || 'ক্লাস').replace(/^অধ্যায়\s*[০-৯\d]+\s*:\s*/, ''))}</b><small>${secMeta(x)}${x.lessons.some((l) => l.dur) ? ` · ${hhmm(x.lessons.reduce((a2, l) => a2 + (l.dur || 0), 0))}` : ''}</small></span><span class="cp2-chev">${ic('next')}</span></summary>${x.lessons.map(lesson).join('')}</details>`; };
@@ -74,14 +77,17 @@ export async function salesPage(C, c, reopen, readyReviews) {
       ${steps}
       ${inc.length ? `<div class="card"><h3>এই প্যাকেজে যা আছে (${toBn(inc.length)}টি কোর্স)</h3><div class="course-grid">${inc.map(courseCard).join('')}</div></div>` : ''}
       <section id="cpAbout" class="cp2-about">
-        ${c.desc ? `<div class="card"><h3>কোর্স সম্পর্কে</h3><p class="pre">${esc(c.desc)}</p></div>` : ''}
+        ${(c.features || []).length ? `<div class="card cp2-feat"><h3>এই কোর্সে যা যা পাবে</h3><div class="cp2-fgrid">${c.features.map((f) => `<div><span>${ic(f.i || 'check')}</span><b>${esc(f.t)}</b>${f.s ? `<small>${esc(f.s)}</small>` : ''}</div>`).join('')}</div></div>` : ''}
+        ${(c.flow || []).length ? `<div class="card cp2-flow"><h3>${esc(c.flowTitle || 'কীভাবে পড়বে')}</h3><ol>${c.flow.map((x, i) => `<li><i>${toBn(i + 1)}</i><span><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></li>`).join('')}</ol></div>` : ''}
+        ${c.desc ? `<div class="card cp2-desc"><h3>কোর্স সম্পর্কে</h3>${String(c.desc).split(/\n\s*\n/).map((x) => `<p class="pre">${esc(x.trim())}</p>`).join('')}</div>` : ''}
+        ${c.withBook && c.withBook.price ? `<a class="cp2-wb" href="${esc(c.withBook.href || '#/hm')}"><span class="cp2-wb-ic">${ic('book')}</span><span class="grow"><b>${esc(c.withBook.t || 'বইয়ের সাথে নিলে দাম অনেক কম')}</b><small>${esc(c.withBook.s || '')}</small></span><span class="cp2-wb-pr"><b>${fmtTk(c.withBook.price)}</b>${c.price > c.withBook.price ? `<s>${fmtTk(c.price)}</s>` : ''}</span>${ic('next')}</a>` : ''}
         ${list('এই কোর্সে যা শিখবে', learn)}
         <div class="cp2-two">${list('কাদের জন্য', c.forWhom)}${list('শুরু করতে যা লাগবে', c.requirements)}</div>
       </section>
       ${c.routine || safeUrl(c.routinePdf) ? `<div class="card"><h3>ক্লাস রুটিন</h3>${c.routine ? `<p class="pre">${esc(c.routine)}</p>` : ''}${safeUrl(c.routinePdf) ? `<a class="btn small ghost" href="${esc(c.routinePdf)}" target="_blank" rel="noopener">${ic('download')} রুটিন / সিলেবাস PDF</a>` : ''}</div>` : ''}
       ${c.teacher ? `<div class="card teacher-card">${c.teacherPhoto ? `<img src="${esc(c.teacherPhoto)}" alt="">` : `<span class="tc-ph">${icon('user')}</span>`}<div><h3>${esc(c.teacher)}</h3><p class="pre small">${esc(c.teacherBio || 'কোর্স ইন্সট্রাক্টর')}</p></div></div>` : ''}
-      <div class="cp-rv" id="cpRv"><h3>শিক্ষার্থীদের রিভিউ</h3>${rv.length ? ratingHtml(rv) : '<div class="card"><p class="muted small">এখনো রিভিউ নেই। ভর্তি হয়ে প্রথম রিভিউটা তুমিই দাও।</p></div>'}</div>
-      ${(c.faq || []).length ? `<div class="card" id="cpFaq"><h3>সাধারণ প্রশ্ন</h3>${c.faq.map((f) => `<details class="sec"><summary>${esc(f.q)}</summary><p class="pre">${esc(f.a)}</p></details>`).join('')}</div>` : ''}
+      <div class="cp-rv" id="cpRv">${rv.length || !c.hmBook ? `<h3>শিক্ষার্থীদের রিভিউ</h3>${rv.length ? ratingHtml(rv) : '<div class="card"><p class="muted small">এখনো রিভিউ নেই। ভর্তি হয়ে প্রথম রিভিউটা তুমিই দাও।</p></div>'}` : ''}<div class="card cp2-tm" id="cpTm" hidden></div></div>
+      ${(c.faq || []).length ? `<div class="card cp2-faq" id="cpFaq"><h3>সাধারণ প্রশ্ন</h3>${c.faq.map((f, i) => `<details class="sec" ${i === 0 ? 'open' : ''}><summary><span class="grow">${esc(f.q)}</span><span class="cp2-chev">${ic('next')}</span></summary><p class="pre">${esc(f.a)}</p></details>`).join('')}</div>` : ''}
     </div>
     <aside class="cp-side" id="cpSlotD"><div class="card cp2-buy" id="cpBuyCard">
       ${c.demo ? '<p class="muted">নমুনা কোর্স — শুধু দেখার জন্য।</p>' : `<div class="cp-price" data-price>${priceHtml()}</div>
@@ -193,6 +199,8 @@ export async function salesPage(C, c, reopen, readyReviews) {
     draw();
   }
 
+  // the Combined Book courses also show what the book's buyers said
+  if (c.hmBook) featured(C.S).then((l) => { const el = $('#cpTm', C.root); if (!el || !l.length) return; el.innerHTML = testimonialsHtml(l); el.hidden = false; wireTestimonials(el); }).catch(() => {});
   cover(); tick();
   $$('[data-c]', C.root).forEach((b) => b.onclick = () => C.go(`#/course/${b.dataset.c}`));
   $$('.cp-les', C.root).forEach((b) => b.onclick = () => { const l = all.find((x) => x.id === b.dataset.l); if (canPlay(l)) play(l); else if (buyable) buy(l.title); });
