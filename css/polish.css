@@ -2732,3 +2732,16 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
 #root .hl-li-ic { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
 #root .hl-li .grow { display: grid; flex: 1; } #root .hl-li b { font-weight: 600; } #root .hl-li small { font-size: .76rem; color: var(--muted); }
 #root .hl-li em { font-style: normal; font-size: .72rem; font-weight: 800; color: #fff; background: #6d5df6; padding: 2px 8px; border-radius: 999px; }
+
+/* the course progress bar and the finished marks of the Combined Book room */
+.ac-pbar { margin: 12px 0 4px; padding: 14px 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.ac-pbar-h { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.ac-pbar-h span { font-weight: 800; color: var(--brand); font-size: .9rem; }
+.ac-pbar-t { height: 12px; border-radius: 999px; background: var(--brand-soft); margin: 10px 0 8px; overflow: hidden; }
+.ac-pbar-t i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6d5df6, #22a861); transition: width .6s; }
+.ac-pbar small { color: var(--muted); font-size: .76rem; }
+.ac-ok { flex: none; font-style: normal; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #22a861; color: #fff; }
+.ac-ok svg { width: 15px; height: 15px; }
+.ac-test.done { background: color-mix(in srgb, #22a861 10%, var(--card)); }
+
+#root span.hl-done { cursor: default; background: var(--brand-soft); color: var(--brand); } #root span.hl-done.on { background: #157f43; color: #fff; }

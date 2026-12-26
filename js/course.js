@@ -304,26 +304,27 @@ async function hmLesson(c, secs, l) {
   const full = /c\d+full$/.test(l.id || '');
   const hasQ = (l.quiz || []).length > 0;
   const src = embedUrl(l.video);
-  const done = () => !!pg.done[l.id];
+  const best = () => { const q = (pg.quiz || {})[l.id]; return q && q.n ? q.s / q.n : null; };
+  const done = () => (hasQ ? (best() ?? 0) >= 0.8 : !!pg.done[l.id]);
   const markDone = (on) => { if (on) pg.done[l.id] = Date.now(); else delete pg.done[l.id]; saveProg(pg, true); draw(); };
-  const row = (y) => { const f = /c\d+full$/.test(y.id || ''); const cur = y.id === l.id; return `<button type="button" class="hl-li ${cur ? 'cur' : ''}" data-go="${esc(y.id)}"><span class="hl-li-ic">${pg.done[y.id] ? icon('check') : icon(f ? 'exam' : 'play')}</span><span class="grow"><b>${esc(y.title)}</b><small>${f ? 'পূর্ণাঙ্গ পরীক্ষা' : y.video ? 'ভিডিও ক্লাস' : 'ভিডিও শিগগিরই'}</small></span>${cur ? '<em>এখন</em>' : ''}</button>`; };
+  const row = (y) => { const f = /c\d+full$/.test(y.id || ''); const cur = y.id === l.id; const q0 = (pg.quiz || {})[y.id]; const ok = f ? !!(q0 && q0.n && q0.s / q0.n >= 0.8) : !!pg.done[y.id]; return `<button type="button" class="hl-li ${cur ? 'cur' : ''}" data-go="${esc(y.id)}"><span class="hl-li-ic">${ok ? icon('check') : icon(f ? 'exam' : 'play')}</span><span class="grow"><b>${esc(y.title)}</b><small>${f ? 'পূর্ণাঙ্গ পরীক্ষা' : y.video ? 'ভিডিও ক্লাস' : 'ভিডিও শিগগিরই'}</small></span>${cur ? '<em>এখন</em>' : ''}</button>`; };
   const draw = () => {
     set(`<div class="ac hl">
       <button class="ac-back" id="hlBack">${ic('back')} ধাপগুলোতে ফিরে যাও</button>
       <header class="hl-hero"><span class="hl-kick">অধ্যায় ${toBn(chNo)} · ${esc(chName)}</span><h1>${esc(l.title)}</h1>
-        <div class="hl-chips"><span>${toBn(k + 1)}/${toBn(list.length)} এই অধ্যায়ে</span>${hasQ ? `<span>${icon('exam')} ${toBn(l.quiz.length)}টি প্রশ্নের পরীক্ষা</span>` : ''}${done() ? `<span class="ok">${icon('check')} শেষ</span>` : ''}</div></header>
+        <div class="hl-chips"><span>${toBn(k + 1)}/${toBn(list.length)} এই অধ্যায়ে</span>${hasQ ? `<span>${icon('exam')} ${toBn(l.quiz.length)}টি প্রশ্নের পরীক্ষা</span>` : ''}${done() ? `<span class="ok">${icon('check')} শেষ</span>` : hasQ ? `<span>${best() != null ? `সেরা ${toBn(Math.round(best() * 100))}% · ` : ''}৮০% পেলে শেষ</span>` : ''}</div></header>
       ${full ? '' : `<section class="hl-video">${src ? `<div class="video-box"><iframe src="${esc(src)}" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`
         : `<div class="hl-soon"><span class="hl-play">${icon('play')}</span><b>এই ক্লাসের ভিডিও শিগগিরই যোগ হচ্ছে</b><small>ততক্ষণ বইয়ে টাইপগুলো পড়ে নিচের পরীক্ষাটা দিয়ে দেখো</small></div>`}</section>`}
       ${hasQ ? `<section class="hl-test" id="hlTest"></section>` : ''}
       <div class="hl-nav">
         <button type="button" class="hl-nb" id="hlPrev" ${prev ? '' : 'disabled'}>${ic('back')}<span><small>আগের</small><b>${prev ? esc(prev.title) : '—'}</b></span></button>
-        <button type="button" class="hl-done ${done() ? 'on' : ''}" id="hlDone">${icon('check')} ${done() ? 'শেষ হয়েছে' : 'লেসন শেষ করলাম'}</button>
+        ${hasQ ? `<span class="hl-done ${done() ? 'on' : ''}">${icon(done() ? 'check' : 'exam')} ${done() ? 'শেষ হয়েছে' : '৮০% পেলে শেষ'}</span>` : `<button type="button" class="hl-done ${done() ? 'on' : ''}" id="hlDone">${icon('check')} ${done() ? 'শেষ হয়েছে' : 'লেসন শেষ করলাম'}</button>`}
         <button type="button" class="hl-nb nx" id="hlNext" ${next ? '' : 'disabled'}><span><small>পরের</small><b>${next ? esc(next.title) : '—'}</b></span>${ic('next')}</button>
       </div>
       <section class="card hl-list"><h3>এই অধ্যায়ের লেসন</h3>${list.map(row).join('')}</section>
     </div>`);
     $('#hlBack', C.root).onclick = () => C.go(`#/course/${c.id}`);
-    $('#hlDone', C.root).onclick = () => markDone(!done());
+    if ($('#hlDone', C.root)) $('#hlDone', C.root).onclick = () => markDone(!done());
     if (prev) $('#hlPrev', C.root).onclick = () => C.go(`#/course/${c.id}/${prev.id}`);
     if (next) $('#hlNext', C.root).onclick = () => C.go(`#/course/${c.id}/${next.id}`);
     $$('[data-go]', C.root).forEach((b) => b.onclick = () => (locks[b.dataset.go] ? toast(locks[b.dataset.go], 'bad') : C.go(`#/course/${c.id}/${b.dataset.go}`)));
