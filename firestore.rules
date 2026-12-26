@@ -600,7 +600,7 @@ service cloud.firestore {
     function advOk(d) { return d.payment != 'advance' || (appCfg().get('advOn', false) == true && d.trx is string && d.trx.size() >= 6 && d.trx.size() <= 30 && d.payFrom is string && d.get('advOk', false) == false); }
     // online payment bonus on an order (books, courses of the shop): the price is that much less, never the app wallet
     function offOk(d) { return d.get('onlineOff', 0) == 0 || (d.payment == 'advance' && d.get('payFrom', '') == 'SSLCommerz' && appCfg().get('sslOn', false) == true
-      && d.onlineOff is int && d.onlineOff == math.floor((subOf(d) + feeOf(d) - d.get('discount', 0)) * appCfg().get('onlineBonusPct', 2) / 100)); }
+      && d.onlineOff is int && d.onlineOff == math.floor((d.total + d.onlineOff) * appCfg().get('onlineBonusPct', 2) / 100)); }
     function totalOk(d, col, id) { return d.total == subOf(d) + feeOf(d) - d.get('discount', 0) - d.get('onlineOff', 0) && discOk(d, col, id) && advOk(d) && offOk(d); }
     // cash-on-delivery orders without an account (visitors, Facebook ad landing pages):
     // prices, delivery charge, coupon and total are checked exactly like account orders

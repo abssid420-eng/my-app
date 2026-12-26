@@ -233,6 +233,10 @@ await seed(false, async (db) => {
 // 799 + 60 = 859 -> 2% = 17.18 -> 17 off -> 842
 await t('online order takes exactly 2% off', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/g1'), gOrder({ payment: 'advance', trx: 'ONLINE', payFrom: 'SSLCommerz', onlineOff: 17, total: 842 }))));
 await t('a bigger online discount is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/g2'), gOrder({ payment: 'advance', trx: 'ONLINE', payFrom: 'SSLCommerz', onlineOff: 30, total: 829 }))));
+await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'products/hm2-bv'), { published: true, price: 799 }); });
+// two items (the full set with its course): 1598 + 60 = 1658 -> 2% = 33 off -> 1625; this hit the rules' work limit before
+await t('online order of two items takes exactly 2% off', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/g24'), gOrder({ items: [{ id: 'hm1-bv', title: 'HM 1', qty: 1, price: 799 }, { id: 'hm2-bv', title: 'HM 2', qty: 1, price: 799 }], qty: 2, subtotal: 1598, payment: 'advance', trx: 'ONLINE', payFrom: 'SSLCommerz', onlineOff: 33, total: 1625 }))));
+await t('online order of two items: a wrong discount is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/g25'), gOrder({ items: [{ id: 'hm1-bv', title: 'HM 1', qty: 1, price: 799 }, { id: 'hm2-bv', title: 'HM 2', qty: 1, price: 799 }], qty: 2, subtotal: 1598, payment: 'advance', trx: 'ONLINE', payFrom: 'SSLCommerz', onlineOff: 40, total: 1618 }))));
 await t('cash on delivery gets no online discount', () => assertFails(setDoc(doc(guest(), 'guestOrders/g3'), gOrder({ payment: 'cod', onlineOff: 17, total: 842 }))));
 await t('cash on delivery at full price still works', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/g4'), gOrder({ payment: 'cod', total: 859 }))));
 
