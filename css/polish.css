@@ -3181,3 +3181,9 @@ body.cp2-co-on { overflow: hidden; }
   #root .cp-side .cp2-buy:has(.cp2-rc) > .cp2-bhead { order: -2; }
   #root .cp-side .cp2-buy:has(.cp2-rc) > .cp2-rc { order: -1; margin-bottom: 14px; }
 }
+#root .cp2-feat:not(.cp2-fopen) .cp2-fmore { display: none; }
+#root .cp2-fbtn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 12px; min-height: 46px; border-radius: 14px; border: 1.5px dashed #6d5df6; background: transparent; color: #5b4bd8; font-weight: 800; font-size: .95rem; cursor: pointer; }
+#root .cp2-fbtn .i { width: 16px; height: 16px; transform: rotate(90deg); }
+#root .cp2-fbtn:hover { background: rgba(109, 93, 246, .07); }
+[data-theme="dark"] #root .cp2-fbtn { color: #c8bfff; border-color: #8b7dff; }
+#root .cp2-faq:not(.cp2-fopen) .cp2-fmore { display: none; }
