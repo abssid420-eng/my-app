@@ -3086,3 +3086,4 @@ body.cp2-co-on { overflow: hidden; }
 #root .cp2-faq .sec p { padding-left: 46px; }
 [data-theme="dark"] #root .cp2-fq-n { background: #2b2550; color: #c8bfff; }
 [data-theme="dark"] #root .cp2-faq .sec[open] > summary { color: #c8bfff; }
+#root .cp2-gtot .cp2-gtot-u { font-size: .5em; font-weight: 800; letter-spacing: 0; margin-left: 2px; color: #fff; opacity: .95; }
