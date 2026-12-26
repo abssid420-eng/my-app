@@ -19,8 +19,18 @@ const card = (x, i) => `<figure class="tm-card${i >= 6 ? ' tm-more' : ''}">
       <span><b>${esc(x.n)}</b><small>${esc(isEn() ? (ROLE_EN[x.r || 'শিক্ষার্থী'] || x.r) : (x.r || 'শিক্ষার্থী'))}</small></span></figcaption>
   </figure>`;
 
-export function testimonialsHtml(list, { title = 'শিক্ষার্থী ও অভিভাবকেরা যা বলছে', sub = 'কম্বাইন্ড বুক ও কোর্সের ক্রেতাদের কিছু মতামত' } = {}) {
+export function testimonialsHtml(list, { title = 'শিক্ষার্থী ও অভিভাবকেরা যা বলছে', sub = 'কম্বাইন্ড বুক ও কোর্সের ক্রেতাদের কিছু মতামত', slide = false } = {}) {
   if (!list || !list.length) return '';
+  // the course page: one sliding row, every card the same height, arrows on a computer
+  if (slide) {
+    const en = isEn();
+    return `<div class="tm tm-slide">
+    <div class="tm-hd"><span><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</span>
+      <span class="tm-nav"><button type="button" data-tm-go="-1" aria-label="${en ? 'Previous' : 'আগের'}">‹</button><button type="button" data-tm-go="1" aria-label="${en ? 'Next' : 'পরের'}">›</button></span></div>
+    <div class="tm-row" data-notr>${list.map((x, i) => card(x, i).replace(' tm-more', '')).join('')}</div>
+    <p class="tm-hint">${en ? `${list.length} reviews · swipe to read more` : `${toBn(list.length)}টি মতামত · সরিয়ে আরও পড়ো`}</p>
+  </div>`;
+  }
   const rest = Math.max(0, list.length - 6);
   return `<div class="tm">
     <div class="tm-hd"><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>
@@ -33,5 +43,9 @@ export function testimonialsHtml(list, { title = 'শিক্ষার্থী
 export function wireTestimonials(root) {
   for (const b of root.querySelectorAll('[data-tm-more]')) {
     b.onclick = () => { b.closest('.tm').classList.add('tm-open'); b.remove(); };
+  }
+  for (const b of root.querySelectorAll('[data-tm-go]')) {
+    const row = b.closest('.tm').querySelector('.tm-row');
+    b.onclick = () => { const w = (row.querySelector('.tm-card') || row).getBoundingClientRect().width + 14; row.scrollBy({ left: Number(b.dataset.tmGo) * w, behavior: 'smooth' }); };
   }
 }

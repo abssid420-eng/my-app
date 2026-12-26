@@ -3060,3 +3060,29 @@ body.cp2-co-on { overflow: hidden; }
 [data-theme="dark"] #root .cp2-paybox .cp2-gp:hover { border-color: #6d5df6; }
 #root .teacher-card .cp2-trole { display: inline-block; margin-bottom: 4px; padding: 2px 10px; border-radius: 99px; background: #ede9ff; color: #5b4bd8; font-weight: 800; font-size: .76rem; }
 [data-theme="dark"] #root .teacher-card .cp2-trole { background: #2b2550; color: #c8bfff; }
+
+/* 2026-12-26 course page reviews: one sliding row */
+#root .tm-slide .tm-hd { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+#root .tm-slide .tm-hd p { margin: 4px 0 0; }
+#root .tm-nav { display: none; gap: 8px; flex: none; }
+@media (min-width: 861px) { #root .tm-nav { display: flex; } }
+#root .tm-nav button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 1.5rem; line-height: 1; cursor: pointer; display: grid; place-items: center; padding-bottom: 3px; }
+#root .tm-nav button:hover { border-color: #6d5df6; color: #6d5df6; }
+#root .tm-row { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 14px; margin: 0 -2px; scrollbar-width: thin; overscroll-behavior-x: contain; }
+#root .tm-row .tm-card { flex: 0 0 min(82%, 320px); scroll-snap-align: start; margin: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+#root .tm-row .tm-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #6d5df6, #ffd66b); }
+#root .tm-row .tm-card blockquote { flex: 1; font-size: .94rem; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+#root .tm-row .tm-card figcaption { border-top: 1px dashed var(--line); padding-top: 12px; }
+#root .tm-hint { margin: 2px 0 0; font-size: .8rem; color: var(--muted); text-align: center; }
+
+/* FAQ: clearer question headlines */
+#root .cp2-faq > h3 { font-size: 1.25rem; }
+#root .cp2-faq .sec { padding: 0 14px; transition: border-color .2s, background .2s; }
+#root .cp2-faq .sec > summary { gap: 12px; padding: 15px 0; font-family: 'Anek Bangla', 'Hind Siliguri', sans-serif; font-weight: 700; font-size: 1.02rem; line-height: 1.4; color: var(--text); }
+#root .cp2-fq-n { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: .82rem; background: #ede9ff; color: #5b4bd8; }
+#root .cp2-faq .sec[open] { border-color: #6d5df6; background: linear-gradient(180deg, rgba(109, 93, 246, .06), transparent 70%); }
+#root .cp2-faq .sec[open] > summary { color: #5b4bd8; }
+#root .cp2-faq .sec[open] .cp2-fq-n { background: #6d5df6; color: #fff; }
+#root .cp2-faq .sec p { padding-left: 46px; }
+[data-theme="dark"] #root .cp2-fq-n { background: #2b2550; color: #c8bfff; }
+[data-theme="dark"] #root .cp2-faq .sec[open] > summary { color: #c8bfff; }

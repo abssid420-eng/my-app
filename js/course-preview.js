@@ -128,7 +128,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
       ${c.routine || safeUrl(c.routinePdf) ? `<div class="card"><h3>ক্লাস রুটিন</h3>${c.routine ? `<p class="pre">${esc(c.routine)}</p>` : ''}${safeUrl(c.routinePdf) ? `<a class="btn small ghost" href="${esc(c.routinePdf)}" target="_blank" rel="noopener">${ic('download')} রুটিন / সিলেবাস PDF</a>` : ''}</div>` : ''}
       ${c.teacher ? `<div class="card teacher-card">${c.teacherPhoto ? `<img src="${esc(c.teacherPhoto)}" alt="">` : `<span class="tc-ph">${icon('user')}</span>`}<div>${c.hmBook ? `<small class="cp2-trole">${isEn() ? 'Author & Moderator' : 'লেখক ও মডারেটর'}</small>` : ''}<h3>${esc(c.teacher)}</h3><p class="pre small">${esc(c.teacherBio || 'কোর্স ইন্সট্রাক্টর')}</p></div></div>` : ''}
       <div class="cp-rv" id="cpRv">${rv.length || !c.hmBook ? `<h3>শিক্ষার্থীদের রিভিউ</h3>${rv.length ? ratingHtml(rv) : '<div class="card"><p class="muted small">এখনো রিভিউ নেই। ভর্তি হয়ে প্রথম রিভিউটা তুমিই দাও।</p></div>'}` : ''}<div class="card cp2-tm" id="cpTm" hidden></div></div>
-      ${(c.faq || []).length ? `<div class="card cp2-faq" id="cpFaq"><h3>সাধারণ প্রশ্ন</h3>${c.faq.map((f, i) => `<details class="sec" ${i === 0 ? 'open' : ''}><summary><span class="grow">${esc(f.q)}</span><span class="cp2-chev">${ic('next')}</span></summary><p class="pre">${esc(f.a)}</p></details>`).join('')}</div>` : ''}
+      ${(c.faq || []).length ? `<div class="card cp2-faq" id="cpFaq"><h3>সাধারণ প্রশ্ন</h3>${c.faq.map((f, i) => `<details class="sec" ${i === 0 ? 'open' : ''}><summary><i class="cp2-fq-n">${toBn(String(i + 1).padStart(2, '0'))}</i><span class="grow">${esc(f.q)}</span><span class="cp2-chev">${ic('next')}</span></summary><p class="pre">${esc(f.a)}</p></details>`).join('')}</div>` : ''}
       <div class="cp2-slot cp2-slot-end" id="cpSlotEnd"></div>
     </div>
     <aside class="cp-side" id="cpSlotD"><div class="card cp2-buy" id="cpBuyCard">
@@ -271,7 +271,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
   }
 
   // the Combined Book courses also show what the book's buyers said
-  if (c.hmBook) featured(C.S).then((l) => { const el = $('#cpTm', C.root); if (!el || !l.length) return; el.innerHTML = testimonialsHtml(l, isEn() ? { title: 'What students and parents say', sub: 'A few words from buyers of the Combined Book and course' } : {}); el.hidden = false; wireTestimonials(el); }).catch(() => {});
+  if (c.hmBook) featured(C.S).then((l) => { const el = $('#cpTm', C.root); if (!el || !l.length) return; el.innerHTML = testimonialsHtml(l, isEn() ? { title: 'What students and parents say', sub: 'A few words from buyers of the Combined Book and course', slide: true } : { slide: true }); el.hidden = false; wireTestimonials(el); }).catch(() => {});
   $$('[data-cver]', C.root).forEach((b) => b.onclick = () => { if ((b.dataset.cver === 'ev') !== isEn()) followVersion(b.dataset.cver === 'ev' ? 'en' : 'bn', { chosen: true }); });
   // to the offer page with the choice already made there
   const hmGo = (kind) => {
