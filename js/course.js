@@ -1,7 +1,7 @@
 // Student side of the courses: catalogue, sales page, classroom (player, sheets, quiz, written
 // work, questions, notes), live classes, reviews and the certificate.
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, openVideo, embedUrl, fmtDate, progressBar, compressImage } from './ui.js';
-import { LEVELS, GROUPS, CTYPES, sectionsOf, outlineOf, flat, priceNow, oldPrice, couponId, loadQuizDocs, courseRef, courseOver, flashKey, flashOn, flashEnd } from './course-data.js';
+import { LEVELS, GROUPS, CTYPES, sectionsOf, outlineOf, flat, priceNow, oldPrice, couponId, loadQuizDocs, courseRef, courseOver, flashKey, flashOn, flashEnd, certOf } from './course-data.js';
 import * as pixel from './pixel.js';
 import { catOf, catTabs, bySection } from './perks.js';
 import { badgeCard, badgesOf, weekBest, cardsOf, flashcards, formulaSheet } from './course-more.js';
@@ -182,7 +182,7 @@ async function classroom(c, secs, content, tab) {
   // the Combined Book courses: the classroom as a path of steps, like the admission course room
   const PATH = c.hmBook ? await import('./course-path.js') : null;
   set(`${heroHtml(c, st, pct)}${PATH ? PATH.pathHtml(c, secs, pg) : ''}${guide}${newbie ? '' : resumeHtml(next, pg, st, c) + statsHtml(st)}
-    ${c.certificate ? `<div class="card cr-cert row-between"><span class="small muted">${allDone(secs, pg) ? 'অভিনন্দন! কোর্স শেষ।' : `সার্টিফিকেট পেতে আর ${toBn(left)}টি লেসন বাকি`}</span>${allDone(secs, pg) ? '<button class="btn" id="cert">সার্টিফিকেট নাও</button>' : ''}</div>` : ''}
+    ${certOf(c) ? `<div class="card cr-cert row-between"><span class="small muted">${allDone(secs, pg) ? 'অভিনন্দন! কোর্স শেষ।' : `সার্টিফিকেট পেতে আর ${toBn(left)}টি লেসন বাকি`}</span>${allDone(secs, pg) ? '<button class="btn" id="cert">সার্টিফিকেট নাও</button>' : ''}</div>` : ''}
     ${all.length > 1 && !newbie ? planCard(secs, pg) : ''}${c.includes && c.includes.length ? '<div id="inc"></div>' : ''}${tabs(items, tab && items.some((x) => x[0] === tab) ? tab : 'cur')}`);
   const box = () => $('#tab', C.root);
   const cf = { f: 'all', q: '' };
@@ -376,7 +376,7 @@ async function lessonPage(c, secs, l) {
   if (i) $('#prev', C.root).onclick = () => C.go(`#/course/${c.id}/${all[i - 1].id}`);
   if (i < all.length - 1) $('#nxt', C.root).onclick = () => C.go(`#/course/${c.id}/${all[i + 1].id}`);
   const markDone = (on) => { const had = badgesOf(pg, all.length).filter((b) => b[3]).map((b) => b[1]); if (on) pg.done[l.id] = Date.now(); else delete pg.done[l.id]; saveProg(pg, true); const won = badgesOf(pg, all.length).filter((b) => b[3] && !had.includes(b[1])); if (on && won.length) toast(`${won[0][0]} নতুন ব্যাজ: ${won[0][1]}!`, 'ok'); const b = $('#done', C.root); if (b) { b.textContent = on ? 'শেষ হয়েছে' : 'লেসন শেষ করলাম'; b.classList.toggle('ghost', on); } };
-  $('#done', C.root).onclick = () => { markDone(!pg.done[l.id]); if (pg.done[l.id] && c.certificate && allDone(secs, pg)) toast('কোর্স শেষ! কারিকুলাম পাতা থেকে সার্টিফিকেট নাও', 'ok'); };
+  $('#done', C.root).onclick = () => { markDone(!pg.done[l.id]); if (pg.done[l.id] && certOf(c) && allDone(secs, pg)) toast('কোর্স শেষ! কারিকুলাম পাতা থেকে সার্টিফিকেট নাও', 'ok'); };
 
   // the YouTube frame reports where it is: resume, bookmarks, auto-complete at 90%
   if ($('#full', C.root)) $('#full', C.root).onclick = () => { const el = $('#pl', C.root); if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen().catch(() => el.classList.toggle('theatre')); else el.classList.toggle('theatre'); };

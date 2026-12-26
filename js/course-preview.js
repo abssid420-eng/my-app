@@ -3,7 +3,7 @@ import { onlineBonus } from './ui.js';
 // (video, sheet, sample questions) work right here; a locked lesson opens the buying window.
 import { $, $$, esc, toBn, toast, modal, ic, icon, once, embedUrl, fmtDate } from './ui.js';
 import { payDirect } from './directpay.js';
-import { LEVELS, CTYPES, outlineOf, flat, classCount, isExamOnly, priceNow, oldPrice, couponId, courseRef, billingText } from './course-data.js';
+import { LEVELS, CTYPES, outlineOf, flat, classCount, isExamOnly, priceNow, oldPrice, couponId, courseRef, billingText, certOf } from './course-data.js';
 import * as pixel from './pixel.js';
 import { isReferCode } from './coupon.js';
 import { qText, qOpt, qExpl } from './course-extra.js';
@@ -44,7 +44,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
   const chapters = secs.filter((s) => s.lessons.some((l) => !isExamOnly(l)));
   const stats = [[ic('video'), toBn(nClass), 'ভিডিও ক্লাস'], nExam ? [ic('exam'), toBn(nExam), 'পরীক্ষা'] : null, chapters.length > 1 ? [ic('layers'), toBn(chapters.length), 'অধ্যায়'] : null,
     nBank ? [ic('layers'), toBn(nBank.toLocaleString('en-US')), 'প্রশ্নব্যাংক'] : null, c.hours ? [ic('clock'), toBn(c.hours), 'ঘণ্টা'] : null, all.some((l) => l.hasPdf) ? [ic('file'), toBn(all.filter((l) => l.hasPdf).length), 'লেকচার শিট'] : null].filter(Boolean).slice(0, 4);
-  const perks = [c.type === 'live' ? [ic('calendar'), 'লাইভ ক্লাস'] : null, c.certificate ? [ic('medal'), 'সার্টিফিকেট'] : null, [ic('unlock'), 'পেমেন্টের সাথে সাথে চালু'], [ic('chat'), 'WhatsApp সাপোর্ট']].filter(Boolean);
+  const perks = [c.type === 'live' ? [ic('calendar'), 'লাইভ ক্লাস'] : null, certOf(c) ? [ic('medal'), 'সার্টিফিকেট'] : null, [ic('unlock'), 'পেমেন্টের সাথে সাথে চালু'], [ic('chat'), 'WhatsApp সাপোর্ট']].filter(Boolean);
   const list = (title, arr, cls = '') => ((arr || []).length ? `<div class="card cp2-list ${cls}"><h3>${title}</h3><ul>${arr.map((h) => `<li>${ic('check')} <span>${esc(h)}</span></li>`).join('')}</ul></div>` : '');
   // "what you will learn" is left out when it only repeats the chapter names of the curriculum
   const secText = secs.map((x) => x.t || '').join(' ');
@@ -72,16 +72,17 @@ export async function salesPage(C, c, reopen, readyReviews) {
     const book = (sol, price) => `<div class="cp2-gb"><img src="bookprev/hm${gPaper}${sol ? '-sol' : ''}-${ver}/cover.jpg" alt="" loading="lazy" width="96" height="136">
       <span class="cp2-gb-t"><small>${en ? 'Higher Math Combined Book' : 'উচ্চতর গণিত কম্বাইন্ড বুক'}</small><b>${en ? `${nEn} Paper · ${sol ? 'Solution Book' : 'Main Book'}` : `${nBn} পত্র · ${sol ? 'সমাধান বই' : 'মূল বই'}`}</b>
         <i>${en ? 'English Version' : 'বাংলা ভার্সন'}</i><em><s>${fmtTk(price)}</s> ${en ? 'FREE' : 'ফ্রি'}</em></span></div>`;
-    return `<div class="cp2-gift"><span class="cp2-gift-rb">${ic('gift')} ${en ? 'Gift' : 'উপহার'}</span>
+    const bow = '<svg class="cp2-bow" viewBox="0 0 120 56" aria-hidden="true"><path d="M60 30C44 8 18 2 14 16c-4 14 22 20 46 14z" fill="#e5484d"/><path d="M60 30c16-22 42-28 46-14 4 14-22 20-46 14z" fill="#e5484d"/><path d="M60 30C46 18 26 12 22 18c-3 6 16 12 38 12zM60 30c14-12 34-18 38-12 3 6-16 12-38 12z" fill="#b42328" opacity=".55"/><path d="M56 32l-12 24 9-3 5 3 2-24zM64 32l12 24-9-3-5 3-2-24z" fill="#c9343a"/><rect x="51" y="22" width="18" height="16" rx="6" fill="#f46b6f"/></svg>';
+    return `<div class="cp2-gift cp2-gwrap">${bow}<span class="cp2-gift-rb">${ic('gift')} ${en ? 'Your gift' : 'তোমার উপহার'}</span>
       <b class="cp2-gift-h">${en ? `Buy this course, get both ${nEn} paper books free` : `এই কোর্স কিনলেই ${nBn} পত্রের দুটো বই একদম ফ্রি`}</b>
       <div class="cp2-gift-bks">${book(false, g.main || 799)}${book(true, g.sol || 799)}</div>
       <div class="cp2-gift-tot"><span>${en ? `Books worth ${fmtTk(g.worth || 1598)}` : `${fmtTk(g.worth || 1598)} দামের বই`}</span><b>${en ? 'FREE' : 'ফ্রি'}</b></div>
-      <small class="cp2-gift-s">${ic('truck')} ${en ? 'Delivery free too · home delivery all over Bangladesh' : 'ডেলিভারি চার্জও লাগবে না · সারাদেশে হোম ডেলিভারি'}</small>
-      <a class="cp2-gdemo cp2-cdemo" href="#/course/${esc(c.id)}/demo">${ic('play')} <span><b>${en ? 'Look inside the course' : 'কোর্সের ভেতরটা দেখে নাও'}</b><small>${en ? 'Every step, class and test — a demo' : 'সব ধাপ, ক্লাস আর পরীক্ষা কীভাবে সাজানো — ডেমো'}</small></span>${ic('next')}</a>
-      <button type="button" class="cp2-gdemo" id="bkDemo">${ic('book')} <span><b>${en ? 'Look inside the book' : 'বইয়ের ভেতরটা দেখে নাও'}</b><small>${en ? 'The whole first chapter, free' : 'প্রথম অধ্যায় পুরোটা — ফ্রি ডেমো'}</small></span>${ic('next')}</button>
-      <div class="cp2-gift-pay"><p>${en ? 'Two ways to buy' : 'দুইভাবে কিনতে পারো'}</p>
+      <small class="cp2-gift-s">${ic('truck')} ${en ? 'Delivery free too · home delivery all over Bangladesh' : 'ডেলিভারি চার্জও লাগবে না · সারাদেশে হোম ডেলিভারি'}</small></div>
+      <div class="cp2-demos"><a class="cp2-gdemo cp2-cdemo" href="#/course/${esc(c.id)}/demo">${ic('play')} <span><b>${en ? 'Look inside the course' : 'কোর্সের ভেতরটা দেখে নাও'}</b><small>${en ? 'Every step, class and test — a demo' : 'সব ধাপ, ক্লাস আর পরীক্ষা কীভাবে সাজানো — ডেমো'}</small></span>${ic('next')}</a>
+      <button type="button" class="cp2-gdemo" id="bkDemo">${ic('book')} <span><b>${en ? 'Look inside the book' : 'বইয়ের ভেতরটা দেখে নাও'}</b><small>${en ? 'The whole first chapter, free' : 'প্রথম অধ্যায় পুরোটা — ফ্রি ডেমো'}</small></span>${ic('next')}</button></div>
+      <div class="cp2-gift-pay cp2-paybox"><p>${en ? 'Two ways to buy' : 'দুইভাবে কিনতে পারো'}</p>
         <button type="button" class="cp2-gp" data-buy><b>${ic('card')} ${en ? 'Pay online now' : 'অনলাইনে পেমেন্ট করো'}</b><small>${en ? 'The course opens at once; the books come home' : 'কোর্স সাথে সাথে চালু, বই বাসায় যাবে'}</small></button>
-        <button type="button" class="cp2-gp" data-hmgo="cod"><b>${ic('truck')} ${en ? 'Pay when the books arrive' : 'বই হাতে পেয়ে টাকা দাও'}</b><small>${en ? 'Cash on delivery; the course opens after delivery' : 'ক্যাশ অন ডেলিভারি — বই পৌঁছানোর পর কোর্স চালু'}</small></button></div></div>`;
+        <button type="button" class="cp2-gp" data-hmgo="cod"><b>${ic('truck')} ${en ? 'Pay when the books arrive' : 'বই হাতে পেয়ে টাকা দাও'}</b><small>${en ? 'Cash on delivery; the course opens after delivery' : 'ক্যাশ অন ডেলিভারি — বই পৌঁছানোর পর কোর্স চালু'}</small></button></div>`;
   };
   const waUrl = `https://wa.me/88${String(ORG.whatsapp || '01940397703').replace(/\D/g, '').replace(/^88/, '')}?text=${encodeURIComponent(`আসসালামু আলাইকুম, «${c.title}» কোর্সটা কিনতে চাই — কিছু জানার আছে।\nhttps://orbitacademyonline.com/c/${c.id}`)}`;
   const nav = [secs.length ? ['cpCur', 'কারিকুলাম'] : null, c.desc || learn.length || (c.forWhom || []).length ? ['cpAbout', 'বিস্তারিত'] : null, ['cpRv', 'রিভিউ'], (c.faq || []).length ? ['cpFaq', 'প্রশ্নোত্তর'] : null].filter(Boolean);
@@ -94,7 +95,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
         <li>${ic('book')}<span><strong>${isEn() ? `${c.hmBook === 'p2' ? '2nd' : '1st'} paper main book + solution book` : `${c.hmBook === 'p2' ? '২য়' : '১ম'} পত্রের মূল বই + সমাধান বই`}</strong><small>${isEn() ? `${fmtTk((c.gift || {}).worth || 1598)} worth — free, delivery free too` : `${fmtTk((c.gift || {}).worth || 1598)} দামের বই — ফ্রি, ডেলিভারিও ফ্রি`}</small></span></li>
         <li>${ic('layers')}<span><strong>${isEn() ? '2-year Higher Math practice subscription' : '২ বছরের উচ্চতর গণিত প্র্যাকটিস সাবস্ক্রিপশন'}</strong><small>${isEn() ? 'Every board and university standard question, by chapter' : 'বোর্ড আর বিশ্ববিদ্যালয় স্ট্যান্ডার্ডের সব প্রশ্ন, অধ্যায় ধরে'}</small></span></li></ul></div>` : ''}
       <div class="cp-player" id="cpPlay"></div>
-      <section class="cp2-head"><span class="cp-chips">${c.level ? `<span>${esc(LEVELS[c.level] || c.level)}</span>` : ''}${c.subject ? `<span>${esc(c.subject)}</span>` : ''}<span>${CTYPES[c.type || 'recorded']}</span>${c.badge ? `<span class="hot">${esc(c.badge)}</span>` : ''}</span>
+      <section class="cp2-head${c.gift && c.cover ? ' cp2-headoff' : ''}"><span class="cp-chips">${c.level ? `<span>${esc(LEVELS[c.level] || c.level)}</span>` : ''}${c.subject ? `<span>${esc(c.subject)}</span>` : ''}<span>${CTYPES[c.type || 'recorded']}</span>${c.badge ? `<span class="hot">${esc(c.badge)}</span>` : ''}</span>
         <h1>${esc(c.title)}</h1>
         ${c.teacher || rv.length ? `<p class="cp-by">${c.teacher ? `${ic('user')} ${esc(c.teacher)}` : ''}${rv.length ? `<span class="cp-rate">${stars(avg)} <b>${toBn(avg.toFixed(1))}</b> (${toBn(rv.length)})</span>` : ''}</p>` : ''}
         <div class="cp2-stats">${stats.map(([i, n, t]) => `<div><span>${i}</span><b>${n}</b><small>${t}</small></div>`).join('')}</div>

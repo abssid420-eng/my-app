@@ -2,7 +2,7 @@
 // curriculum with search and filters, the overview, notes & files, and the reviews.
 // course.js keeps the data and the clicks; this file only builds the pieces.
 import { esc, toBn, ic } from './ui.js';
-import { flat } from './course-data.js';
+import { flat, certOf } from './course-data.js';
 import { pointsOf } from './course-more.js';
 
 const L = (n) => toBn(Math.round(n || 0));
@@ -60,7 +60,7 @@ export function heroHtml(c, st, pct) {
       <span class="cr-eyebrow">${esc([c.subject, c.level ? c.level.toUpperCase() : ''].filter(Boolean).join(' · ') || 'কোর্স')}</span>
       <h2>${esc(c.title)}</h2>
       <p class="cr-teacher">${ic('user')} ${esc(c.teacher || 'Orbit Academy')}</p>
-      <div class="cr-chips"><span>${ic('video')} ${L(st.total)}টি লেসন</span>${st.minAll ? `<span>${ic('clock')} ${hhmm(st.minAll)}</span>` : ''}${st.quizN ? `<span>${ic('exam')} ${L(st.quizN)}টি পরীক্ষা</span>` : ''}${c.certificate ? `<span>${ic('award')} সার্টিফিকেট</span>` : ''}</div>
+      <div class="cr-chips"><span>${ic('video')} ${L(st.total)}টি লেসন</span>${st.minAll ? `<span>${ic('clock')} ${hhmm(st.minAll)}</span>` : ''}${st.quizN ? `<span>${ic('exam')} ${L(st.quizN)}টি পরীক্ষা</span>` : ''}${certOf(c) ? `<span>${ic('award')} সার্টিফিকেট</span>` : ''}</div>
     </div>
     <div class="cr-prog">${ring(pct)}<small>${st.n >= st.total && st.total ? 'কোর্স শেষ!' : left ? `আর ${hhmm(left)} বাকি` : `${L(st.n)}/${L(st.total)} শেষ`}</small></div>
   </section>`;
@@ -157,7 +157,7 @@ export function overviewHtml(c, st, content) {
       ${st.minAll ? `<div><small>মোট সময়</small><b>${hhmm(st.minAll)}</b></div>` : ''}
       <div><small>পরীক্ষা</small><b>${L(st.quizN)}টি</b></div>
       ${lives ? `<div><small>লাইভ ক্লাস</small><b>${L(lives)}টি</b></div>` : ''}
-      <div><small>সার্টিফিকেট</small><b>${c.certificate ? 'আছে' : 'নেই'}</b></div>
+      <div><small>সার্টিফিকেট</small><b>${certOf(c) ? 'আছে' : 'নেই'}</b></div>
     </div></div>
     ${faq.length ? `<div class="card"><h3>সাধারণ প্রশ্ন</h3>${faq.map((f) => `<details class="cr-faq"><summary>${esc(f.q)}</summary><p class="pre">${esc(f.a)}</p></details>`).join('')}</div>` : ''}
   </div>`;

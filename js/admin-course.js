@@ -114,7 +114,7 @@ async function editCourse(c, list, done, staff = []) {
       ${area('kNb', 'শিক্ষকের পরিচিতি / যোগ্যতা', d.teacherBio, 2)}
       <div id="incBox">${list.filter((x) => x.id !== d.id && x.type !== 'bundle').map((x) => `<label class="check"><input type="checkbox" data-inc="${esc(x.id)}" ${(d.includes || []).includes(x.id) ? 'checked' : ''}> ${esc(x.title)} <span class="small muted">${fmtTk(priceNow(x))}</span></label>`).join('')}</div>
       <label class="check"><input type="checkbox" id="kGate" ${d.gate === 'quiz' ? 'checked' : ''}> আগের অধ্যায়ের পরীক্ষায় পাস (৪০%) না করলে পরের লেসন বন্ধ</label>
-      <label class="check"><input type="checkbox" id="kCert" ${d.certificate !== false ? 'checked' : ''}> সব লেসন শেষ করলে সার্টিফিকেট</label>
+      <label class="check"><input type="checkbox" id="kCert" ${d.certificate === true ? 'checked' : ''}> সব লেসন শেষ করলে সার্টিফিকেট <small class="muted">(শুধু স্কিল কোর্সে — একাডেমিক ও ভর্তি কোর্সে সার্টিফিকেট হয় না)</small></label>
       <label class="check"><input type="checkbox" id="kSample" ${(d.sample || []).length ? 'checked' : ''}> ফ্রি মডেল টেস্ট পাতা (কোর্সের পরীক্ষাগুলো থেকে ১৫টি প্রশ্ন সবাই দিতে পারবে)</label>
       <label class="field"><span>সূত্র ও সারসংক্ষেপ শিট (শুধু ভর্তি ছাত্র, ঐচ্ছিক)</span><textarea id="kFo" rows="4">${esc((content && content.formula) || '')}</textarea></label>
       <label class="check"><input type="checkbox" id="kPub" ${d.published ? 'checked' : ''}> ছাত্রদের জন্য পাবলিশ করুন</label></section>

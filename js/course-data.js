@@ -97,3 +97,6 @@ export const courseRef = (c) => (c.billing === 'monthly' ? `course_${c.id}_m${bd
 // an admission course closes some days after its exam (accessUntil, set by the admin)
 export const courseOver = (c) => !!(c.accessUntil && Date.now() >= c.accessUntil);
 export const billingText = (c) => (c.billing === 'monthly' ? 'প্রতি মাসে' : 'এককালীন');
+
+// a certificate only for skill courses: academic (class, SSC, HSC) and admission courses never give one
+export const certOf = (c) => !!(c && c.certificate) && !/^(ssc|hsc|admission|jsc|psc|class\d*)$/i.test(String((c && c.level) || ''));
