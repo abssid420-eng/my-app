@@ -73,6 +73,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
         <div class="cp2-stats">${stats.map(([i, n, t]) => `<div><span>${i}</span><b>${n}</b><small>${t}</small></div>`).join('')}</div>
         ${c.versions ? `<div class="cp2-ver"><div role="radiogroup" aria-label="ভার্সন">${[['bv', 'বাংলা ভার্সন'], ['ev', 'English Version']].map(([k, n]) => `<button type="button" role="radio" data-cver="${k}" aria-checked="${(k === 'ev') === isEn()}" class="${(k === 'ev') === isEn() ? 'on' : ''}">${n}</button>`).join('')}</div><small>${isEn() ? 'Both versions are available. Bangla Version shows the whole course in Bangla.' : 'দুটো ভার্সনই আছে। English Version বাছলে পুরো কোর্স ইংরেজিতে দেখাবে।'}</small></div>` : ''}
         <ul class="cp2-perks">${perks.map(([i, t]) => `<li>${i} ${t}</li>`).join('')}</ul>
+        ${c.hmBook ? `<button class="btn cp2-demo" id="bkDemo" type="button">${ic('book')} ${isEn() ? 'Read the book’s demo' : 'কম্বাইন্ড বুকের ডেমো পড়ুন'}</button>` : ''}
         <div class="cp-cta">${free.length ? `<button class="btn" id="fp">${PLAY} ফ্রি প্রিভিউ দেখুন</button>` : ''}${c.trailer ? `<button class="btn ghost" id="tr">${ic('video')} পরিচিতি ভিডিও</button>` : ''}<button class="btn ghost cp2-shr" id="shr" aria-label="শেয়ার">${ic('send')} শেয়ার</button></div></section>
       <div class="cp2-slot" id="cpSlotM"></div>
       ${nav.length > 1 ? `<nav class="cp2-nav" aria-label="কোর্সের অংশ">${nav.map(([id, t]) => `<a href="#${id}" data-jump="${id}">${t}</a>`).join('')}</nav>` : ''}
@@ -99,6 +100,9 @@ export async function salesPage(C, c, reopen, readyReviews) {
       ${c.level === 'admission' && priceNow(c) ? `<p class="small"><b>${billingText(c)}</b>${c.accessUntil ? ` · কোর্স খোলা থাকবে ${fmtDate(c.accessUntil)} পর্যন্ত (পরীক্ষার ৭ দিন পর)` : ''}</p>` : ''}
       <button class="btn big block" data-buy>${buyText()}</button>
       ${freeDays(c) && priceNow(c) ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c, 'ভর্তি হলেই')}</p>` : ''}
+      ${c.hmBook ? `<div class="cp2-wbk"><b>${ic('book')} ${isEn() ? 'Cheaper with the book' : 'বইয়ের সাথে নিলে অনেক কম'}</b>
+        <button type="button" class="cp2-wbo" data-hmgo="paper"><span>${isEn() ? `${c.hmBook === 'p1' ? '1st' : '2nd'} paper books + this course` : `${c.hmBook === 'p1' ? '১ম' : '২য়'} পত্রের মূল ও সমাধান বই + এই কোর্স`}</span><em>${isEn() ? 'course ৳899' : 'কোর্স ৳৮৯৯'}</em></button>
+        <button type="button" class="cp2-wbo best" data-hmgo="all"><span>${isEn() ? 'All 4 books + courses of both papers' : '৪টি বই + দুই পত্রের কোর্স'}</span><em>${isEn() ? 'both courses ৳999' : 'দুই কোর্স ৳৯৯৯'}</em></button></div>` : ''}
       <a class="cp-wa" target="_blank" rel="noopener" href="${waUrl}">${ic('chat')} কেনার আগে প্রশ্ন? WhatsApp-এ জিজ্ঞেস করো</a>
       ${priceNow(c) ? `<details class="cp2-cpn"><summary>${ic('gift')} প্রোমো কোড আছে?</summary><div class="cp-cpn"><input class="input" id="cpnIn" placeholder="প্রোমো কোড" maxlength="20"><button class="btn small ghost" id="cpnGo">প্রয়োগ</button></div></details>` : ''}
       <p class="cp2-safe">${ic('lock')} নিরাপদ পেমেন্ট · বিকাশ · নগদ · রকেট · কার্ড</p>`}
@@ -206,6 +210,22 @@ export async function salesPage(C, c, reopen, readyReviews) {
   // the Combined Book courses also show what the book's buyers said
   if (c.hmBook) featured(C.S).then((l) => { const el = $('#cpTm', C.root); if (!el || !l.length) return; el.innerHTML = testimonialsHtml(l, isEn() ? { title: 'What students and parents say', sub: 'A few words from buyers of the Combined Book and course' } : {}); el.hidden = false; wireTestimonials(el); }).catch(() => {});
   $$('[data-cver]', C.root).forEach((b) => b.onclick = () => { if ((b.dataset.cver === 'ev') !== isEn()) followVersion(b.dataset.cver === 'ev' ? 'en' : 'bn', { chosen: true }); });
+  // to the offer page with the choice already made there
+  const hmGo = (kind) => {
+    const pp = c.hmBook === 'p2' ? 'p2' : 'p1';
+    const pre = kind === 'all' ? { tab: 'combo', p1: 'both', p2: 'both', c1: true, c2: true } : { tab: pp, p1: pp === 'p1' ? 'both' : 'none', p2: pp === 'p2' ? 'both' : 'none', c1: pp === 'p1', c2: pp === 'p2' };
+    let old = {}; try { old = JSON.parse(sessionStorage.getItem('hm_offer') || '{}'); } catch { /* fresh */ }
+    sessionStorage.setItem('hm_offer', JSON.stringify({ ...old, ...pre, ver: isEn() ? 'ev' : 'bv' }));
+    location.hash = '#/hm';
+  };
+  $$('[data-hmgo]', C.root).forEach((b) => b.onclick = () => hmGo(b.dataset.hmgo));
+  const wb = $('.cp2-wb', C.root); if (wb && c.hmBook) wb.onclick = (e) => { e.preventDefault(); hmGo('paper'); };
+  if ($('#bkDemo', C.root)) $('#bkDemo', C.root).onclick = once($('#bkDemo', C.root), async () => {
+    const pid = `${c.hmBook === 'p2' ? 'hm2' : 'hm1'}-${isEn() ? 'ev' : 'bv'}`;
+    const prod = await C.S.getOne('products', pid).catch(() => null);
+    if (!prod) return toast(isEn() ? 'The demo could not be opened' : 'ডেমো খোলা যায়নি', 'bad');
+    (await import('./bookshop.js')).openReader({ id: pid, ...prod });
+  });
   cover(); tick();
   $$('[data-c]', C.root).forEach((b) => b.onclick = () => C.go(`#/course/${b.dataset.c}`));
   $$('.cp-les', C.root).forEach((b) => b.onclick = () => { const l = all.find((x) => x.id === b.dataset.l); if (canPlay(l)) play(l); else if (buyable) buy(l.title); });

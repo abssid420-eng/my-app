@@ -2571,3 +2571,11 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
 #root .cp2-ver button { border: 0; background: transparent; color: #e9e6fb; font: inherit; font-weight: 700; font-size: .88rem; padding: 8px 16px; border-radius: 999px; cursor: pointer; }
 #root .cp2-ver button.on { background: #ffd66b; color: #17142a; }
 #root .cp2-ver small { display: block; margin-top: 6px; font-size: .78rem; color: #d9d4f5; }
+
+#root .cp2-head .cp2-demo { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #fff; color: #17142a; border: 0; font-weight: 800; }
+#root .cp2-head .cp2-demo svg.i { width: 18px; height: 18px; color: #6d5df6; }
+#root .cp2-wbk { margin-top: 12px; padding: 12px; border-radius: 16px; background: linear-gradient(135deg, #fff6d6, #ffe7a3); display: grid; gap: 8px; }
+#root .cp2-wbk > b { display: flex; align-items: center; gap: 6px; color: #17142a; font-size: .92rem; }
+#root .cp2-wbo { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(23, 20, 42, .12); background: #fff; color: #17142a; font: inherit; font-size: .86rem; font-weight: 700; text-align: left; cursor: pointer; }
+#root .cp2-wbo em { flex: none; font-style: normal; font-size: .78rem; padding: 3px 9px; border-radius: 999px; background: #17142a; color: #ffd66b; }
+#root .cp2-wbo.best { border-color: #6d5df6; box-shadow: 0 0 0 2px rgba(109, 93, 246, .18); }
