@@ -2958,3 +2958,5 @@ body:has(.modal-back) .to-top { display: none; }
 .ac-plan-made .ac-planfold-t small { color: var(--muted); font-size: .78rem; }
 .ac-plan-made .ac-planfold[open] { padding-bottom: 12px; }
 @media (max-width: 640px) { .ac-planbox .ac-plan-pick, .ac-plan-made { padding: 14px 12px; gap: 10px; } .ac-plan-chips { gap: 4px; } .ac-plan-chips b { font-size: 1.15rem; } .ac-plan-made::before { left: 24px; } }
+
+.ac-howday small { color: var(--muted); font-size: .76rem; }

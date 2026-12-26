@@ -260,6 +260,10 @@ const PLAN_PICKS = [
   [90, 'আরামে', 'কলেজ, প্রাইভেট সব সামলেও ৯০ দিনে পুরো সিলেবাস — রোজ অল্প অল্প, শেষে পুরোটা তোমার হাতের মুঠোয়।'],
 ];
 const planLine = (d) => (d <= 20 ? 'সাহসী সিদ্ধান্ত! রোজ মন দিয়ে বসো — এই কয়টা দিনই তোমাকে বাকিদের থেকে এগিয়ে দেবে।' : d <= 35 ? 'শুধু রোজ একটু ডেডিকেশন — কথা দিচ্ছি, এই কয়টা দিন তোমার প্রস্তুতি পাল্টে দেবে। তুমি পারবে!' : d <= 50 ? 'প্রতিটা দিন একটা করে টাইপ জয় — দেখবে, শেষে উচ্চতর গণিত তোমার সবচেয়ে প্রিয় বিষয়।' : d <= 75 ? 'ধীরে, কিন্তু থামবে না — এই প্ল্যান শেষ করলে A+ শুধু সময়ের ব্যাপার।' : 'অল্প অল্প করে রোজ — শেষ দিনে দেখবে পুরো সিলেবাস তোমার হাতের মুঠোয়।');
+// a day's routine for the days picked: [hours, book+video, own sums, MCQ, mistakes again] in minutes
+const ROUTINES = { 15: ['৩.৫–৪', 60, 90, 40, 30], 30: ['২.৫–৩', 45, 70, 25, 20], 45: ['২–২.৫', 40, 55, 20, 15], 60: ['১.৫–২', 30, 45, 15, 10], 90: ['১–১.৫', 25, 35, 10, 10] };
+const routineFor = (d) => ROUTINES[[15, 30, 45, 60, 90].reduce((a, x) => (Math.abs(x - d) < Math.abs(a - d) ? x : a), 60)];
+const bankTipFor = (d) => (d <= 20 ? 'প্রতিদিন অন্তত ১টা বোর্ডের প্রশ্ন দাও — অল্প সময়ে এটাই সবচেয়ে কাজের।' : d <= 35 ? 'প্রতি ২ দিনে ১টা বোর্ডের প্রশ্ন দাও।' : d <= 50 ? 'সপ্তাহে অন্তত ৩টা বোর্ডের প্রশ্ন দাও।' : 'সপ্তাহে অন্তত ২টা বোর্ডের প্রশ্ন দাও।');
 function hmHome(D) {
   const { c, hm } = D;
   const res = results(c);
@@ -288,6 +292,8 @@ function hmHome(D) {
   const PK = `hm_plan_${c.id}`;
   const plan = (() => { try { return JSON.parse(localStorage.getItem(PK) || 'null'); } catch { return null; } })();
   const DAY = 864e5;
+  const planDays = (plan && plan.days) || 60;
+  const R = routineFor(planDays);
   const planHtml = (() => {
     const t0 = new Date(new Date().toDateString()).getTime();
     const endOf = (d) => new Date(t0 + (d - 1) * DAY).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long' });
@@ -336,8 +342,8 @@ function hmHome(D) {
       ${step('lav', 'কীভাবে কোর্সটা করবে', 'শুরুর আগে একবার দেখে নাও — কোন ধাপে কী করবে, কখন পরের ধাপে যাবে', `${toBn(HM_HOW.length)}টি ধাপ`,
         `${planHtml}<details class="ac-howfold"><summary><span class="ac-howfold-t"><b>পুরো পরিকল্পনা দেখো</b><small>${c.howVideo ? 'ভিডিওসহ · ' : ''}২ মিনিটে পড়া যায়</small></span><span class="cp2-chev">${ic('next')}</span></summary>
           ${c.howVideo ? `<button type="button" class="ac-howvid" id="howVid"><span class="hl-play">${icon('play')}</span><span><b>ভিডিওতে দেখো কীভাবে কোর্সটা করবে</b><small>শিক্ষকের মুখে পুরো পরিকল্পনা</small></span></button>` : ''}
-          <ol class="ac-how2">${HM_HOW.map((f, i) => `<li><span class="ac-how2-n">${toBn(i + 1)}</span><div><span class="ac-how2-tag">${esc(f.tag)}</span><strong>${esc(f.t)}</strong><p>${esc(f.s)}</p>${f.tip ? `<em>${icon('bulb')} ${esc(f.tip)}</em>` : ''}</div></li>`).join('')}</ol>
-          <div class="ac-howday"><b>${icon('calendar')} প্রতিদিনের রুটিন (১.৫–২ ঘণ্টা)</b><span>৩০ মিনিট বই আর ভিডিও ক্লাস → ৪৫ মিনিট নিজে অঙ্ক → ১৫ মিনিট MCQ প্র্যাকটিস → ১০ মিনিট আগের দিনের ভুলগুলো আবার।</span></div>
+          <ol class="ac-how2">${HM_HOW.map((f0, i) => { const f = f0.t.startsWith('প্রশ্ন ব্যাংকে') ? { ...f0, tip: bankTipFor(planDays) } : f0; return `<li><span class="ac-how2-n">${toBn(i + 1)}</span><div><span class="ac-how2-tag">${esc(f.tag)}</span><strong>${esc(f.t)}</strong><p>${esc(f.s)}</p>${f.tip ? `<em>${icon('bulb')} ${esc(f.tip)}</em>` : ''}</div></li>`; }).join('')}</ol>
+          <div class="ac-howday"><b>${icon('calendar')} তোমার ${toBn(planDays)} দিনের প্ল্যানে প্রতিদিনের রুটিন (${R[0]} ঘণ্টা)</b><span>${toBn(R[1])} মিনিট বই আর ভিডিও ক্লাস → ${toBn(R[2])} মিনিট নিজে অঙ্ক → ${toBn(R[3])} মিনিট MCQ প্র্যাকটিস → ${toBn(R[4])} মিনিট আগের দিনের ভুলগুলো আবার।</span><small>দিন বদলালে রুটিনও বদলে যাবে — উপরে "কত দিনে উচ্চতর গণিতের প্রো হতে চাও?" থেকে।</small></div>
         </details>`)}
       ${step('mint', 'ভিডিও ক্লাস', 'অধ্যায় খোলো, অনুশীলনী বেছে নাও — ভেতরে ভিডিও চলবে', `${toBn(hm.chs.length)}টি অধ্যায় · ${toBn(hm.chs.reduce((a2, y) => a2 + y.cls.length, 0))}টি ক্লাস`,
         `<div class="cp2-cur ac-vcur">${hm.chs.map((y, k) => `<details class="sec cp-sec" ${k === 0 ? 'open' : ''}><summary><i class="cp2-n">${toBn(k + 1)}</i><span class="grow"><b>${esc(y.name)}</b><small>${toBn(y.cls.length)}টি ক্লাস${y.ex ? ` · ${toBn(y.ex)}টি পরীক্ষা` : ''}${cntS(y.ls)}</small></span>${y.ls.every(isDone) ? `<em class="ac-ok">${ic('check')}</em>` : ''}<span class="cp2-chev">${ic('next')}</span></summary>
