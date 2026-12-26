@@ -2442,3 +2442,75 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
   #root .hmo-flash .hf-go { justify-self: end; padding: 0 26px; grid-column: 3; grid-row: 1; } }
 @media (prefers-reduced-motion: reduce) { #root .hmo-flash .hf-bolt { animation: none; } }
 .hmo-edbar .hmo-edfs { font-size: .82rem; opacity: .9; margin-left: 6px; }
+
+/* course page (before buying), v2: one head with the numbers, one price card, a jump bar, a numbered curriculum */
+#root .cp2 .cp-main > * { margin-bottom: 14px; }
+#root .cp2 .cp-cover { border-radius: 22px; aspect-ratio: 16 / 9; background-size: cover; background-position: center; box-shadow: 0 22px 44px -26px rgba(23, 20, 42, .55); }
+#root .cp2-head { position: relative; overflow: hidden; padding: 20px 18px 18px; border-radius: 22px; color: #fff;
+  background: radial-gradient(110% 80% at 100% 0%, rgba(255, 214, 107, .22), transparent 55%), linear-gradient(140deg, #17142a, #2b2456 65%, #4a3ad8); }
+#root .cp2-head .cp-chips span { background: rgba(255, 255, 255, .14); color: #fff; }
+#root .cp2-head .cp-chips .hot { background: #ffd66b; color: #17142a; }
+#root .cp2-head h1 { color: #fff; font-size: 1.45rem; line-height: 1.35; margin: 12px 0 6px; letter-spacing: -.2px; }
+#root .cp2-head .cp-by { color: rgba(255, 255, 255, .8); }
+#root .cp2-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; margin: 14px 0 12px; }
+#root .cp2-stats > div { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+#root .cp2-stats span { grid-row: 1 / span 2; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: #ffd66b; color: #17142a; }
+#root .cp2-stats span svg.i { width: 18px; height: 18px; }
+#root .cp2-stats b { font-size: 1.35rem; line-height: 1.1; color: #fff; }
+#root .cp2-stats small { font-size: .78rem; color: #d9d4f5; line-height: 1.2; }
+#root .cp2-perks { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .84rem; color: #e9e6fb; }
+#root .cp2-perks li { display: inline-flex; align-items: center; gap: 6px; }
+#root .cp2-perks svg.i { width: 1em; height: 1em; color: #ffd66b; }
+#root .cp2-head .cp-cta .btn:not(.ghost) { background: #ffd66b; color: #17142a; border-color: #ffd66b; }
+#root .cp2-head .cp-cta .btn.ghost { color: #fff; border-color: rgba(255, 255, 255, .35); }
+#root .cp2-head .cp-cta .cp2-shr { flex: 0 0 auto; }
+/* the price card */
+#root .cp2-buy { border-radius: 22px; padding: 18px; box-shadow: 0 18px 40px -26px rgba(23, 20, 42, .5); border: 1px solid var(--line); }
+#root .cp2-buy .cp-price b { font-size: 2rem; }
+#root .cp2-buy .btn.big { min-height: 52px; font-size: 1.05rem; border-radius: 14px; }
+#root .cp2-buy .cp-wa { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; font-size: .88rem; }
+#root .cp2-cpn { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+#root .cp2-cpn summary { cursor: pointer; font-size: .88rem; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; list-style: none; }
+#root .cp2-cpn summary::-webkit-details-marker { display: none; }
+#root .cp2-safe { margin: 10px 0 0; font-size: .78rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+/* the jump bar */
+#root .cp2-nav { position: sticky; top: 60px; z-index: 5; display: flex; gap: 6px; overflow-x: auto; padding: 6px; border-radius: 999px; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(8px); box-shadow: 0 8px 20px -16px rgba(0, 0, 0, .5), inset 0 0 0 1px var(--line); scrollbar-width: none; }
+#root .cp2-nav a { flex: 1 0 auto; text-align: center; padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: .88rem; color: var(--text); text-decoration: none; }
+#root .cp2-nav a:hover { background: var(--brand-soft); }
+#root .cp2 [id^="cp"] { scroll-margin-top: 120px; }
+/* the curriculum */
+#root .cp2-cur { padding: 16px; border-radius: 22px; }
+#root .cp2-cur .cp2-h { margin-bottom: 6px; } #root .cp2-cur .cp2-h h3 { margin: 0 0 2px; }
+#root .cp2-cur .cp-sec { border: 1px solid var(--line); border-radius: 16px; margin-top: 8px; padding: 0 10px; background: var(--card); }
+#root .cp2-cur .cp-sec[open] { box-shadow: 0 10px 26px -22px rgba(23, 20, 42, .6); }
+#root .cp2-cur .cp-sec > summary { list-style: none; padding: 12px 2px; gap: 12px; }
+#root .cp2-cur .cp-sec > summary::-webkit-details-marker { display: none; }
+#root .cp2-cur .cp-sec > summary .grow { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#root .cp2-cur .cp-sec > summary b { font-weight: 700; line-height: 1.35; }
+#root .cp2-cur .cp-sec > summary small { font-weight: 500; font-size: .78rem; color: var(--muted); }
+#root .cp2-n { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-style: normal; font-weight: 800; background: var(--brand-soft); color: var(--brand); }
+#root .cp2-n.mt { background: #ffd66b; color: #17142a; } #root .cp2-n svg.i { width: 17px; height: 17px; }
+#root .cp2-chev { flex: none; color: var(--muted); transition: transform .2s; } #root .cp2-chev svg.i { width: 16px; height: 16px; }
+#root .cp2-cur .cp-sec[open] .cp2-chev { transform: rotate(90deg); }
+#root .cp2-cur .cp-les { border-top: 1px dashed var(--line); padding: 11px 2px; }
+#root .cp2-cur .cp-les.exam .st { background: color-mix(in srgb, #ffd66b 45%, var(--card)); color: #6b4e00; }
+/* steps, lists */
+#root .cp2-steps ol { grid-template-columns: 1fr; }
+@media (min-width: 600px) { #root .cp2-steps ol { grid-template-columns: repeat(3, 1fr); } #root .cp2-steps li { flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--brand-soft); } }
+#root .cp2-about > * { margin-bottom: 14px; }
+#root .cp2-two { display: grid; gap: 14px; } @media (min-width: 600px) { #root .cp2-two { grid-template-columns: 1fr 1fr; } }
+#root .cp2-two:empty { display: none; }
+#root .cp2-list ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+#root .cp2-list li { display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
+#root .cp2-list li svg.i { flex: none; margin-top: 4px; color: var(--ok, #157f43); }
+@media (min-width: 861px) { #root .cp2 { grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; } #root .cp2-head h1 { font-size: 1.75rem; } #root .cp2-nav { top: 70px; } }
+/* the WhatsApp button stays above the buying bar on a phone */
+@media (max-width: 860px) { body:has(.cp-bar) .wh-wrap { bottom: calc(160px + env(safe-area-inset-bottom)); } }
+
+#root .cp2-stats > div { grid-template-columns: 1fr; grid-template-rows: auto; row-gap: 2px; justify-items: start; padding: 12px; }
+#root .cp2-stats span { grid-row: auto; margin-bottom: 6px; }
+#root .cp2-stats b { font-size: 1.5rem; }
+@media (min-width: 861px) { #root .cp2 { width: min(1120px, calc(100vw - 48px)); margin-left: calc(50% - min(560px, 50vw - 24px)); } }
+/* the bottom buying bar shows only once the price card has scrolled away */
+.cp-bar.cp2-hide { transform: translateY(140%); opacity: 0; pointer-events: none; }
+.cp-bar { transition: transform .25s, opacity .25s; }
