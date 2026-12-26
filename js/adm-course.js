@@ -213,6 +213,17 @@ function stdTabs(D) {
   if (hero) hero.before(bar);
   bar.querySelectorAll('[data-std]').forEach((b) => b.onclick = () => { localStorage.setItem(HM_STD_KEY(c), b.dataset.std); hmRoom(C, c, null, 's0', hm.secs); });
 }
+// the plan of the Combined Book course, step by step (kept in the room, not in the course document)
+const HM_HOW = [
+  { tag: 'বই', t: 'অধ্যায়ের থিওরি আর টাইপগুলো পড়ো', s: 'কম্বাইন্ড বুকে প্রতিটা অধ্যায়ের শুরুতে ৬ বইয়ের সেরা থিওরি এক জায়গায় আছে। আগে সেটা পড়ো, তারপর যে অনুশীলনী ধরবে তার টাইপের তালিকাটা দেখে নাও।', tip: 'সূত্রগুলো আলাদা খাতায় লিখে রাখো — পরে রিভিশনে এটাই কাজে লাগবে।' },
+  { tag: 'ধাপ ২', t: 'ভিডিও ক্লাসে টাইপ ধরে বুঝে নাও', s: 'প্রতিটা অনুশীলনীর ক্লাসে টাইপ ধরে নিয়ম আর অঙ্ক ধাপে ধাপে করা আছে। বই খোলা রেখে দেখো, শিক্ষক যে অঙ্ক করছেন সেটা খাতায় সাথে সাথে করো।', tip: 'ক্লাস শেষে "লেসন শেষ করলাম" চাপো — উপরের বারে অগ্রগতি উঠবে।' },
+  { tag: 'বই', t: 'একই টাইপের বাকি অঙ্ক নিজে করো', s: 'ক্লাসে যে টাইপ দেখলে, বই থেকে সেই টাইপের বাকি অঙ্কগুলো নিজে করো। আটকে গেলে আগে ২ মিনিট নিজে ভাবো, তারপর সমাধান বই দেখো।', tip: 'যে অঙ্কে আটকেছিলে তার পাশে একটা দাগ দাও — পরীক্ষার আগে শুধু দাগ দেওয়াগুলো আবার করবে।' },
+  { tag: 'ধাপ ৩', t: 'অধ্যায়ের MCQ প্র্যাকটিস করো', s: 'নোট, প্র্যাকটিস ও মডেল টেস্ট ধাপে বোর্ড স্ট্যান্ডার্ড থেকে শুরু করো। ভুল হলে ব্যাখ্যা পড়ো। ভর্তির প্রস্তুতি চাইলে বিশ্ববিদ্যালয় স্ট্যান্ডার্ডও ফ্রিতে আছে।', tip: '"শুধু ভুলগুলো" বেছে আবার দিলে দুর্বল জায়গা দ্রুত ঠিক হয়।' },
+  { tag: 'ধাপ ৫', t: 'অধ্যায় ফাইনাল দাও', s: 'অধ্যায়ের সব অনুশীলনী শেষ হলে পুরো অধ্যায়ের ওপর পরীক্ষা দাও। ৮০% বা বেশি পেলে অধ্যায়টা শেষ ধরা হয়। কম পেলে ভুল টাইপগুলো আবার পড়ে আবার দাও।', tip: '' },
+  { tag: 'ধাপ ৪', t: 'প্রশ্ন ব্যাংকে বোর্ড প্রশ্ন সমাধান করো', s: 'বিগত সালের আসল বোর্ড প্রশ্ন পরীক্ষার মতো সময় ধরে দাও। শেষে প্রতিটা প্রশ্নের সমাধান আর ব্যাখ্যা দেখো — কোন টাইপ বেশি আসে, নিজেই বুঝে যাবে।', tip: 'সপ্তাহে অন্তত ২টা বোর্ডের প্রশ্ন দাও।' },
+  { tag: 'ধাপ ৫', t: 'সিওর A+ মডেল টেস্ট দাও', s: 'সব অধ্যায় শেষ হলে ১০টা পূর্ণাঙ্গ মডেল টেস্ট দাও। বোর্ডের মানবণ্টনে বানানো, সবগুলো দিলে বইয়ের কোনো টাইপ বাদ থাকে না। প্রতিটায় ৮০% পাওয়াই লক্ষ্য।', tip: 'পরীক্ষার হলের মতো একটানা বসে, ফোনের নোটিফিকেশন বন্ধ রেখে দাও।' },
+  { tag: 'শেষ ধাপ', t: 'নিজের মডেল টেস্ট বানিয়ে দুর্বল জায়গা ঠিক করো', s: 'যে অধ্যায়গুলোতে নম্বর কম আসছে, সেগুলো বেছে নিজের মতো প্রশ্নসংখ্যা আর সময় দিয়ে টেস্ট বানাও। পরীক্ষার আগের সপ্তাহে এটাই সবচেয়ে কাজের।', tip: '' },
+];
 function hmHome(D) {
   const { c, hm } = D;
   const res = results(c);
@@ -247,7 +258,12 @@ function hmHome(D) {
       <div class="ac-ring" style="--p:${pctAll}"><b>${toBn(pctAll)}%</b><small>শেষ</small></div></header>
     <div class="ac-pbar"><div class="ac-pbar-h"><b>কোর্সের অগ্রগতি</b><span>${toBn(doneN)}/${toBn(units.length)} অংশ শেষ · ${toBn(pctAll)}%</span></div><div class="ac-pbar-t"><i style="width:${pctAll}%"></i></div><small>ভিডিও ক্লাস দেখে "লেসন শেষ করলাম" চাপলে, আর অধ্যায় পরীক্ষা ও মডেল টেস্টে ৮০% বা বেশি পেলে সেই অংশ শেষ ধরা হয়।</small></div>
     <div class="ac-path">
-      ${step('lav', 'কীভাবে কোর্সটা করবে', 'কোর্স থেকে সবচেয়ে বেশি পেতে এই ক্রমে পড়ো', '', flow.length ? `<ol class="ac-how">${flow.map((f, i) => `<li><b>${toBn(i + 1)}</b><span><strong>${esc(f.t)}</strong>${f.s ? `<small>${esc(f.s)}</small>` : ''}</span></li>`).join('')}</ol>` : empty('পরামর্শ শিগগিরই যোগ হচ্ছে।'))}
+      ${step('lav', 'কীভাবে কোর্সটা করবে', 'শুরুর আগে একবার দেখে নাও — কোন ধাপে কী করবে, কখন পরের ধাপে যাবে', `${toBn(HM_HOW.length)}টি ধাপ`,
+        `<details class="ac-howfold"><summary><span class="ac-howfold-t"><b>পুরো পরিকল্পনা দেখো</b><small>${c.howVideo ? 'ভিডিওসহ · ' : ''}২ মিনিটে পড়া যায়</small></span><span class="cp2-chev">${ic('next')}</span></summary>
+          ${c.howVideo ? `<button type="button" class="ac-howvid" id="howVid"><span class="hl-play">${icon('play')}</span><span><b>ভিডিওতে দেখো কীভাবে কোর্সটা করবে</b><small>শিক্ষকের মুখে পুরো পরিকল্পনা</small></span></button>` : ''}
+          <ol class="ac-how2">${HM_HOW.map((f, i) => `<li><span class="ac-how2-n">${toBn(i + 1)}</span><div><span class="ac-how2-tag">${esc(f.tag)}</span><strong>${esc(f.t)}</strong><p>${esc(f.s)}</p>${f.tip ? `<em>${icon('bulb')} ${esc(f.tip)}</em>` : ''}</div></li>`).join('')}</ol>
+          <div class="ac-howday"><b>${icon('calendar')} প্রতিদিনের রুটিন (১.৫–২ ঘণ্টা)</b><span>৩০ মিনিট বই আর ভিডিও ক্লাস → ৪৫ মিনিট নিজে অঙ্ক → ১৫ মিনিট MCQ প্র্যাকটিস → ১০ মিনিট আগের দিনের ভুলগুলো আবার।</span></div>
+        </details>`)}
       ${step('mint', 'ভিডিও ক্লাস', 'অধ্যায় খোলো, অনুশীলনী বেছে নাও — ভেতরে ভিডিও চলবে', `${toBn(hm.chs.length)}টি অধ্যায় · ${toBn(hm.chs.reduce((a2, y) => a2 + y.cls.length, 0))}টি ক্লাস`,
         `<div class="cp2-cur ac-vcur">${hm.chs.map((y, k) => `<details class="sec cp-sec" ${k === 0 ? 'open' : ''}><summary><i class="cp2-n">${toBn(k + 1)}</i><span class="grow"><b>${esc(y.name)}</b><small>${toBn(y.cls.length)}টি ক্লাস${y.ex ? ` · ${toBn(y.ex)}টি পরীক্ষা` : ''} · ${cnt(y.ls)}</small></span>${y.ls.every(isDone) ? `<em class="ac-ok">${ic('check')}</em>` : ''}<span class="cp2-chev">${ic('next')}</span></summary>
           ${y.ls.map((l) => { const full = /c\d+full$/.test(l.id || ''); const r0 = res2[l.id]; return `<button type="button" class="cp-les ${full ? 'exam' : ''}" data-les="${esc(l.id)}"><span class="st">${full ? icon('exam') : l.video ? icon('play') : icon('video')}</span><span class="grow"><b>${esc(l.title)}</b><small>${full ? `<span>${icon('exam')} পূর্ণাঙ্গ পরীক্ষা${got(l) != null ? ` · সেরা ${toBn(Math.round(got(l) * 100))}%` : ''}</span>` : `<span>${icon('video')} ${l.video ? 'ভিডিও ক্লাস' : 'ভিডিও শিগগিরই'}</span>${(l.qcount || (l.quiz || []).length) ? `<span>${icon('exam')} পরীক্ষা</span>` : ''}`}</small></span>${r0 ? `<em class="ac-ok">${ic('check')}</em>` : ''}</button>`; }).join('')}</details>`).join('')}</div>`)}
@@ -259,7 +275,7 @@ function hmHome(D) {
             <span class="subj-meta"><span>${has ? `${toBn(chs.length)}টি অধ্যায় · ${toBn(n0)}টি MCQ` : `${toBn(chs.length)}টি অধ্যায়`}</span></span></button>`; }).join('')}</div>`)}
       ${step('coral', 'প্রশ্ন ব্যাংক', 'বিগত সালের আসল বোর্ড প্রশ্ন, পরীক্ষার মতো সময় ধরে — শেষে সমাধান ও ব্যাখ্যা', hm.qb.length ? `${toBn(new Set(hm.qb.map((x) => x.year)).size)}টি সাল · ${toBn(hm.qb.length)}টি প্রশ্নপত্র` : '',
         hm.qb.length ? [...new Set(hm.qb.map((x) => x.year))].map((y) => `<details class="ac-yr"><summary><b>${toBn(y)}</b><small>${toBn(hm.qb.filter((x) => x.year === y).length)}টি বোর্ড</small><span class="cp2-chev">${ic('next')}</span></summary><div class="ac-tests">${hm.qb.filter((x) => x.year === y).map((x) => { const r = res[x.id] || {}; return `<button class="ac-test" data-qb="${esc(x.id)}"><span class="ac-test-ic">${icon('book')}</span><span class="ac-test-t"><b>${esc(x.name)}</b><small>${toBn(x.n)}টি প্রশ্ন · ${toBn(x.n)} মিনিট · সমাধানসহ</small></span>${r.best != null ? `<span class="ac-best">সেরা ${num(r.best)}</span>` : `<span class="ac-go">শুরু ${ic('next')}</span>`}</button>`; }).join('')}</div></details>`).join('') : empty('বিগত সালের বোর্ড প্রশ্ন শিগগিরই যোগ হচ্ছে।'))}
-      ${step('sun', 'মডেল টেস্ট', 'বোর্ড পরীক্ষার ধাঁচে — সবগুলো দিলে বইয়ের কোনো টাইপ বাদ থাকে না', `${toBn(mts.length + fulls.length)}টি টেস্ট`,
+      ${step('sun', 'সিওর A+ মডেল টেস্ট', 'বোর্ড পরীক্ষার ধাঁচে — সবগুলো দিলে বইয়ের কোনো টাইপ বাদ থাকে না', `${toBn(mts.length + fulls.length)}টি টেস্ট`,
         `${mts.length ? `<details class="ac-yr"><summary><b>পূর্ণাঙ্গ মডেল টেস্ট</b><small>পুরো পত্র · ${cnt(mts)}</small><span class="cp2-chev">${ic('next')}</span></summary><div class="ac-tests">${mts.map((l) => lessonCard(l, 'trophy')).join('')}</div></details>` : ''}
          ${fulls.length ? `<details class="ac-yr"><summary><b>অধ্যায় ফাইনাল</b><small>প্রতি অধ্যায়ের পুরো পরীক্ষা · ${cnt(fulls)}</small><span class="cp2-chev">${ic('next')}</span></summary><div class="ac-tests">${fulls.map((l) => lessonCard(l, 'exam')).join('')}</div></details>` : ''}`)}
       ${step('lav', 'নিজের মডেল টেস্ট বানাও', 'অধ্যায়, প্রশ্নসংখ্যা আর সময় নিজে ঠিক করে নিজের মতো টেস্ট', '',
@@ -268,6 +284,7 @@ function hmHome(D) {
     <p class="ac-more"><a href="#/course/${esc(c.id)}/cur">${ic('list')} সব লেসনের তালিকা</a></p></div>`);
   void pg;
   $$('[data-sstd]', C.root).forEach((b) => b.onclick = () => { localStorage.setItem(HM_STD_KEY(c), b.dataset.sstd); go(c, 's0'); });
+  if ($('#howVid', C.root)) $('#howVid', C.root).onclick = () => openVideo(c.howVideo, 'কীভাবে কোর্সটা করবে');
   $$('[data-soon]', C.root).forEach((b) => b.onclick = () => toast('ইঞ্জিনিয়ারিং স্ট্যান্ডার্ডের প্রশ্ন শিগগিরই আসছে — এলে এখানেই ফ্রিতে পাবে', 'ok'));
   $$('[data-own]', C.root).forEach((b) => b.onclick = () => go(c, 'own'));
   $$('[data-les]', C.root).forEach((b) => b.onclick = () => go(c, b.dataset.les));

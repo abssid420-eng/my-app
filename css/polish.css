@@ -2745,3 +2745,25 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
 .ac-test.done { background: color-mix(in srgb, #22a861 10%, var(--card)); }
 
 #root span.hl-done { cursor: default; background: var(--brand-soft); color: var(--brand); } #root span.hl-done.on { background: #157f43; color: #fff; }
+
+/* the course plan: folded at first, step by step inside */
+.ac-howfold { border: 1px solid var(--line); border-radius: 16px; background: var(--card); padding: 0 14px; }
+.ac-howfold > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 13px 2px; cursor: pointer; }
+.ac-howfold > summary::-webkit-details-marker { display: none; }
+.ac-howfold-t { flex: 1; display: grid; } .ac-howfold-t small { color: var(--muted); font-size: .78rem; }
+.ac-howfold .cp2-chev { color: var(--muted); transition: transform .2s; } .ac-howfold[open] .cp2-chev { transform: rotate(90deg); }
+.ac-howfold[open] { padding-bottom: 14px; }
+.ac-howvid { display: flex; align-items: center; gap: 12px; width: 100%; margin: 2px 0 12px; padding: 12px; border: 0; border-radius: 16px; font: inherit; text-align: left; cursor: pointer; color: #fff; background: linear-gradient(135deg, #17142a, #4a3ad8); }
+.ac-howvid .hl-play { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #ffd66b; color: #17142a; }
+.ac-howvid span:last-child { display: grid; } .ac-howvid small { opacity: .8; font-size: .78rem; }
+.ac-how2 { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; position: relative; }
+.ac-how2 li { display: flex; gap: 12px; padding: 12px 0; position: relative; }
+.ac-how2 li + li { border-top: 1px dashed var(--line); }
+.ac-how2-n { flex: none; width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: #fff; background: #6d5df6; }
+.ac-how2 li:nth-child(even) .ac-how2-n { background: #22a861; }
+.ac-how2 li > div { display: grid; gap: 3px; min-width: 0; }
+.ac-how2-tag { justify-self: start; font-size: .7rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, #ffd66b 55%, var(--card)); color: #6b4e00; }
+.ac-how2 strong { font-size: 1rem; } .ac-how2 p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.55; }
+.ac-how2 em { font-style: normal; font-size: .8rem; color: var(--brand); display: flex; gap: 6px; align-items: flex-start; } .ac-how2 em svg { flex: none; width: 15px; height: 15px; margin-top: 2px; }
+.ac-howday { margin-top: 6px; padding: 12px 14px; border-radius: 14px; background: var(--brand-soft); display: grid; gap: 4px; font-size: .86rem; }
+.ac-howday b { display: flex; align-items: center; gap: 6px; color: var(--brand); } .ac-howday svg { width: 16px; height: 16px; }
