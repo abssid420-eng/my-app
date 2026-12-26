@@ -3175,3 +3175,9 @@ body.cp2-co-on { overflow: hidden; }
   #root .cp2-rc li > span.cp2-rc-t { display: grid; gap: 1px; align-items: start; }
   #root .cp2-rc li > span.cp2-rc-l { display: grid; gap: 0; }
 }
+/* 2026-12-26 computer buy card: what is included first, then price and button */
+@media (min-width: 861px) {
+  #root .cp-side .cp2-buy:has(.cp2-rc) { display: flex; flex-direction: column; }
+  #root .cp-side .cp2-buy:has(.cp2-rc) > .cp2-bhead { order: -2; }
+  #root .cp-side .cp2-buy:has(.cp2-rc) > .cp2-rc { order: -1; margin-bottom: 14px; }
+}
