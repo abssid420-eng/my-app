@@ -347,3 +347,19 @@ html[data-theme="dark"] .al-row { border-color: rgba(255, 255, 255, .1); }
 .hr-feed li > span { display: grid; gap: 1px; min-width: 0; } .hr-feed b { font-size: .84rem; } .hr-feed small { font-size: .74rem; color: var(--muted); }
 .hr-feed-w { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hr-feed em { font-style: normal; font-size: .72rem; color: var(--muted); white-space: nowrap; }
+
+/* 2026-12-26 lead list: address, call result and note */
+.al-who .al-addr { color: var(--ink, inherit); opacity: .8; margin-top: 2px; line-height: 1.35; }
+.al-call { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px dashed rgba(23, 20, 42, .12); }
+.al-call select, .al-call input { font: inherit; font-size: 13px; padding: 6px 9px; border-radius: 9px; border: 1px solid rgba(23, 20, 42, .18); background: var(--card, #fff); color: inherit; }
+.al-call input { flex: 1 1 220px; min-width: 0; }
+.al-call small { font-size: 12px; }
+html[data-theme="dark"] .al-call { border-top-color: rgba(255, 255, 255, .14); }
+html[data-theme="dark"] .al-call select, html[data-theme="dark"] .al-call input { border-color: rgba(255, 255, 255, .2); }
+/* report: load time verdict */
+.hr-verdict { margin: 10px 0 8px; padding: 8px 11px; border-radius: 10px; font-weight: 700; font-size: .86rem; background: #e9f7ef; color: #146c43; }
+.hr-verdict.info { background: #fff6dc; color: #7a5a00; }
+.hr-verdict.bad { background: #fde8e8; color: #a12a2a; }
+html[data-theme="dark"] .hr-verdict { background: #143524; color: #8fe0b0; }
+html[data-theme="dark"] .hr-verdict.info { background: #3a2f0c; color: #ffd66b; }
+html[data-theme="dark"] .hr-verdict.bad { background: #3d1717; color: #ff9d9d; }

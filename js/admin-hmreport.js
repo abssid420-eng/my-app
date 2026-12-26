@@ -136,6 +136,9 @@ function html(D, rk, at = Date.now()) {
   if (!tracked) tips.push(['info', 'ইউনিক মানুষ, ডিভাইস, সময় আর কতটা পড়েছে — এগুলো আজ (২৬ ডিসেম্বর) থেকে গোনা শুরু হয়েছে। অ্যাড চালু হলে এক-দুই দিনেই এখানে ভরে যাবে।']);
   if (g(`${P}s_50`) && g(`${P}s_50`) / opened < 0.35) tips.push(['bad', `পাতা খোলাদের মাত্র ${pcS(g(`${P}s_50`), opened)} অর্ধেক পর্যন্ত নেমেছে — অ্যাডের কথা আর পাতার শুরুর অংশ (ব্যানার, দাম) মিলছে কিনা দেখুন।`]);
   if (g(`${P}t_10`) && g(`${P}t_10`) / opened < 0.5) tips.push(['bad', `${pcS(opened - g(`${P}t_10`), opened)} মানুষ ১০ সেকেন্ডের আগেই চলে গেছে — অ্যাডের অডিয়েন্স ঠিক আছে কিনা (বয়স ১৬–২০, HSC) দেখুন।`]);
+  { const n = g(`${P}lt_n`); const q = g(`${P}lt_q`); const avg = n ? g(`${P}lt_ms`) / n : 0;
+    if (n >= 5 && avg > 4000) tips.push(['bad', `পাতা খুলতে গড়ে ${toBn((avg / 1000).toFixed(1))} সেকেন্ড লাগছে — ধীর। নিচে "পাতা খুলতে কত সময় লাগে" দেখুন, ধীর নেট বেশি কিনা।`]);
+    if (n + q >= 10 && q / (n + q) > 0.15) tips.push(['bad', `${pcS(q, n + q)} মানুষ পাতা আসার আগেই চলে গেছে।`]); }
   const lostLeads = leads.filter((l) => !D.orders.some((o) => o.phone === l.phone)).length;
   if (lostLeads) tips.push(['ok', `${toBn(lostLeads)} জন নাম-নম্বর দিয়ে অর্ডার করেনি — নিচের তালিকা থেকে আজই ফোন বা WhatsApp করুন, এরাই সবচেয়ে সহজ বিক্রি।`]);
   if (hours.some((x) => x)) tips.push(['ok', `সবচেয়ে বেশি মানুষ আসে ${hLabel(hBest)}-র দিকে — অ্যাডের বাজেট এই সময়ে বেশি রাখলে ভালো।`]);
@@ -185,6 +188,26 @@ function html(D, rk, at = Date.now()) {
     <div class="hr-2">
       ${sec('কোন ডিভাইসে', '', `${stack('ফোন না কম্পিউটার', share([['mob', 'ফোন', '#6d5df6'], ['desk', 'কম্পিউটার', '#2a9d8f']]))}${stack('Android না iPhone', share([['and', 'Android', '#6d5df6'], ['ios', 'iPhone', '#e4572e'], ['oth', 'অন্য', '#b9b2c9']]))}${stack('কোথায় খুলেছে', share([['fbapp', 'Facebook/Instagram অ্যাপের ভেতরে', '#3a6ea5'], ['web', 'আলাদা ব্রাউজারে', '#b9b2c9']]))}`)}
       ${sec('কতটা পড়েছে', `— ${toBn(g('hmf_open'))} বার খোলার মধ্যে`, `${scroll.map(([q, n]) => hbar(`${toBn(q)}% পর্যন্ত নেমেছে`, n, opened, ` · ${pcS(n, opened)}`)).join('')}<div class="hr-gap"></div>${time.map(([n, v]) => hbar(`পাতা খোলা ছিল ${n}`, v, sessD, ` · ${pcS(v, sessD)}`)).join('')}`)}
+      ${(() => {
+        // load time (analytics.js timeLoad): from the tap on the ad until the offer shows
+        const B = [[1, '১ সেকেন্ডের মধ্যে'], [2, '১–২ সেকেন্ড'], [3, '২–৩ সেকেন্ড'], [5, '৩–৫ সেকেন্ড'], [8, '৫–৮ সেকেন্ড'], [9, '৮ সেকেন্ডের বেশি']];
+        const n = g(`${P}lt_n`); const q = g(`${P}lt_q`);
+        if (!n && !q) return sec('পাতা খুলতে কত সময় লাগে', '', '<p class="small muted">অ্যাড থেকে কেউ পাতা খুললেই এখানে হিসাব আসবে: অফারের অংশ দেখা যেতে কত সেকেন্ড লাগল, ফোনে আর কম্পিউটারে আলাদা করে।</p>');
+        const sum = (pre) => B.reduce((a, [b]) => a + g(`${P}lt_${pre}${b}`), 0);
+        const mN = sum('m'); const dN = sum('d');
+        const avg = n ? g(`${P}lt_ms`) / n : 0; const mAvg = mN ? g(`${P}lt_mms`) / mN : 0; const dAvg = dN ? g(`${P}lt_dms`) / dN : 0;
+        const s1 = (ms) => (ms ? `${toBn((ms / 1000).toFixed(1))} সে.` : '—');
+        const fast = g(`${P}lt_1`) + g(`${P}lt_2`) + g(`${P}lt_3`);
+        const v = avg <= 2000 ? ['ok', 'ভালো — দ্রুত খুলছে'] : avg <= 4000 ? ['info', 'চলনসই — বেশিরভাগ মানুষ অপেক্ষা করে'] : ['bad', 'ধীর — অনেকে পাতা আসার আগেই চলে যেতে পারে'];
+        const nets = [['4g', '4G'], ['3g', '3G'], ['2g', '2G বা আরও ধীর'], ['x', 'জানা যায়নি (iPhone ইত্যাদি)']].map(([k, t]) => [t, g(`${P}ln_${k}`)]).filter(([, x]) => x);
+        return sec('পাতা খুলতে কত সময় লাগে', `— অ্যাডে চাপ দেওয়া থেকে অফার দেখা পর্যন্ত, ${toBn(n)} বার মাপা`, `
+          <div class="hr-uq"><div><b>${s1(avg)}</b><small>গড়ে</small></div><div><b>${s1(mAvg)}</b><small>ফোনে গড়</small></div><div><b>${s1(dAvg)}</b><small>কম্পিউটারে গড়</small></div></div>
+          <p class="hr-verdict ${v[0]}">${v[1]} · ${pcS(fast, n)} মানুষের ৩ সেকেন্ডের মধ্যে খুলেছে</p>
+          ${B.map(([b, t]) => hbar(t, g(`${P}lt_${b}`), n, ` · ${pcS(g(`${P}lt_${b}`), n)}`)).join('')}
+          ${q ? `<div class="hr-gap"></div>${hbar('পাতা আসার আগেই চলে গেছে', q, n + q, ` · ${pcS(q, n + q)}`)}` : ''}
+          ${nets.length ? `<h5>কোন নেটে খুলেছে</h5>${nets.map(([t, x]) => hbar(t, x, n)).join('')}` : ''}
+          <p class="small muted">২ সেকেন্ডের কম হলে ভালো, ২–৪ চলনসই, ৪-এর বেশি হলে ধীর। ধীর নেট (3G/2G) বেশি হলে সময়ও বেশি দেখাবে, সেটা পাতার দোষ নয়।</p>`);
+      })()}
     </div>
     ${sec('কোন সময়ে আসে', hours.some((x) => x) ? `— সবচেয়ে বেশি ${hLabel(hBest)}` : '', `<div class="hr-hours">${hours.map((n, h) => `<div title="${hLabel(h)}: ${toBn(n)} ভিজিট${oHours[h] ? `, ${toBn(oHours[h])} অর্ডার` : ''}"><i style="opacity:${n ? 0.18 + (n / hMax) * 0.82 : 0.06}"></i>${oHours[h] ? '<b></b>' : ''}<small>${h % 3 === 0 ? toBn(h) : ''}</small></div>`).join('')}</div><p class="small muted">প্রতিটা ঘর এক ঘণ্টা (০ = রাত ১২টা)। যত গাঢ়, তত বেশি মানুষ; কমলা দাগ = ওই ঘণ্টায় অর্ডার।</p>`)}
     ${sec('কোন অ্যাড থেকে এসেছে', '', `

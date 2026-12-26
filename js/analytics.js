@@ -112,7 +112,7 @@ export function cmpKey(name) { let h = 5381; for (const ch of String(name)) h = 
 // A campaign or ad name of plain letters is kept readable (spaces become _); any other name becomes a short code.
 export const landKey = (name) => { const t = String(name || '').trim().replace(/\s+/g, '_'); return /^[A-Za-z0-9_-]{1,28}$/.test(t) ? t : 'x' + cmpKey(name); };
 export const placement = () => { campaign(); let v = sessionStorage.getItem('orbit_pl'); if (v === null) { v = pick(/[?&]utm_term=([^&#]+)/i); sessionStorage.setItem('orbit_pl', v); } return v; };
-export function trackLanding(p) {
+export function trackLanding(p, ready = '') {
   if (staffSeen()) return;
   const d = day();
   const K = `orbit_lv_${p}`;
@@ -147,6 +147,34 @@ export function trackLanding(p) {
     for (const sec of [10, 30, 60, 180]) if (shown >= sec) hit(`${p}t_${sec}`);
     if (shown >= 180) clearInterval(tick);
   }, 2000);
+  timeLoad(p, ready, ua);
+}
+// How long the page took to show its offer, from the tap on the ad (only when the site was opened on this
+// page: one reached by a tap inside the site was already loaded). Kept as counts per range of seconds, by
+// phone or computer, plus the sum of milliseconds (sum ÷ count = the average) and the network type.
+//  {p}lt_n measured  {p}lt_1/2/3/5/8/9 up to 1, 2, 3, 5, 8 s and more   {p}lt_m#/d# the same on phones / computers
+//  {p}lt_ms (+ lt_mms/lt_dms) the milliseconds added up   {p}lt_q left before it showed   {p}ln_4g/3g/2g/x the network
+function timeLoad(p, ready, ua) {
+  if (!ready || window.__lpTimed) return;
+  const first = String(window.__startHash || '').replace(/^#\/?/, '').split(/[/?]/)[0];
+  if (first !== p) return;
+  window.__lpTimed = 1;
+  const mob = /Mobi|Android|iPhone|iPad/i.test(ua);
+  let done = false;
+  const quit = () => { if (!done) { done = true; hit(`${p}lt_q`); flush(); } };
+  addEventListener('pagehide', quit);
+  const t0 = Date.now();
+  (function wait() {
+    if (done) return;
+    if (!document.querySelector(ready)) { if (Date.now() - t0 < 60000) setTimeout(wait, 100); return; }
+    done = true; removeEventListener('pagehide', quit);
+    const ms = Math.min(60000, Math.round(performance.now()));
+    const b = ms <= 1000 ? 1 : ms <= 2000 ? 2 : ms <= 3000 ? 3 : ms <= 5000 ? 5 : ms <= 8000 ? 8 : 9;
+    const et = (navigator.connection && navigator.connection.effectiveType) || '';
+    const net = et === '4g' ? '4g' : et === '3g' ? '3g' : /2g/.test(et) ? '2g' : 'x';
+    hit([`${p}lt_n`, `${p}lt_${b}`, `${p}lt_${mob ? 'm' : 'd'}${b}`, `${p}ln_${net}`]);
+    hit([`${p}lt_ms`, `${p}lt_${mob ? 'mms' : 'dms'}`], { n: ms });
+  })();
 }
 // a lead or an order from a landing page, by campaign and ad
 export function landingGoal(p, kind, total) {
