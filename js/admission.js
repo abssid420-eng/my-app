@@ -225,7 +225,7 @@ function drawCal(C, el, exams) {
     return `${groupsOf(shown).map((g) => dayHtml(g, um, me, false)).join('')}
       ${overShown.length ? `<h3 class="tl-over-h">${icon('check')} শেষ হওয়া পরীক্ষা <small>${toBn(over.length)}টি</small></h3>${groupsOf(overShown).map((g) => dayHtml(g, um, me, true)).join('')}` : ''}
       ${shown.length || overShown.length ? '' : `<div class="card empty-state"><div class="big">${icon(ST.mine ? 'star' : 'calendar')}</div>${ST.mine ? 'এখনো কোনো পরীক্ষা লিস্টে রাখোনি — পরীক্ষার পাতায় "লিস্টে রাখো" চাপো' : exams.length ? 'এই খোঁজে কোনো পরীক্ষা নেই' : 'ক্যালেন্ডার শীঘ্রই আসছে'}</div>`}
-      ${shown.length + overShown.length < list.length ? `<button type="button" class="btn ghost block" id="vtMore">আরও ${toBn(list.length - shown.length - overShown.length)}টি দেখো</button>` : ''}`;
+      ${shown.length + overShown.length < list.length ? `<button type="button" class="btn ghost block" id="vtMore">আরও ${toBn(list.length - shown.length - overShown.length)}টি দেখো</button>` : ''}${ST.show > 15 ? '<button type="button" class="btn ghost block" id="vtLess">কম দেখাও</button>' : ''}`;
   };
   // the strip of exam days: tap one to jump there
   const strip = () => {
@@ -251,6 +251,7 @@ function drawCal(C, el, exams) {
     $('#vtStrip', el).innerHTML = strip();
     $('#vtList', el).innerHTML = body();
     const m = $('#vtMore', el); if (m) m.onclick = () => { ST.show += 20; refresh(); };
+    const ls = $('#vtLess', el); if (ls) ls.onclick = () => { ST.show = 15; refresh(); $('#vtList', el).scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     $$('[data-day]', el).forEach((b) => b.onclick = () => {
       $$('[data-day]', el).forEach((x) => x.classList.toggle('on', x === b));
       // load enough of the list to reach that day, then scroll to it

@@ -42,7 +42,8 @@ export function testimonialsHtml(list, { title = 'শিক্ষার্থী
 // the "show more" button opens the rest
 export function wireTestimonials(root) {
   for (const b of root.querySelectorAll('[data-tm-more]')) {
-    b.onclick = () => { b.closest('.tm').classList.add('tm-open'); b.remove(); };
+    const more = b.textContent; const box = b.closest('.tm');
+    b.onclick = () => { const open = box.classList.toggle('tm-open'); b.textContent = open ? (isEn() ? 'Show less' : 'কম দেখাও') : more; if (!open) box.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   }
   for (const b of root.querySelectorAll('[data-tm-go]')) {
     const row = b.closest('.tm').querySelector('.tm-row');
