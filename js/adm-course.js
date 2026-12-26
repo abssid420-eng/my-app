@@ -253,12 +253,12 @@ const HM_HOW = [
 ];
 // the day picks of the plan, each with the line that should make a student take it
 const PLAN_PICKS = [
+  [15, 'সাহসীদের ক্র্যাশ প্ল্যান', 'মাত্র ১৫ দিনে পুরো বই! রোজ ৩–৪ ঘণ্টা মন দিয়ে বসো — দুই সপ্তাহ পরে উচ্চতর গণিত তোমার ভয় নয়, শক্তি হবে।'],
   [30, 'সবচেয়ে জনপ্রিয়', '৩০ দিনেই তুমি হবে উচ্চতর গণিতের প্রো! শুধু রোজ একটু ডেডিকেশন দাও — কথা দিচ্ছি, এই এক মাস তোমার প্রস্তুতি পুরো পাল্টে দেবে।'],
   [45, 'দ্রুত কিন্তু নিশ্চিন্ত', '৪৫ দিনে প্রতিটা টাইপ পাকা — চাপ ছাড়া, তবু গতি নিয়ে। দেড় মাস পরে নিজেকেই চিনতে পারবে না।'],
   [60, 'A+ এর নিরাপদ পথ', '৬০ দিনে পুরো বই, সাথে বারবার রিভিশন আর সব মডেল টেস্ট — পরীক্ষার হলে ঢুকবে আত্মবিশ্বাস নিয়ে।'],
-  [90, 'আরামের প্ল্যান', 'কলেজ, প্রাইভেট সব সামলেও ৯০ দিনে পুরো সিলেবাস — রোজ অল্প অল্প, শেষে পুরোটা তোমার দখলে।'],
 ];
-const planLine = (d) => (d <= 35 ? 'শুধু রোজ একটু ডেডিকেশন — কথা দিচ্ছি, এই কয়টা দিন তোমার প্রস্তুতি পাল্টে দেবে। তুমি পারবে!' : d <= 50 ? 'প্রতিটা দিন একটা করে টাইপ জয় — দেখবে, শেষে উচ্চতর গণিত তোমার সবচেয়ে প্রিয় বিষয়।' : d <= 75 ? 'ধীরে, কিন্তু থামবে না — এই প্ল্যান শেষ করলে A+ শুধু সময়ের ব্যাপার।' : 'অল্প অল্প করে রোজ — শেষ দিনে দেখবে পুরো সিলেবাস তোমার হাতের মুঠোয়।');
+const planLine = (d) => (d <= 20 ? 'সাহসী সিদ্ধান্ত! রোজ মন দিয়ে বসো — এই কয়টা দিনই তোমাকে বাকিদের থেকে এগিয়ে দেবে।' : d <= 35 ? 'শুধু রোজ একটু ডেডিকেশন — কথা দিচ্ছি, এই কয়টা দিন তোমার প্রস্তুতি পাল্টে দেবে। তুমি পারবে!' : d <= 50 ? 'প্রতিটা দিন একটা করে টাইপ জয় — দেখবে, শেষে উচ্চতর গণিত তোমার সবচেয়ে প্রিয় বিষয়।' : d <= 75 ? 'ধীরে, কিন্তু থামবে না — এই প্ল্যান শেষ করলে A+ শুধু সময়ের ব্যাপার।' : 'অল্প অল্প করে রোজ — শেষ দিনে দেখবে পুরো সিলেবাস তোমার হাতের মুঠোয়।');
 function hmHome(D) {
   const { c, hm } = D;
   const res = results(c);
@@ -309,7 +309,8 @@ function hmHome(D) {
         <small>${gap >= 0 ? `দারুণ! তুমি প্ল্যানের ${gap ? `${toBn(gap)}টি অংশ আগে` : 'সাথে সাথে'} আছ।` : `প্ল্যান থেকে ${toBn(-gap)}টি অংশ পিছিয়ে — আজ একটু বেশি করো।`}</small></div>
         <button type="button" class="ac-plan-ch" id="pReset">বদলাও</button></div>
       <ol class="ac-plan-list">${rows.map((r) => { const ok = r.y.ls.every(isDone); const now = cur === r; return `<li class="${ok ? 'ok' : ''} ${now ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(r.from)}${r.to > r.from ? `–${toBn(r.to)}` : ''}<small>${dayOf(r.from)}</small></span><span class="grow"><b>অধ্যায় ${toBn(r.k + 1)}: ${esc(r.y.name)}</b><small>${toBn(r.y.cls.length)}টি ক্লাস + অধ্যায় ফাইনাল${cntS(r.y.ls)}</small></span>${ok ? `<em class="ac-ok">${ic('check')}</em>` : now ? '<em class="ac-plan-now">আজ</em>' : ''}</li>`; }).join('')}
-        <li class="${mts.every(isDone) ? 'ok' : ''} ${today > chDays ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(chDays + 1)}–${toBn(days)}<small>${dayOf(chDays + 1)}</small></span><span class="grow"><b>সিওর A+ মডেল টেস্ট + প্রশ্ন ব্যাংক</b><small>${toBn(mts.length)}টি মডেল টেস্ট (প্রতি ${toBn(Math.max(1, Math.floor((days - chDays) / Math.max(1, mts.length))))} দিনে ১টি), ফাঁকে বোর্ড প্রশ্ন${cntS(mts)}</small></span>${mts.every(isDone) ? `<em class="ac-ok">${ic('check')}</em>` : ''}</li></ol></details>`;
+        <li class="${mts.every(isDone) ? 'ok' : ''} ${today > chDays ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(chDays + 1)}–${toBn(days)}<small>${dayOf(chDays + 1)}</small></span><span class="grow"><b>সিওর A+ মডেল টেস্ট + প্রশ্ন ব্যাংক</b><small>${toBn(mts.length)}টি মডেল টেস্ট (প্রতি ${toBn(Math.max(1, Math.floor((days - chDays) / Math.max(1, mts.length))))} দিনে ১টি), ফাঁকে বোর্ড প্রশ্ন${cntS(mts)}</small></span>${mts.every(isDone) ? `<em class="ac-ok">${ic('check')}</em>` : ''}</li></ol></details>
+      <div class="ac-plan-switch"><small>কত দিনে শেষ করবে?</small>${PLAN_PICKS.map(([d]) => `<button type="button" data-pdays="${d}" class="${d === days ? 'on' : ''}">${toBn(d)} দিন</button>`).join('')}</div>`;
   })();
   const prize = `<div class="ac-prize ${left ? '' : 'won'}"><div class="ac-prize-art" aria-hidden="true"><svg viewBox="0 0 64 48"><rect x="10" y="6" width="44" height="28" rx="3" fill="#2b2456" stroke="#ffd66b" stroke-width="2"/><rect x="14" y="10" width="36" height="20" rx="1" fill="#6d5df6"/><path d="M4 38h56l-4 6H8z" fill="#ffd66b"/><path d="M27 18l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       <div class="ac-prize-t"><span class="ac-prize-k">${icon('trophy')} ১০০% চ্যালেঞ্জ</span><b>১০০% কোর্স শেষ করে জিতে নাও ল্যাপটপ!</b>

@@ -2901,3 +2901,8 @@ a.cp2-cdemo { text-decoration: none; color: inherit; margin-bottom: 8px; }
 .ac-plan-own { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .ac-plan-own span { font-size: .82rem; color: var(--muted); }
 .ac-plan-moti { display: block; margin: 2px 0 4px; padding: 8px 10px; border-left: 3px solid #ffd66b; border-radius: 8px; background: var(--card); color: var(--text) !important; font-weight: 700; }
+
+.ac-plan-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 0 12px; }
+.ac-plan-switch small { color: var(--muted); font-size: .8rem; margin-right: 2px; }
+.ac-plan-switch button { padding: 6px 12px; border-radius: 999px; border: 1.5px solid #c9c1fb; background: var(--card); color: var(--brand); font: inherit; font-size: .82rem; font-weight: 800; cursor: pointer; }
+.ac-plan-switch button.on { background: #6d5df6; border-color: #6d5df6; color: #fff; }
