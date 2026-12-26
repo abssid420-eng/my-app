@@ -132,7 +132,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
       <div class="cp2-slot cp2-slot-end" id="cpSlotEnd"></div>
     </div>
     <aside class="cp-side" id="cpSlotD"><div class="card cp2-buy" id="cpBuyCard">
-      ${c.demo ? '<p class="muted">নমুনা কোর্স — শুধু দেখার জন্য।</p>' : `<div class="cp-price" data-price>${priceHtml()}</div>
+      ${c.demo ? '<p class="muted">নমুনা কোর্স — শুধু দেখার জন্য।</p>' : `${c.gift ? `<div class="cp2-bhead"><span class="cp2-bh-c">${c.level ? `<i>${esc(LEVELS[c.level] || c.level)}</i>` : ''}${c.subject ? `<i>${esc(c.subject)}</i>` : ''}<i>${CTYPES[c.type || 'recorded']}</i></span><b>${esc(c.title)}</b>${c.teacher ? `<small>${ic('user')} ${esc(c.teacher)}</small>` : ''}${nClass || nExam ? `<small>${ic('video')} ${isEn() ? `${nClass} video classes · ${nExam} tests` : `${toBn(nClass)}টি ভিডিও ক্লাস · ${toBn(nExam)}টি পরীক্ষা`}</small>` : ''}</div>` : ''}<div class="cp-price" data-price>${priceHtml()}</div>
       ${c.salePrice && c.saleUntil > Date.now() ? `<p class="cp-offer">${ic('clock')} অফার শেষ হতে <b data-cd="${c.saleUntil}"></b></p>` : ''}
       ${c.level === 'admission' && priceNow(c) ? `<p class="small"><b>${billingText(c)}</b>${c.accessUntil ? ` · কোর্স খোলা থাকবে ${fmtDate(c.accessUntil)} পর্যন্ত (পরীক্ষার ৭ দিন পর)` : ''}</p>` : ''}
       <button class="btn big block" data-buy>${buyText()}</button>

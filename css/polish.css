@@ -3087,3 +3087,10 @@ body.cp2-co-on { overflow: hidden; }
 [data-theme="dark"] #root .cp2-fq-n { background: #2b2550; color: #c8bfff; }
 [data-theme="dark"] #root .cp2-faq .sec[open] > summary { color: #c8bfff; }
 #root .cp2-gtot .cp2-gtot-u { font-size: .5em; font-weight: 800; letter-spacing: 0; margin-left: 2px; color: #fff; opacity: .95; }
+#root .cp2-bhead { display: grid; gap: 4px; padding-bottom: 12px; margin-bottom: 10px; border-bottom: 1px dashed var(--line); }
+#root .cp2-bh-c { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 2px; }
+#root .cp2-bh-c i { font-style: normal; font-size: .72rem; font-weight: 800; padding: 2px 9px; border-radius: 99px; background: #ede9ff; color: #5b4bd8; }
+#root .cp2-bhead > b { font-family: 'Anek Bangla', 'Hind Siliguri', sans-serif; font-size: 1.12rem; line-height: 1.35; color: var(--text); }
+#root .cp2-bhead > small { display: flex; align-items: center; gap: 6px; font-size: .84rem; color: var(--muted); }
+#root .cp2-bhead > small .i { width: 15px; height: 15px; flex: none; }
+[data-theme="dark"] #root .cp2-bh-c i { background: #2b2550; color: #c8bfff; }
