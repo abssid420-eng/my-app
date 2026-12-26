@@ -74,9 +74,10 @@ export async function salesPage(C, c, reopen, readyReviews) {
         <i>${en ? 'English Version' : 'বাংলা ভার্সন'}</i><em><s>${fmtTk(price)}</s> ${en ? 'FREE' : 'ফ্রি'}</em></span></div>`;
     const bow = '<svg class="cp2-bow" viewBox="0 0 120 56" aria-hidden="true"><path d="M60 30C44 8 18 2 14 16c-4 14 22 20 46 14z" fill="#e5484d"/><path d="M60 30c16-22 42-28 46-14 4 14-22 20-46 14z" fill="#e5484d"/><path d="M60 30C46 18 26 12 22 18c-3 6 16 12 38 12zM60 30c14-12 34-18 38-12 3 6-16 12-38 12z" fill="#b42328" opacity=".55"/><path d="M56 32l-12 24 9-3 5 3 2-24zM64 32l12 24-9-3-5 3-2-24z" fill="#c9343a"/><rect x="51" y="22" width="18" height="16" rx="6" fill="#f46b6f"/></svg>';
     return `<div class="cp2-gift cp2-gwrap">${bow}<span class="cp2-gift-rb">${ic('gift')} ${en ? 'Your gift' : 'তোমার উপহার'}</span>
-      <b class="cp2-gift-h">${en ? `Buy this course, get both ${nEn} paper books free` : `এই কোর্স কিনলেই ${nBn} পত্রের দুটো বই একদম ফ্রি`}</b>
+      <b class="cp2-gift-h">${en ? `Buy this course: both ${nEn} paper books and a 2-year practice subscription, free` : `এই কোর্স কিনলেই ${nBn} পত্রের দুটো বই আর ২ বছরের সাবস্ক্রিপশন একদম ফ্রি`}</b>
       <div class="cp2-gift-bks">${book(false, g.main || 799)}${book(true, g.sol || 799)}</div>
-      <div class="cp2-gift-tot"><span>${en ? `Books worth ${fmtTk(g.worth || 1598)}` : `${fmtTk(g.worth || 1598)} দামের বই`}</span><b>${en ? 'FREE' : 'ফ্রি'}</b></div>
+      <div class="cp2-gsub">${ic('layers')}<span><b>${en ? '2-year Higher Math practice subscription' : '২ বছরের উচ্চতর গণিত প্র্যাকটিস সাবস্ক্রিপশন'}</b><small>${en ? 'Every board and university standard question, by chapter' : 'বোর্ড আর বিশ্ববিদ্যালয় স্ট্যান্ডার্ডের সব প্রশ্ন, অধ্যায় ধরে'}</small></span><em><s>${fmtTk(g.sub || 1000)}</s> ${en ? 'FREE' : 'ফ্রি'}</em></div>
+      <div class="cp2-gift-tot"><span>${en ? `Gifts worth ${fmtTk((g.worth || 1598) + (g.sub || 1000))} in all` : `মোট ${fmtTk((g.worth || 1598) + (g.sub || 1000))} দামের উপহার`}</span><b>${en ? 'FREE' : 'ফ্রি'}</b></div>
       <small class="cp2-gift-s">${ic('truck')} ${en ? 'Delivery free too · home delivery all over Bangladesh' : 'ডেলিভারি চার্জও লাগবে না · সারাদেশে হোম ডেলিভারি'}</small></div>
       <div class="cp2-demos"><a class="cp2-gdemo cp2-cdemo" href="#/course/${esc(c.id)}/demo">${ic('play')} <span><b>${en ? 'Look inside the course' : 'কোর্সের ভেতরটা দেখে নাও'}</b><small>${en ? 'Every step, class and test — a demo' : 'সব ধাপ, ক্লাস আর পরীক্ষা কীভাবে সাজানো — ডেমো'}</small></span>${ic('next')}</a>
       <button type="button" class="cp2-gdemo" id="bkDemo">${ic('book')} <span><b>${en ? 'Look inside the book' : 'বইয়ের ভেতরটা দেখে নাও'}</b><small>${en ? 'The whole first chapter, free' : 'প্রথম অধ্যায় পুরোটা — ফ্রি ডেমো'}</small></span>${ic('next')}</button></div>
@@ -91,9 +92,6 @@ export async function salesPage(C, c, reopen, readyReviews) {
     <div class="cp-main">
       ${c.versions ? `<div class="cp2-verbar"><span class="cp2-vb-t"><b>${isEn() ? 'Choose your version' : 'তোমার ভার্সন বেছে নাও'}</b><small>${isEn() ? 'Bangla Version and English Version — both are here' : 'বাংলা ভার্সন আর English Version — দুটোই আছে'}</small></span>
         <div class="cp2-vb-seg" role="radiogroup" aria-label="ভার্সন">${[['bv', 'বাংলা ভার্সন'], ['ev', 'English Version']].map(([k, n]) => `<button type="button" role="radio" data-cver="${k}" aria-checked="${(k === 'ev') === isEn()}" class="${(k === 'ev') === isEn() ? 'on' : ''}">${n}</button>`).join('')}</div></div>` : ''}
-      ${c.hmBook && c.gift ? `<div class="cp2-gstrip"><b>${ic('gift')} ${isEn() ? 'Free with this course' : 'এই কোর্সের সাথে উপহার'}</b><ul>
-        <li>${ic('book')}<span><strong>${isEn() ? `${c.hmBook === 'p2' ? '2nd' : '1st'} paper main book + solution book` : `${c.hmBook === 'p2' ? '২য়' : '১ম'} পত্রের মূল বই + সমাধান বই`}</strong><small>${isEn() ? `${fmtTk((c.gift || {}).worth || 1598)} worth — free, delivery free too` : `${fmtTk((c.gift || {}).worth || 1598)} দামের বই — ফ্রি, ডেলিভারিও ফ্রি`}</small></span></li>
-        <li>${ic('layers')}<span><strong>${isEn() ? '2-year Higher Math practice subscription' : '২ বছরের উচ্চতর গণিত প্র্যাকটিস সাবস্ক্রিপশন'}</strong><small>${isEn() ? 'Every board and university standard question, by chapter' : 'বোর্ড আর বিশ্ববিদ্যালয় স্ট্যান্ডার্ডের সব প্রশ্ন, অধ্যায় ধরে'}</small></span></li></ul></div>` : ''}
       <div class="cp-player" id="cpPlay"></div>
       <section class="cp2-head${c.gift && c.cover ? ' cp2-headoff' : ''}"><span class="cp-chips">${c.level ? `<span>${esc(LEVELS[c.level] || c.level)}</span>` : ''}${c.subject ? `<span>${esc(c.subject)}</span>` : ''}<span>${CTYPES[c.type || 'recorded']}</span>${c.badge ? `<span class="hot">${esc(c.badge)}</span>` : ''}</span>
         <h1>${esc(c.title)}</h1>
@@ -104,12 +102,12 @@ export async function salesPage(C, c, reopen, readyReviews) {
       <div class="cp2-slot" id="cpSlotM"></div>
       ${nav.length > 1 ? `<nav class="cp2-nav" aria-label="কোর্সের অংশ">${nav.map(([id, t]) => `<a href="#${id}" data-jump="${id}">${t}</a>`).join('')}</nav>` : ''}
       ${freeStrip}
-      ${secs.length ? `<section class="card cp-cur cp2-cur" id="cpCur"><div class="cp2-h"><h3>কোর্স কারিকুলাম</h3><p class="small muted">${chapters.length > 1 ? `${toBn(chapters.length)}টি অধ্যায় · ` : ''}${toBn(nClass)}টি ক্লাস${nExam ? ` · ${toBn(nExam)}টি পরীক্ষা` : ''}${all.some((l) => l.dur) ? ` · ${hhmm(all.reduce((a2, l) => a2 + (l.dur || 0), 0))}` : ''}${free.length ? ` · ${toBn(free.length)}টি ফ্রিতে দেখা যায়` : ''}</p></div>${secs.map(secHtml).join('')}</section>` : ''}
+      ${secs.length ? `<section class="card cp-cur cp2-cur" id="cpCur"><div class="cp2-h"><h3>কোর্স কারিকুলাম</h3><p class="small muted">${chapters.length > 1 ? `${toBn(chapters.length)}টি অধ্যায় · ` : ''}${toBn(nClass)}টি ক্লাস${nExam ? ` · ${toBn(nExam)}টি পরীক্ষা` : ''}${all.some((l) => l.dur) ? ` · ${hhmm(all.reduce((a2, l) => a2 + (l.dur || 0), 0))}` : ''}${free.length ? ` · ${toBn(free.length)}টি ফ্রিতে দেখা যায়` : ''}</p></div>${c.hmBook && c.gift ? '<div id="cpPath" class="cp2-path"><div class="spinner"></div></div>' : secs.map(secHtml).join('')}</section>` : ''}
       ${steps}
       ${inc.length ? `<div class="card"><h3>এই প্যাকেজে যা আছে (${toBn(inc.length)}টি কোর্স)</h3><div class="course-grid">${inc.map(courseCard).join('')}</div></div>` : ''}
       <section id="cpAbout" class="cp2-about">
         ${(c.features || []).length ? `<div class="card cp2-feat"><h3>এই কোর্সে যা যা পাবে</h3><div class="cp2-fgrid">${c.features.map((f) => `<div><span>${ic(f.i || 'check')}</span><b>${esc(f.t)}</b>${f.s ? `<small>${esc(f.s)}</small>` : ''}</div>`).join('')}</div></div>` : ''}
-        ${(c.flow || []).length ? `<div class="card cp2-flow"><h3>${esc(c.flowTitle || 'কীভাবে পড়বে')}</h3><ol>${c.flow.map((x, i) => `<li><i>${toBn(i + 1)}</i><span><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></li>`).join('')}</ol></div>` : ''}
+        ${(c.flow || []).length && !(c.hmBook && c.gift) ? `<div class="card cp2-flow"><h3>${esc(c.flowTitle || 'কীভাবে পড়বে')}</h3><ol>${c.flow.map((x, i) => `<li><i>${toBn(i + 1)}</i><span><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></li>`).join('')}</ol></div>` : ''}
         ${c.desc ? `<div class="card cp2-desc"><h3>কোর্স সম্পর্কে</h3>${String(c.desc).split(/\n\s*\n/).map((x) => `<p class="pre">${esc(x.trim())}</p>`).join('')}</div>` : ''}
         ${c.withBook && c.withBook.price && !c.gift ? `<a class="cp2-wb" href="${esc(c.withBook.href || '#/hm')}"><span class="cp2-wb-ic">${ic('book')}</span><span class="grow"><b>${esc(c.withBook.t || 'বইয়ের সাথে নিলে দাম অনেক কম')}</b><small>${esc(c.withBook.s || '')}</small></span><span class="cp2-wb-pr"><b>${fmtTk(c.withBook.price)}</b>${c.price > c.withBook.price ? `<s>${fmtTk(c.price)}</s>` : ''}</span>${ic('next')}</a>` : ''}
         ${list('এই কোর্সে যা শিখবে', learn)}
@@ -263,6 +261,10 @@ export async function salesPage(C, c, reopen, readyReviews) {
   };
   $$('[data-hmgo]', C.root).forEach((b) => b.onclick = () => hmGo(b.dataset.hmgo));
   const wb = $('.cp2-wb', C.root); if (wb && c.hmBook) wb.onclick = (e) => { e.preventDefault(); hmGo('paper'); };
+  if ($('#cpPath', C.root)) {
+    const box = $('#cpPath', C.root);
+    import('./adm-course.js').then((m) => m.hmDemo(Object.create(C, { root: { value: box }, setTop: { value: () => {} } }), c, true)).catch(() => { box.innerHTML = ''; });
+  }
   if ($('#bkDemo', C.root)) $('#bkDemo', C.root).onclick = once($('#bkDemo', C.root), async () => {
     const pid = `${c.hmBook === 'p2' ? 'hm2' : 'hm1'}-${isEn() ? 'ev' : 'bv'}`;
     const prod = await C.S.getOne('products', pid).catch(() => null);

@@ -2836,3 +2836,17 @@ a.cp2-cdemo { text-decoration: none; color: inherit; margin-bottom: 8px; }
 #root .cp2-demos .cp2-gdemo { margin: 0; background: var(--card); }
 #root .cp2-paybox { margin-top: 12px; padding: 14px; border-radius: 18px; background: var(--card); border: 1.5px solid var(--line); }
 #root .cp2-paybox > p { margin: 0 0 8px; font-weight: 800; }
+
+/* the subscription inside the gift */
+#root .cp2-gsub { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 12px; border-radius: 16px; background: #fff; box-shadow: 0 10px 22px -16px rgba(180, 35, 40, .6); color: #17142a; }
+#root .cp2-gsub > svg { flex: none; width: 22px; height: 22px; color: #6d5df6; }
+#root .cp2-gsub > span { display: grid; flex: 1; min-width: 0; } #root .cp2-gsub b { font-size: .9rem; } #root .cp2-gsub small { font-size: .76rem; color: #5a5470; }
+#root .cp2-gsub em { flex: none; font-style: normal; font-weight: 800; color: #157f43; } #root .cp2-gsub em s { color: #8a8399; font-weight: 600; margin-right: 4px; }
+#root .cp2-gsub { flex-wrap: wrap; align-items: flex-start; }
+#root .cp2-gsub > span { flex: 1 1 calc(100% - 40px); }
+#root .cp2-gsub em { flex: 1 1 100%; padding-left: 32px; }
+#root .cp2-gwrap .cp2-gift-tot span { text-decoration: none; }
+
+/* the six steps as the curriculum of the sales page */
+#root .cp2-path .ac { padding: 0; margin: 0; max-width: none; }
+#root .cp2-path .ac-path { margin-top: 6px; }

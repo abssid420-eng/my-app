@@ -17,7 +17,7 @@ import { priceNow, oldPrice, billingText, courseOver, flashOn, flashEnd } from '
 
 let C = null;
 const DAY = 86400000;
-const set = (h) => { C.root.innerHTML = h; window.scrollTo(0, 0); };
+const set = (h) => { C.root.innerHTML = h; if (C.root.id === 'root') window.scrollTo(0, 0); };
 const go = (c, sub) => C.go(`#/course/${c.id}${sub ? `/${sub}` : ''}`);
 const resKey = (c) => `orbit_adm_${(C.user && C.user.uid) || 'x'}_${c.id}`;
 const results = (c) => { try { return JSON.parse(localStorage.getItem(resKey(c)) || '{}'); } catch { return {}; } };
@@ -172,10 +172,10 @@ const HM_STD = [['board', 'বোর্ড'], ['varsity', 'বিশ্ববি
 const HM_STD_KEY = (c) => `hm_std_${c.id}`;
 // A visitor's look inside a Combined Book course (#/course/<id>/demo): the room drawn from the public outline,
 // every step and card shown, nothing opens (a tap says it opens after buying)
-export async function hmDemo(ctx, c) {
+export async function hmDemo(ctx, c, inline = false) {
   const qn = (l) => l.n || (/mt\d+$/.test(l.id || '') ? 25 : 20);
   const secs = (c.outline || []).map((s) => ({ t: s.s, lessons: (s.l || []).map((l) => ({ id: l.id, title: l.t, video: '', qpool: !!l.b, ...(l.q ? { qcount: qn(l), qtime: qn(l), quiz: [1] } : { quiz: [] }) })) }));
-  return hmRoom(ctx, c, null, '', secs, true);
+  return hmRoom(ctx, c, null, '', secs, inline ? 'inline' : true);
 }
 export async function hmRoom(ctx, c, content, sub, secs, demo = false) {
   C = ctx;
@@ -214,15 +214,16 @@ export async function hmRoom(ctx, c, content, sub, secs, demo = false) {
 function demoWrap(D) {
   const { c } = D;
   const bar = document.createElement('div');
+  if (D.demo === 'inline') { C.root.querySelectorAll('.ac-hero, .ac-pbar, .ac-prize, .ac-back').forEach((x) => x.remove()); }
   bar.className = 'ac-demobar';
   bar.innerHTML = `<span class="ac-demobar-t"><b>${icon('eye')} কোর্সের ডেমো</b><small>ভেতরটা এভাবেই সাজানো — কিনলে সব ক্লাস, পরীক্ষা আর প্রশ্ন খুলে যাবে</small></span><a class="btn" href="#/course/${esc(c.id)}">কোর্সটি কিনুন — ৳${toBn(c.price || 0)}</a>`;
   const ac = C.root.querySelector('.ac');
-  if (ac) ac.prepend(bar);
+  if (ac && D.demo !== 'inline') ac.prepend(bar);
   const back = C.root.querySelector('.ac-back'); if (back) back.remove();
   if (C.root.dataset.demoOn) return;
   C.root.dataset.demoOn = '1';
   C.root.addEventListener('click', (e) => {
-    if (!C.root.querySelector('.ac-demobar')) return;
+    if (!C.root.querySelector('.ac-demobar') && D.demo !== 'inline') return;
     const t = e.target;
     if (t.closest('summary, .ac-demobar, #prizeRules, #howVid, [data-pdays], #pOwnGo, #pOwn, #pReset')) return;
     if (t.closest('button, a, [data-les], [data-qb], [data-sstd], [data-soon]')) { e.preventDefault(); e.stopPropagation(); toast('ডেমো: কোর্সটি কিনলে এটা খুলে যাবে', 'ok'); }
