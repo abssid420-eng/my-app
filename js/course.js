@@ -306,7 +306,7 @@ async function hmLesson(c, secs, l) {
   const src = embedUrl(l.video);
   const done = () => !!pg.done[l.id];
   const markDone = (on) => { if (on) pg.done[l.id] = Date.now(); else delete pg.done[l.id]; saveProg(pg, true); draw(); };
-  const row = (y) => { const f = /c\d+full$/.test(y.id || ''); const cur = y.id === l.id; return `<button type="button" class="hl-li ${cur ? 'cur' : ''}" data-go="${esc(y.id)}"><span class="hl-li-ic">${pg.done[y.id] ? icon('check') : icon(f ? 'exam' : 'play')}</span><span class="grow"><b>${esc(y.title)}</b><small>${f ? 'পূর্ণাঙ্গ পরীক্ষা' : y.video ? 'ভিডিও ক্লাস · পরীক্ষা' : 'ভিডিও শিগগিরই · পরীক্ষা'}</small></span>${cur ? '<em>এখন</em>' : ''}</button>`; };
+  const row = (y) => { const f = /c\d+full$/.test(y.id || ''); const cur = y.id === l.id; return `<button type="button" class="hl-li ${cur ? 'cur' : ''}" data-go="${esc(y.id)}"><span class="hl-li-ic">${pg.done[y.id] ? icon('check') : icon(f ? 'exam' : 'play')}</span><span class="grow"><b>${esc(y.title)}</b><small>${f ? 'পূর্ণাঙ্গ পরীক্ষা' : y.video ? 'ভিডিও ক্লাস' : 'ভিডিও শিগগিরই'}</small></span>${cur ? '<em>এখন</em>' : ''}</button>`; };
   const draw = () => {
     set(`<div class="ac hl">
       <button class="ac-back" id="hlBack">${ic('back')} ধাপগুলোতে ফিরে যাও</button>
