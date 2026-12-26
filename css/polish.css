@@ -2934,3 +2934,27 @@ body:has(.modal-back) .to-top { display: none; }
 #root .cp-bar s { color: #b9b2d9; }
 #root .cp-bar .btn { background: #ffd66b; color: #17142a; font-weight: 900; box-shadow: 0 8px 18px -8px rgba(255, 214, 107, .9); }
 #root .buybar.cp-bar.buybar.cp-bar .btn.btn.btn.btn[data-buy] { background: #ffd66b !important; background-image: none !important; color: #17142a !important; border-color: #ffd66b; box-shadow: 0 8px 18px -8px rgba(255, 214, 107, .9) !important; }
+
+/* the plan box: step 1 pick the days (dark), step 2 the plan that comes of it (light), joined */
+.ac-planbox { margin-bottom: 12px; border-radius: 20px; overflow: hidden; border: 1.5px solid #c9c1fb; background: var(--card); box-shadow: 0 16px 34px -26px rgba(109, 93, 246, .8); }
+.ac-planbox .ac-plan-pick { display: flex; gap: 12px; margin: 0; border-radius: 0; padding: 16px; }
+.ac-pb-n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: .95rem; background: #ffd66b; color: #17142a; }
+.ac-pb-b { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.ac-planbox .ac-plan-pick .ac-pb-b > b { font-size: 1.08rem; color: #fff; line-height: 1.4; }
+.ac-planbox .ac-plan-pick .ac-pb-b > small { color: #d9d4ff; font-size: .84rem; line-height: 1.5; }
+.ac-plan-made { display: flex; gap: 12px; padding: 16px; position: relative; }
+.ac-plan-made::before { content: ''; position: absolute; left: 30px; top: -10px; border: 10px solid transparent; border-top-color: #3a2f86; border-bottom: 0; }
+.ac-plan-made .ac-pb-n { background: #6d5df6; color: #fff; }
+.ac-plan-made .ac-pb-b > b { font-size: 1.05rem; line-height: 1.4; }
+.ac-plan-made .ac-pb-b > small { color: var(--muted); font-size: .84rem; line-height: 1.5; }
+.ac-pm-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 8px 0 4px; }
+.ac-pm-stats span { display: grid; gap: 1px; padding: 8px 6px; border-radius: 12px; background: var(--brand-soft); text-align: center; }
+.ac-pm-stats b { font-size: .92rem; color: var(--brand); line-height: 1.3; } .ac-pm-stats small { font-size: .7rem; color: var(--muted); }
+@media (max-width: 520px) { .ac-pm-stats { grid-template-columns: repeat(2, 1fr); } }
+.ac-pm-gap { font-size: .82rem; color: var(--text); }
+.ac-plan-made .ac-planfold { margin-top: 6px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+.ac-plan-made .ac-planfold > summary { padding: 12px 0; }
+.ac-plan-made .ac-planfold-t b { display: inline-flex; gap: 6px; align-items: center; font-size: .95rem; } .ac-plan-made .ac-planfold-t b svg { width: 16px; height: 16px; color: var(--brand); }
+.ac-plan-made .ac-planfold-t small { color: var(--muted); font-size: .78rem; }
+.ac-plan-made .ac-planfold[open] { padding-bottom: 12px; }
+@media (max-width: 640px) { .ac-planbox .ac-plan-pick, .ac-plan-made { padding: 14px 12px; gap: 10px; } .ac-plan-chips { gap: 4px; } .ac-plan-chips b { font-size: 1.15rem; } .ac-plan-made::before { left: 24px; } }

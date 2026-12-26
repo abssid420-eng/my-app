@@ -293,9 +293,9 @@ function hmHome(D) {
     const endOf = (d) => new Date(t0 + (d - 1) * DAY).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long' });
     const P0 = plan && plan.days ? plan : { days: 60, start: t0 };
     const picked = PLAN_PICKS.find(([d]) => d === P0.days);
-    const pick = `<div class="ac-plan-pick"><b>কত দিনে উচ্চতর গণিতের প্রো হতে চাও?</b><small>${plan && plan.days ? 'তোমার লক্ষ্য ঠিক করা আছে — চাইলে এক চাপে বদলাও' : 'নিজের লক্ষ্য বেছে নাও — আজ থেকে গুনে বাকিটা প্ল্যান বলে দেবে'}</small>
-      <div class="ac-plan-chips">${PLAN_PICKS.map(([d, tag]) => `<button type="button" data-pdays="${d}" class="${d === P0.days ? 'on' : ''}"><b>${toBn(d)}</b><span>দিন</span><em>${tag}</em></button>`).join('')}</div>
-      <p class="ac-plan-moti">${icon('bulb')} ${esc(picked ? picked[2] : planLine(P0.days))}</p></div>`;
+    const pick = `<div class="ac-plan-pick"><span class="ac-pb-n">১</span><div class="ac-pb-b"><b>কত দিনে উচ্চতর গণিতের প্রো হতে চাও?</b><small>দিন বেছে নাও — সাথে সাথে আজ থেকে দিন ধরে তোমার পুরো পড়ার প্ল্যান তৈরি হয়ে যাবে</small>
+      <div class="ac-plan-chips">${PLAN_PICKS.map(([d, tag]) => `<button type="button" data-pdays="${d}" class="${d === P0.days ? 'on' : ''}" aria-pressed="${d === P0.days}"><b>${toBn(d)}</b><span>দিন</span><em>${tag}</em></button>`).join('')}</div>
+      <p class="ac-plan-moti">${icon('bulb')} ${esc(picked ? picked[2] : planLine(P0.days))}</p></div></div>`;
     const plan2 = P0; const days = plan2.days; const chDays = Math.max(hm.chs.length, Math.round(days * 0.75));
     const tot = hm.chs.reduce((a2, y) => a2 + y.ls.length, 0) || 1;
     let at = 0;
@@ -305,12 +305,15 @@ function hmHome(D) {
     const past = today - 1; const should = Math.min(units.length, Math.floor((past <= chDays ? (past / chDays) * tot : tot + ((past - chDays) / Math.max(1, days - chDays)) * mts.length)));
     const gap = doneN - should;
     const cur = rows.find((r) => today >= r.from && today <= r.to);
-    return `${pick}<details class="ac-plan ac-planfold"><summary><span class="ac-planfold-t"><span class="ac-plan-k">${icon('calendar')} তোমার ${toBn(days)} দিনের প্ল্যান · শেষ ${new Date(plan2.start + (days - 1) * DAY).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long' })}</span><b>আজ দিন ${toBn(today)} / ${toBn(days)}</b><small>${cur ? `আজকের কাজ: অধ্যায় ${toBn(cur.k + 1)}: ${esc(cur.y.name)}` : today > chDays ? 'আজকের কাজ: মডেল টেস্ট ও প্রশ্ন ব্যাংক' : ''}</small></span><span class="cp2-chev">${ic('next')}</span></summary>
-      <div class="ac-plan-h"><div>
-        <small>${gap >= 0 ? `দারুণ! তুমি প্ল্যানের ${gap ? `${toBn(gap)}টি অংশ আগে` : 'সাথে সাথে'} আছ।` : `প্ল্যান থেকে ${toBn(-gap)}টি অংশ পিছিয়ে — আজ একটু বেশি করো।`}</small></div>
-        </div>
-      <ol class="ac-plan-list">${rows.map((r) => { const ok = r.y.ls.every(isDone); const now = cur === r; return `<li class="${ok ? 'ok' : ''} ${now ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(r.from)}${r.to > r.from ? `–${toBn(r.to)}` : ''}<small>${dayOf(r.from)}</small></span><span class="grow"><b>অধ্যায় ${toBn(r.k + 1)}: ${esc(r.y.name)}</b><small>${toBn(r.y.cls.length)}টি ক্লাস + অধ্যায় ফাইনাল${cntS(r.y.ls)}</small></span>${ok ? `<em class="ac-ok">${ic('check')}</em>` : now ? '<em class="ac-plan-now">আজ</em>' : ''}</li>`; }).join('')}
-        <li class="${mts.every(isDone) ? 'ok' : ''} ${today > chDays ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(chDays + 1)}–${toBn(days)}<small>${dayOf(chDays + 1)}</small></span><span class="grow"><b>সিওর A+ মডেল টেস্ট + প্রশ্ন ব্যাংক</b><small>${toBn(mts.length)}টি মডেল টেস্ট (প্রতি ${toBn(Math.max(1, Math.floor((days - chDays) / Math.max(1, mts.length))))} দিনে ১টি), ফাঁকে বোর্ড প্রশ্ন${cntS(mts)}</small></span>${mts.every(isDone) ? `<em class="ac-ok">${ic('check')}</em>` : ''}</li></ol></details>`;
+    const endTxt = new Date(plan2.start + (days - 1) * DAY).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long' });
+    const pace = Math.max(1, Math.round((units.length / days) * 10) / 10);
+    return `<div class="ac-planbox">${pick}
+      <div class="ac-plan-made"><span class="ac-pb-n">২</span><div class="ac-pb-b"><b>এই নাও তোমার ${toBn(days)} দিনের পুরো প্ল্যান</b><small>কোন দিন কোন অধ্যায়, কবে মডেল টেস্ট — সব ঠিক করা আছে। শুধু রোজ প্ল্যানটা মেনে চলো।</small>
+        <div class="ac-pm-stats"><span><b>${toBn(days)}</b><small>দিন</small></span><span><b>${endTxt}</b><small>শেষ হবে</small></span><span><b>${toBn(pace)}</b><small>অংশ রোজ</small></span><span><b>আজ দিন ${toBn(today)}</b><small>${cur ? `অধ্যায় ${toBn(cur.k + 1)}` : today > chDays ? 'মডেল টেস্ট' : ''}</small></span></div>
+        ${D.demo ? '' : `<small class="ac-pm-gap">${gap >= 0 ? `দারুণ! তুমি প্ল্যানের ${gap ? `${toBn(gap)}টি অংশ আগে` : 'সাথে সাথে'} আছ।` : `প্ল্যান থেকে ${toBn(-gap)}টি অংশ পিছিয়ে — আজ একটু বেশি করো।`}</small>`}
+        <details class="ac-planfold"><summary><span class="ac-planfold-t"><b>${icon('calendar')} দিন ধরে পুরো প্ল্যান দেখো</b><small>${toBn(hm.chs.length)}টি অধ্যায় আর ${toBn(mts.length)}টি মডেল টেস্ট, তারিখসহ</small></span><span class="cp2-chev">${ic('next')}</span></summary>
+          <ol class="ac-plan-list">${rows.map((r) => { const ok = r.y.ls.every(isDone); const now = cur === r; return `<li class="${ok ? 'ok' : ''} ${now ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(r.from)}${r.to > r.from ? `–${toBn(r.to)}` : ''}<small>${dayOf(r.from)}</small></span><span class="grow"><b>অধ্যায় ${toBn(r.k + 1)}: ${esc(r.y.name)}</b><small>${toBn(r.y.cls.length)}টি ক্লাস + অধ্যায় ফাইনাল${cntS(r.y.ls)}</small></span>${ok ? `<em class="ac-ok">${ic('check')}</em>` : now ? '<em class="ac-plan-now">আজ</em>' : ''}</li>`; }).join('')}
+        <li class="${mts.every(isDone) ? 'ok' : ''} ${today > chDays ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(chDays + 1)}–${toBn(days)}<small>${dayOf(chDays + 1)}</small></span><span class="grow"><b>সিওর A+ মডেল টেস্ট + প্রশ্ন ব্যাংক</b><small>${toBn(mts.length)}টি মডেল টেস্ট (প্রতি ${toBn(Math.max(1, Math.floor((days - chDays) / Math.max(1, mts.length))))} দিনে ১টি), ফাঁকে বোর্ড প্রশ্ন${cntS(mts)}</small></span>${mts.every(isDone) ? `<em class="ac-ok">${ic('check')}</em>` : ''}</li></ol></details></div></div></div>`;
   })();
   const prize = `<div class="ac-prize ${left ? '' : 'won'}"><div class="ac-prize-art" aria-hidden="true"><svg viewBox="0 0 64 48"><rect x="10" y="6" width="44" height="28" rx="3" fill="#2b2456" stroke="#ffd66b" stroke-width="2"/><rect x="14" y="10" width="36" height="20" rx="1" fill="#6d5df6"/><path d="M4 38h56l-4 6H8z" fill="#ffd66b"/><path d="M27 18l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       <div class="ac-prize-t"><span class="ac-prize-k">${icon('trophy')} ১০০% চ্যালেঞ্জ</span><b>১০০% কোর্স শেষ করে জিতে নাও ল্যাপটপ!</b>

@@ -258,7 +258,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
   const wb = $('.cp2-wb', C.root); if (wb && c.hmBook) wb.onclick = (e) => { e.preventDefault(); hmGo('paper'); };
   if ($('#cpPath', C.root)) {
     const box = $('#cpPath', C.root);
-    import('./adm-course.js').then((m) => m.hmDemo(Object.create(C, { root: { value: box }, setTop: { value: () => {} } }), c, true)).catch(() => { box.innerHTML = ''; });
+    import('./adm-course.js').then((m) => m.hmDemo(Object.create(C, { root: { value: box }, setTop: { value: () => {} } }), c, true)).catch((e) => { console.error('six steps', e); box.innerHTML = ''; });
   }
   if ($('#bkDemo', C.root)) $('#bkDemo', C.root).onclick = once($('#bkDemo', C.root), async () => {
     const pid = `${c.hmBook === 'p2' ? 'hm2' : 'hm1'}-${isEn() ? 'ev' : 'bv'}`;
