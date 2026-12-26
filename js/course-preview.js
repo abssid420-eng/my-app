@@ -170,9 +170,9 @@ export async function salesPage(C, c, reopen, readyReviews) {
     const wide = mq.matches;
     const to = wide ? $('#cpSlotD', C.root) : $('#cpSlotEnd', C.root); if (card && to && card.parentNode !== to) to.appendChild(card);
     if (gPart && coPart) {
-      const gTo = wide ? $('#cpSlotM', C.root) : card; const cTo = wide ? $('#cpCoSlot', C.root) : card;
+      const gTo = $('#cpSlotM', C.root); const cTo = wide ? $('#cpCoSlot', C.root) : card;
       if (gPart.parentNode !== gTo) gTo.appendChild(gPart);
-      if (coPart.parentNode !== cTo) { if (wide) cTo.appendChild(coPart); else gPart.after(coPart); }
+      if (coPart.parentNode !== cTo) { const dn = $('.cp2-dnote', card); if (wide || !dn) cTo.appendChild(coPart); else dn.after(coPart); }
       if (!wide && coWin) coWin.hidden = true;
     }
   };
