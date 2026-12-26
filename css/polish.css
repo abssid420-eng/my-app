@@ -2850,3 +2850,37 @@ a.cp2-cdemo { text-decoration: none; color: inherit; margin-bottom: 8px; }
 /* the six steps as the curriculum of the sales page */
 #root .cp2-path .ac { padding: 0; margin: 0; max-width: none; }
 #root .cp2-path .ac-path { margin-top: 6px; }
+
+/* the gift total: the biggest thing in the card */
+#root .cp2-gtot { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 16px 16px 16px 18px; border-radius: 18px; color: #fff;
+  background: radial-gradient(120% 120% at 100% 0%, rgba(255, 214, 107, .35), transparent 55%), linear-gradient(135deg, #b42328, #e5484d); box-shadow: 0 14px 28px -16px rgba(180, 35, 40, .8); }
+#root .cp2-gtot-l { display: grid; gap: 2px; min-width: 0; }
+#root .cp2-gtot-l small { font-size: .8rem; font-weight: 700; opacity: .92; }
+#root .cp2-gtot-l b { font-size: 2.1rem; line-height: 1.05; font-weight: 900; color: #fff; text-decoration: line-through; text-decoration-color: rgba(255, 214, 107, .95); text-decoration-thickness: 3px; }
+#root .cp2-gtot-l i { font-style: normal; font-size: .74rem; opacity: .88; }
+#root .cp2-gtot em { flex: none; font-style: normal; font-weight: 900; font-size: 1.35rem; line-height: 1; color: #17142a; background: #ffd66b; padding: 12px 14px; border-radius: 14px; transform: rotate(-4deg); box-shadow: 0 8px 16px -8px rgba(0, 0, 0, .45); }
+
+/* the six steps inside the sales page: one box, not boxes in boxes */
+#root .cp2-path .ac-more { display: none; }
+#root .cp2-path .ac-vcur { padding: 0; margin: 0; background: none; border: 0; box-shadow: none; }
+#root .cp2-path .ac-step { gap: 12px; }
+@media (max-width: 640px) {
+  #root section.cp2-cur { padding: 16px 12px; }
+  #root .cp2-path .ac-step { display: block; position: relative; }
+  #root .cp2-path .ac-step::before, #root .cp2-path .ac-path::before { display: none; }
+  #root .cp2-path .ac-node { position: absolute; left: 12px; top: 14px; width: 34px; height: 34px; font-size: .95rem; border-radius: 11px; z-index: 1; }
+  #root .cp2-path .ac-card { padding: 14px 12px; }
+  #root .cp2-path .ac-head { padding-left: 44px; min-height: 40px; flex-wrap: wrap; row-gap: 6px; }
+  #root .cp2-path .ac-head > div { flex: 1 1 100%; }
+  #root .cp2-path .ac-head .ac-count { order: -1; }
+  #root .cp2-path .ac-vcur, #root .cp2-path .ac-yr, #root .cp2-path .ac-howfold { margin-left: 0; margin-right: 0; }
+  #root .cp2-path .ac-vcur .cp-sec { padding: 0 8px; }
+}
+
+/* the plan asks for a finish date */
+.ac-plan-date { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.ac-plan-date input { flex: 1 1 160px; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #b9aefc; background: var(--card); color: var(--text); font: inherit; font-weight: 700; }
+.ac-plan-date button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border: 0; border-radius: 12px; background: #6d5df6; color: #fff; font: inherit; font-weight: 800; cursor: pointer; }
+.ac-plan-date button svg { width: 16px; height: 16px; }
+.ac-plan-opts small { align-self: center; margin-right: 2px; }
+.ac-plan-opts > button { padding: 6px 12px; font-size: .82rem; }

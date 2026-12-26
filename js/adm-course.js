@@ -225,7 +225,7 @@ function demoWrap(D) {
   C.root.addEventListener('click', (e) => {
     if (!C.root.querySelector('.ac-demobar') && D.demo !== 'inline') return;
     const t = e.target;
-    if (t.closest('summary, .ac-demobar, #prizeRules, #howVid, [data-pdays], #pOwnGo, #pOwn, #pReset')) return;
+    if (t.closest('summary, .ac-demobar, #prizeRules, #howVid, [data-pdays], #pDate, #pDateGo, #pReset')) return;
     if (t.closest('button, a, [data-les], [data-qb], [data-sstd], [data-soon]')) { e.preventDefault(); e.stopPropagation(); toast('ডেমো: কোর্সটি কিনলে এটা খুলে যাবে', 'ok'); }
   }, true);
 }
@@ -272,6 +272,7 @@ function hmHome(D) {
   const doneN = units.filter(isDone).length;
   const pctAll = units.length ? Math.round((doneN / units.length) * 100) : 0;
   const cnt = (ls) => `${toBn(ls.filter(isDone).length)}/${toBn(ls.length)} শেষ`;
+  const cntS = (ls) => (D.demo ? '' : ` · ${cnt(ls)}`);
   const mtGot = mts.map(got).filter((x) => x != null);
   const mtAvg = mts.length && mtGot.length === mts.length ? Math.round((mtGot.reduce((a2, x) => a2 + x, 0) / mts.length) * 100) : null;
   const left = units.length - doneN;
@@ -279,8 +280,11 @@ function hmHome(D) {
   const plan = (() => { try { return JSON.parse(localStorage.getItem(PK) || 'null'); } catch { return null; } })();
   const DAY = 864e5;
   const planHtml = (() => {
-    const ask = `<div class="ac-plan-ask"><b>কত দিনে কোর্সটা শেষ করতে চাও?</b><small>বেছে নাও — সেই অনুযায়ী দিন ধরে প্ল্যান বানিয়ে দেব</small>
-      <div class="ac-plan-opts">${[30, 45, 60, 90].map((d) => `<button type="button" data-pdays="${d}">${toBn(d)} দিন</button>`).join('')}<label class="ac-plan-own"><input type="number" min="7" max="365" inputmode="numeric" placeholder="নিজে লেখো" id="pOwn"><button type="button" id="pOwnGo">ঠিক আছে</button></label></div></div>`;
+    const iso = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    const t0 = new Date(new Date().toDateString()).getTime();
+    const ask = `<div class="ac-plan-ask"><b>কোন তারিখের মধ্যে কোর্সটা শেষ করতে চাও?</b><small>তারিখটা ঠিক করো — আজ থেকে ওই দিন পর্যন্ত দিন ধরে প্ল্যান বানিয়ে দেব</small>
+      <div class="ac-plan-date"><input type="date" id="pDate" min="${iso(t0 + 7 * DAY)}" max="${iso(t0 + 365 * DAY)}" value="${iso(t0 + 60 * DAY)}"><button type="button" id="pDateGo">${icon('calendar')} প্ল্যান বানাও</button></div>
+      <div class="ac-plan-opts"><small>অথবা চট করে:</small>${[30, 60, 90].map((d) => `<button type="button" data-pdays="${d}">${toBn(d)} দিনে</button>`).join('')}</div></div>`;
     if (!plan || !plan.days) return ask;
     const days = plan.days; const chDays = Math.max(hm.chs.length, Math.round(days * 0.75));
     const tot = hm.chs.reduce((a2, y) => a2 + y.ls.length, 0) || 1;
@@ -291,12 +295,12 @@ function hmHome(D) {
     const past = today - 1; const should = Math.min(units.length, Math.floor((past <= chDays ? (past / chDays) * tot : tot + ((past - chDays) / Math.max(1, days - chDays)) * mts.length)));
     const gap = doneN - should;
     const cur = rows.find((r) => today >= r.from && today <= r.to);
-    return `<details class="ac-plan ac-planfold"><summary><span class="ac-planfold-t"><span class="ac-plan-k">${icon('calendar')} তোমার ${toBn(days)} দিনের প্ল্যান</span><b>আজ দিন ${toBn(today)} / ${toBn(days)}</b><small>${cur ? `আজকের কাজ: অধ্যায় ${toBn(cur.k + 1)}: ${esc(cur.y.name)}` : today > chDays ? 'আজকের কাজ: মডেল টেস্ট ও প্রশ্ন ব্যাংক' : ''}</small></span><span class="cp2-chev">${ic('next')}</span></summary>
+    return `<details class="ac-plan ac-planfold"><summary><span class="ac-planfold-t"><span class="ac-plan-k">${icon('calendar')} তোমার প্ল্যান · ${new Date(plan.start + (days - 1) * DAY).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })} পর্যন্ত (${toBn(days)} দিন)</span><b>আজ দিন ${toBn(today)} / ${toBn(days)}</b><small>${cur ? `আজকের কাজ: অধ্যায় ${toBn(cur.k + 1)}: ${esc(cur.y.name)}` : today > chDays ? 'আজকের কাজ: মডেল টেস্ট ও প্রশ্ন ব্যাংক' : ''}</small></span><span class="cp2-chev">${ic('next')}</span></summary>
       <div class="ac-plan-h"><div>
         <small>${gap >= 0 ? `দারুণ! তুমি প্ল্যানের ${gap ? `${toBn(gap)}টি অংশ আগে` : 'সাথে সাথে'} আছ।` : `প্ল্যান থেকে ${toBn(-gap)}টি অংশ পিছিয়ে — আজ একটু বেশি করো।`} ${cur ? `আজকের কাজ: <strong>অধ্যায় ${toBn(cur.k + 1)}: ${esc(cur.y.name)}</strong>` : today > chDays ? 'আজকের কাজ: <strong>মডেল টেস্ট ও প্রশ্ন ব্যাংক</strong>' : ''}</small></div>
         <button type="button" class="ac-plan-ch" id="pReset">বদলাও</button></div>
-      <ol class="ac-plan-list">${rows.map((r) => { const ok = r.y.ls.every(isDone); const now = cur === r; return `<li class="${ok ? 'ok' : ''} ${now ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(r.from)}${r.to > r.from ? `–${toBn(r.to)}` : ''}<small>${dayOf(r.from)}</small></span><span class="grow"><b>অধ্যায় ${toBn(r.k + 1)}: ${esc(r.y.name)}</b><small>${toBn(r.y.cls.length)}টি ক্লাস + অধ্যায় ফাইনাল · ${cnt(r.y.ls)}</small></span>${ok ? `<em class="ac-ok">${ic('check')}</em>` : now ? '<em class="ac-plan-now">আজ</em>' : ''}</li>`; }).join('')}
-        <li class="${mts.every(isDone) ? 'ok' : ''} ${today > chDays ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(chDays + 1)}–${toBn(days)}<small>${dayOf(chDays + 1)}</small></span><span class="grow"><b>সিওর A+ মডেল টেস্ট + প্রশ্ন ব্যাংক</b><small>${toBn(mts.length)}টি মডেল টেস্ট (প্রতি ${toBn(Math.max(1, Math.floor((days - chDays) / Math.max(1, mts.length))))} দিনে ১টি), ফাঁকে বোর্ড প্রশ্ন · ${cnt(mts)}</small></span>${mts.every(isDone) ? `<em class="ac-ok">${ic('check')}</em>` : ''}</li></ol></details>`;
+      <ol class="ac-plan-list">${rows.map((r) => { const ok = r.y.ls.every(isDone); const now = cur === r; return `<li class="${ok ? 'ok' : ''} ${now ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(r.from)}${r.to > r.from ? `–${toBn(r.to)}` : ''}<small>${dayOf(r.from)}</small></span><span class="grow"><b>অধ্যায় ${toBn(r.k + 1)}: ${esc(r.y.name)}</b><small>${toBn(r.y.cls.length)}টি ক্লাস + অধ্যায় ফাইনাল${cntS(r.y.ls)}</small></span>${ok ? `<em class="ac-ok">${ic('check')}</em>` : now ? '<em class="ac-plan-now">আজ</em>' : ''}</li>`; }).join('')}
+        <li class="${mts.every(isDone) ? 'ok' : ''} ${today > chDays ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(chDays + 1)}–${toBn(days)}<small>${dayOf(chDays + 1)}</small></span><span class="grow"><b>সিওর A+ মডেল টেস্ট + প্রশ্ন ব্যাংক</b><small>${toBn(mts.length)}টি মডেল টেস্ট (প্রতি ${toBn(Math.max(1, Math.floor((days - chDays) / Math.max(1, mts.length))))} দিনে ১টি), ফাঁকে বোর্ড প্রশ্ন${cntS(mts)}</small></span>${mts.every(isDone) ? `<em class="ac-ok">${ic('check')}</em>` : ''}</li></ol></details>`;
   })();
   const prize = `<div class="ac-prize ${left ? '' : 'won'}"><div class="ac-prize-art" aria-hidden="true"><svg viewBox="0 0 64 48"><rect x="10" y="6" width="44" height="28" rx="3" fill="#2b2456" stroke="#ffd66b" stroke-width="2"/><rect x="14" y="10" width="36" height="20" rx="1" fill="#6d5df6"/><path d="M4 38h56l-4 6H8z" fill="#ffd66b"/><path d="M27 18l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       <div class="ac-prize-t"><span class="ac-prize-k">${icon('trophy')} ১০০% চ্যালেঞ্জ</span><b>১০০% কোর্স শেষ করে জিতে নাও ল্যাপটপ!</b>
@@ -323,7 +327,7 @@ function hmHome(D) {
           <div class="ac-howday"><b>${icon('calendar')} প্রতিদিনের রুটিন (১.৫–২ ঘণ্টা)</b><span>৩০ মিনিট বই আর ভিডিও ক্লাস → ৪৫ মিনিট নিজে অঙ্ক → ১৫ মিনিট MCQ প্র্যাকটিস → ১০ মিনিট আগের দিনের ভুলগুলো আবার।</span></div>
         </details>`)}
       ${step('mint', 'ভিডিও ক্লাস', 'অধ্যায় খোলো, অনুশীলনী বেছে নাও — ভেতরে ভিডিও চলবে', `${toBn(hm.chs.length)}টি অধ্যায় · ${toBn(hm.chs.reduce((a2, y) => a2 + y.cls.length, 0))}টি ক্লাস`,
-        `<div class="cp2-cur ac-vcur">${hm.chs.map((y, k) => `<details class="sec cp-sec" ${k === 0 ? 'open' : ''}><summary><i class="cp2-n">${toBn(k + 1)}</i><span class="grow"><b>${esc(y.name)}</b><small>${toBn(y.cls.length)}টি ক্লাস${y.ex ? ` · ${toBn(y.ex)}টি পরীক্ষা` : ''} · ${cnt(y.ls)}</small></span>${y.ls.every(isDone) ? `<em class="ac-ok">${ic('check')}</em>` : ''}<span class="cp2-chev">${ic('next')}</span></summary>
+        `<div class="cp2-cur ac-vcur">${hm.chs.map((y, k) => `<details class="sec cp-sec" ${k === 0 ? 'open' : ''}><summary><i class="cp2-n">${toBn(k + 1)}</i><span class="grow"><b>${esc(y.name)}</b><small>${toBn(y.cls.length)}টি ক্লাস${y.ex ? ` · ${toBn(y.ex)}টি পরীক্ষা` : ''}${cntS(y.ls)}</small></span>${y.ls.every(isDone) ? `<em class="ac-ok">${ic('check')}</em>` : ''}<span class="cp2-chev">${ic('next')}</span></summary>
           ${y.ls.map((l) => { const full = /c\d+full$/.test(l.id || ''); const r0 = res2[l.id]; return `<button type="button" class="cp-les ${full ? 'exam' : ''}" data-les="${esc(l.id)}"><span class="st">${full ? icon('exam') : l.video ? icon('play') : icon('video')}</span><span class="grow"><b>${esc(l.title)}</b><small>${full ? `<span>${icon('exam')} পূর্ণাঙ্গ পরীক্ষা${got(l) != null ? ` · সেরা ${toBn(Math.round(got(l) * 100))}%` : ''}</span>` : `<span>${icon('video')} ${l.video ? 'ভিডিও ক্লাস' : 'ভিডিও শিগগিরই'}</span>${(l.qcount || (l.quiz || []).length) ? `<span>${icon('exam')} পরীক্ষা</span>` : ''}`}</small></span>${r0 ? `<em class="ac-ok">${ic('check')}</em>` : ''}</button>`; }).join('')}</details>`).join('')}</div>`)}
       ${step('mint', 'নোট, প্র্যাকটিস ও মডেল টেস্ট', 'অধ্যায় ধরে প্র্যাকটিস আর টেস্ট — বোর্ড স্ট্যান্ডার্ড তোমার কোর্স; ভর্তির স্ট্যান্ডার্ডগুলো উপহার হিসেবে ফ্রি', '',
         `<div class="grid subjects ac-subgrid">${hm.cards.map((k, i) => { const nm = { board: 'বোর্ড স্ট্যান্ডার্ড', varsity: 'বিশ্ববিদ্যালয় স্ট্যান্ডার্ড', engineering: 'ইঞ্জিনিয়ারিং স্ট্যান্ডার্ড' }[k]; const has = hm.stds.some(([s0]) => s0 === k); const n0 = hm.counts[k] || 0;
@@ -334,8 +338,8 @@ function hmHome(D) {
       ${step('coral', 'প্রশ্ন ব্যাংক', 'বিগত সালের আসল বোর্ড প্রশ্ন, পরীক্ষার মতো সময় ধরে — শেষে সমাধান ও ব্যাখ্যা', hm.qb.length ? `${toBn(new Set(hm.qb.map((x) => x.year)).size)}টি সাল · ${toBn(hm.qb.length)}টি প্রশ্নপত্র` : '',
         hm.qb.length ? [...new Set(hm.qb.map((x) => x.year))].map((y) => `<details class="ac-yr"><summary><b>${toBn(y)}</b><small>${toBn(hm.qb.filter((x) => x.year === y).length)}টি বোর্ড</small><span class="cp2-chev">${ic('next')}</span></summary><div class="ac-tests">${hm.qb.filter((x) => x.year === y).map((x) => { const r = res[x.id] || {}; return `<button class="ac-test" data-qb="${esc(x.id)}"><span class="ac-test-ic">${icon('book')}</span><span class="ac-test-t"><b>${esc(x.name)}</b><small>${toBn(x.n)}টি প্রশ্ন · ${toBn(x.n)} মিনিট · সমাধানসহ</small></span>${r.best != null ? `<span class="ac-best">সেরা ${num(r.best)}</span>` : `<span class="ac-go">শুরু ${ic('next')}</span>`}</button>`; }).join('')}</div></details>`).join('') : empty('বিগত সালের বোর্ড প্রশ্ন শিগগিরই যোগ হচ্ছে।'))}
       ${step('sun', 'সিওর A+ মডেল টেস্ট', 'বোর্ড পরীক্ষার ধাঁচে — সবগুলো দিলে বইয়ের কোনো টাইপ বাদ থাকে না', `${toBn(mts.length + fulls.length)}টি টেস্ট`,
-        `${mts.length ? `<details class="ac-yr"><summary><b>পূর্ণাঙ্গ মডেল টেস্ট</b><small>পুরো পত্র · ${cnt(mts)}</small><span class="cp2-chev">${ic('next')}</span></summary><div class="ac-tests">${mts.map((l) => lessonCard(l, 'trophy')).join('')}</div></details>` : ''}
-         ${fulls.length ? `<details class="ac-yr"><summary><b>অধ্যায় ফাইনাল</b><small>প্রতি অধ্যায়ের পুরো পরীক্ষা · ${cnt(fulls)}</small><span class="cp2-chev">${ic('next')}</span></summary><div class="ac-tests">${fulls.map((l) => lessonCard(l, 'exam')).join('')}</div></details>` : ''}`)}
+        `${mts.length ? `<details class="ac-yr"><summary><b>পূর্ণাঙ্গ মডেল টেস্ট</b><small>পুরো পত্র${cntS(mts)}</small><span class="cp2-chev">${ic('next')}</span></summary><div class="ac-tests">${mts.map((l) => lessonCard(l, 'trophy')).join('')}</div></details>` : ''}
+         ${fulls.length ? `<details class="ac-yr"><summary><b>অধ্যায় ফাইনাল</b><small>প্রতি অধ্যায়ের পুরো পরীক্ষা${cntS(fulls)}</small><span class="cp2-chev">${ic('next')}</span></summary><div class="ac-tests">${fulls.map((l) => lessonCard(l, 'exam')).join('')}</div></details>` : ''}`)}
       ${step('lav', 'নিজের মডেল টেস্ট বানাও', 'অধ্যায়, প্রশ্নসংখ্যা আর সময় নিজে ঠিক করে নিজের মতো টেস্ট', '',
         `<button class="ac-test ac-own" data-own="1"><span class="ac-test-ic">${icon('sliders')}</span><span class="ac-test-t"><b>টেস্ট বানাও</b><small>যতগুলো খুশি প্রশ্ন · যে অধ্যায় থেকে খুশি</small></span><span class="ac-go">শুরু ${ic('next')}</span></button>`)}
     </div>
@@ -353,7 +357,7 @@ function hmHome(D) {
     </ol>${c.prizeLink ? `<a class="btn" href="${esc(c.prizeLink)}" target="_blank" rel="noopener">বিস্তারিত দেখো</a>` : ''}`);
   const setPlan = (d) => { d = Math.round(Number(d)); if (!(d >= 7 && d <= 365)) return toast('৭ থেকে ৩৬৫ দিনের মধ্যে লেখো', 'bad'); localStorage.setItem(`hm_plan_${c.id}`, JSON.stringify({ days: d, start: new Date(new Date().toDateString()).getTime() })); toast(`${toBn(d)} দিনের প্ল্যান তৈরি`, 'ok'); hmHome(D); if (D.demo) demoWrap(D); };
   $$('[data-pdays]', C.root).forEach((b) => b.onclick = () => setPlan(b.dataset.pdays));
-  if ($('#pOwnGo', C.root)) $('#pOwnGo', C.root).onclick = () => setPlan($('#pOwn', C.root).value);
+  if ($('#pDateGo', C.root)) $('#pDateGo', C.root).onclick = () => { const v = $('#pDate', C.root).value; if (!v) return toast('তারিখ বেছে নাও', 'bad'); const end = new Date(`${v}T00:00:00`).getTime(); const t0 = new Date(new Date().toDateString()).getTime(); setPlan(Math.round((end - t0) / 864e5) + 1); };
   if ($('#pReset', C.root)) $('#pReset', C.root).onclick = () => { localStorage.removeItem(`hm_plan_${c.id}`); hmHome(D); if (D.demo) demoWrap(D); };
   $$('[data-soon]', C.root).forEach((b) => b.onclick = () => toast('ইঞ্জিনিয়ারিং স্ট্যান্ডার্ডের প্রশ্ন শিগগিরই আসছে — এলে এখানেই ফ্রিতে পাবে', 'ok'));
   $$('[data-own]', C.root).forEach((b) => b.onclick = () => go(c, 'own'));
