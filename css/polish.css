@@ -3127,3 +3127,14 @@ body.cp2-co-on { overflow: hidden; }
   #root .cp-side .cp2-bhead { padding-bottom: 10px; margin-bottom: 10px; }
   #root .cp-side .cp2-buy .cp-wa { margin-top: 8px; padding: 8px 10px; }
 }
+
+/* 2026-12-26 course page section headlines: big, with a marker swipe */
+#root .cp2 .cp2-cur .cp2-h h3, #root .cp2 .cp2-feat > h3, #root .cp2 .tm-hd h3, #root .cp2 .cp2-faq > h3, #root .cp2 .cp-rv > h3 {
+  display: inline; font-family: 'Anek Bangla', 'Hind Siliguri', sans-serif; font-weight: 800; font-size: 1.5rem; line-height: 1.5; color: var(--text);
+  background: linear-gradient(transparent 58%, #ffd66b 58%, #ffd66b 92%, transparent 92%); padding: 0 4px; margin: 0 -4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+#root .cp2 .cp2-cur .cp2-h, #root .cp2 .cp2-feat, #root .cp2 .cp2-faq { --x: 0; }
+#root .cp2 .cp2-cur .cp2-h p, #root .cp2 .tm-hd p { margin-top: 8px; }
+#root .cp2 .cp2-feat > h3, #root .cp2 .cp2-faq > h3 { display: inline-block; margin-bottom: 12px; }
+@media (max-width: 600px) { #root .cp2 .cp2-cur .cp2-h h3, #root .cp2 .cp2-feat > h3, #root .cp2 .tm-hd h3, #root .cp2 .cp2-faq > h3 { font-size: 1.28rem; } }
+[data-theme="dark"] #root .cp2 .cp2-cur .cp2-h h3, [data-theme="dark"] #root .cp2 .cp2-feat > h3, [data-theme="dark"] #root .cp2 .tm-hd h3, [data-theme="dark"] #root .cp2 .cp2-faq > h3, [data-theme="dark"] #root .cp2 .cp-rv > h3 {
+  background: linear-gradient(transparent 60%, rgba(109, 93, 246, .55) 60%, rgba(109, 93, 246, .55) 92%, transparent 92%); }
