@@ -2579,3 +2579,29 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
 #root .cp2-wbo { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(23, 20, 42, .12); background: #fff; color: #17142a; font: inherit; font-size: .86rem; font-weight: 700; text-align: left; cursor: pointer; }
 #root .cp2-wbo em { flex: none; font-style: normal; font-size: .78rem; padding: 3px 9px; border-radius: 999px; background: #17142a; color: #ffd66b; }
 #root .cp2-wbo.best { border-color: #6d5df6; box-shadow: 0 0 0 2px rgba(109, 93, 246, .18); }
+
+#root .hmo-lines .hmo-gl span { color: #6d5df6; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+#root .hmo-lines .hmo-gl b { color: #157f43; } #root .hmo-lines .hmo-gl b s { color: var(--muted); font-weight: 500; margin-right: 4px; }
+
+/* the gift books box in the price card */
+#root .cp2-gift { position: relative; margin-top: 14px; padding: 18px 14px 14px; border-radius: 20px; background: linear-gradient(150deg, #fff8e1, #ffe7a3 70%, #ffd66b); color: #17142a; box-shadow: 0 16px 34px -22px rgba(160, 110, 0, .8); display: grid; gap: 10px; overflow: hidden; }
+#root .cp2-gift::after { content: ''; position: absolute; right: -40px; top: -40px; width: 140px; height: 140px; border-radius: 50%; background: rgba(255, 255, 255, .35); }
+#root .cp2-gift-rb { position: absolute; top: 0; right: 14px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px 6px; border-radius: 0 0 12px 12px; background: #e4572e; color: #fff; font-size: .78rem; font-weight: 800; z-index: 1; }
+#root .cp2-gift-rb svg.i { width: 14px; height: 14px; }
+#root .cp2-gift-h { font-size: 1.05rem; line-height: 1.35; padding-right: 64px; position: relative; z-index: 1; }
+#root .cp2-gift-bk { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: relative; z-index: 1; }
+#root .cp2-gift-bk > div { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; border-radius: 14px; background: #fff; box-shadow: 0 8px 18px -14px rgba(23, 20, 42, .6); }
+#root .cp2-gift-bk i { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #6d5df6; color: #fff; }
+#root .cp2-gift-bk span { font-weight: 700; font-size: .86rem; } #root .cp2-gift-bk s { color: #8a8499; font-size: .82rem; }
+#root .cp2-gift-tot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 14px; background: #17142a; color: #fff; position: relative; z-index: 1; }
+#root .cp2-gift-tot span { font-size: .88rem; color: #d9d4f5; text-decoration: line-through; }
+#root .cp2-gift-tot b { font-size: 1.35rem; color: #ffd66b; letter-spacing: .5px; }
+#root .cp2-gift-s { display: flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; color: #4a3f1f; }
+#root .cp2-gift-s svg.i { width: 15px; height: 15px; }
+#root .cp2-gift-pay { display: grid; gap: 8px; border-top: 1px dashed rgba(23, 20, 42, .2); padding-top: 10px; }
+#root .cp2-gift-pay p { margin: 0; font-size: .82rem; font-weight: 700; color: #4a3f1f; }
+#root .cp2-gp { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(23, 20, 42, .12); background: #fff; color: #17142a; font: inherit; cursor: pointer; }
+#root .cp2-gp b { display: inline-flex; align-items: center; gap: 6px; font-size: .92rem; } #root .cp2-gp b svg.i { width: 16px; height: 16px; color: #6d5df6; }
+#root .cp2-gp small { font-size: .76rem; color: #5a5470; }
+.cp2-gform { display: grid; gap: 8px; margin: 10px 0 12px; padding: 12px; border-radius: 14px; background: #fff8e1; border: 1px solid #f3dca0; }
+.cp2-gform b { display: flex; align-items: center; gap: 6px; color: #17142a; }

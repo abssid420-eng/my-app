@@ -25,7 +25,7 @@ def get(url):
 
 
 # the offer's own products, one by one (the products list itself is only open to a "published" query)
-ALL = ['cpl-hm1', 'cpl-hm12', 'cpl-hm2', 'crs-hm1', 'crs-hm12', 'crs-hm2'] + [f'{b}-{v}' for b in ('hm1', 'hm1-sol', 'hm2', 'hm2-sol', 'set-all', 'set-hm1', 'set-hm2', 'set-main') for v in ('bv', 'ev')]
+ALL = ['cpl-hm1', 'cpl-hm12', 'cpl-hm2', 'crs-hm1', 'crs-hm12', 'crs-hm2', 'gift-hm1-bv', 'gift-hm1-ev', 'gift-hm2-bv', 'gift-hm2-ev'] + [f'{b}-{v}' for b in ('hm1', 'hm1-sol', 'hm2', 'hm2-sol', 'set-all', 'set-hm1', 'set-hm2', 'set-main') for v in ('bv', 'ev')]
 prods = []
 for pid in ALL:
     try: doc = get(f'{BASE}/products/{pid}')

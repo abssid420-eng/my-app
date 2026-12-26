@@ -542,7 +542,25 @@ service cloud.firestore {
     function effPrice(p) { return p.get('salePrice', 0) > 0 && p.get('saleFrom', 0) <= nowMs() && nowMs() < p.get('saleUntil', 0) ? p.salePrice : p.price; }
     function itemOk(items, k) {
       return k >= items.size() || (items[k].qty is int && items[k].qty >= 1 && items[k].qty <= 20
-        && prod(items[k].id).published == true && prod(items[k].id).get('demo', false) == false && items[k].price == effPrice(prod(items[k].id)));
+        && prod(items[k].id).published == true && prod(items[k].id).get('demo', false) == false && (prod(items[k].id).get('giftFor', '') == '' || giftOf(items, k))
+        && items[k].price == effPrice(prod(items[k].id)));
+    }
+    // a gift book in an order: free, one, after the course it comes with (that course product, first in the order, lists it)
+    function giftOf(items, k) {
+      return k >= 1 && k < items.size() && prod(items[k].id).get('giftFor', '') != '' && items[k].price == 0 && items[k].qty == 1
+        && prod(items[0].id).get('giftBooks', []).hasAny([items[k].id]);
+    }
+    // The gift books of a Combined Book course: one free order (books and delivery), made in the same step as
+    // buying the course itself (the wallet did not have the course before this write and has it after it),
+    // once per student and course (its id is fixed).
+    function giftOk(d, id) {
+      let p = prod(d.items[0].id);
+      return d.payment == 'gift' && d.items.size() == 1 && d.items[0].qty == 1 && d.items[0].price == 0 && d.total == 0
+        && p.published == true && p.get('giftFor', '') != '' && id == 'gift_' + p.giftFor + '_' + request.auth.uid
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80 && d.phone is string && d.phone.matches('^01[3-9][0-9]{8}$')
+        && d.address is string && d.address.size() > 0 && d.address.size() <= 300
+        && getAfter(walletPath(request.auth.uid)).data.get('paid', {}).keys().hasAny(['course_' + p.giftFor])
+        && !get(walletPath(request.auth.uid)).data.get('paid', {}).keys().hasAny(['course_' + p.giftFor]);
     }
     function lineSum(items, k) { return k < items.size() ? items[k].price * items[k].qty : 0; }
     function subOf(d) { return lineSum(d.items, 0) + lineSum(d.items, 1) + lineSum(d.items, 2) + lineSum(d.items, 3); }
@@ -571,7 +589,7 @@ service cloud.firestore {
         : d.get('coupon', '') == '' ? d.get('discount', 0) == 0 : (d.get('discount', 0) > 0 && d.discount == cpnDisc(d.coupon, subOf(d)) && singleOk(d.coupon, col, id));
     }
     // delivery: free over a set amount, or free when paid in advance (if turned on)
-    function feeOf(d) { return (appCfg().get('freeOver', 0) > 0 && subOf(d) >= appCfg().get('freeOver', 0)) || (d.payment == 'advance' && appCfg().get('advOn', false) == true && appCfg().get('advFreeShip', false) == true) ? 0
+    function feeOf(d) { return giftOf(d.items, 1) ? 0 : (appCfg().get('freeOver', 0) > 0 && subOf(d) >= appCfg().get('freeOver', 0)) || (d.payment == 'advance' && appCfg().get('advOn', false) == true && appCfg().get('advFreeShip', false) == true) ? 0
       : (appCfg().get('feeIn', 0) > 0 && d.get('district', '').lower().matches('.*(ঢাকা|dhaka).*') ? appCfg().get('feeIn', 0) : appCfg().get('deliveryFee', 60)); }
     function advOk(d) { return d.payment != 'advance' || (appCfg().get('advOn', false) == true && d.trx is string && d.trx.size() >= 6 && d.trx.size() <= 30 && d.payFrom is string && d.get('advOk', false) == false); }
     // online payment bonus on an order (books, courses of the shop): the price is that much less, never the app wallet
@@ -749,10 +767,11 @@ service cloud.firestore {
       allow read: if can('shop') || can('pack') || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if signedIn() && !exists(/databases/$(database)/documents/blocked/$(request.resource.data.phone)) && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'new'
         && request.resource.data.items is list && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 4
-        && itemOk(request.resource.data.items, 0) && itemOk(request.resource.data.items, 1) && itemOk(request.resource.data.items, 2) && itemOk(request.resource.data.items, 3)
-        && totalOk(request.resource.data, 'orders', id)
-        && (request.resource.data.payment in ['cod', 'advance']
-          || (request.resource.data.payment == 'wallet' && getAfter(walletPath(request.auth.uid)).data.get('paid', {}).keys().hasAny(['order_' + id])));
+        && (giftOk(request.resource.data, id) || (
+          itemOk(request.resource.data.items, 0) && itemOk(request.resource.data.items, 1) && itemOk(request.resource.data.items, 2) && itemOk(request.resource.data.items, 3)
+          && totalOk(request.resource.data, 'orders', id)
+          && (request.resource.data.payment in ['cod', 'advance']
+            || (request.resource.data.payment == 'wallet' && getAfter(walletPath(request.auth.uid)).data.get('paid', {}).keys().hasAny(['order_' + id])))));
       allow update: if can('shop') || can('pack');
       allow delete: if can('shop');
     }

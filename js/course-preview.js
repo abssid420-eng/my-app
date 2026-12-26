@@ -61,6 +61,22 @@ export async function salesPage(C, c, reopen, readyReviews) {
   const freeStrip = free.length ? `<div class="card cp-free"><div class="row-between"><h3>${ic('unlock')} ফ্রিতে দেখে নাও</h3><span class="chip ok">${toBn(free.length)}টি ফ্রি</span></div><p class="small muted">লগইন ছাড়াই দেখো।</p><div class="cp-fs">${free.map((l) => `<button type="button" class="cp-les cp-fc open" data-l="${esc(l.id)}"><span class="st">${l.video ? PLAY : ic('file')}</span><span class="grow"><b>${esc(l.title)}</b><small>${[l.dur ? `<span>${ic('clock')} ${hhmm(l.dur)}</span>` : '', l.hasPdf ? `<span>${ic('file')} শিট</span>` : '', l.hasQuiz ? `<span>${ic('exam')} পরীক্ষা</span>` : ''].join('')}</small></span></button>`).join('')}</div></div>` : '';
   const steps = !c.demo && priceNow(c) ? `<div class="card cp-steps cp2-steps"><h3>কীভাবে ভর্তি হবে</h3><ol><li><b>১</b><span>"কোর্সটি কিনুন" চাপো। লগইন না থাকলে অ্যাকাউন্ট খুলে নাও।</span></li><li><b>২</b><span>বিকাশ, নগদ, রকেট বা কার্ডে পেমেন্ট করো (ওয়ালেটে টাকা থাকলে সেখান থেকেই)।</span></li><li><b>৩</b><span>সাথে সাথে কোর্স খুলে যাবে — "আমার কোর্স"-এ পাবে।</span></li></ol></div>` : '';
   const buyable = !c.demo;
+  // a Combined Book course bought alone (৳2999) brings its paper's main and solution book, free, delivery free too
+  const en = isEn();
+  const gPaper = c.hmBook === 'p2' ? '2' : '1';
+  const gPid = `gift-hm${gPaper}-${en ? 'ev' : 'bv'}`;
+  const gTitle = `উপহার: উচ্চতর গণিত কম্বাইন্ড বুক ${gPaper === '1' ? '১ম' : '২য়'} পত্র — মূল বই + সমাধান বই (${en ? 'English Version' : 'বাংলা ভার্সন'})`;
+  const giftBox = () => {
+    const g = c.gift || {}; const n = en ? (gPaper === '1' ? '1st' : '2nd') : (gPaper === '1' ? '১ম' : '২য়');
+    return `<div class="cp2-gift"><span class="cp2-gift-rb">${ic('gift')} ${en ? 'Gift' : 'উপহার'}</span>
+      <b class="cp2-gift-h">${en ? `Buy this course and get the ${n} paper books free` : `এই কোর্স কিনলেই ${n} পত্রের বই একদম ফ্রি`}</b>
+      <div class="cp2-gift-bk"><div><i>${ic('book')}</i><span>${en ? 'Main book' : 'মূল বই'}</span><s>${fmtTk(g.main || 799)}</s></div><div><i>${ic('book')}</i><span>${en ? 'Solution book' : 'সমাধান বই'}</span><s>${fmtTk(g.sol || 799)}</s></div></div>
+      <div class="cp2-gift-tot"><span>${en ? `Books worth ${fmtTk(g.worth || 1598)}` : `${fmtTk(g.worth || 1598)}-এর বই`}</span><b>${en ? 'FREE' : 'ফ্রি'}</b></div>
+      <small class="cp2-gift-s">${ic('truck')} ${en ? 'Delivery free too · home delivery all over Bangladesh' : 'ডেলিভারি চার্জও লাগবে না · সারাদেশে হোম ডেলিভারি'}</small>
+      <div class="cp2-gift-pay"><p>${en ? 'Two ways to buy' : 'দুইভাবে কিনতে পারো'}</p>
+        <button type="button" class="cp2-gp" data-buy><b>${ic('card')} ${en ? 'Pay online now' : 'অনলাইনে পেমেন্ট করো'}</b><small>${en ? 'The course opens at once; the books come home' : 'কোর্স সাথে সাথে চালু, বই বাসায় যাবে'}</small></button>
+        <button type="button" class="cp2-gp" data-hmgo="cod"><b>${ic('truck')} ${en ? 'Pay when the books arrive' : 'বই হাতে পেয়ে টাকা দাও'}</b><small>${en ? 'Cash on delivery; the course opens after delivery' : 'ক্যাশ অন ডেলিভারি — বই পৌঁছানোর পর কোর্স চালু'}</small></button></div></div>`;
+  };
   const waUrl = `https://wa.me/88${String(ORG.whatsapp || '01940397703').replace(/\D/g, '').replace(/^88/, '')}?text=${encodeURIComponent(`আসসালামু আলাইকুম, «${c.title}» কোর্সটা কিনতে চাই — কিছু জানার আছে।\nhttps://orbitacademyonline.com/c/${c.id}`)}`;
   const nav = [secs.length ? ['cpCur', 'কারিকুলাম'] : null, c.desc || learn.length || (c.forWhom || []).length ? ['cpAbout', 'বিস্তারিত'] : null, ['cpRv', 'রিভিউ'], (c.faq || []).length ? ['cpFaq', 'প্রশ্নোত্তর'] : null].filter(Boolean);
 
@@ -85,7 +101,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
         ${(c.features || []).length ? `<div class="card cp2-feat"><h3>এই কোর্সে যা যা পাবে</h3><div class="cp2-fgrid">${c.features.map((f) => `<div><span>${ic(f.i || 'check')}</span><b>${esc(f.t)}</b>${f.s ? `<small>${esc(f.s)}</small>` : ''}</div>`).join('')}</div></div>` : ''}
         ${(c.flow || []).length ? `<div class="card cp2-flow"><h3>${esc(c.flowTitle || 'কীভাবে পড়বে')}</h3><ol>${c.flow.map((x, i) => `<li><i>${toBn(i + 1)}</i><span><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></li>`).join('')}</ol></div>` : ''}
         ${c.desc ? `<div class="card cp2-desc"><h3>কোর্স সম্পর্কে</h3>${String(c.desc).split(/\n\s*\n/).map((x) => `<p class="pre">${esc(x.trim())}</p>`).join('')}</div>` : ''}
-        ${c.withBook && c.withBook.price ? `<a class="cp2-wb" href="${esc(c.withBook.href || '#/hm')}"><span class="cp2-wb-ic">${ic('book')}</span><span class="grow"><b>${esc(c.withBook.t || 'বইয়ের সাথে নিলে দাম অনেক কম')}</b><small>${esc(c.withBook.s || '')}</small></span><span class="cp2-wb-pr"><b>${fmtTk(c.withBook.price)}</b>${c.price > c.withBook.price ? `<s>${fmtTk(c.price)}</s>` : ''}</span>${ic('next')}</a>` : ''}
+        ${c.withBook && c.withBook.price && !c.gift ? `<a class="cp2-wb" href="${esc(c.withBook.href || '#/hm')}"><span class="cp2-wb-ic">${ic('book')}</span><span class="grow"><b>${esc(c.withBook.t || 'বইয়ের সাথে নিলে দাম অনেক কম')}</b><small>${esc(c.withBook.s || '')}</small></span><span class="cp2-wb-pr"><b>${fmtTk(c.withBook.price)}</b>${c.price > c.withBook.price ? `<s>${fmtTk(c.price)}</s>` : ''}</span>${ic('next')}</a>` : ''}
         ${list('এই কোর্সে যা শিখবে', learn)}
         <div class="cp2-two">${list('কাদের জন্য', c.forWhom)}${list('শুরু করতে যা লাগবে', c.requirements)}</div>
       </section>
@@ -100,7 +116,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
       ${c.level === 'admission' && priceNow(c) ? `<p class="small"><b>${billingText(c)}</b>${c.accessUntil ? ` · কোর্স খোলা থাকবে ${fmtDate(c.accessUntil)} পর্যন্ত (পরীক্ষার ৭ দিন পর)` : ''}</p>` : ''}
       <button class="btn big block" data-buy>${buyText()}</button>
       ${freeDays(c) && priceNow(c) ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c, 'ভর্তি হলেই')}</p>` : ''}
-      ${c.hmBook ? `<div class="cp2-wbk"><b>${ic('book')} ${isEn() ? 'Cheaper with the book' : 'বইয়ের সাথে নিলে অনেক কম'}</b>
+      ${c.hmBook && c.gift ? giftBox() : c.hmBook ? `<div class="cp2-wbk"><b>${ic('book')} ${isEn() ? 'Cheaper with the book' : 'বইয়ের সাথে নিলে অনেক কম'}</b>
         <button type="button" class="cp2-wbo" data-hmgo="paper"><span>${isEn() ? `${c.hmBook === 'p1' ? '1st' : '2nd'} paper books + this course` : `${c.hmBook === 'p1' ? '১ম' : '২য়'} পত্রের মূল ও সমাধান বই + এই কোর্স`}</span><em>${isEn() ? 'course ৳899' : 'কোর্স ৳৮৯৯'}</em></button>
         <button type="button" class="cp2-wbo best" data-hmgo="all"><span>${isEn() ? 'All 4 books + courses of both papers' : '৪টি বই + দুই পত্রের কোর্স'}</span><em>${isEn() ? 'both courses ৳999' : 'দুই কোর্স ৳৯৯৯'}</em></button></div>` : ''}
       <a class="cp-wa" target="_blank" rel="noopener" href="${waUrl}">${ic('chat')} কেনার আগে প্রশ্ন? WhatsApp-এ জিজ্ঞেস করো</a>
@@ -152,7 +168,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
   }
 
   // ---------- coupons ----------
-  const redraw = () => { $$('[data-price]', C.root).forEach((x) => { x.innerHTML = priceHtml(); }); $$('aside [data-buy]', C.root).forEach((x) => { x.textContent = buyText(); }); };
+  const redraw = () => { $$('[data-price]', C.root).forEach((x) => { x.innerHTML = priceHtml(); }); $$('.cp2-buy > .btn[data-buy]', C.root).forEach((x) => { x.textContent = buyText(); }); };
   async function applyCoupon(raw) {
     if (C.needLogin(`#/course/${c.id}`, 'কুপন ব্যবহার করতে লগইন করো')) return false;
     const code = couponId(raw);
@@ -182,25 +198,42 @@ export async function salesPage(C, c, reopen, readyReviews) {
       const w = C.wallet() || { balance: 0 };
       const have = (w.balance || 0) + (w.bonus || 0);
       const amt = price(); const short = Math.max(0, amt - have);
+      const ga = (() => { try { return JSON.parse(localStorage.getItem('orbit_addr') || '{}'); } catch { return {}; } })();
+      const pf = C.profile || {};
       body.innerHTML = `<div class="cp-price">${priceHtml()}</div>
+        ${c.gift && c.hmBook ? `<div class="cp2-gform"><b>${ic('gift')} ${en ? 'Where should we send your free books?' : 'উপহারের বই কোথায় পাঠাব?'}</b>
+          <input class="input" id="gN" placeholder="${en ? 'Name' : 'নাম'}" maxlength="80" value="${esc(ga.name || pf.name || '')}">
+          <input class="input" id="gP" placeholder="${en ? 'Mobile number' : 'মোবাইল নম্বর'}" inputmode="tel" maxlength="14" value="${esc(ga.phone || pf.phone || '')}">
+          <input class="input" id="gD" placeholder="${en ? 'District' : 'জেলা'}" maxlength="40" value="${esc(ga.district || '')}">
+          <textarea class="input" id="gA" rows="2" placeholder="${en ? 'Full address' : 'পুরো ঠিকানা'}" maxlength="300">${esc(ga.address || '')}</textarea></div>` : ''}
         ${freeDays(c) && amt ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c)}</p>` : ''}
         ${priceNow(c) ? `<div class="cp-cpn"><input class="input" id="coC" placeholder="প্রোমো কোড" maxlength="20" value="${esc(coupon ? coupon.code : '')}"><button class="btn small ghost" id="coCgo">প্রয়োগ</button></div>` : ''}
         ${amt ? `<p class="small">ওয়ালেটে আছে <b>${fmtTk(have)}</b></p>` : ''}
         ${!short ? `<button class="btn big block" id="coBuy">${ic('unlock')} ${amt ? `${fmtTk(amt)} দিয়ে কিনে আনলক করুন` : 'ফ্রিতে এনরোল করুন'}</button>`
           : (C.settings || {}).sslOn && C.S.startRecharge ? `<div class="cp-pay"><button class="btn big block" id="coSsl">${ic('card')} ${fmtTk(amt)} পেমেন্ট করো</button><p class="muted small">বিকাশ · নগদ · রকেট · কার্ড।${onlineBonus(C.settings) ? ` অনলাইন পেমেন্টে ${onlineBonus(C.settings)} ওয়ালেটে যোগ হবে।` : ''} তোমার ওয়ালেটের টাকা যেমন আছে তেমনই থাকবে।</p></div>`
           : '<p class="cp-wait">অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।</p>'}`;
+      // the gift order: the same step as the purchase (the database allows it only then, once)
+      const giftCreate = () => {
+        if (!(c.gift && c.hmBook)) return [];
+        const g = { name: $('#gN', body).value.trim(), phone: String($('#gP', body).value).replace(/[^\d]/g, '').replace(/^88/, ''), district: $('#gD', body).value.trim(), address: $('#gA', body).value.trim() };
+        if (!g.name || !/^01[3-9]\d{8}$/.test(g.phone) || !g.address) throw new Error(en ? 'Write the name, mobile number and address for the gift books' : 'উপহারের বই পাঠাতে নাম, সঠিক মোবাইল নম্বর আর ঠিকানা লেখো');
+        localStorage.setItem('orbit_addr', JSON.stringify(g));
+        return [{ col: 'orders', id: `gift_${c.id}_${C.user.uid}`, data: { uid: C.user.uid, status: 'new', payment: 'gift', ...g, items: [{ id: gPid, title: gTitle, qty: 1, price: 0 }], title: gTitle, qty: 1, subtotal: 0, delivery: 0, total: 0, src: 'course-gift', cid: c.id } }];
+      };
       if ($('#coCgo', body)) $('#coCgo', body).onclick = once($('#coCgo', body), async () => { if (await applyCoupon($('#coC', body).value)) draw(); });
       if ($('#coSsl', body)) $('#coSsl', body).onclick = once($('#coSsl', body), async () => {
+        let gift; try { gift = giftCreate(); } catch (e) { toast(e.message, 'bad'); return; }
         await payDirect(C, { price: amt, title: esc(c.title), back: `#/course/${c.id}`, done: 'কোর্স খুলে গেছে!', note: { title: 'ভর্তি সম্পন্ন', body: `“${c.title}” খুলে গেছে।` },
-          run: { type: 'purchase', args: { uid: C.user.uid, ref: courseRef(c), price: amt, note: `কোর্স: ${c.title} (সরাসরি পেমেন্ট)`, coupon: (coupon && coupon.code) || null, subDays: freeDays(c), create: coupon && coupon.ref ? [{ col: 'courseRefs', id: `${c.id}_${C.user.uid}`, data: { cid: c.id, uid: C.user.uid, code: coupon.code } }] : [] } } });
+          run: { type: 'purchase', args: { uid: C.user.uid, ref: courseRef(c), price: amt, note: `কোর্স: ${c.title} (সরাসরি পেমেন্ট)`, coupon: (coupon && coupon.code) || null, subDays: freeDays(c), create: [...(coupon && coupon.ref ? [{ col: 'courseRefs', id: `${c.id}_${C.user.uid}`, data: { cid: c.id, uid: C.user.uid, code: coupon.code } }] : []), ...gift] } } });
       });
       if ($('#coBuy', body)) $('#coBuy', body).onclick = once($('#coBuy', body), async () => {
         try {
+          const gift = giftCreate();
           await C.S.purchase({ uid: C.user.uid, ref: courseRef(c), price: amt, note: `কোর্স: ${c.title}`, coupon: coupon && coupon.code, subDays: freeDays(c),
-            create: coupon && coupon.ref ? [{ col: 'courseRefs', id: `${c.id}_${C.user.uid}`, data: { cid: c.id, uid: C.user.uid, code: coupon.code } }] : [] });
+            create: [...(coupon && coupon.ref ? [{ col: 'courseRefs', id: `${c.id}_${C.user.uid}`, data: { cid: c.id, uid: C.user.uid, code: coupon.code } }] : []), ...gift] });
           await C.refreshWallet(); pixel.purchase([{ id: c.id, qty: 1, price: amt }], amt, 'course');
           C.S.notify(C.user.uid, 'ভর্তি সম্পন্ন', `“${c.title}” খুলে গেছে।`, `#/course/${c.id}`).catch(() => {});
-          md.close(); toast('কোর্স খুলে গেছে! "আমার কোর্স"-এও যোগ হলো।', 'ok'); C.reload();
+          md.close(); toast(c.gift && c.hmBook ? 'কোর্স খুলে গেছে! উপহারের বই শিগগিরই তোমার ঠিকানায় পৌঁছাবে।' : 'কোর্স খুলে গেছে! "আমার কোর্স"-এও যোগ হলো।', 'ok'); C.reload();
         } catch (e) { toast(e.message, 'bad'); }
       });
     };
@@ -213,7 +246,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
   // to the offer page with the choice already made there
   const hmGo = (kind) => {
     const pp = c.hmBook === 'p2' ? 'p2' : 'p1';
-    const pre = kind === 'all' ? { tab: 'combo', p1: 'both', p2: 'both', c1: true, c2: true } : { tab: pp, p1: pp === 'p1' ? 'both' : 'none', p2: pp === 'p2' ? 'both' : 'none', c1: pp === 'p1', c2: pp === 'p2' };
+    const pre = kind === 'cod' ? { tab: 'course', p1: 'none', p2: 'none', c1: pp === 'p1', c2: pp === 'p2' } : kind === 'all' ? { tab: 'combo', p1: 'both', p2: 'both', c1: true, c2: true } : { tab: pp, p1: pp === 'p1' ? 'both' : 'none', p2: pp === 'p2' ? 'both' : 'none', c1: pp === 'p1', c2: pp === 'p2' };
     let old = {}; try { old = JSON.parse(sessionStorage.getItem('hm_offer') || '{}'); } catch { /* fresh */ }
     sessionStorage.setItem('hm_offer', JSON.stringify({ ...old, ...pre, ver: isEn() ? 'ev' : 'bv' }));
     location.hash = '#/hm';

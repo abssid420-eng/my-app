@@ -4,7 +4,7 @@
 // stranger and the owner may and may not do, and fails the deploy if any answer is wrong.
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, deleteDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 
 const env = await initializeTestEnvironment({
   projectId: 'demo-orbit',
@@ -207,6 +207,50 @@ await t('online order takes exactly 2% off', () => assertSucceeds(setDoc(doc(gue
 await t('a bigger online discount is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/g2'), gOrder({ payment: 'advance', trx: 'ONLINE', payFrom: 'SSLCommerz', onlineOff: 30, total: 829 }))));
 await t('cash on delivery gets no online discount', () => assertFails(setDoc(doc(guest(), 'guestOrders/g3'), gOrder({ payment: 'cod', onlineOff: 17, total: 842 }))));
 await t('cash on delivery at full price still works', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/g4'), gOrder({ payment: 'cod', total: 859 }))));
+
+// ---- the gift books of a Combined Book course: free, only together with buying the course, once ----
+const giftOrder = (extra = {}) => ({ uid: 'rafi', status: 'new', payment: 'gift', name: 'Rafi', phone: '01712345678', district: 'Dhaka', address: 'House 1, Savar',
+  items: [{ id: 'gift-hm1-bv', title: 'Gift', qty: 1, price: 0 }], subtotal: 0, delivery: 0, total: 0, ...extra });
+const giftSeed = (owned) => seed(true, async (db) => {
+  await setDoc(doc(db, 'config/app'), { deliveryFee: 60 });
+  await setDoc(doc(db, 'courses/hm1-course'), { level: 'hsc', published: true, price: 2999, mrp: 0 });
+  await setDoc(doc(db, 'products/gift-hm1-bv'), { published: true, price: 0, giftFor: 'hm1-course', hidden: true });
+  await setDoc(doc(db, 'wallets/rafi'), { ...wallet0, paid: owned ? { 'course_hm1-course': 1 } : {} });
+});
+const buyWithGift = (db, order = giftOrder(), id = 'gift_hm1-course_rafi') => {
+  const b = writeBatch(db);
+  b.set(doc(db, 'wallets/rafi'), { ...wallet0, balance: 5000 - 2999, paid: { 'course_hm1-course': Date.now() }, lastPaid: 'course_hm1-course', updatedAt: Date.now() });
+  b.set(doc(db, `orders/${id}`), order);
+  return b.commit();
+};
+await giftSeed(false);
+await t('buying the course makes its free gift order', () => assertSucceeds(buyWithGift(student())));
+await giftSeed(false);
+await t('a gift order alone, without buying, is refused', () => assertFails(setDoc(doc(student(), 'orders/gift_hm1-course_rafi'), giftOrder())));
+await giftSeed(true);
+await t('a student who had the course already gets no new gift', () => assertFails(setDoc(doc(student(), 'orders/gift_hm1-course_rafi'), giftOrder())));
+await giftSeed(false);
+await t('a gift order under another id is refused', () => assertFails(buyWithGift(student(), giftOrder(), 'gift_hm1-course_nusrat')));
+await giftSeed(false);
+await t('a gift order with a price is refused', () => assertFails(buyWithGift(student(), giftOrder({ total: 60 }))));
+await giftSeed(false);
+await t('a gift book in an ordinary order is refused', () => assertFails(setDoc(doc(student(), 'orders/o9'), giftOrder({ payment: 'cod', total: 60 }))));
+await t('a gift book in a guest order is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/g9'), { name: 'Rafi', phone: '01712345678', district: 'Dhaka', address: 'Savar', items: [{ id: 'gift-hm1-bv', title: 'Gift', qty: 1, price: 0 }], title: 'Gift', qty: 1, subtotal: 0, delivery: 60, total: 60, status: 'new', guest: true, payment: 'cod', src: 'x', code: 'OATEST99' })));
+
+// ---- cash on delivery: the course with its gift books, the books and the delivery free ----
+const codGift = (extra = {}) => ({ name: 'Rafi', phone: '01712345678', district: 'Rajshahi', address: 'House 1', title: 'HM course', qty: 1, subtotal: 2999, delivery: 0, status: 'new', guest: true, src: 'hm-offer', code: 'OATEST55', payment: 'cod',
+  items: [{ id: 'crs-hm1', title: 'Course', qty: 1, price: 2999 }, { id: 'gift-hm1-bv', title: 'Gift', qty: 1, price: 0 }], total: 2999, ...extra });
+await seed(false, async (db) => {
+  await setDoc(doc(db, 'config/app'), { deliveryFee: 60 });
+  await setDoc(doc(db, 'products/crs-hm1'), { published: true, price: 2999, giftBooks: ['gift-hm1-bv', 'gift-hm1-ev'] });
+  await setDoc(doc(db, 'products/crs-hm2'), { published: true, price: 2999, giftBooks: ['gift-hm2-bv'] });
+  await setDoc(doc(db, 'products/gift-hm1-bv'), { published: true, price: 0, giftFor: 'hm1-course' });
+});
+await t('the course on cash on delivery takes its gift books, delivery free', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/gc1'), codGift())));
+await t('a gift book after another course is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/gc2'), codGift({ items: [{ id: 'crs-hm2', title: 'C2', qty: 1, price: 2999 }, { id: 'gift-hm1-bv', title: 'Gift', qty: 1, price: 0 }] }))));
+await t('the gift book cannot come first', () => assertFails(setDoc(doc(guest(), 'guestOrders/gc3'), codGift({ items: [{ id: 'gift-hm1-bv', title: 'Gift', qty: 1, price: 0 }, { id: 'crs-hm1', title: 'Course', qty: 1, price: 2999 }] }))));
+await t('two of a gift book are refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/gc4'), codGift({ items: [{ id: 'crs-hm1', title: 'Course', qty: 1, price: 2999 }, { id: 'gift-hm1-bv', title: 'Gift', qty: 2, price: 0 }] }))));
+await t('the course alone still pays the delivery', () => assertFails(setDoc(doc(guest(), 'guestOrders/gc5'), codGift({ items: [{ id: 'crs-hm1', title: 'Course', qty: 1, price: 2999 }] }))));
 
 await env.cleanup();
 console.log(`\n${passed} passed, ${failed} failed`);

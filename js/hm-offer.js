@@ -53,8 +53,17 @@ export function linesFor(st) {
       if (sep < 4999) { out.push(book.p1 ? WITH.p1 : COURSE.p1, book.p2 ? WITH.p2 : COURSE.p2); } else out.push(COURSE.both);
     }
   } else for (const [c, p] of [['c1', 'p1'], ['c2', 'p2']]) if (st[c]) out.push(book[p] ? WITH[p] : COURSE[p]);
+  // the gift books of a course bought alone (the database wants the course first and its gifts next)
+  const g = (pp) => `gift-hm${pp[1]}-${v}`;
+  const gc = out.find((id) => id === COURSE.both || id === COURSE.p1 || id === COURSE.p2);
+  if (gc) {
+    const gifts = gc === COURSE.both ? [g('p1'), g('p2')] : [g(gc === COURSE.p1 ? 'p1' : 'p2')];
+    const rest = out.filter((id) => id !== gc);
+    if (rest.length + 1 + gifts.length <= 4) return [gc, ...gifts, ...rest];
+  }
   return out;
 }
+export const isGift = (id) => /^gift-/.test(id);
 
 const VER = { bv: 'বাংলা ভার্সন', ev: 'English Version' };
 // "Why a combined book?" and the author's word, taken from page 2 of the books themselves (Bangla and English Version)
@@ -127,7 +136,7 @@ function markPapers(root) {
 }
 // blank pages of the print files, left out of the sample (bookprev/blank.json)
 const BLANK = { 'hm1-bv': 1, 'hm1-sol-bv': 1, 'hm2-bv': 1, 'hm2-ev': 1, 'hm2-sol-bv': 1, 'hm2-sol-ev': 1 };
-const HM_ID = /^(hm|set-|crs-hm|cpl-hm)/;
+const HM_ID = /^(hm|set-|crs-hm|cpl-hm|gift-hm)/;
 const canon = (o) => JSON.stringify(Object.entries(o || {}).sort(([x], [y]) => (x < y ? -1 : 1)));
 const DEMO_BOOKS = [['hm1', '১ম পত্র — মূল বই', '1st Paper — Main Book'], ['hm1-sol', '১ম পত্র — সমাধান বই', '1st Paper — Solution Book'],
   ['hm2', '২য় পত্র — মূল বই', '2nd Paper — Main Book'], ['hm2-sol', '২য় পত্র — সমাধান বই', '2nd Paper — Solution Book']];
@@ -247,7 +256,8 @@ export async function renderHmOffer() {
   const draw = () => {
     save();
     const v = st.ver;
-    const lines = linesFor(st);
+    const lines = linesFor(st).filter((id) => !isGift(id) || P[id]);
+    const hasGift = lines.some(isGift);
     const sub = lines.reduce((a, id) => a + price(id), 0);
     const full = lines.reduce((a, id) => a + mrpOf(id), 0);
     const covers = ['hm1', 'hm1-sol', 'hm2', 'hm2-sol'].map((b) => cover(vid(b, v))).filter(Boolean);
@@ -369,7 +379,7 @@ export async function renderHmOffer() {
 
       <section class="hmo-step" id="hmoSum">
         <h2><i>৩</i> ${E('st3', 'তোমার অর্ডার')}</h2>
-        ${lines.length ? `<div class="card hmo-lines">${lines.map((id) => `<div><span>${esc(P[id] ? P[id].title : id)}</span><b>${tk(price(id))}</b></div>`).join('')}
+        ${lines.length ? `<div class="card hmo-lines">${lines.map((id) => isGift(id) ? `<div class="hmo-gl"><span>${ic('gift')} ${esc(P[id].title)}</span><b><s>${tk(mrpOf(id))}</s> ${isEn() ? 'FREE' : 'ফ্রি'}</b></div>` : `<div><span>${esc(P[id] ? P[id].title : id)}</span><b>${tk(price(id))}</b></div>`).join('')}${hasGift ? `<div class="hmo-gl"><span>${ic('truck')} ${isEn() ? 'Delivery' : 'ডেলিভারি'}</span><b>${isEn() ? 'FREE' : 'ফ্রি'}</b></div>` : ''}
 
           ${full > sub ? `<div class="hmo-save"><span>মোট সাশ্রয়</span><b>${tk(full - sub)} <small>(${off(sub, full)}% কম)</small></b></div>` : ''}</div>`
           : '<div class="card empty-state">উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও — তারপর নিচে অর্ডার করো।</div>'}
@@ -399,7 +409,7 @@ export async function renderHmOffer() {
 
     const payNow = () => (online && st.pay === 'advance' ? 'advance' : 'cod');
     const bonusPct = Number(cfg.onlineBonusPct ?? 2) || 0;
-    const total = () => { const fee = feeFor(sub, cfg, payNow(), ($('#hd') || {}).value); const offNow = payNow() === 'advance' && bonusPct > 0 ? Math.floor((sub + fee) * bonusPct / 100) : 0; return { fee, off: offNow, total: sub + fee - offNow }; };
+    const total = () => { const fee = hasGift ? 0 : feeFor(sub, cfg, payNow(), ($('#hd') || {}).value); const offNow = payNow() === 'advance' && bonusPct > 0 ? Math.floor((sub + fee) * bonusPct / 100) : 0; return { fee, off: offNow, total: sub + fee - offNow }; };
     const drawTot = () => { const t = total(); if ($('#hBarT')) $('#hBarT').textContent = tk(t.total); if (!lines.length) { if ($('#hmoTot')) $('#hmoTot').innerHTML = ''; return; } if ($('#hmoTot')) $('#hmoTot').innerHTML = `<div><span>পণ্য</span><span>${tk(sub)}</span></div><div><span>ডেলিভারি চার্জ</span><span>${t.fee ? tk(t.fee) : 'ফ্রি'}</span></div><div class="big"><span>${payNow() === 'advance' ? 'মোট (এখন অনলাইনে)' : 'মোট (বই হাতে পেয়ে দেবে)'}</span><b>${tk(t.total)}</b></div>${bonusRows(t)}`; };
     // paying online: the 2% that comes back to the wallet, and what the order really costs then
     // the online payment bonus: that much off the price when paying online (nothing to do with the app wallet)
