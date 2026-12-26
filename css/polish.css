@@ -2412,3 +2412,33 @@ html[data-theme="dark"] .hmo-crs-pts b, html[data-theme="dark"] .hmo-crs-k { col
 .hmo-crs-p { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed color-mix(in srgb, #6d5df6 30%, transparent); font-size: 14px; font-weight: 600; }
 #root .hmo-noadv { color: #15803d; font-weight: 700; }
 html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
+
+/* HM offer: the 2-day flash sale strip under the top part */
+#root .hmo-flash { position: relative; overflow: hidden; margin: 14px 0 4px; padding: 16px 16px 18px; border-radius: 22px; color: #fff;
+  background: radial-gradient(120% 90% at 100% 0%, rgba(255, 214, 107, .28), transparent 55%), linear-gradient(135deg, #17142a 0%, #2b2456 60%, #4a3ad8 100%);
+  box-shadow: 0 18px 40px -22px rgba(23, 20, 42, .7), inset 0 0 0 2px rgba(255, 214, 107, .35); display: grid; gap: 12px; }
+#root .hmo-flash .hf-hd { display: flex; align-items: center; gap: 12px; }
+#root .hmo-flash .hf-bolt { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: #ffd66b; animation: hfPulse 1.6s ease-in-out infinite; }
+#root .hmo-flash .hf-bolt svg { width: 26px; height: 26px; fill: #17142a; }
+@keyframes hfPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 214, 107, .55); } 50% { box-shadow: 0 0 0 10px rgba(255, 214, 107, 0); } }
+#root .hmo-flash .hf-tt { display: grid; gap: 2px; }
+#root .hmo-flash .hf-tt b { font-size: 1.35rem; line-height: 1.15; letter-spacing: .2px; color: #ffd66b; }
+#root .hmo-flash .hf-tt small { font-size: .86rem; color: #d9d4f5; }
+#root .hmo-flash .hf-clock { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#root .hmo-flash .hf-clock span { display: grid; justify-items: center; gap: 2px; padding: 8px 4px 7px; border-radius: 14px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+#root .hmo-flash .hf-clock b { font-size: 1.7rem; line-height: 1.05; font-weight: 800; font-variant-numeric: tabular-nums; color: #fff; }
+#root .hmo-flash .hf-clock i { font-style: normal; font-size: .74rem; color: #d9d4f5; }
+#root .hmo-flash .hf-left { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+#root .hmo-flash .hf-left i { display: block; height: 100%; width: 100%; border-radius: 6px; background: linear-gradient(90deg, #ffd66b, #ff9f5a); transition: width .8s linear; }
+#root .hmo-flash .hf-deal { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; font-size: .95rem; color: #fff; }
+#root .hmo-flash .hf-pr { display: inline-flex; align-items: baseline; gap: 8px; }
+#root .hmo-flash .hf-pr b { font-size: 1.35rem; color: #ffd66b; }
+#root .hmo-flash .hf-pr s { color: #b8b2d6; font-size: .9rem; }
+#root .hmo-flash .hf-pr em { font-style: normal; font-size: .8rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #ffd66b; color: #17142a; }
+#root .hmo-flash .hf-go { justify-self: stretch; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; border-radius: 999px; background: #ffd66b; color: #17142a; font: inherit; font-weight: 800; font-size: 1.05rem; cursor: pointer; }
+#root .hmo-flash .hf-go svg { width: 18px; height: 18px; }
+@media (min-width: 720px) { #root .hmo-flash { grid-template-columns: auto 1fr auto; align-items: center; padding: 18px 22px; }
+  #root .hmo-flash .hf-left, #root .hmo-flash .hf-deal { grid-column: 1 / -1; }
+  #root .hmo-flash .hf-go { justify-self: end; padding: 0 26px; grid-column: 3; grid-row: 1; } }
+@media (prefers-reduced-motion: reduce) { #root .hmo-flash .hf-bolt { animation: none; } }
+.hmo-edbar .hmo-edfs { font-size: .82rem; opacity: .9; margin-left: 6px; }

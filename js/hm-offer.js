@@ -93,6 +93,11 @@ const SIX = { bv: ['রূপন্তি', 'কেতাব', 'এস ইউ �
 // Text editing by the owner, right on the page: every marked text (data-ed) can be changed; the changes are
 // kept in config/offerText.hm and shown to everyone (Bangla page; the English page keeps its English).
 let TX = {}; let draft = {}; let editing = false;
+// The flash sale (2 days): it ends at a real time, kept with the page's texts as hm.__flash (ms; '0' = off).
+// When it has ended the strip goes away by itself; the owner starts a new one from the edit bar.
+const FLASH_FIRST = Date.UTC(2026, 11, 27, 18, 0, 0); // 28 Dec 2026, 00:00 Dhaka (today + tomorrow)
+const FLASH_LEN = 2 * 864e5;
+const flashEnd = () => { const x = TX.__flash; if (x === '0' || x === 0) return 0; return +x || FLASH_FIRST; };
 const SAFE = /<(?!\/?(b|i|em|mark|small|br)\s*\/?>)[^>]*>/gi;
 const clean = (h) => String(h || '').replace(SAFE, '').replace(/\s+/g, ' ').trim().slice(0, 1500);
 const txt = (k, def) => (isEn() ? def : k in draft ? (draft[k] ?? def) : (TX[k] ?? def));
@@ -209,6 +214,24 @@ export async function renderHmOffer() {
       <span class="hmo-ot"><b>${E(`o_${key}_t`, title)}</b><small>${E(`o_${key}_s`, sub)}</small></span>
       <span class="hmo-pr"><b>${tk(now)}</b>${was > now ? `<span class="hmo-was"><s>${tk(was)}</s><em class="hmo-off">${off(now, was)}% কম</em></span>` : ''}</span>${incHtml(inc)}</button>`;
 
+  // flash sale: a live countdown, the best deal of the page with its saving, and a button that picks it
+  function flashHtml() {
+    const end = flashEnd();
+    if (!end || end <= Date.now()) return '';
+    const v = st.ver;
+    const now = price(vid(ALL_SET, v)) + price(WITH.both), was = mrpOf(vid(ALL_SET, v)) + price(COURSE.both);
+    const en = isEn();
+    const u = en ? ['days', 'hrs', 'min', 'sec'] : ['দিন', 'ঘণ্টা', 'মিনিট', 'সেকেন্ড'];
+    return `<section class="hmo-flash" id="hmoFlash" data-end="${end}">
+      <div class="hf-hd"><span class="hf-bolt" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></svg></span>
+        <span class="hf-tt"><b>${en ? 'Flash Sale' : 'ফ্ল্যাশ সেল'}</b><small>${en ? 'Only for 2 days · ends in' : 'মাত্র ২ দিনের অফার · শেষ হতে বাকি'}</small></span></div>
+      <div class="hf-clock" role="timer">${['d', 'h', 'm', 's'].map((k, i) => `<span><b data-u="${k}">00</b><i>${u[i]}</i></span>`).join('')}</div>
+      <div class="hf-left"><i id="hfBar"></i></div>
+      <div class="hf-deal"><span>${en ? '4 books + video course for both papers' : '৪টি বই + দুই পত্রের ভিডিও কোর্স'}</span>
+        <span class="hf-pr"><b>${tk(now)}</b>${was > now ? `<s>${tk(was)}</s><em>${off(now, was)}% ${en ? 'off' : 'কম'}</em>` : ''}</span></div>
+      <button type="button" class="hf-go" id="hfGo">${en ? 'Grab the offer' : 'অফারটা নাও'} ${ic('next')}</button>
+    </section>`;
+  }
   st.f = st.f || {};
   const fv = (k, dflt) => (st.f[k] != null ? st.f[k] : dflt || '');
   let drawn = false;
@@ -262,7 +285,7 @@ export async function renderHmOffer() {
             <span class="hmo-dgo">${isEn() ? 'Start reading' : 'পড়া শুরু করুন'} ${ic('next')}</span></span>
         </button>
       </section>
-
+      ${flashHtml()}
       <section class="hmo-step">
         <h2><i>১</i> ${E('st1', 'তোমার ভার্সন বেছে নাও')}</h2>
         <div class="hmo-ver" role="radiogroup">${Object.entries(VER).map(([k, n]) => `<button type="button" role="radio" aria-checked="${st.ver === k}" class="${st.ver === k ? 'on' : ''}" data-ver="${k}">${n}</button>`).join('')}</div>
@@ -385,6 +408,14 @@ export async function renderHmOffer() {
     $$('[data-ver]').forEach((b) => b.onclick = () => { st.ver = b.dataset.ver; save(); if ((st.ver === 'ev') !== isEn()) followVersion(st.ver === 'ev' ? 'en' : 'bn', { chosen: true }); else draw(); });
     $('#hDemo').onclick = () => pickDemo();
     $$('[data-tab]').forEach((b) => b.onclick = () => { st.tab = b.dataset.tab; draw(); });
+    flashTick();
+    if ($('#hfGo')) $('#hfGo').onclick = () => {
+      an.hit('hm_flash_go', { always: true });
+      if (st.tab !== 'combo') { st.tab = 'combo'; draw(); }
+      const b = $('[data-k="combo:all"]');
+      if (b && !b.classList.contains('on')) b.click();
+      const t = $('[data-k="combo:all"]'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
     $$('[data-clear]').forEach((b) => b.onclick = () => { st[b.dataset.clear] = 'none'; draw(); });
     $$('[data-c]').forEach((c) => c.onchange = () => { st[c.dataset.c] = c.checked; draw(); });
     $$('[data-tc]').forEach((c) => c.onchange = () => {
@@ -457,14 +488,43 @@ export async function renderHmOffer() {
     $$('[data-dv]', md.el).forEach((b) => b.onclick = () => { dv = b.dataset.dv; list(); });
     list();
   }
+  function flashTick() {
+    clearInterval(window.__hmFlashT);
+    const el = $('#hmoFlash'); if (!el) return;
+    const end = +el.dataset.end;
+    const two = (n) => (isEn() ? String(n).padStart(2, '0') : toBn(String(n).padStart(2, '0')));
+    const step = () => {
+      const box = document.getElementById('hmoFlash');
+      if (!box) { clearInterval(window.__hmFlashT); return; }
+      const left = end - Date.now();
+      if (left <= 0) { clearInterval(window.__hmFlashT); box.hidden = true; return; }
+      const sec = Math.floor(left / 1000);
+      const val = { d: Math.floor(sec / 86400), h: Math.floor(sec / 3600) % 24, m: Math.floor(sec / 60) % 60, s: sec % 60 };
+      for (const k of Object.keys(val)) { const b = box.querySelector(`[data-u="${k}"]`); if (b) b.textContent = two(val[k]); }
+      const bar = box.querySelector('#hfBar'); if (bar) bar.style.width = `${Math.max(3, Math.min(100, (left / FLASH_LEN) * 100))}%`;
+    };
+    step();
+    window.__hmFlashT = setInterval(step, 1000);
+  }
   if (X.staff) editBar();
+  // the owner sees when the sale ends, and can start a fresh 2 days or stop it
+  function flashCtl() {
+    const end = flashEnd(); const on = end > Date.now();
+    const when = on ? new Date(end).toLocaleString('bn-BD', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+    return `<span class="hmo-edfs">⚡ ${on ? `সেল শেষ: ${when}` : 'ফ্ল্যাশ সেল বন্ধ'}</span><button type="button" class="btn small ghost" id="edFlash">${on ? 'আবার ২ দিন' : '২ দিনের সেল চালু'}</button>${on ? '<button type="button" class="btn small ghost" id="edFlashOff">বন্ধ</button>' : ''}`;
+  }
   function editBar() {
     let bar = document.getElementById('hmoEd');
     if (!bar) { bar = document.createElement('div'); bar.id = 'hmoEd'; bar.className = 'hmo-edbar'; document.body.appendChild(bar); }
     const n = Object.keys(draft).length;
     bar.innerHTML = editing
       ? `<span>${ic('edit')} লেখায় চাপো, বদলাও${n ? ` · ${toBn(n)}টি বদল` : ''}</span><button type="button" class="btn small" id="edSave" ${n ? '' : 'disabled'}>সেভ করো</button><button type="button" class="btn small ghost" id="edStop">শেষ</button><button type="button" class="linkbtn small" id="edReset">সব আগের লেখায়</button>`
-      : `<button type="button" class="btn small" id="edGo">${ic('edit')} লেখা এডিট</button>`;
+      : `<button type="button" class="btn small" id="edGo">${ic('edit')} লেখা এডিট</button>${flashCtl()}`;
+    const fsave = async (val, msg) => {
+      try { const hm = { ...TX, __flash: String(val) }; await X.S.setOne('config', 'offerText', { hm, updatedAt: Date.now() }, true); TX = hm; toast(msg, 'ok'); editBar(); draw(); } catch (e) { toast(e.message, 'bad'); }
+    };
+    if ($('#edFlash', bar)) $('#edFlash', bar).onclick = () => fsave(Date.now() + FLASH_LEN, 'ফ্ল্যাশ সেল চালু — আজ থেকে ২ দিন');
+    if ($('#edFlashOff', bar)) $('#edFlashOff', bar).onclick = () => { if (confirm('ফ্ল্যাশ সেল এখনই বন্ধ হবে। নিশ্চিত?')) fsave(0, 'ফ্ল্যাশ সেল বন্ধ'); };
     const go = (on) => { editing = on; document.body.classList.toggle('hmo-editing', on); editBar(); };
     if ($('#edGo', bar)) $('#edGo', bar).onclick = () => { if (isEn()) return toast('বাংলা ভাষায় এডিট করো (EN বোতাম বন্ধ করে)', 'bad'); go(true); };
     if ($('#edStop', bar)) $('#edStop', bar).onclick = () => { if (Object.keys(draft).length && !confirm('সেভ না করা বদল বাদ যাবে। শেষ করবে?')) return; draft = {}; go(false); draw(); };

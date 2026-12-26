@@ -3,7 +3,7 @@ import { onlineBonus } from './ui.js';
 // (video, sheet, sample questions) work right here; a locked lesson opens the buying window.
 import { $, $$, esc, toBn, toast, modal, ic, icon, once, embedUrl, fmtDate } from './ui.js';
 import { payDirect } from './directpay.js';
-import { LEVELS, CTYPES, outlineOf, flat, priceNow, oldPrice, couponId, courseRef, billingText } from './course-data.js';
+import { LEVELS, CTYPES, outlineOf, flat, classCount, priceNow, oldPrice, couponId, courseRef, billingText } from './course-data.js';
 import * as pixel from './pixel.js';
 import { isReferCode } from './coupon.js';
 import { qText, qOpt, qExpl } from './course-extra.js';
@@ -32,7 +32,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
   const off = () => (base() > price() ? Math.round(((base() - price()) / base()) * 100) : 0);
   const priceHtml = () => `<b class="cp-now">${price() ? fmtTk(price()) : 'ফ্রি'}</b>${off() ? ` <s>${fmtTk(base())}</s> <span class="cp-off">${toBn(off())}% ছাড়</span>` : ''}`;
   const buyText = () => (price() ? `কোর্সটি কিনুন — ${fmtTk(price())}` : 'ফ্রিতে এনরোল করুন');
-  const facts = [[ic('video'), `${toBn(all.length || c.lessonsCount || 0)}টি ক্লাস`], c.hours ? [ic('clock'), `${toBn(c.hours)} ঘণ্টা`] : null, all.some((l) => l.hasPdf) ? [ic('file'), `${toBn(all.filter((l) => l.hasPdf).length)}টি লেকচার শিট`] : null, all.some((l) => l.hasQuiz) ? [ic('exam'), `${toBn(all.filter((l) => l.hasQuiz).length)}টি পরীক্ষা`] : null, c.type === 'live' ? [ic('calendar'), 'লাইভ ক্লাস'] : null, c.certificate ? [ic('medal'), 'সার্টিফিকেট'] : null].filter(Boolean);
+  const facts = [[ic('video'), `${toBn(classCount(all) || c.lessonsCount || 0)}টি ক্লাস`], c.hours ? [ic('clock'), `${toBn(c.hours)} ঘণ্টা`] : null, all.some((l) => l.hasPdf) ? [ic('file'), `${toBn(all.filter((l) => l.hasPdf).length)}টি লেকচার শিট`] : null, all.some((l) => l.hasQuiz) ? [ic('exam'), `${toBn(all.filter((l) => l.hasQuiz).length)}টি পরীক্ষা`] : null, c.type === 'live' ? [ic('calendar'), 'লাইভ ক্লাস'] : null, c.certificate ? [ic('medal'), 'সার্টিফিকেট'] : null].filter(Boolean);
   const list = (title, arr) => ((arr || []).length ? `<div class="card"><h3>${title}</h3><ul class="bk-hl two">${arr.map((h) => `<li>${ic('check')} ${esc(h)}</li>`).join('')}</ul></div>` : '');
   const lesson = (l) => {
     const open = canPlay(l);
@@ -54,7 +54,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
         <div class="cp-cta">${free.length ? `<button class="btn" id="fp">${PLAY} ফ্রি প্রিভিউ দেখুন</button>` : ''}${c.trailer ? `<button class="btn ghost" id="tr">${ic('video')} পরিচিতি ভিডিও</button>` : ''}<button class="btn ghost" id="shr">${ic('send')} শেয়ার</button></div></section>
       ${facts.length ? `<div class="card cp-get"><h3>এই কোর্সে যা পাবে</h3><ul>${facts.map(([i, t]) => `<li><span>${i}</span>${t}</li>`).join('')}</ul><p>${ic('check')} পেমেন্টের সাথে সাথে চালু · ${ic('lock')} নিরাপদ পেমেন্ট · ${ic('chat')} WhatsApp সাপোর্ট</p></div>` : ''}
       ${freeStrip}
-      ${secs.length ? `<div class="card cp-cur"><h3>কোর্স কারিকুলাম</h3><p class="small muted">${toBn(secs.length)}টি অধ্যায় · ${toBn(all.length)}টি ক্লাস${all.some((l) => l.dur) ? ` · ${hhmm(all.reduce((a, l) => a + (l.dur || 0), 0))}` : ''}${free.length ? ` · ${toBn(free.length)}টি ফ্রিতে দেখা যায়` : ''}</p>${secs.map((s, i) => `<details class="sec cp-sec" ${i === 0 || s.lessons.some(canPlay) ? 'open' : ''}><summary><span class="grow">${esc(s.t || 'ক্লাস')}</span><small class="muted">${toBn(s.lessons.length)}টি${s.lessons.some((l) => l.dur) ? ` · ${hhmm(s.lessons.reduce((a, l) => a + (l.dur || 0), 0))}` : ''}</small></summary>${s.lessons.map(lesson).join('')}</details>`).join('')}</div>` : ''}${steps}
+      ${secs.length ? `<div class="card cp-cur"><h3>কোর্স কারিকুলাম</h3><p class="small muted">${toBn(secs.length)}টি অধ্যায় · ${toBn(classCount(all))}টি ক্লাস${all.some((l) => l.dur) ? ` · ${hhmm(all.reduce((a, l) => a + (l.dur || 0), 0))}` : ''}${free.length ? ` · ${toBn(free.length)}টি ফ্রিতে দেখা যায়` : ''}</p>${secs.map((s, i) => `<details class="sec cp-sec" ${i === 0 || s.lessons.some(canPlay) ? 'open' : ''}><summary><span class="grow">${esc(s.t || 'ক্লাস')}</span><small class="muted">${toBn(s.lessons.length)}টি${s.lessons.some((l) => l.dur) ? ` · ${hhmm(s.lessons.reduce((a, l) => a + (l.dur || 0), 0))}` : ''}</small></summary>${s.lessons.map(lesson).join('')}</details>`).join('')}</div>` : ''}${steps}
       ${inc.length ? `<div class="card"><h3>এই প্যাকেজে যা আছে (${toBn(inc.length)}টি কোর্স)</h3><div class="course-grid">${inc.map(courseCard).join('')}</div></div>` : ''}
       ${list('এই কোর্সে যা শিখবে', c.highlights)}${list('কাদের জন্য', c.forWhom)}${list('শুরু করতে যা লাগবে', c.requirements)}
       ${c.desc ? `<div class="card"><h3>কোর্স সম্পর্কে</h3><p class="pre">${esc(c.desc)}</p></div>` : ''}

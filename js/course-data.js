@@ -17,8 +17,11 @@ export function outlineOf(c) {
   if (typeof o[0] === 'string') return [{ t: '', lessons: o.map((t, i) => ({ id: `l0_${i}`, title: t })) }];
   return o.map((s) => ({ t: s.s || '', lessons: (s.l || []).map((x) => ({ id: x.id, title: x.t, dur: x.d, free: x.free, video: x.v, hasQuiz: x.q, hasPdf: x.p, hasTask: x.a, pdfUrl: x.f, quiz: x.z })) }));
 }
-export const publicOutline = (secs) => secs.map((s) => ({ s: s.t, l: s.lessons.map((l) => ({ id: l.id, t: l.title, d: l.dur || 0, free: !!l.free, q: !!((l.quiz || []).length || l.qcount), p: !!l.pdf, a: !!l.task, ...(l.free && l.video ? { v: l.video } : {}), ...(l.free && l.pdf ? { f: l.pdf } : {}), ...(l.free && (l.quiz || []).length ? { z: l.quiz.slice(0, 10) } : {}) })) }));
+export const publicOutline = (secs) => secs.map((s) => ({ s: s.t, l: s.lessons.map((l) => ({ id: l.id, t: l.title, d: l.dur || 0, free: !!l.free, q: !!((l.quiz || []).length || l.qcount), ...(l.chapterExam || l.examOnly ? { x: 1 } : {}), p: !!l.pdf, a: !!l.task, ...(l.free && l.video ? { v: l.video } : {}), ...(l.free && l.pdf ? { f: l.pdf } : {}), ...(l.free && (l.quiz || []).length ? { z: l.quiz.slice(0, 10) } : {}) })) }));
 export const flat = (secs) => secs.flatMap((s) => s.lessons);
+// a lesson that is only an exam (a chapter's full exam or a model test) is not a class
+export const isExamOnly = (l) => !!(l && (l.x || l.chapterExam || l.examOnly || /(?:c\d+full|mt\d+)$/.test(l.id || '')));
+export const classCount = (all) => all.filter((l) => !isExamOnly(l)).length;
 
 // price right now: the offer price while its deadline has not passed
 // a flash sale for each student: flashPrice for flashHours from the moment they first opened the course
