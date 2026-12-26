@@ -101,3 +101,58 @@ export function campaign() {
 export const adName = () => { campaign(); return sessionStorage.getItem('orbit_ad') || ''; };
 // a short key for any campaign name (Bangla too): the counters store numbers under it
 export function cmpKey(name) { let h = 5381; for (const ch of String(name)) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(36); }
+
+// ---------------- an ad landing page: people, devices, hours, how far they read, which ad ----------------
+// Counters under a short page prefix p (hm = the Higher Math offer), all per Bangladesh day:
+//  {p}u_d  a person (this browser) seen today, once a day   {p}u_n  first time ever   {p}u_r  came back on a new day
+//  {p}v_mob/desk, {p}v_and/ios/oth, {p}v_fbapp/web          the device, once a session
+//  {p}h_00..23                                              the hour the visit started
+//  {p}s_25/50/75/100, {p}t_10/30/60/180                     how far down they scrolled, how long the page stayed open
+//  {p}c_<campaign>, {p}a_<ad>, {p}p_<placement>             from the ad link (utm_campaign, utm_content, utm_term)
+// A campaign or ad name of plain letters is kept readable (spaces become _); any other name becomes a short code.
+export const landKey = (name) => { const t = String(name || '').trim().replace(/\s+/g, '_'); return /^[A-Za-z0-9_-]{1,28}$/.test(t) ? t : 'x' + cmpKey(name); };
+export const placement = () => { campaign(); let v = sessionStorage.getItem('orbit_pl'); if (v === null) { v = pick(/[?&]utm_term=([^&#]+)/i); sessionStorage.setItem('orbit_pl', v); } return v; };
+export function trackLanding(p) {
+  if (staffSeen()) return;
+  const d = day();
+  const K = `orbit_lv_${p}`;
+  let s = {}; try { s = JSON.parse(localStorage.getItem(K) || '{}'); } catch { s = {}; }
+  if (s.last !== d) {
+    hit([`${p}u_d`, s.first ? `${p}u_r` : `${p}u_n`], { always: true });
+    if (!s.first) s.first = d;
+    s.last = d; s.days = (s.days || 0) + 1;
+    try { localStorage.setItem(K, JSON.stringify(s)); } catch { /* private mode */ }
+  }
+  const ua = navigator.userAgent || '';
+  const hr = String(new Date(Date.now() + 216e5).getUTCHours()).padStart(2, '0');
+  hit([`${p}v_${/Mobi|Android|iPhone|iPad/i.test(ua) ? 'mob' : 'desk'}`, `${p}v_${/iPhone|iPad|iPod/i.test(ua) ? 'ios' : /Android/i.test(ua) ? 'and' : 'oth'}`, `${p}v_${/FBAN|FBAV|FB_IAB|FBIOS|Instagram/i.test(ua) ? 'fbapp' : 'web'}`, `${p}h_${hr}`]);
+  const cm = campaign(); const ad = adName(); const pl = placement();
+  const tags = [cm && `${p}c_${landKey(cm)}`, ad && `${p}a_${landKey(ad)}`, pl && `${p}p_${landKey(pl)}`].filter(Boolean);
+  if (tags.length) hit(tags);
+  // how far down: the deepest quarter reached, once a session each
+  const mark = { 25: 0, 50: 0, 75: 0, 100: 0 };
+  const onScroll = () => {
+    const h = document.documentElement.scrollHeight - innerHeight; if (h <= 0) return;
+    const at = (scrollY / h) * 100;
+    for (const q of [25, 50, 75, 100]) if (!mark[q] && at >= q - 2) { mark[q] = 1; hit(`${p}s_${q}`); }
+    if (mark[100]) removeEventListener('scroll', onScroll);
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  // how long the page stays open and in front
+  let shown = 0; let last = Date.now();
+  const tick = setInterval(() => {
+    if (!location.hash.startsWith(`#/${p}`) && !location.pathname.startsWith(`/${p}`)) { clearInterval(tick); removeEventListener('scroll', onScroll); return; }
+    if (document.visibilityState === 'visible') shown += (Date.now() - last) / 1000;
+    last = Date.now();
+    for (const sec of [10, 30, 60, 180]) if (shown >= sec) hit(`${p}t_${sec}`);
+    if (shown >= 180) clearInterval(tick);
+  }, 2000);
+}
+// a lead or an order from a landing page, by campaign and ad
+export function landingGoal(p, kind, total) {
+  const cm = campaign(); const ad = adName();
+  const ks = [cm && `${p}c${kind}_${landKey(cm)}`, ad && `${p}a${kind}_${landKey(ad)}`].filter(Boolean);
+  if (ks.length) hit(ks, { always: kind === 'o' });
+  if (kind === 'o' && total && cm) hit(`${p}cr_${landKey(cm)}`, { n: Math.round(total), always: true });
+}
+

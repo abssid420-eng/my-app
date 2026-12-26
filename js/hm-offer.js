@@ -223,6 +223,7 @@ export async function renderHmOffer() {
   an.hit('hm_offer_open', { always: true });
   const ch = an.channel();
   an.hit(['hmf_open', `hmf_open_${ch}`]);
+  an.trackLanding('hm');
 
   const off = (now, was) => toBn(Math.round((1 - now / was) * 100));
   const INC_IC = { m: 'book', s: 'checkCircle', v: 'play' };
@@ -473,7 +474,7 @@ export async function renderHmOffer() {
     // (InitiateCheckout with the hashed number when advanced matching is on) so an ad can find them again
     if (X.S) watchLead(X.S, $('#hn'), $('#hp'), () => ({ title: lines.map((id) => (P[id] ? P[id].title : id)).join(', ') || 'উচ্চতর গণিত কম্বাইন্ড বুক (কিছু বাছেনি)', value: sub, src: 'hm-offer' }), (d) => {
       pixel.setUser({ phone: d.phone, name: d.name, district: $('#hd').value.trim() });
-      if (!window.__hmLeadSent) { window.__hmLeadSent = 1; an.hit(['hmf_lead', `hmf_lead_${ch}`]); pixel.checkout(lines.map((id) => ({ id, qty: 1, price: price(id) })), sub); pixel.lead('hm-offer', sub); }
+      if (!window.__hmLeadSent) { window.__hmLeadSent = 1; an.hit(['hmf_lead', `hmf_lead_${ch}`]); an.landingGoal('hm', 'l'); pixel.checkout(lines.map((id) => ({ id, qty: 1, price: price(id) })), sub); pixel.lead('hm-offer', sub); }
     });
     // a choice changed after the number was typed: the kept entry shows the new choice
     if ($('#hp').value && $('#hn').value && lines.length) $('#hp').dispatchEvent(new Event('blur'));
@@ -488,6 +489,7 @@ export async function renderHmOffer() {
       const payment = payNow();
       const done = await placeGuestOrder({ ...f, items, fee: total().fee, payment, ...(payment === 'advance' ? { trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), src: 'hm-offer' });
       if (!done) return;
+      an.landingGoal('hm', 'o', done.total);
       sessionStorage.removeItem('hm_offer');
       // online: straight to the payment page; the course opens as soon as the payment is confirmed
       if (payment === 'advance' && await goPay('guestOrders', done.id)) return;

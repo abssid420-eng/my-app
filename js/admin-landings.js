@@ -53,6 +53,8 @@ export async function renderLandings(v, { S, builder }) {
     <div id="alBuilder"><div class="spinner"></div></div>`;
   $$('[data-copy]', v).forEach((b) => b.onclick = () => copy(b.dataset.copy));
   for (const o of OFFERS) {
+    // the Higher Math offer has its full report (unique people, devices, hours, ads, spend)
+    if (o.id === 'hm') { const el = $(`#aln_${o.id}`, v); if (el) el.remove(); const fe0 = $(`#alf_${o.id}`, v); const wrap = document.createElement('div'); wrap.className = 'card hr-card'; wrap.innerHTML = '<h3 class="al-h" style="margin-top:0">উচ্চতর গণিত অফারের অ্যাড রিপোর্ট</h3><div class="hr-body"></div>'; fe0.closest('.al-card').after(wrap); fe0.remove(); import('./admin-hmreport.js').then((m) => m.renderHmReport($('.hr-body', wrap), S)).catch((e) => { const fe = $('.hr-body', v); if (fe) fe.innerHTML = `<p class="small muted">রিপোর্ট খোলা যায়নি: ${esc(e.message)}</p>`; }); continue; }
     numbers(S, o).then((n) => {
       const el = $(`#aln_${o.id}`, v); if (!el) return;
       el.innerHTML = `<span><b>${toBn(n.visits)}</b><small>ভিজিট (৩০ দিন)</small></span><span><b>${toBn(n.today)}</b><small>আজ</small></span>

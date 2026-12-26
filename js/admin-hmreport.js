@@ -1,0 +1,216 @@
+// The Higher Math offer page (#/hm): the full ad report for the owner.
+// Everything here comes from our own data — the daily counters (stats/{day}.c, written by analytics.js),
+// the orders the page made (guestOrders, src hm-offer), the numbers left on its form (leads) and the
+// ad spend the owner types in (ledgerCfg/adspend, owner only). Facebook's own numbers (impressions,
+// clicks, spend) need the Facebook account itself, so spend is typed here and the ad link carries
+// utm_campaign / utm_content / utm_term so each visit, lead and order is tied to its campaign, ad and placement.
+import { $, $$, esc, toBn, toast, ic } from './ui.js';
+import { cmpKey, landKey } from './analytics.js';
+
+const P = 'hm';
+const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
+const bdDay = (back) => new Date(Date.now() + 216e5 - back * 864e5).toISOString().slice(0, 10);
+const bdOf = (t) => new Date((t || 0) + 216e5).toISOString().slice(0, 10);
+const pc = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
+const pcS = (a, b) => `${toBn(pc(a, b))}%`;
+const DAYS = [[7, '৭ দিন'], [14, '১৪ দিন'], [30, '৩০ দিন'], [90, '৯০ দিন']];
+const CH = { fbad: 'Facebook অ্যাড', fb: 'Facebook (পোস্ট/শেয়ার)', direct: 'সরাসরি লিংক', google: 'Google অ্যাড', search: 'গুগল সার্চ', youtube: 'YouTube', refer: 'রেফার', other: 'অন্য অ্যাড' };
+const PK = { combo_mains: 'দুই পত্রের মূল বই', combo_books: 'মূল বই + সমাধান (দুই পত্র)', combo_all: '৪টি বই + কোর্স', p1_main: '১ম পত্র মূল বই', p1_sol: '১ম পত্র সমাধান', p1_both: '১ম পত্র মূল + সমাধান', p2_main: '২য় পত্র মূল বই', p2_sol: '২য় পত্র সমাধান', p2_both: '২য় পত্র মূল + সমাধান', course_c1: '১ম পত্র কোর্স', course_c2: '২য় পত্র কোর্স', course_both: 'দুই পত্রের কোর্স' };
+const PARAMS = 'utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&utm_term={{placement}}';
+let range = 30;
+
+async function load(S, days) {
+  const back = days * 2; // the period before, for the change
+  const [stats, orders, leads, spendDoc, app] = await Promise.all([
+    Promise.all(Array.from({ length: back }, (_, i) => S.getOne('stats', bdDay(i)).catch(() => null))),
+    S.list('guestOrders', 'src', 'hm-offer').catch(() => []),
+    S.list('leads').catch(() => []),
+    S.getOne('ledgerCfg', 'adspend').catch(() => null),
+    S.getOne('config', 'app').catch(() => null),
+  ]);
+  return { stats, orders, leads: leads.filter((l) => (l.src || '') === 'hm-offer'), spend: ((spendDoc || {})[P]) || {}, cmpSpend: (app || {}).cmpSpend || {} };
+}
+
+function sums(stats, from, to) {
+  const c = {};
+  for (const d of stats.slice(from, to)) for (const [k, n] of Object.entries((d && d.c) || {})) c[k] = (c[k] || 0) + n;
+  return c;
+}
+
+export async function renderHmReport(box, S) {
+  box.innerHTML = '<div class="spinner"></div>';
+  let D;
+  try { D = await load(S, Math.max(...DAYS.map(([d]) => d))); } catch (e) { box.innerHTML = `<p class="small muted">রিপোর্ট আনা যায়নি: ${esc(e.message)}</p>`; return; }
+  const draw = () => { box.innerHTML = html(D, range); wire(box, S, D, draw); };
+  draw();
+}
+
+function html(D, days) {
+  const c = sums(D.stats, 0, days); const prev = sums(D.stats, days, days * 2);
+  const g = (k, x = c) => x[k] || 0;
+  const since = Date.now() - days * 864e5; const since2 = Date.now() - days * 2 * 864e5;
+  const live = (o) => o.status !== 'cancelled';
+  const os = D.orders.filter((o) => (o.createdAt || 0) >= since); const osL = os.filter(live);
+  const osP = D.orders.filter((o) => (o.createdAt || 0) >= since2 && (o.createdAt || 0) < since).filter(live);
+  const rev = (l) => l.reduce((a, o) => a + (o.total || 0), 0);
+  const leads = D.leads.filter((l) => (l.at || 0) >= since);
+  const leadN = Math.max(c.hmf_lead || 0, leads.length); const leadP = Math.max(prev.hmf_lead || 0, D.leads.filter((l) => (l.at || 0) >= since2 && (l.at || 0) < since).length);
+  const spendIn = (a, b) => Object.entries(D.spend).filter(([d]) => d >= bdDay(b - 1) && d <= bdDay(a)).reduce((s, [, v]) => s + (+v || 0), 0);
+  const spend = spendIn(0, days); const spendP = spendIn(days, days * 2);
+  const people = g(`${P}u_d`) ; const peopleNew = g(`${P}u_n`); const peopleBack = g(`${P}u_r`);
+  const visits = g('hmf_open');
+  const tracked = people > 0; // the people counters started on 26 December
+  const sales = rev(osL); const aov = osL.length ? sales / osL.length : 0;
+  const delta = (now, was) => { if (!was) return ''; const d = Math.round(((now - was) / was) * 100); return `<em class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${toBn(Math.abs(d))}%</em>`; };
+  const spark = (vals, col) => { const mx = Math.max(1, ...vals); const n = vals.length; if (n < 2) return ''; const pts = vals.map((v, i) => `${(i / (n - 1)) * 100},${28 - (v / mx) * 26}`).join(' '); return `<svg class="hr-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,30 ${pts} 100,30" fill="${col}" fill-opacity=".12" stroke="none"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`; };
+  const hero = (label, val, now, was, vals, col, tip) => `<div class="hr-hk" style="--c:${col}" ${tip ? `title="${esc(tip)}"` : ''}><small>${label}</small><b>${val}</b>${delta(now, was) || '<em class="flat">আগের সময়ের সাথে তুলনা নেই</em>'}${spark(vals, col)}</div>`;
+  const kpi = (label, val, now, was, tip) => `<div class="hr-kpi" ${tip ? `title="${esc(tip)}"` : ''}><small>${label}</small><b>${val}</b>${delta(now, was) || '<em class="flat">—</em>'}</div>`;
+
+  // ---- by day: people (or visits before people were counted) and orders
+  const byDay = Array.from({ length: days }, (_, i) => { const d = D.stats[days - 1 - i]; const cc = (d && d.c) || {}; const day = bdDay(days - 1 - i); return { day, p: cc[`${P}u_d`] || 0, v: cc.hmf_open || 0, o: D.orders.filter(live).filter((o) => bdOf(o.createdAt) === day).length, r: rev(D.orders.filter(live).filter((o) => bdOf(o.createdAt) === day)), s: +D.spend[day] || 0 }; });
+  const peak = Math.max(1, ...byDay.map((x) => Math.max(x.p, x.v)));
+  const peakO = Math.max(1, ...byDay.map((x) => x.o));
+  const W = 640; const H = 160; const bw = W / days;
+  const bars = byDay.map((x, i) => { const hP = (x.p / peak) * (H - 20); const hV = (x.v / peak) * (H - 20); const lbl = `${x.day.slice(8)}/${x.day.slice(5, 7)}: ${toBn(x.p)} জন মানুষ · ${toBn(x.v)} ভিজিট · ${toBn(x.o)} অর্ডার${x.s ? ` · খরচ ${fmtTk(x.s)}` : ''}`;
+    return `<g><title>${lbl}</title><rect x="${i * bw + 1}" y="${H - hV}" width="${Math.max(1, bw - 2)}" height="${hV}" rx="2" fill="#d9d4fb"/><rect x="${i * bw + 1}" y="${H - hP}" width="${Math.max(1, bw - 2)}" height="${hP}" rx="2" fill="#6d5df6"/>${x.o ? `<circle cx="${i * bw + bw / 2}" cy="${H - 8 - (x.o / peakO) * (H * 0.45)}" r="${Math.min(6, Math.max(3.5, bw / 4))}" fill="#e4572e" stroke="var(--card)" stroke-width="2"/>` : ''}<rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/></g>`; }).join('');
+  const ticks = byDay.map((x, i) => (i % Math.ceil(days / 7) === 0 || i === days - 1 ? `<text x="${i * bw + bw / 2}" y="${H + 14}" text-anchor="middle">${toBn(+x.day.slice(8))}/${toBn(+x.day.slice(5, 7))}</text>` : '')).join('');
+
+  // ---- the steps
+  const f = [['পাতা খুলেছে (ভিজিট)', g('hmf_open'), 'প্রতিবার পাতা খোলা'], ['কিছু বেছেছে', g('hmf_pick'), 'কোনো বই/কোর্সে চাপ দিয়েছে'], ['অর্ডার ফর্ম পর্যন্ত এসেছে', g('hmf_form'), 'ফর্ম পর্দায় এসেছে'], ['নাম-নম্বর দিয়েছে', leadN, 'ফর্মে নাম আর সঠিক নম্বর লিখেছে'], ['অর্ডার করেছে', osL.length, 'বাতিল বাদে']];
+  const top = Math.max(1, f[0][1]);
+
+  // ---- people
+  const ret = pc(peopleBack, people);
+  const perPerson = people ? (visits / people) : 0;
+
+  // ---- devices, hours, reading
+  const share = (keys) => { const t = keys.reduce((a, [k]) => a + g(`${P}v_${k}`), 0); return keys.map(([k, n, col]) => ({ n, v: g(`${P}v_${k}`), p: pc(g(`${P}v_${k}`), t), col })); };
+  const stack = (title, parts) => { const t = parts.reduce((a, x) => a + x.v, 0); return `<div class="hr-stack"><div class="hr-stack-h"><b>${title}</b></div>${t ? `<div class="hr-bar">${parts.map((x) => (x.v ? `<i style="width:${x.p}%;background:${x.col}" title="${esc(x.n)}: ${toBn(x.v)} (${toBn(x.p)}%)"></i>` : '')).join('')}</div><div class="hr-leg">${parts.map((x) => `<span><i style="background:${x.col}"></i>${x.n} <b>${toBn(x.p)}%</b></span>`).join('')}</div>` : '<p class="small muted">এখনো ডেটা নেই</p>'}</div>`; };
+  const hours = Array.from({ length: 24 }, (_, h) => g(`${P}h_${String(h).padStart(2, '0')}`));
+  const hMax = Math.max(1, ...hours); const hBest = hours.indexOf(Math.max(...hours));
+  const oHours = Array.from({ length: 24 }, (_, h) => osL.filter((o) => new Date((o.createdAt || 0) + 216e5).getUTCHours() === h).length);
+  const hLabel = (h) => (h === 0 ? 'রাত ১২টা' : h < 12 ? `সকাল ${toBn(h)}টা` : h === 12 ? 'দুপুর ১২টা' : h < 17 ? `দুপুর ${toBn(h - 12)}টা` : h < 19 ? `বিকাল ${toBn(h - 12)}টা` : `রাত ${toBn(h - 12)}টা`);
+  const opened = Math.max(1, g('hmf_open'));
+  const scroll = [25, 50, 75, 100].map((q) => [q, g(`${P}s_${q}`)]);
+  const time = [[10, '১০ সেকেন্ড+'], [30, '৩০ সেকেন্ড+'], [60, '১ মিনিট+'], [180, '৩ মিনিট+']].map(([s2, n]) => [n, g(`${P}t_${s2}`)]);
+  const sessD = Math.max(1, g(`${P}v_mob`) + g(`${P}v_desk`));
+
+  // ---- campaigns, ads, placements, sources
+  const fromKeys = (pre) => { const out = {}; for (const [k, n] of Object.entries(c)) { if (k.startsWith(pre)) out[k.slice(pre.length)] = (out[k.slice(pre.length)] || 0) + n; } return out; };
+  const nameOf = {}; for (const o of D.orders) { if (o.cmp) { nameOf[landKey(o.cmp)] = o.cmp; nameOf['x' + cmpKey(o.cmp)] = o.cmp; } if (o.ad) { nameOf[landKey(o.ad)] = o.ad; } }
+  for (const n of Object.keys(D.cmpSpend)) nameOf[landKey(n)] = n;
+  const nice = (k) => esc(nameOf[k] || (k.startsWith('x') && k.length < 10 ? `(কোড ${k})` : k.replace(/_/g, ' ')));
+  const cv = fromKeys(`${P}c_`); const cl = fromKeys(`${P}cl_`); const co = fromKeys(`${P}co_`); const cr = fromKeys(`${P}cr_`);
+  const av = fromKeys(`${P}a_`); const al = fromKeys(`${P}al_`); const ao = fromKeys(`${P}ao_`);
+  const pv = fromKeys(`${P}p_`);
+  const cRows = Object.keys({ ...cv, ...co }).map((k) => { const sp = D.cmpSpend[nameOf[k]] || 0; return { k, v: cv[k] || 0, l: cl[k] || 0, o: co[k] || 0, r: cr[k] || 0, sp }; }).sort((a, b) => b.o - a.o || b.v - a.v);
+  const aRows = Object.keys({ ...av, ...ao }).map((k) => ({ k, v: av[k] || 0, l: al[k] || 0, o: ao[k] || 0 })).sort((a, b) => b.o - a.o || b.v - a.v).slice(0, 12);
+  const pRows = Object.entries(pv).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const chans = {};
+  for (const [k, n] of Object.entries(c)) { const m = k.match(/^hmf_(open|order|lead)_([a-z]+)$/); if (m) { chans[m[2]] = chans[m[2]] || { open: 0, lead: 0, order: 0 }; chans[m[2]][m[1]] += n; } }
+  const picks = Object.entries(fromKeys('hmf_pick_')).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const pickMax = Math.max(1, ...picks.map((x) => x[1]));
+
+  // ---- the orders themselves
+  const dist = {}; for (const o of osL) { const d = String(o.district || '—').trim(); dist[d] = (dist[d] || 0) + 1; }
+  const distRows = Object.entries(dist).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const items = {}; for (const o of osL) for (const it of o.items || []) { const t = String(it.title || it.id).replace(/^উচ্চতর গণিত\s*/, ''); items[t] = (items[t] || 0) + (it.qty || 1); }
+  const itemRows = Object.entries(items).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const pay = { cod: osL.filter((o) => o.payment !== 'advance').length, adv: osL.filter((o) => o.payment === 'advance').length };
+  const cancelled = os.length - osL.length;
+
+  // ---- what to do next, from the numbers
+  const tips = [];
+  if (!tracked) tips.push(['info', 'ইউনিক মানুষ, ডিভাইস, সময় আর কতটা পড়েছে — এগুলো আজ (২৬ ডিসেম্বর) থেকে গোনা শুরু হয়েছে। অ্যাড চালু হলে এক-দুই দিনেই এখানে ভরে যাবে।']);
+  if (g(`${P}s_50`) && g(`${P}s_50`) / opened < 0.35) tips.push(['bad', `পাতা খোলাদের মাত্র ${pcS(g(`${P}s_50`), opened)} অর্ধেক পর্যন্ত নেমেছে — অ্যাডের কথা আর পাতার শুরুর অংশ (ব্যানার, দাম) মিলছে কিনা দেখুন।`]);
+  if (g(`${P}t_10`) && g(`${P}t_10`) / opened < 0.5) tips.push(['bad', `${pcS(opened - g(`${P}t_10`), opened)} মানুষ ১০ সেকেন্ডের আগেই চলে গেছে — অ্যাডের অডিয়েন্স ঠিক আছে কিনা (বয়স ১৬–২০, HSC) দেখুন।`]);
+  const lostLeads = leads.filter((l) => !D.orders.some((o) => o.phone === l.phone)).length;
+  if (lostLeads) tips.push(['ok', `${toBn(lostLeads)} জন নাম-নম্বর দিয়ে অর্ডার করেনি — নিচের তালিকা থেকে আজই ফোন বা WhatsApp করুন, এরাই সবচেয়ে সহজ বিক্রি।`]);
+  if (hours.some((x) => x)) tips.push(['ok', `সবচেয়ে বেশি মানুষ আসে ${hLabel(hBest)}-র দিকে — অ্যাডের বাজেট এই সময়ে বেশি রাখলে ভালো।`]);
+  if (g(`${P}v_fbapp`) && pc(g(`${P}v_fbapp`), g(`${P}v_fbapp`) + g(`${P}v_web`)) > 60) tips.push(['info', `${pcS(g(`${P}v_fbapp`), g(`${P}v_fbapp`) + g(`${P}v_web`))} মানুষ Facebook-এর ভেতরের ব্রাউজারে পাতা খুলেছে — এরা লগইন ছাড়াই অর্ডার দিতে পারে, তাই ক্যাশ অন ডেলিভারি সবার আগে রাখা ঠিক আছে।`]);
+  if (spend && osL.length) tips.push([sales / spend >= 2 ? 'ok' : 'bad', `১ টাকা অ্যাড খরচে ${toBn((sales / spend).toFixed(1))} টাকা বিক্রি হয়েছে${sales / spend >= 2 ? ' — ভালো, বাজেট বাড়াতে পারেন।' : ' — খরচের তুলনায় বিক্রি কম; অ্যাড বা অডিয়েন্স বদলে দেখুন।'}`]);
+  if (spend && !osL.length) tips.push(['bad', `${fmtTk(spend)} খরচ হয়েছে কিন্তু এখনো অর্ডার আসেনি — কোন ধাপে মানুষ থেমে যাচ্ছে নিচের ধাপগুলোতে দেখুন।`]);
+  if (!cRows.length) tips.push(['info', 'কোন ক্যাম্পেইন/অ্যাড থেকে কত মানুষ এল জানতে অ্যাডের লিংকে নিচের "URL parameters" বসান।']);
+
+  const sec = (title, sub, body, cls = '') => `<section class="hr-sec ${cls}"><h4>${title}${sub ? ` <small>${sub}</small>` : ''}</h4>${body}</section>`;
+  const tbl = (head, rows) => `<div class="hr-tbw"><table class="hr-tb"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  const hbar = (label, n, max, extra = '') => `<div class="hr-hb"><span>${label}</span><i><b style="width:${Math.max(2, (n / Math.max(1, max)) * 100)}%"></b></i><em>${toBn(n)}${extra}</em></div>`;
+
+  return `<div class="hr">
+    <div class="hr-top"><div class="pills days">${DAYS.map(([d, n]) => `<button data-hr="${d}" class="${days === d ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <span class="small muted">আগের ${toBn(days)} দিনের সাথে তুলনা</span><button class="btn small ghost" data-hrcopy>${ic('copy')} রিপোর্ট কপি</button></div>
+    <div class="hr-hero">
+      ${hero('ইউনিক মানুষ', toBn(people), people, g(`${P}u_d`, prev), byDay.map((x) => x.p), '#6d5df6', 'একই ফোন/ব্রাউজার দিনে যতবারই খুলুক, ১ জন')}
+      ${hero('অর্ডার', toBn(osL.length), osL.length, osP.length, byDay.map((x) => x.o), '#e4572e', 'বাতিল বাদে')}
+      ${hero('বিক্রি', fmtTk(sales), sales, rev(osP), byDay.map((x) => x.r), '#1a7f4b', 'বাতিল বাদে')}
+      ${hero('ROAS', spend ? `${toBn((sales / spend).toFixed(1))}x` : '—', spend ? sales / spend : 0, spendP ? rev(osP) / spendP : 0, byDay.map((x) => (x.s ? x.r / x.s : 0)), '#d4a017', '১ টাকা অ্যাড খরচে কত টাকা বিক্রি')}
+    </div>
+    <div class="hr-groups">
+      <div class="hr-grp"><h5>${ic('users')} মানুষ</h5><div class="hr-kpis">
+        ${kpi('মোট ভিজিট', toBn(visits), visits, g('hmf_open', prev), 'প্রতিবার পাতা খোলা')}
+        ${kpi('নতুন মানুষ', toBn(peopleNew), peopleNew, g(`${P}u_n`, prev), 'এই প্রথম পাতাটা খুলেছে')}
+        ${kpi('ফিরে এসেছে', toBn(peopleBack), peopleBack, g(`${P}u_r`, prev), 'আগে দেখেছে, আরেক দিন আবার এসেছে')}
+        ${kpi('ভিজিট প্রতি জনে', perPerson ? toBn(perPerson.toFixed(1)) : '—', 0, 0)}</div></div>
+      <div class="hr-grp"><h5>${ic('cart')} বিক্রির পথ</h5><div class="hr-kpis">
+        ${kpi('নাম-নম্বর দিয়েছে', toBn(leadN), leadN, leadP)}
+        ${kpi('মানুষ → অর্ডার', people ? pcS(osL.length, people) : '—', pc(osL.length, people), 0, 'প্রতি ১০০ জন মানুষে কতজন অর্ডার দিয়েছে')}
+        ${kpi('নম্বর → অর্ডার', leadN ? pcS(osL.length, leadN) : '—', 0, 0, 'নম্বর দেওয়াদের কতজন অর্ডার দিয়েছে')}
+        ${kpi('গড় অর্ডার', fmtTk(aov), aov, osP.length ? rev(osP) / osP.length : 0)}</div></div>
+      <div class="hr-grp"><h5>${ic('wallet')} খরচ</h5><div class="hr-kpis">
+        ${kpi('অ্যাড খরচ', spend ? fmtTk(spend) : '—', spend, spendP, 'নিচে দিনের খরচ লিখলে হিসাব হবে')}
+        ${kpi('প্রতি অর্ডারে খরচ', spend && osL.length ? fmtTk(spend / osL.length) : '—', 0, 0)}
+        ${kpi('প্রতি মানুষে খরচ', spend && people ? fmtTk(spend / people) : '—', 0, 0)}
+        ${kpi('প্রতি নম্বরে খরচ', spend && leadN ? fmtTk(spend / leadN) : '—', 0, 0)}</div></div>
+    </div>
+    ${tips.length ? `<div class="hr-tips">${tips.map(([t, x]) => `<p class="hr-tip ${t}">${ic(t === 'bad' ? 'alert' : t === 'ok' ? 'check' : 'bulb')} ${x}</p>`).join('')}</div>` : ''}
+    ${sec('দিন ধরে', '— বেগুনি: ইউনিক মানুষ · হালকা: মোট ভিজিট · কমলা বিন্দু: অর্ডার (দাগের ওপর মাউস রাখলে বিস্তারিত)', `<svg class="hr-chart" viewBox="0 -4 ${W} ${H + 22}" preserveAspectRatio="none" role="img" aria-label="দিন ধরে মানুষ, ভিজিট আর অর্ডার">${bars}<g class="hr-ax">${ticks}</g></svg>`)}
+    <div class="hr-2">
+      ${sec('ধাপে ধাপে কোথায় থামছে', '', `<ol class="hr-funnel">${f.map(([t, n, tip], i) => `<li title="${esc(tip)}"><span>${t}</span><i><b style="width:${Math.max(2, (n / top) * 100)}%"></b></i><em>${toBn(n)}</em><small>${i ? `আগের ধাপের ${pcS(n, f[i - 1][1])}` : '১০০%'}</small></li>`).join('')}</ol>`)}
+      ${sec('ইউনিক মানুষ', '', `<div class="hr-uq"><div><b>${toBn(people)}</b><small>জন মানুষ</small></div><div><b>${perPerson ? toBn(perPerson.toFixed(1)) : '—'}</b><small>ভিজিট প্রতি জনে</small></div><div><b>${people ? `${toBn(ret)}%` : '—'}</b><small>আবার ফিরে এসেছে</small></div></div>
+        ${stack('নতুন বনাম ফিরে আসা', [{ n: 'নতুন', v: peopleNew, p: pc(peopleNew, peopleNew + peopleBack), col: '#6d5df6' }, { n: 'ফিরে আসা', v: peopleBack, p: pc(peopleBack, peopleNew + peopleBack), col: '#ffb020' }])}
+        <p class="small muted">একই ফোন বা ব্রাউজার দিনে যতবারই পাতা খুলুক, সেদিন ১ জন মানুষ ধরা হয়। অন্য ফোনে খুললে আলাদা মানুষ ধরা হয়।</p>`)}
+    </div>
+    <div class="hr-2">
+      ${sec('কোন ডিভাইসে', '', `${stack('ফোন না কম্পিউটার', share([['mob', 'ফোন', '#6d5df6'], ['desk', 'কম্পিউটার', '#2a9d8f']]))}${stack('Android না iPhone', share([['and', 'Android', '#6d5df6'], ['ios', 'iPhone', '#e4572e'], ['oth', 'অন্য', '#b9b2c9']]))}${stack('কোথায় খুলেছে', share([['fbapp', 'Facebook/Instagram অ্যাপের ভেতরে', '#3a6ea5'], ['web', 'আলাদা ব্রাউজারে', '#b9b2c9']]))}`)}
+      ${sec('কতটা পড়েছে', `— ${toBn(g('hmf_open'))} বার খোলার মধ্যে`, `${scroll.map(([q, n]) => hbar(`${toBn(q)}% পর্যন্ত নেমেছে`, n, opened, ` · ${pcS(n, opened)}`)).join('')}<div class="hr-gap"></div>${time.map(([n, v]) => hbar(`পাতা খোলা ছিল ${n}`, v, sessD, ` · ${pcS(v, sessD)}`)).join('')}`)}
+    </div>
+    ${sec('কোন সময়ে আসে', hours.some((x) => x) ? `— সবচেয়ে বেশি ${hLabel(hBest)}` : '', `<div class="hr-hours">${hours.map((n, h) => `<div title="${hLabel(h)}: ${toBn(n)} ভিজিট${oHours[h] ? `, ${toBn(oHours[h])} অর্ডার` : ''}"><i style="opacity:${n ? 0.18 + (n / hMax) * 0.82 : 0.06}"></i>${oHours[h] ? '<b></b>' : ''}<small>${h % 3 === 0 ? toBn(h) : ''}</small></div>`).join('')}</div><p class="small muted">প্রতিটা ঘর এক ঘণ্টা (০ = রাত ১২টা)। যত গাঢ়, তত বেশি মানুষ; কমলা দাগ = ওই ঘণ্টায় অর্ডার।</p>`)}
+    ${sec('কোন অ্যাড থেকে এসেছে', '', `
+      ${cRows.length ? tbl(['ক্যাম্পেইন', 'মানুষ এসেছে', 'নম্বর দিয়েছে', 'অর্ডার', 'বিক্রি', 'খরচ', 'ROAS'], cRows.map((x) => `<tr><td>${nice(x.k)}</td><td>${toBn(x.v)}</td><td>${toBn(x.l)}</td><td>${toBn(x.o)} <small>${x.v ? pcS(x.o, x.v) : ''}</small></td><td>${fmtTk(x.r)}</td><td>${x.sp ? fmtTk(x.sp) : '—'}</td><td>${x.sp ? `${toBn((x.r / x.sp).toFixed(1))}x` : '—'}</td></tr>`)) : '<p class="small muted">এখনো কোনো ক্যাম্পেইনের নাম আসেনি — নিচের লিংক প্যারামিটার অ্যাডে বসালেই আসবে।</p>'}
+      ${aRows.length ? `<h5>আলাদা অ্যাড</h5>${tbl(['অ্যাড', 'মানুষ', 'নম্বর', 'অর্ডার'], aRows.map((x) => `<tr><td>${nice(x.k)}</td><td>${toBn(x.v)}</td><td>${toBn(x.l)}</td><td>${toBn(x.o)}</td></tr>`))}` : ''}
+      ${pRows.length ? `<h5>কোথায় অ্যাড দেখেছে</h5>${pRows.map(([k, n]) => hbar(nice(k), n, pRows[0][1])).join('')}` : ''}
+      ${Object.keys(chans).length ? `<h5>কোন পথে এসেছে</h5>${tbl(['পথ', 'ভিজিট', 'নম্বর দিয়েছে', 'অর্ডার'], Object.entries(chans).sort((a, b) => b[1].open - a[1].open).map(([k, x]) => `<tr><td>${CH[k] || k}</td><td>${toBn(x.open)}</td><td>${toBn(x.lead)}</td><td>${toBn(x.order)}</td></tr>`))}` : ''}
+      <details class="hr-how"><summary>${ic('megaphone')} অ্যাডের লিংকে কী বসাবেন (একবারই)</summary>
+        <p>Ads Manager → অ্যাড → <b>Destination</b>-এ ওয়েবসাইট: <code>https://orbitacademyonline.com/hm</code> → নিচে <b>URL parameters</b>-এ এটা বসান:</p>
+        <div class="hr-code"><code>${PARAMS}</code><button class="btn small" data-hrparam>${ic('copy')} কপি</button></div>
+        <p class="small">ক্যাম্পেইন আর অ্যাডের নাম ইংরেজি অক্ষরে রাখুন (যেমন <code>HM_video_Dec</code>) — তাহলে এখানে নাম ধরেই দেখাবে। Facebook নিজের ইমপ্রেশন, ক্লিক আর খরচ আমাদের সাইটে পাঠায় না; খরচটা নিচে দিনে দিনে লিখে দিন, বাকি হিসাব নিজে থেকে হবে।</p></details>`)}
+    <div class="hr-2">
+      ${sec('কী বেছেছে', '', picks.length ? picks.map(([k, n]) => hbar(PK[k] || k, n, pickMax)).join('') : '<p class="small muted">এখনো কেউ কিছু বাছেনি</p>')}
+      ${sec('অর্ডারগুলো', `— ${toBn(osL.length)}টি${cancelled ? `, বাতিল ${toBn(cancelled)}` : ''}`, `
+        ${stack('পেমেন্ট', [{ n: 'বই হাতে পেয়ে টাকা', v: pay.cod, p: pc(pay.cod, osL.length), col: '#6d5df6' }, { n: 'অনলাইনে আগে', v: pay.adv, p: pc(pay.adv, osL.length), col: '#2a9d8f' }])}
+        ${itemRows.length ? `<h5>সবচেয়ে বেশি বিক্রি</h5>${itemRows.map(([t, n]) => hbar(esc(t), n, itemRows[0][1])).join('')}` : ''}
+        ${distRows.length ? `<h5>কোন জেলা থেকে</h5>${distRows.map(([t, n]) => hbar(esc(t), n, distRows[0][1])).join('')}` : ''}`)}
+    </div>
+    ${sec('অ্যাডের খরচ লিখুন', '— শুধু আপনি দেখেন', `<div class="hr-spend"><label><span>তারিখ</span><input class="input" type="date" id="hrSD" value="${bdDay(0)}" max="${bdDay(0)}"></label><label><span>সেদিনের খরচ (৳)</span><input class="input" type="number" min="0" id="hrSA" placeholder="যেমন ৫০০"></label><button class="btn" data-hrsave>${ic('check')} রাখুন</button></div>
+      ${Object.keys(D.spend).length ? `<div class="hr-spl">${Object.entries(D.spend).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 14).map(([d, v]) => `<span>${toBn(+d.slice(8))}/${toBn(+d.slice(5, 7))}: <b>${fmtTk(v)}</b></span>`).join('')}</div>` : ''}`)}
+  </div>`;
+}
+
+function wire(box, S, D, draw) {
+  $$('[data-hr]', box).forEach((b) => b.onclick = () => { range = +b.dataset.hr; draw(); });
+  const pb = $('[data-hrparam]', box); if (pb) pb.onclick = async () => { try { await navigator.clipboard.writeText(PARAMS); toast('কপি হয়েছে — Ads Manager-এর URL parameters-এ বসান', 'ok'); } catch { prompt('কপি করুন', PARAMS); } };
+  const sv = $('[data-hrsave]', box);
+  if (sv) sv.onclick = async () => {
+    const d = $('#hrSD', box).value; const a = Math.round(+$('#hrSA', box).value);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !(a >= 0)) return toast('তারিখ আর টাকা ঠিক করে লিখুন', 'bad');
+    const next = { ...D.spend }; if (a) next[d] = a; else delete next[d];
+    try { await S.setOne('ledgerCfg', 'adspend', { [P]: next }, false); D.spend = next; toast('খরচ রাখা হয়েছে', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); }
+  };
+  const cp = $('[data-hrcopy]', box);
+  if (cp) cp.onclick = async () => {
+    const t = [...box.querySelectorAll('.hr-kpi')].map((k) => `${k.querySelector('small').textContent}: ${k.querySelector('b').textContent}`).join('\n');
+    const tips = [...box.querySelectorAll('.hr-tip')].map((x) => `• ${x.textContent.trim()}`).join('\n');
+    const text = `উচ্চতর গণিত অফার — গত ${toBn(range)} দিনের রিপোর্ট\n${t}${tips ? `\n\n${tips}` : ''}`;
+    try { await navigator.clipboard.writeText(text); toast('রিপোর্ট কপি হয়েছে', 'ok'); } catch { prompt('রিপোর্ট', text); }
+  };
+}
