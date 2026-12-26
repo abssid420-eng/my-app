@@ -643,7 +643,7 @@ export function renderHmReturn() {
   const en = isEn();
   X.root.innerHTML = `<div class="hmr">
     <div class="hmr-hd" data-notr><span class="hmo-ret-ic">${ic('shield')}</span><div><h1>${en ? '7-day easy return' : '৭ দিনের ইজি রিটার্ন'}</h1><p>${en ? 'For the Higher Math Combined Book and its video course. Did not like it? Return it — just keep to these few rules.' : 'উচ্চতর গণিত কম্বাইন্ড বুক আর এর ভিডিও কোর্সের জন্য। পছন্দ না হলে ফেরত দিতে পারবে — শুধু এই কয়টা নিয়ম মানতে হবে।'}</p></div></div>
-    ${(en ? RET_EN : RET).map(([h, list], i) => `<section class="card hmr-sec" data-notr><h2><i>${toBn(i + 1)}</i> ${h}</h2><ul>${list.map((x) => `<li>${x}</li>`).join('')}</ul></section>`).join('')}
+    ${(en ? RET_EN : RET).map(([h, list], i) => `<section class="card hmr-sec" data-notr><h2><i>${en ? i + 1 : toBn(i + 1)}</i> ${h}</h2><ul>${list.map((x) => `<li>${x}</li>`).join('')}</ul></section>`).join('')}
     <div class="card hmr-call"><b>প্রয়োজনে যোগাযোগ</b><span>ফোন ও WhatsApp: <a href="tel:01940397703">০১৯৪০৩৯৭৭০৩</a></span>
       <div class="hmr-btns"><a class="btn" href="https://wa.me/8801940397703?text=${encodeURIComponent('আসসালামু আলাইকুম, কম্বাইন্ড বুক ফেরতের বিষয়ে জানতে চাই।')}" target="_blank" rel="noopener">WhatsApp-এ লেখো</a><a class="btn ghost" href="#/hm">অফার পাতায় ফেরো</a></div></div>
     <p class="small muted hmr-foot">বাকি সব পণ্যের জন্য সাইটের <a href="#/page/refund">রিটার্ন ও রিফান্ড পলিসি</a> প্রযোজ্য।</p>

@@ -296,7 +296,7 @@ function hmHome(D) {
   const R = routineFor(planDays);
   const planHtml = (() => {
     const t0 = new Date(new Date().toDateString()).getTime();
-    const endOf = (d) => new Date(t0 + (d - 1) * DAY).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long' });
+    const endOf = (d) => new Date(t0 + (d - 1) * DAY).toLocaleDateString(isEnUi() ? 'en-GB' : 'bn-BD', { day: 'numeric', month: 'long' });
     const P0 = plan && plan.days ? plan : { days: 60, start: t0 };
     const picked = PLAN_PICKS.find(([d]) => d === P0.days);
     const pick = `<div class="ac-plan-pick"><span class="ac-pb-n">১</span><div class="ac-pb-b"><b>কত দিনে উচ্চতর গণিতের প্রো হতে চাও?</b><small>দিন বেছে নাও — সাথে সাথে আজ থেকে দিন ধরে তোমার পুরো পড়ার প্ল্যান তৈরি হয়ে যাবে</small>
@@ -307,11 +307,11 @@ function hmHome(D) {
     let at = 0;
     const rows = hm.chs.map((y, k) => { const from = Math.floor((at / tot) * chDays) + 1; at += y.ls.length; const to = Math.max(from, Math.floor((at / tot) * chDays)); return { from, to, k, y }; });
     const today = Math.min(days, Math.max(1, Math.floor((Date.now() - plan2.start) / DAY) + 1));
-    const dayOf = (d) => new Date(plan2.start + (d - 1) * DAY).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' });
+    const dayOf = (d) => new Date(plan2.start + (d - 1) * DAY).toLocaleDateString(isEnUi() ? 'en-GB' : 'bn-BD', { day: 'numeric', month: 'short' });
     const past = today - 1; const should = Math.min(units.length, Math.floor((past <= chDays ? (past / chDays) * tot : tot + ((past - chDays) / Math.max(1, days - chDays)) * mts.length)));
     const gap = doneN - should;
     const cur = rows.find((r) => today >= r.from && today <= r.to);
-    const endTxt = new Date(plan2.start + (days - 1) * DAY).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long' });
+    const endTxt = new Date(plan2.start + (days - 1) * DAY).toLocaleDateString(isEnUi() ? 'en-GB' : 'bn-BD', { day: 'numeric', month: 'long' });
     const pace = Math.max(1, Math.round((units.length / days) * 10) / 10);
     return `<div class="ac-planbox">${pick}
       <div class="ac-plan-made"><span class="ac-pb-n">২</span><div class="ac-pb-b"><b>এই নাও তোমার ${toBn(days)} দিনের পুরো প্ল্যান</b><small>কোন দিন কোন অধ্যায়, কবে মডেল টেস্ট — সব ঠিক করা আছে। শুধু রোজ প্ল্যানটা মেনে চলো।</small>
