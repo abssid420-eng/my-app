@@ -190,8 +190,9 @@ export async function hmRoom(ctx, c, content, sub, secs) {
   const all = secs.flatMap((x) => x.lessons);
   const adm = { notes: c.hmNotes || {}, bank: [], tests: [] };
   const qbi = await C.S.getOne('courseContent', `${c.id}~qb~index`).catch(() => null);
+  const counts = Object.fromEntries(HM_STD.map(([k]) => [k, sj.chapters.reduce((a2, ch) => a2 + ((ix[keyOf(`hsc_${subj}_${ch.id}`, k)] || {}).count || 0), 0)]));
   const qb = ((qbi || {})[en ? 'ev' : 'bv'] || []).slice().sort((a, b) => b.year - a.year);
-  const D = { c, adm, exam: { name: c.title }, subjects, rules, owned: true, hmFree: () => true, open: () => true, hm: { std, stds, secs, all, sj, qb } };
+  const D = { c, adm, exam: { name: c.title }, subjects, rules, owned: true, hmFree: () => true, open: () => true, hm: { std, stds, secs, all, sj, qb, counts, cards: ['board', 'varsity', 'engineering'] } };
   const s2 = String(sub || '');
   if (s2 === 'own') return ownPage(D);
   if (s2.startsWith('s')) { await subjectPage(D, 0); return stdTabs(D); }
@@ -235,10 +236,12 @@ function hmHome(D) {
       ${step('lav', 'কীভাবে কোর্সটা করবে', 'কোর্স থেকে সবচেয়ে বেশি পেতে এই ক্রমে পড়ো', '', flow.length ? `<ol class="ac-how">${flow.map((f, i) => `<li><b>${toBn(i + 1)}</b><span><strong>${esc(f.t)}</strong>${f.s ? `<small>${esc(f.s)}</small>` : ''}</span></li>`).join('')}</ol>` : empty('পরামর্শ শিগগিরই যোগ হচ্ছে।'))}
       ${vidSecs.length ? step('mint', 'ভিডিও লেসন', 'অধ্যায় বেছে নাও, ভেতরে শুধু সেই অধ্যায়ের ভিডিও', `${toBn(vidSecs.reduce((a, y) => a + y.v.length, 0))}টি ভিডিও`,
         `<div class="ac-tests">${vidSecs.map((y) => `<button class="ac-test" data-vs="${y.i}"><span class="ac-test-ic">${icon('video')}</span><span class="ac-test-t"><b>${esc(String(y.x.t || '').replace(/^অধ্যায়\s*[০-৯\d]+\s*:\s*/, ''))}</b><small>${toBn(y.v.length)}টি ভিডিও</small></span><span class="ac-go">${ic('next')}</span></button>`).join('')}</div>`) : ''}
-      ${step('mint', 'নোট, প্র্যাকটিস ও মডেল টেস্ট', 'অধ্যায় ধরে প্র্যাকটিস আর টেস্ট — বোর্ড স্ট্যান্ডার্ড দিয়ে শুরু, চাইলে বিশ্ববিদ্যালয়/ইঞ্জিনিয়ারিং স্ট্যান্ডার্ডও', `${toBn(hm.stds.length)}টি স্ট্যান্ডার্ড`,
-        `<div class="grid subjects ac-subgrid"><button class="subj" data-s="0" style="--h:${HUES[0]}"><span class="ico">${esc(monogram(D.subjects[0].name || '?'))}</span><span class="nm">${esc(D.subjects[0].name)}</span>
-          <span class="subj-meta"><span>${toBn(chs.length)}টি অধ্যায়</span><b>${toBn(pct)}%</b></span>${progressBar(pct)}</button></div>
-        <div class="ac-stdchips">${hm.stds.map(([k, nm]) => `<span class="${k === hm.std ? 'on' : ''}">${nm}</span>`).join('')}<small>সব স্ট্যান্ডার্ড এই কোর্সে ফ্রি</small></div>`)}
+      ${step('mint', 'নোট, প্র্যাকটিস ও মডেল টেস্ট', 'অধ্যায় ধরে প্র্যাকটিস আর টেস্ট — বোর্ড স্ট্যান্ডার্ড তোমার কোর্স; ভর্তির স্ট্যান্ডার্ডগুলো উপহার হিসেবে ফ্রি', '',
+        `<div class="grid subjects ac-subgrid">${hm.cards.map((k, i) => { const nm = { board: 'বোর্ড স্ট্যান্ডার্ড', varsity: 'বিশ্ববিদ্যালয় স্ট্যান্ডার্ড', engineering: 'ইঞ্জিনিয়ারিং স্ট্যান্ডার্ড' }[k]; const has = hm.stds.some(([s0]) => s0 === k); const n0 = hm.counts[k] || 0;
+          return `<button class="subj ac-stdcard${has ? '' : ' soon'}" ${has ? `data-sstd="${k}"` : 'disabled'} style="--h:${HUES[i]}"><span class="ico">${esc(monogram(D.subjects[0].name || '?'))}</span>
+            <span class="nm">${esc(D.subjects[0].name)}<small>${nm}</small></span>
+            <span class="ac-stdtag ${k === 'board' ? 'own' : 'free'}">${!has ? 'শিগগিরই আসছে' : k === 'board' ? 'তোমার কোর্স' : 'উপহার · ফ্রি'}</span>
+            <span class="subj-meta"><span>${has ? `${toBn(chs.length)}টি অধ্যায় · ${toBn(n0)}টি MCQ` : 'প্রশ্ন যোগ হচ্ছে'}</span></span></button>`; }).join('')}</div>`)}
       ${step('coral', 'প্রশ্ন ব্যাংক', 'বিগত সালের আসল বোর্ড প্রশ্ন, পরীক্ষার মতো সময় ধরে — শেষে সমাধান ও ব্যাখ্যা', hm.qb.length ? `${toBn(new Set(hm.qb.map((x) => x.year)).size)}টি সাল · ${toBn(hm.qb.length)}টি প্রশ্নপত্র` : '',
         hm.qb.length ? [...new Set(hm.qb.map((x) => x.year))].map((y) => `<h3 class="ac-tg">${toBn(y)} <small>${toBn(hm.qb.filter((x) => x.year === y).length)}টি বোর্ড</small></h3><div class="ac-tests">${hm.qb.filter((x) => x.year === y).map((x) => { const r = res[x.id] || {}; return `<button class="ac-test" data-qb="${esc(x.id)}"><span class="ac-test-ic">${icon('book')}</span><span class="ac-test-t"><b>${esc(x.name)}</b><small>${toBn(x.n)}টি প্রশ্ন · ${toBn(x.n)} মিনিট · সমাধানসহ</small></span>${r.best != null ? `<span class="ac-best">সেরা ${num(r.best)}</span>` : `<span class="ac-go">শুরু ${ic('next')}</span>`}</button>`; }).join('')}</div>`).join('') : empty('বিগত সালের বোর্ড প্রশ্ন শিগগিরই যোগ হচ্ছে।'))}
       ${step('sun', 'মডেল টেস্ট', 'বোর্ড পরীক্ষার ধাঁচে — সবগুলো দিলে বইয়ের কোনো টাইপ বাদ থাকে না', `${toBn(mts.length + fulls.length)}টি টেস্ট`,
@@ -249,7 +252,7 @@ function hmHome(D) {
     </div>
     <p class="ac-more"><a href="#/course/${esc(c.id)}/cur">${ic('list')} সব লেসনের তালিকা</a></p></div>`);
   void pg;
-  $$('[data-s]', C.root).forEach((b) => b.onclick = () => go(c, 's0'));
+  $$('[data-sstd]', C.root).forEach((b) => b.onclick = () => { localStorage.setItem(HM_STD_KEY(c), b.dataset.sstd); go(c, 's0'); });
   $$('[data-own]', C.root).forEach((b) => b.onclick = () => go(c, 'own'));
   $$('[data-les]', C.root).forEach((b) => b.onclick = () => go(c, b.dataset.les));
   $$('[data-vs]', C.root).forEach((b) => b.onclick = () => go(c, `v${b.dataset.vs}`));
