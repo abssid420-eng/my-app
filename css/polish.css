@@ -2629,3 +2629,8 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
 #root .cp-path .ac-subj { text-align: left; }
 #root .cp-path .ac-subj .ic { font-family: inherit; font-weight: 800; }
 .cp-chls { display: grid; gap: 8px; margin-top: 10px; max-height: 65vh; overflow: auto; }
+
+.ac-hmfree { display: inline-block; margin: 2px 0 4px; font-size: .72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #157f43; color: #fff; }
+
+#root .cp-path .cp-demo { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+#root .cp-path a.ac-test { text-decoration: none; color: inherit; }

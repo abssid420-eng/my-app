@@ -71,7 +71,10 @@ export async function admRoom(ctx, c, content, sub, owned = true) {
   const rules = unitRules(exam);
   if (owned) await passOnce(c);
   const free = new Set(freeKeysOf(subjects, adm));
-  const D = { c, adm, exam, subjects, rules, owned, open: (key) => owned || free.has(key) };
+  // a buyer of a Higher Math Combined Book course: that paper's admission chapters are free (the database allows it too)
+  const paid = ((C.wallet && C.wallet()) || {}).paid || {};
+  const hmFree = (key) => (/^hsc_hmath1_c\d+\./.test(key || '') && !!paid['course_hm1-course']) || (/^hsc_hmath2_c\d+\./.test(key || '') && !!paid['course_hm2-course']);
+  const D = { c, adm, exam, subjects, rules, owned, hmFree, open: (key) => owned || free.has(key) || hmFree(key) };
   const s = String(sub || '');
   if (s === 'own') return ownPage(D);
   if (s.startsWith('s')) return subjectPage(D, Number(s.slice(1)) || 0);
@@ -141,7 +144,7 @@ function home(D) {
       ${step(2, TONES[1], 'নোট, প্র্যাকটিস ও মডেল টেস্ট', 'বিষয় বেছে নাও, তারপর অধ্যায় ধরে ভর্তি পরীক্ষার গুরুত্বপূর্ণ প্রশ্ন', `${toBn(subjects.length)}টি বিষয়`,
         // the same subject cards as the board home page (.grid.subjects / .subj)
         subjects.length ? `<div class="grid subjects ac-subgrid">${subjects.map((x, i) => { const chs = x.books.flatMap((b) => b.chapters); const d = chs.filter((ch) => res[ch.bank]).length; const pct = chs.length ? Math.round((d / chs.length) * 100) : 0; return `<button class="subj" data-s="${i}" style="--h:${HUES[i % HUES.length]}"><span class="ico">${esc(monogram(x.name || '?'))}</span>
-          <span class="nm">${esc(x.name)}</span>
+          <span class="nm">${esc(x.name)}</span>${!D.owned && chs.some((ch) => D.hmFree(ch.bank)) ? '<span class="ac-hmfree">তোমার উচ্চতর গণিত কোর্সে ফ্রি</span>' : ''}
           <span class="subj-meta"><span>${toBn(chs.length)}টি অধ্যায়</span><b>${toBn(pct)}%</b></span>${progressBar(pct)}</button>`; }).join('')}</div>` : empty('এই ইউনিটের বিষয়ের তালিকা এখনো দেওয়া হয়নি।'))}
       ${step(3, TONES[2], 'প্রশ্ন ব্যাংক', 'বিগত সালের আসল প্রশ্ন, পরীক্ষার মতো সময় ধরে আর একই নম্বরের নিয়মে', bank.length ? `${toBn(bank.length)}টি সাল` : '',
         bank.length ? `<div class="ac-tests">${bank.map((t) => testCard(t, 'b')).join('')}</div>` : empty('বিগত সালের প্রশ্ন শিগগিরই যোগ হচ্ছে।'))}

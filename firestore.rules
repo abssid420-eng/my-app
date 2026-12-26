@@ -83,8 +83,14 @@ service cloud.firestore {
     function studyOk(key) {
       let k = key.split('[.]');
       return key.matches('adm-[A-Za-z0-9]+-.+') ? (inFree(key) || paidFor(key.split('-')[1]))
-        : (k.size() > 1 && k[1] != 'board') ? (inFree(key) || admPassOk() || canStudy(key))
+        : (k.size() > 1 && k[1] != 'board') ? (inFree(key) || hmOk(key) || admPassOk() || canStudy(key))
         : canStudy(key);
+    }
+    // a buyer of a Higher Math Combined Book course reads that paper's admission chapters free (hsc_hmath1_cNN.<std>)
+    function hmOk(key) {
+      let w = get(walletPath(request.auth.uid)).data.get('paid', {});
+      return (key.matches('hsc_hmath1_c[0-9]+[.].+') && w.keys().hasAny(['course_hm1-course']))
+        || (key.matches('hsc_hmath2_c[0-9]+[.].+') && w.keys().hasAny(['course_hm2-course']));
     }
     function inFree(key) { return key in get(/databases/$(database)/documents/config/admFree).data.get('keys', {}); }
     function admPassOk() { return paidFor(get(/databases/$(database)/documents/admPass/$(request.auth.uid)).data.cid); }

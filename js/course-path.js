@@ -32,23 +32,32 @@ export function pathHtml(c, secs, pg) {
     return `<button class="subj ac-subj" data-ch="${i}" style="--h:${HUES[k % HUES.length]}"><span class="ico" aria-hidden="true">${toBn(k + 1)}</span>
       <span class="nm">${esc(name(s.t))}</span><span class="subj-meta"><span>${toBn(ls.filter((l) => !isFull(l)).length)}টি ক্লাস</span><b>${toBn(pct)}%</b></span>${progressBar(pct)}</button>`;
   };
-  return `<div class="ac cp-path"><div class="ac-path">
+  return `<div class="ac cp-path"><button type="button" class="btn ghost cp-demo" id="bkDemo2">${icon('book')} কম্বাইন্ড বুকের ডেমো পড়ুন</button><div class="ac-path">
     ${step(1, TONES[0], 'ভিডিও ক্লাস ও অনুশীলনীর পরীক্ষা', 'অধ্যায় বেছে নাও: প্রতিটা অনুশীলনীর ক্লাস, তার পরীক্ষা আর অধ্যায় শেষে পূর্ণাঙ্গ পরীক্ষা', `${toBn(chapters.length)}টি অধ্যায়`,
       `<div class="grid subjects ac-subgrid">${chapters.map(card).join('')}</div>`)}
     ${bank.length ? step(2, TONES[1], 'প্রশ্নব্যাংক থেকে পরীক্ষা', 'অধ্যায়ের পুরো প্রশ্নব্যাংক থেকে যতগুলো খুশি প্রশ্ন — প্রতিবার নতুন', `${toBn(bank.reduce((a, l) => a + (l.qcount || 0), 0).toLocaleString('en-US'))}টি প্রশ্ন`,
       `<div class="ac-tests">${bank.map((l) => test(l, 'b')).join('')}</div>`) : ''}
     ${tests.length ? step(bank.length ? 3 : 2, TONES[2], 'পূর্ণাঙ্গ মডেল টেস্ট', 'বোর্ড পরীক্ষার ধাঁচে — সবগুলো দিলে বইয়ের কোনো টাইপ বাদ থাকে না', `${toBn(tests.length)}টি টেস্ট`,
       `<div class="ac-tests">${tests.map((l) => test(l, 't')).join('')}</div>`) : ''}
-    ${step((bank.length ? 3 : 2) + (tests.length ? 1 : 0), TONES[3], 'নিজের মডেল টেস্ট বানাও', 'অধ্যায়, প্রশ্নসংখ্যা, সময় আর নেগেটিভ নিজে ঠিক করো', '',
+    ${c.admLink ? step((bank.length ? 3 : 2) + (tests.length ? 1 : 0), TONES[1], 'ভর্তি পরীক্ষার উচ্চতর গণিত — ফ্রি', 'এই কোর্স কেনায় ভর্তি প্রস্তুতির উচ্চতর গণিত অংশও তোমার: অধ্যায় ধরে ভর্তি প্রশ্ন, প্র্যাকটিস আর মডেল টেস্ট', '',
+      `<a class="ac-test ac-own" href="${esc(c.admLink)}"><span class="ac-test-ic">${icon('cap')}</span><span class="ac-test-t"><b>ভর্তি প্রস্তুতির উচ্চতর গণিত</b><small>বিশ্ববিদ্যালয় ভর্তি প্রশ্ন · অধ্যায়ভিত্তিক · ফ্রি</small></span><span class="ac-go">খোলো ${ic('next')}</span></a>`) : ''}
+    ${step((bank.length ? 3 : 2) + (tests.length ? 1 : 0) + (c.admLink ? 1 : 0), TONES[3], 'নিজের মডেল টেস্ট বানাও', 'অধ্যায়, প্রশ্নসংখ্যা, সময় আর নেগেটিভ নিজে ঠিক করো', '',
       `<button class="ac-test ac-own" data-mine="1"><span class="ac-test-ic">${icon('sliders')}</span><span class="ac-test-t"><b>টেস্ট বানাও</b><small>সব প্রশ্ন · না দেখা · শুধু আমার ভুলগুলো</small></span><span class="ac-go">শুরু ${ic('next')}</span></button>`)}
   </div></div>`;
 }
 
 // clicks: a chapter card opens its lessons; a test opens its lesson; "টেস্ট বানাও" opens the maker
-export function bindPath(root, { c, secs, pg, locks, go, toast, mine }) {
+export function bindPath(root, { c, secs, pg, locks, go, toast, mine, S }) {
   const open = (id) => (locks[id] ? toast(locks[id], 'bad') : go(`#/course/${c.id}/${id}`));
   $$('.cp-path [data-l]', root).forEach((b) => b.onclick = () => open(b.dataset.l));
   $$('.cp-path [data-mine]', root).forEach((b) => b.onclick = () => mine());
+  const dm = root.querySelector('#bkDemo2');
+  if (dm) dm.onclick = async () => {
+    const pid = `${c.hmBook === 'p2' ? 'hm2' : 'hm1'}-${document.documentElement.lang === 'en' ? 'ev' : 'bv'}`;
+    const prod = await S.getOne('products', pid).catch(() => null);
+    if (!prod) return toast('ডেমো খোলা যায়নি', 'bad');
+    (await import('./bookshop.js')).openReader({ id: pid, ...prod });
+  };
   $$('.cp-path [data-ch]', root).forEach((b) => b.onclick = () => {
     const s = secs[+b.dataset.ch];
     const ls = s.lessons.filter((l) => !isBank(l));

@@ -221,7 +221,7 @@ async function classroom(c, secs, content, tab) {
     $$('[data-l]', box()).forEach((b) => b.onclick = () => (locks[b.dataset.l] ? toast(locks[b.dataset.l], 'bad') : C.go(`#/course/${c.id}/${b.dataset.l}`)));
   };
   bindTabs(show);
-  if (PATH) PATH.bindPath(C.root, { c, secs, pg, locks, go: (h) => C.go(h), toast, mine: () => { const b = $('[data-tab="mine"]', C.root); if (b) { b.click(); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } });
+  if (PATH) PATH.bindPath(C.root, { c, secs, pg, locks, S: C.S, go: (h) => C.go(h), toast, mine: () => { const b = $('[data-tab="mine"]', C.root); if (b) { b.click(); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } });
   if ($('#crGuideOff', C.root)) {
     $('#crGuideOff', C.root).onclick = () => { localStorage.setItem(`cr_guide_off_${C.user.uid}`, '1'); classroom(c, secs, content, tab); };
     $('[data-gl]', C.root).onclick = (e) => C.go(`#/course/${c.id}/${e.currentTarget.dataset.gl}`);
