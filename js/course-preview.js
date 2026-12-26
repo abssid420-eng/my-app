@@ -11,6 +11,7 @@ import { courseCard, tick } from './course.js';
 import { freeDays, freeDaysLine } from './perks.js';
 import { hhmm, PLAY, ratingHtml } from './course-room.js';
 import { ORG } from './config.js';
+import { isEn, followVersion } from './i18n.js';
 import { featured, testimonialsHtml, wireTestimonials } from './testimonials.js';
 
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
@@ -19,6 +20,8 @@ const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 const canPlay = (l) => l.free && (l.video || l.pdfUrl || (l.quiz || []).length);
 
 export async function salesPage(C, c, reopen, readyReviews) {
+  // a course with an English Version keeps its English texts in c.en; the English app shows those
+  if (isEn() && c.en) c = { ...c, ...c.en };
   pixel.viewProduct({ ...c, price: priceNow(c) }, 'course');
   const secs = outlineOf(c);
   const all = flat(secs);
@@ -68,6 +71,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
         <h1>${esc(c.title)}</h1>
         ${c.teacher || rv.length ? `<p class="cp-by">${c.teacher ? `${ic('user')} ${esc(c.teacher)}` : ''}${rv.length ? `<span class="cp-rate">${stars(avg)} <b>${toBn(avg.toFixed(1))}</b> (${toBn(rv.length)})</span>` : ''}</p>` : ''}
         <div class="cp2-stats">${stats.map(([i, n, t]) => `<div><span>${i}</span><b>${n}</b><small>${t}</small></div>`).join('')}</div>
+        ${c.versions ? `<div class="cp2-ver"><div role="radiogroup" aria-label="ভার্সন">${[['bv', 'বাংলা ভার্সন'], ['ev', 'English Version']].map(([k, n]) => `<button type="button" role="radio" data-cver="${k}" aria-checked="${(k === 'ev') === isEn()}" class="${(k === 'ev') === isEn() ? 'on' : ''}">${n}</button>`).join('')}</div><small>${isEn() ? 'Both versions are available. Bangla Version shows the whole course in Bangla.' : 'দুটো ভার্সনই আছে। English Version বাছলে পুরো কোর্স ইংরেজিতে দেখাবে।'}</small></div>` : ''}
         <ul class="cp2-perks">${perks.map(([i, t]) => `<li>${i} ${t}</li>`).join('')}</ul>
         <div class="cp-cta">${free.length ? `<button class="btn" id="fp">${PLAY} ফ্রি প্রিভিউ দেখুন</button>` : ''}${c.trailer ? `<button class="btn ghost" id="tr">${ic('video')} পরিচিতি ভিডিও</button>` : ''}<button class="btn ghost cp2-shr" id="shr" aria-label="শেয়ার">${ic('send')} শেয়ার</button></div></section>
       <div class="cp2-slot" id="cpSlotM"></div>
@@ -200,7 +204,8 @@ export async function salesPage(C, c, reopen, readyReviews) {
   }
 
   // the Combined Book courses also show what the book's buyers said
-  if (c.hmBook) featured(C.S).then((l) => { const el = $('#cpTm', C.root); if (!el || !l.length) return; el.innerHTML = testimonialsHtml(l); el.hidden = false; wireTestimonials(el); }).catch(() => {});
+  if (c.hmBook) featured(C.S).then((l) => { const el = $('#cpTm', C.root); if (!el || !l.length) return; el.innerHTML = testimonialsHtml(l, isEn() ? { title: 'What students and parents say', sub: 'A few words from buyers of the Combined Book and course' } : {}); el.hidden = false; wireTestimonials(el); }).catch(() => {});
+  $$('[data-cver]', C.root).forEach((b) => b.onclick = () => { if ((b.dataset.cver === 'ev') !== isEn()) followVersion(b.dataset.cver === 'ev' ? 'en' : 'bn', { chosen: true }); });
   cover(); tick();
   $$('[data-c]', C.root).forEach((b) => b.onclick = () => C.go(`#/course/${b.dataset.c}`));
   $$('.cp-les', C.root).forEach((b) => b.onclick = () => { const l = all.find((x) => x.id === b.dataset.l); if (canPlay(l)) play(l); else if (buyable) buy(l.title); });

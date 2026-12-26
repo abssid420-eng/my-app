@@ -2,6 +2,8 @@
 // config/featuredReviews.hm as [{ n: name, r: 'শিক্ষার্থী' | 'অভিভাবক', t: text }]. Shown on the offer page
 // (#/hm) and on the two book courses. The texts stay in the buyer's own words and language.
 import { esc, toBn } from './ui.js';
+import { isEn } from './i18n.js';
+const ROLE_EN = { 'শিক্ষার্থী': 'Student', 'অভিভাবক': 'Parent' };
 
 let cache = null;
 export async function featured(S) {
@@ -14,7 +16,7 @@ const COL = ['#6d5df6', '#e4572e', '#2a9d8f', '#3a6ea5', '#d4a017', '#8e44ad', '
 const card = (x, i) => `<figure class="tm-card${i >= 6 ? ' tm-more' : ''}">
     <blockquote><span class="tm-q" aria-hidden="true">“</span>${esc(x.t)}</blockquote>
     <figcaption><i class="tm-av" style="background:${COL[i % COL.length]}" aria-hidden="true">${esc([...x.n.trim()][0] || '?')}</i>
-      <span><b>${esc(x.n)}</b><small>${esc(x.r || 'শিক্ষার্থী')}</small></span></figcaption>
+      <span><b>${esc(x.n)}</b><small>${esc(isEn() ? (ROLE_EN[x.r || 'শিক্ষার্থী'] || x.r) : (x.r || 'শিক্ষার্থী'))}</small></span></figcaption>
   </figure>`;
 
 export function testimonialsHtml(list, { title = 'শিক্ষার্থী ও অভিভাবকেরা যা বলছে', sub = 'কম্বাইন্ড বুক ও কোর্সের ক্রেতাদের কিছু মতামত' } = {}) {
