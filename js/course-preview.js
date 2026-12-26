@@ -298,12 +298,27 @@ export async function salesPage(C, c, reopen, readyReviews) {
     const box = $('#cpPath', C.root);
     import('./adm-course.js').then((m) => m.hmDemo(Object.create(C, { root: { value: box }, setTop: { value: () => {} } }), c, true)).catch((e) => { console.error('six steps', e); box.innerHTML = ''; });
   }
-  if ($('#bkDemo', C.root)) $('#bkDemo', C.root).onclick = once($('#bkDemo', C.root), async () => {
-    const pid = `${c.hmBook === 'p2' ? 'hm2' : 'hm1'}-${isEn() ? 'ev' : 'bv'}`;
-    const prod = await C.S.getOne('products', pid).catch(() => null);
-    if (!prod) return toast(isEn() ? 'The demo could not be opened' : 'ডেমো খোলা যায়নি', 'bad');
-    (await import('./bookshop.js')).openReader({ id: pid, ...prod });
-  });
+  // the book sample: first ask which book (main or solution, either version), as on the offer page
+  if ($('#bkDemo', C.root)) $('#bkDemo', C.root).onclick = () => {
+    const pp = c.hmBook === 'p2' ? 'hm2' : 'hm1'; const nBn = pp === 'hm2' ? '২য়' : '১ম'; const nEn = pp === 'hm2' ? '2nd' : '1st';
+    const BLANK = { 'hm1-bv': 1, 'hm1-sol-bv': 1, 'hm2-bv': 1, 'hm2-ev': 1, 'hm2-sol-bv': 1, 'hm2-sol-ev': 1 };
+    let dv = isEn() ? 'ev' : 'bv'; const P = {};
+    const md = modal(`<h2>${isEn() ? 'Which book do you want to see?' : 'কোন বইয়ের ডেমো দেখবে?'}</h2><p class="small muted">${isEn() ? 'The whole first chapter of each book.' : 'প্রতিটা বইয়ের প্রথম অধ্যায় পুরোটা দেখা যাবে।'}</p>
+      <div class="hmo-ver dm-ver" role="radiogroup">${[['bv', 'বাংলা ভার্সন'], ['ev', 'English Version']].map(([k, n]) => `<button type="button" role="radio" data-dv="${k}">${n}</button>`).join('')}</div>
+      <div class="dm-list" id="dmList"><div class="spinner"></div></div>`);
+    const books = [[pp, isEn() ? `${nEn} Paper — Main Book` : `${nBn} পত্র — মূল বই`, `${nEn} Paper — Main Book`, `${nBn} পত্র — মূল বই`], [`${pp}-sol`, '', `${nEn} Paper — Solution Book`, `${nBn} পত্র — সমাধান বই`]];
+    const list = async () => {
+      $$('[data-dv]', md.el).forEach((b) => { const on = b.dataset.dv === dv; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+      await Promise.all(books.map(async ([b]) => { const id = `${b}-${dv}`; if (!(id in P)) P[id] = await C.S.getOne('products', id).catch(() => null); }));
+      $('#dmList', md.el).innerHTML = books.map(([b, , en, bn]) => { const id = `${b}-${dv}`; const x = P[id]; const n = x && x.previewCount ? x.previewCount - (BLANK[id] || 0) : 0;
+        return `<button type="button" class="dm-book" data-id="${id}" ${n ? '' : 'disabled'}><span class="dm-cv" style="background-image:url('bookprev/${id}/cover.jpg')"></span>
+        <span><b>${dv === 'ev' ? en : bn}</b><small>${n ? (isEn() ? `${n} pages to read` : `${toBn(n)} পৃষ্ঠা দেখা যাবে`) : (isEn() ? 'Sample coming soon' : 'ডেমো শিগগিরই')}</small></span>${ic('back')}</button>`; }).join('');
+      $$('.dm-book', md.el).forEach((x) => x.onclick = async () => { const id = x.dataset.id; md.close(); (await import('./bookshop.js')).openReader({ id, ...P[id] }); });
+    };
+    $$('[data-dv]', md.el).forEach((b) => b.onclick = () => { dv = b.dataset.dv; list(); });
+    list();
+  };
+
   cover(); tick();
   $$('[data-c]', C.root).forEach((b) => b.onclick = () => C.go(`#/course/${b.dataset.c}`));
   $$('.cp-les', C.root).forEach((b) => b.onclick = () => { const l = all.find((x) => x.id === b.dataset.l); if (canPlay(l)) play(l); else if (buyable) buy(l.title); });
