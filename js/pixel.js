@@ -66,6 +66,8 @@ const eid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString
 const send = (ev, data) => {
   log(ev, data);
   try { if (ready && window.fbq) window.fbq('track', ev, data || {}, { eventID: eid() }); } catch { /* never break the page */ }
+  // the Higher Math offer's report counts what reached the Pixel from its page
+  if (ready && (location.hash.startsWith('#/hm') || location.pathname.startsWith('/hm'))) import('./analytics.js').then((a) => a.hit(`hmpx_${ev}`, { always: ev === 'Purchase' })).catch(() => {});
 };
 let lastPage = '';
 export function pageView() { const h = location.pathname + location.hash; if (h === lastPage) return; lastPage = h; send('PageView'); }

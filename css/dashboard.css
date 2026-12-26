@@ -330,3 +330,10 @@ html[data-theme="dark"] .al-row { border-color: rgba(255, 255, 255, .1); }
 .hr-grp .hr-kpi { background: var(--card); padding: 10px 12px; }
 .hr-grp .hr-kpi b { font-size: 1.15rem; }
 .hr-hero { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } .hr-groups { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+
+.hr-px { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-bottom: 8px; }
+.hr-px div { display: grid; gap: 1px; padding: 10px 12px; border-radius: 12px; background: var(--bg); }
+.hr-px small { font-size: .74rem; font-weight: 700; color: var(--muted); } .hr-px b { font-size: 1.2rem; }
+.hr-px em { font-style: normal; font-size: .7rem; font-weight: 800; } .hr-px em.up { color: #1a7f4b; } .hr-px em.down { color: #c0392b; } .hr-px em.flat { color: var(--muted); }
+.hr-px code { font-size: .66rem; color: var(--muted); background: none; padding: 0; }
+.hr-chart g.out rect:not([fill="transparent"]) { opacity: .35; }

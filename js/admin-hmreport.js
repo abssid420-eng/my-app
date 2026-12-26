@@ -13,11 +13,13 @@ const bdDay = (back) => new Date(Date.now() + 216e5 - back * 864e5).toISOString(
 const bdOf = (t) => new Date((t || 0) + 216e5).toISOString().slice(0, 10);
 const pc = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 const pcS = (a, b) => `${toBn(pc(a, b))}%`;
-const DAYS = [[7, '৭ দিন'], [14, '১৪ দিন'], [30, '৩০ দিন'], [90, '৯০ দিন']];
+const RANGES = [['d0', 'আজ', 0, 1, 'গতকালের সাথে'], ['d1', 'গতকাল', 1, 1, 'তার আগের দিনের সাথে'], ['h48', 'শেষ ৪৮ ঘণ্টা', 0, 2, 'তার আগের ২ দিনের সাথে'], ['d7', 'শেষ ৭ দিন', 0, 7, 'আগের ৭ দিনের সাথে'], ['d28', 'শেষ ২৮ দিন', 0, 28, 'আগের ২৮ দিনের সাথে']];
+const PX = [['PageView', 'পাতা দেখা', 'পাতাটা খুলেছে'], ['ViewContent', 'অফার দেখা', 'অফারের পণ্য দেখেছে'], ['InitiateCheckout', 'অর্ডার শুরু', 'ফর্মে নাম-নম্বর দিয়ে অর্ডার শুরু করেছে'], ['AddPaymentInfo', 'অনলাইন পেমেন্ট বাছা', 'আগে পেমেন্ট বেছেছে'], ['Lead', 'লিড', 'নাম আর সঠিক নম্বর দিয়েছে'], ['Purchase', 'কেনা', 'অর্ডার দিয়েছে']];
+const LOAD = 56; // days of counters read at once (28 and the 28 before)
 const CH = { fbad: 'Facebook অ্যাড', fb: 'Facebook (পোস্ট/শেয়ার)', direct: 'সরাসরি লিংক', google: 'Google অ্যাড', search: 'গুগল সার্চ', youtube: 'YouTube', refer: 'রেফার', other: 'অন্য অ্যাড' };
 const PK = { combo_mains: 'দুই পত্রের মূল বই', combo_books: 'মূল বই + সমাধান (দুই পত্র)', combo_all: '৪টি বই + কোর্স', p1_main: '১ম পত্র মূল বই', p1_sol: '১ম পত্র সমাধান', p1_both: '১ম পত্র মূল + সমাধান', p2_main: '২য় পত্র মূল বই', p2_sol: '২য় পত্র সমাধান', p2_both: '২য় পত্র মূল + সমাধান', course_c1: '১ম পত্র কোর্স', course_c2: '২য় পত্র কোর্স', course_both: 'দুই পত্রের কোর্স' };
 const PARAMS = 'utm_source=facebook&utm_medium=paid&utm_campaign={{campaign.name}}&utm_content={{ad.name}}&utm_term={{placement}}';
-let range = 30;
+let range = 'd7';
 
 async function load(S, days) {
   const back = days * 2; // the period before, for the change
@@ -28,7 +30,7 @@ async function load(S, days) {
     S.getOne('ledgerCfg', 'adspend').catch(() => null),
     S.getOne('config', 'app').catch(() => null),
   ]);
-  return { stats, orders, leads: leads.filter((l) => (l.src || '') === 'hm-offer'), spend: ((spendDoc || {})[P]) || {}, cmpSpend: (app || {}).cmpSpend || {} };
+  return { stats, orders, leads: leads.filter((l) => (l.src || '') === 'hm-offer'), spend: ((spendDoc || {})[P]) || {}, cmpSpend: (app || {}).cmpSpend || {}, pixelOn: !!(app || {}).metaPixel, pxAM: !!(app || {}).pxAM };
 }
 
 function sums(stats, from, to) {
@@ -40,23 +42,26 @@ function sums(stats, from, to) {
 export async function renderHmReport(box, S) {
   box.innerHTML = '<div class="spinner"></div>';
   let D;
-  try { D = await load(S, Math.max(...DAYS.map(([d]) => d))); } catch (e) { box.innerHTML = `<p class="small muted">রিপোর্ট আনা যায়নি: ${esc(e.message)}</p>`; return; }
+  try { D = await load(S, LOAD / 2); } catch (e) { box.innerHTML = `<p class="small muted">রিপোর্ট আনা যায়নি: ${esc(e.message)}</p>`; return; }
   const draw = () => { box.innerHTML = html(D, range); wire(box, S, D, draw); };
   draw();
 }
 
-function html(D, days) {
-  const c = sums(D.stats, 0, days); const prev = sums(D.stats, days, days * 2);
+function html(D, rk) {
+  const R = RANGES.find((x) => x[0] === rk) || RANGES[3];
+  const [, rLabel, o0, days, vsLabel] = R;
+  const c = sums(D.stats, o0, o0 + days); const prev = sums(D.stats, o0 + days, o0 + days * 2);
+  const inW = new Set(Array.from({ length: days }, (_, i) => bdDay(o0 + i)));
+  const inP = new Set(Array.from({ length: days }, (_, i) => bdDay(o0 + days + i)));
   const g = (k, x = c) => x[k] || 0;
-  const since = Date.now() - days * 864e5; const since2 = Date.now() - days * 2 * 864e5;
   const live = (o) => o.status !== 'cancelled';
-  const os = D.orders.filter((o) => (o.createdAt || 0) >= since); const osL = os.filter(live);
-  const osP = D.orders.filter((o) => (o.createdAt || 0) >= since2 && (o.createdAt || 0) < since).filter(live);
+  const os = D.orders.filter((o) => inW.has(bdOf(o.createdAt))); const osL = os.filter(live);
+  const osP = D.orders.filter((o) => inP.has(bdOf(o.createdAt))).filter(live);
   const rev = (l) => l.reduce((a, o) => a + (o.total || 0), 0);
-  const leads = D.leads.filter((l) => (l.at || 0) >= since);
-  const leadN = Math.max(c.hmf_lead || 0, leads.length); const leadP = Math.max(prev.hmf_lead || 0, D.leads.filter((l) => (l.at || 0) >= since2 && (l.at || 0) < since).length);
-  const spendIn = (a, b) => Object.entries(D.spend).filter(([d]) => d >= bdDay(b - 1) && d <= bdDay(a)).reduce((s, [, v]) => s + (+v || 0), 0);
-  const spend = spendIn(0, days); const spendP = spendIn(days, days * 2);
+  const leads = D.leads.filter((l) => inW.has(bdOf(l.at)));
+  const leadN = Math.max(c.hmf_lead || 0, leads.length); const leadP = Math.max(prev.hmf_lead || 0, D.leads.filter((l) => inP.has(bdOf(l.at))).length);
+  const spendIn = (set) => Object.entries(D.spend).filter(([d]) => set.has(d)).reduce((s2, [, v]) => s2 + (+v || 0), 0);
+  const spend = spendIn(inW); const spendP = spendIn(inP);
   const people = g(`${P}u_d`) ; const peopleNew = g(`${P}u_n`); const peopleBack = g(`${P}u_r`);
   const visits = g('hmf_open');
   const tracked = people > 0; // the people counters started on 26 December
@@ -67,13 +72,14 @@ function html(D, days) {
   const kpi = (label, val, now, was, tip) => `<div class="hr-kpi" ${tip ? `title="${esc(tip)}"` : ''}><small>${label}</small><b>${val}</b>${delta(now, was) || '<em class="flat">—</em>'}</div>`;
 
   // ---- by day: people (or visits before people were counted) and orders
-  const byDay = Array.from({ length: days }, (_, i) => { const d = D.stats[days - 1 - i]; const cc = (d && d.c) || {}; const day = bdDay(days - 1 - i); return { day, p: cc[`${P}u_d`] || 0, v: cc.hmf_open || 0, o: D.orders.filter(live).filter((o) => bdOf(o.createdAt) === day).length, r: rev(D.orders.filter(live).filter((o) => bdOf(o.createdAt) === day)), s: +D.spend[day] || 0 }; });
+  const span = Math.max(7, o0 + days);
+  const byDay = Array.from({ length: span }, (_, i) => { const d = D.stats[span - 1 - i]; const cc = (d && d.c) || {}; const day = bdDay(span - 1 - i); return { day, p: cc[`${P}u_d`] || 0, v: cc.hmf_open || 0, o: D.orders.filter(live).filter((o) => bdOf(o.createdAt) === day).length, r: rev(D.orders.filter(live).filter((o) => bdOf(o.createdAt) === day)), s: +D.spend[day] || 0 }; });
   const peak = Math.max(1, ...byDay.map((x) => Math.max(x.p, x.v)));
   const peakO = Math.max(1, ...byDay.map((x) => x.o));
-  const W = 640; const H = 160; const bw = W / days;
+  const W = 640; const H = 160; const bw = W / span;
   const bars = byDay.map((x, i) => { const hP = (x.p / peak) * (H - 20); const hV = (x.v / peak) * (H - 20); const lbl = `${x.day.slice(8)}/${x.day.slice(5, 7)}: ${toBn(x.p)} জন মানুষ · ${toBn(x.v)} ভিজিট · ${toBn(x.o)} অর্ডার${x.s ? ` · খরচ ${fmtTk(x.s)}` : ''}`;
-    return `<g><title>${lbl}</title><rect x="${i * bw + 1}" y="${H - hV}" width="${Math.max(1, bw - 2)}" height="${hV}" rx="2" fill="#d9d4fb"/><rect x="${i * bw + 1}" y="${H - hP}" width="${Math.max(1, bw - 2)}" height="${hP}" rx="2" fill="#6d5df6"/>${x.o ? `<circle cx="${i * bw + bw / 2}" cy="${H - 8 - (x.o / peakO) * (H * 0.45)}" r="${Math.min(6, Math.max(3.5, bw / 4))}" fill="#e4572e" stroke="var(--card)" stroke-width="2"/>` : ''}<rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/></g>`; }).join('');
-  const ticks = byDay.map((x, i) => (i % Math.ceil(days / 7) === 0 || i === days - 1 ? `<text x="${i * bw + bw / 2}" y="${H + 14}" text-anchor="middle">${toBn(+x.day.slice(8))}/${toBn(+x.day.slice(5, 7))}</text>` : '')).join('');
+    return `<g class="${inW.has(x.day) ? 'in' : 'out'}"><title>${lbl}</title><rect x="${i * bw + 1}" y="${H - hV}" width="${Math.max(1, bw - 2)}" height="${hV}" rx="2" fill="#d9d4fb"/><rect x="${i * bw + 1}" y="${H - hP}" width="${Math.max(1, bw - 2)}" height="${hP}" rx="2" fill="#6d5df6"/>${x.o ? `<circle cx="${i * bw + bw / 2}" cy="${H - 8 - (x.o / peakO) * (H * 0.45)}" r="${Math.min(6, Math.max(3.5, bw / 4))}" fill="#e4572e" stroke="var(--card)" stroke-width="2"/>` : ''}<rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/></g>`; }).join('');
+  const ticks = byDay.map((x, i) => (i % Math.ceil(span / 7) === 0 || i === span - 1 ? `<text x="${i * bw + bw / 2}" y="${H + 14}" text-anchor="middle">${toBn(+x.day.slice(8))}/${toBn(+x.day.slice(5, 7))}</text>` : '')).join('');
 
   // ---- the steps
   const f = [['পাতা খুলেছে (ভিজিট)', g('hmf_open'), 'প্রতিবার পাতা খোলা'], ['কিছু বেছেছে', g('hmf_pick'), 'কোনো বই/কোর্সে চাপ দিয়েছে'], ['অর্ডার ফর্ম পর্যন্ত এসেছে', g('hmf_form'), 'ফর্ম পর্দায় এসেছে'], ['নাম-নম্বর দিয়েছে', leadN, 'ফর্মে নাম আর সঠিক নম্বর লিখেছে'], ['অর্ডার করেছে', osL.length, 'বাতিল বাদে']];
@@ -137,8 +143,8 @@ function html(D, days) {
   const hbar = (label, n, max, extra = '') => `<div class="hr-hb"><span>${label}</span><i><b style="width:${Math.max(2, (n / Math.max(1, max)) * 100)}%"></b></i><em>${toBn(n)}${extra}</em></div>`;
 
   return `<div class="hr">
-    <div class="hr-top"><div class="pills days">${DAYS.map(([d, n]) => `<button data-hr="${d}" class="${days === d ? 'on' : ''}">${n}</button>`).join('')}</div>
-      <span class="small muted">আগের ${toBn(days)} দিনের সাথে তুলনা</span><button class="btn small ghost" data-hrcopy>${ic('copy')} রিপোর্ট কপি</button></div>
+    <div class="hr-top"><div class="pills days">${RANGES.map(([k, n]) => `<button data-hr="${k}" class="${rk === k ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <span class="small muted">▲▼ = ${vsLabel} তুলনা</span><button class="btn small ghost" data-hrcopy>${ic('copy')} রিপোর্ট কপি</button><button class="btn small" data-hrai>${ic('sparkle')} Claude-এর বিশ্লেষণের জন্য কপি</button></div>
     <div class="hr-hero">
       ${hero('ইউনিক মানুষ', toBn(people), people, g(`${P}u_d`, prev), byDay.map((x) => x.p), '#6d5df6', 'একই ফোন/ব্রাউজার দিনে যতবারই খুলুক, ১ জন')}
       ${hero('অর্ডার', toBn(osL.length), osL.length, osP.length, byDay.map((x) => x.o), '#e4572e', 'বাতিল বাদে')}
@@ -191,13 +197,15 @@ function html(D, days) {
         ${itemRows.length ? `<h5>সবচেয়ে বেশি বিক্রি</h5>${itemRows.map(([t, n]) => hbar(esc(t), n, itemRows[0][1])).join('')}` : ''}
         ${distRows.length ? `<h5>কোন জেলা থেকে</h5>${distRows.map(([t, n]) => hbar(esc(t), n, distRows[0][1])).join('')}` : ''}`)}
     </div>
+    ${sec('Facebook Pixel-এ যা গেছে', D.pixelOn ? '— এই পাতা থেকে, এই সময়ে' : '— Pixel চালু নেই', D.pixelOn ? `<div class="hr-px">${PX.map(([e, n, t]) => `<div title="${esc(t)}"><small>${n}</small><b>${toBn(g(`hmpx_${e}`))}</b>${delta(g(`hmpx_${e}`), g(`hmpx_${e}`, prev)) || '<em class="flat">—</em>'}<code>${e}</code></div>`).join('')}</div>
+      <p class="small muted">Facebook Ads Manager এই ইভেন্টগুলো দিয়েই অ্যাড অপ্টিমাইজ করে (যেমন Purchase বা Lead অবজেক্টিভ)। Events Manager-এ একই সংখ্যা কাছাকাছি দেখালে Pixel ঠিক চলছে; অনেক কম দেখালে বিজ্ঞাপন-ব্লকার বা ইন্টারনেট সমস্যা। ${D.pxAM ? 'ক্রেতার ফোন নম্বর মিলিয়ে দেখা (advanced matching) চালু আছে।' : 'অ্যাডমিন → অ্যানালিটিক্স ও ট্র্যাকিং-এ "advanced matching" চালু করলে Facebook আরও বেশি ক্রেতাকে অ্যাডের সাথে মেলাতে পারবে।'}</p>` : '<p class="small">অ্যাডমিন → অ্যানালিটিক্স ও ট্র্যাকিং-এ Pixel ID বসান — তাহলে Facebook জানবে কে অর্ডার দিল, আর সেই রকম মানুষকেই অ্যাড দেখাবে।</p>')}
     ${sec('অ্যাডের খরচ লিখুন', '— শুধু আপনি দেখেন', `<div class="hr-spend"><label><span>তারিখ</span><input class="input" type="date" id="hrSD" value="${bdDay(0)}" max="${bdDay(0)}"></label><label><span>সেদিনের খরচ (৳)</span><input class="input" type="number" min="0" id="hrSA" placeholder="যেমন ৫০০"></label><button class="btn" data-hrsave>${ic('check')} রাখুন</button></div>
       ${Object.keys(D.spend).length ? `<div class="hr-spl">${Object.entries(D.spend).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 14).map(([d, v]) => `<span>${toBn(+d.slice(8))}/${toBn(+d.slice(5, 7))}: <b>${fmtTk(v)}</b></span>`).join('')}</div>` : ''}`)}
   </div>`;
 }
 
 function wire(box, S, D, draw) {
-  $$('[data-hr]', box).forEach((b) => b.onclick = () => { range = +b.dataset.hr; draw(); });
+  $$('[data-hr]', box).forEach((b) => b.onclick = () => { range = b.dataset.hr; draw(); });
   const pb = $('[data-hrparam]', box); if (pb) pb.onclick = async () => { try { await navigator.clipboard.writeText(PARAMS); toast('কপি হয়েছে — Ads Manager-এর URL parameters-এ বসান', 'ok'); } catch { prompt('কপি করুন', PARAMS); } };
   const sv = $('[data-hrsave]', box);
   if (sv) sv.onclick = async () => {
@@ -206,11 +214,20 @@ function wire(box, S, D, draw) {
     const next = { ...D.spend }; if (a) next[d] = a; else delete next[d];
     try { await S.setOne('ledgerCfg', 'adspend', { [P]: next }, false); D.spend = next; toast('খরচ রাখা হয়েছে', 'ok'); draw(); } catch (e) { toast(e.message, 'bad'); }
   };
+  const ai = $('[data-hrai]', box);
+  if (ai) ai.onclick = async () => {
+    // everything on the screen as plain text, section by section, with a short request on top
+    const clean = (el) => el.innerText.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
+    const head = `নিচে উচ্চতর গণিত কম্বাইন্ড বুকের ল্যান্ডিং পেজের (orbitacademyonline.com/hm) "${(RANGES.find((x) => x[0] === range) || [])[1]}"-র অ্যাড রিপোর্ট। ▲▼ = আগের সমান সময়ের সাথে তুলনা। দেখে বলো: কোথায় মানুষ থেমে যাচ্ছে, কোন অ্যাড/ক্যাম্পেইন রাখব বা বন্ধ করব, বাজেট কোথায় বাড়াব-কমাব, আর পাতায় কী বদলালে অর্ডার বাড়বে।`;
+    const parts = [...box.querySelectorAll('.hr-hero, .hr-groups, .hr-tips, .hr-sec')].map(clean).filter(Boolean);
+    const text = `${head}\n\n${parts.join('\n\n---\n')}`;
+    try { await navigator.clipboard.writeText(text); toast('কপি হয়েছে — Claude-এর চ্যাটে পেস্ট করে পাঠান', 'ok'); } catch { prompt('কপি করুন', text); }
+  };
   const cp = $('[data-hrcopy]', box);
   if (cp) cp.onclick = async () => {
     const t = [...box.querySelectorAll('.hr-kpi')].map((k) => `${k.querySelector('small').textContent}: ${k.querySelector('b').textContent}`).join('\n');
     const tips = [...box.querySelectorAll('.hr-tip')].map((x) => `• ${x.textContent.trim()}`).join('\n');
-    const text = `উচ্চতর গণিত অফার — গত ${toBn(range)} দিনের রিপোর্ট\n${t}${tips ? `\n\n${tips}` : ''}`;
+    const text = `উচ্চতর গণিত অফার — ${(RANGES.find((x) => x[0] === range) || [])[1] || ''}-র রিপোর্ট\n${t}${tips ? `\n\n${tips}` : ''}`;
     try { await navigator.clipboard.writeText(text); toast('রিপোর্ট কপি হয়েছে', 'ok'); } catch { prompt('রিপোর্ট', text); }
   };
 }
