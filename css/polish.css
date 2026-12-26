@@ -3215,3 +3215,42 @@ body.cp2-co-on { overflow: hidden; }
 }
 [data-theme="dark"] #root .cp2-slot-end .cp2-anch b { background: #17352a; color: #5fd99a; }
 [data-theme="dark"] #root .cp2-slot-end .cp2-rc-free { color: #5fd99a; }
+
+/* 2026-12-26 pack chooser: this paper or both papers */
+#root .cp2-buy:has(.cp2-rc) > .cp2-bhead { order: -3; }
+#root .cp2-buy:has(.cp2-rc) > #cpPack { order: -2; }
+#root .cp2-buy:has(.cp2-rc) > #cpRc { order: -1; }
+#root #cpRc { scroll-margin-top: 80px; border-radius: 16px; }
+#root #cpRc.cp2-flash { animation: cp2Flash 1.2s ease; }
+#root .cp2-pack { display: grid; gap: 8px; margin: 0 0 12px; }
+#root .cp2-pack-h { margin: 0; font-weight: 800; font-size: .86rem; color: var(--muted); }
+#root .cp2-pack button { display: grid; grid-template-columns: 20px 1fr auto; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 12px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; font: inherit; }
+#root .cp2-pack button > i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #b9b2c9; position: relative; }
+#root .cp2-pack button.on { border-color: #6d5df6; background: rgba(109, 93, 246, .07); box-shadow: 0 0 0 3px rgba(109, 93, 246, .12); }
+#root .cp2-pack button.on > i { border-color: #6d5df6; }
+#root .cp2-pack button.on > i::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #6d5df6; }
+#root .cp2-pack button > span { display: grid; gap: 1px; }
+#root .cp2-pack button b { font-size: .93rem; line-height: 1.3; }
+#root .cp2-pack button small { font-size: .76rem; color: var(--muted); }
+#root .cp2-pack button > em { font-style: normal; font-weight: 900; font-size: 1rem; display: grid; justify-items: end; line-height: 1.2; }
+#root .cp2-pack .cp2-pack-save { font-size: .7rem; font-weight: 800; color: #1a7f4b; }
+[data-theme="dark"] #root .cp2-pack .cp2-pack-save { color: #5fd99a; }
+#root .cp2-co-gift { font-style: normal; }
+@media (min-width: 861px) {
+  #root .cp2:has(.cp2-pack) .cp-side { max-height: calc(100vh - 92px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: 22px; }
+  #root .cp-side .cp2-pack-h { display: none; }
+  #root .cp-side .cp2-pack button { padding: 9px 12px; }
+  #root .cp-side .cp2-rc li { padding: 5px 0; }
+  #root .cp-side .cp2-rc-h { margin-bottom: 2px; }
+  #root .cp-side .cp2-bhead > small { display: none; }
+}
+@media (min-width: 861px) {
+  #root .cp-side .cp2-pack button > span small { display: none; }
+  #root .cp-side .cp2-pack { gap: 6px; margin-bottom: 10px; }
+  #root .cp-side .cp2-rc-h { display: none; }
+  #root .cp-side .cp2-rc { padding-top: 6px; }
+  #root .cp-side .cp2-bhead { padding-bottom: 8px; margin-bottom: 8px; }
+}
+#root .cp2-rc-both li { grid-template-columns: 40px 1fr auto !important; }
+#root .cp2-rc-both li > span.cp2-rc-l { display: flex !important; width: 40px; align-items: center; justify-content: flex-start; }
+#root .cp2-rc-both .cp2-rc-l img + img { margin-left: -14px; transform: rotate(6deg); }
