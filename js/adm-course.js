@@ -163,6 +163,106 @@ function home(D) {
 }
 
 
+
+// ==================== a Combined Book course, drawn like the admission room ====================
+// ধাপ ১ কীভাবে কোর্সটা করবে · ধাপ ২ ভিডিও লেসন (when the course has videos) · ধাপ ৩ নোট, প্র্যাকটিস ও মডেল টেস্ট
+// (the subject's own chapters, board standard first; university / engineering standard when they exist — all free for
+// this course's buyer) · ধাপ ৪ প্রশ্ন ব্যাংক সমাধান · ধাপ ৫ মডেল টেস্ট · ধাপ ৬ নিজের মডেল টেস্ট
+const HM_STD = [['board', 'বোর্ড'], ['varsity', 'বিশ্ববিদ্যালয়'], ['engineering', 'ইঞ্জিনিয়ারিং'], ['medical', 'মেডিকেল']];
+const HM_STD_KEY = (c) => `hm_std_${c.id}`;
+export async function hmRoom(ctx, c, content, sub, secs) {
+  C = ctx;
+  C.setTop('কোর্স', true);
+  set('<div class="spinner"></div>');
+  const subj = c.hmBook === 'p2' ? 'hmath2' : 'hmath1';
+  const [cur, ix] = await Promise.all([C.S.getCurriculum().catch(() => null), (async () => ((await C.S.getOne('index', 'main').catch(() => null)) || {}).chapters || {})()]);
+  if (!qIndex) qIndex = ix;
+  const sj = (((cur || {}).levels || {}).hsc || {}).subjects?.find((x) => x.id === subj) || { name: c.hmBook === 'p2' ? 'উচ্চতর গণিত ২য় পত্র' : 'উচ্চতর গণিত ১ম পত্র', chapters: [] };
+  const en = isEnUi();
+  // the bank of a chapter in a standard and version: board hsc_hmath1_c01 / .board.en, others .varsity / .varsity.en
+  const keyOf = (base, std) => (std === 'board' ? (en ? `${base}.board.en` : base) : `${base}.${std}${en ? '.en' : ''}`);
+  const stds = HM_STD.filter(([k]) => sj.chapters.some((ch) => (ix[keyOf(`hsc_${subj}_${ch.id}`, k)] || {}).count));
+  let std = localStorage.getItem(HM_STD_KEY(c)) || 'board';
+  if (!stds.some(([k]) => k === std)) std = (stds[0] || ['board'])[0];
+  const chapters = sj.chapters.map((ch) => ({ key: `hsc_${subj}_${ch.id}`, bank: keyOf(`hsc_${subj}_${ch.id}`, std), name: String(ch.name || '').replace(/^অধ্যায়\s*[০-৯\d]+\s*[:.]?\s*/, '') || ch.name }));
+  const subjects = [{ name: sj.name, books: [{ name: sj.name, chapters }] }];
+  const rules = { mark: 1, neg: 0 };
+  const all = secs.flatMap((x) => x.lessons);
+  const adm = { notes: c.hmNotes || {}, bank: [], tests: [] };
+  const D = { c, adm, exam: { name: c.title }, subjects, rules, owned: true, hmFree: () => true, open: () => true, hm: { std, stds, secs, all, sj } };
+  const s2 = String(sub || '');
+  if (s2 === 'own') return ownPage(D);
+  if (s2.startsWith('s')) { await subjectPage(D, 0); return stdTabs(D); }
+  if (s2.startsWith('x~')) { const [, mode, key, from] = s2.split('~'); return runner(D, mode, key, from); }
+  if (s2.startsWith('v')) return hmVideos(D, Number(s2.slice(1)) || 0);
+  return hmHome(D);
+}
+// the standard switch on the chapters page (বোর্ড · বিশ্ববিদ্যালয় · ইঞ্জিনিয়ারিং)
+function stdTabs(D) {
+  const { c, hm } = D;
+  if (hm.stds.length < 2) return;
+  const bar = document.createElement('div');
+  bar.className = 'seg ac-stds';
+  bar.innerHTML = hm.stds.map(([k, n]) => `<button type="button" data-std="${k}" class="${hm.std === k ? 'on' : ''}">${n}</button>`).join('');
+  const hero = C.root.querySelector('.sx-hero');
+  if (hero) hero.before(bar);
+  bar.querySelectorAll('[data-std]').forEach((b) => b.onclick = () => { localStorage.setItem(HM_STD_KEY(c), b.dataset.std); hmRoom(C, c, null, 's0', hm.secs); });
+}
+function hmHome(D) {
+  const { c, hm } = D;
+  const res = results(c);
+  const chs = D.subjects[0].books[0].chapters;
+  const doneCh = chs.filter((ch) => res[ch.bank] && (res[ch.bank].practiced || res[ch.bank].best != null)).length;
+  const pct = chs.length ? Math.round((doneCh / chs.length) * 100) : 0;
+  const vidSecs = hm.secs.map((x, i) => ({ x, i, v: x.lessons.filter((l) => l.video) })).filter((y) => y.v.length);
+  const mts = hm.all.filter((l) => /mt\d+$/.test(l.id || ''));
+  const fulls = hm.all.filter((l) => /c\d+full$/.test(l.id || ''));
+  const pg = (() => { try { return JSON.parse(localStorage.getItem(`prog_${c.id}`) || 'null'); } catch { return null; } })();
+  let n = 0;
+  const step = (tone, title, sub2, count, body) => { n++; return `<section class="ac-step" data-tone="${tone}"><div class="ac-node">${toBn(n)}</div>
+    <div class="ac-card"><div class="ac-head"><div><span class="ac-kick">ধাপ ${toBn(n)}</span><h2>${title}</h2><p>${sub2}</p></div>${count ? `<span class="ac-count">${count}</span>` : ''}</div>${body}</div></section>`; };
+  const empty = (t) => `<p class="ac-empty">${icon('bulb')} ${t}</p>`;
+  const lessonCard = (l, ic0) => `<button class="ac-test" data-les="${esc(l.id)}"><span class="ac-test-ic">${icon(ic0)}</span><span class="ac-test-t"><b>${esc(l.title)}</b><small>${toBn(l.qcount || 25)}টি প্রশ্ন · ${toBn(l.qtime || l.qcount || 25)} মিনিট</small></span><span class="ac-go">শুরু ${ic('next')}</span></button>`;
+  const flow = c.flow || [];
+  set(`<div class="ac">
+    <header class="ac-hero"><div class="ac-hero-t"><span class="ac-kick">উচ্চতর গণিত কম্বাইন্ড বুক</span><h1>${esc(c.title)}</h1>
+      <div class="ac-chips"><span>${icon('video')} ${toBn(hm.all.filter((l) => !/(full|bank|mt\d+)$/.test(l.id || '')).length)}টি ক্লাস</span><span>${icon('trophy')} ${toBn(mts.length)}টি মডেল টেস্ট</span><span>${hm.stds.map(([, k]) => k).join(' · ')} স্ট্যান্ডার্ড</span></div></div>
+      <div class="ac-ring" style="--p:${pct}"><b>${toBn(pct)}%</b><small>প্রস্তুতি</small></div></header>
+    <div class="ac-path">
+      ${step('lav', 'কীভাবে কোর্সটা করবে', 'কোর্স থেকে সবচেয়ে বেশি পেতে এই ক্রমে পড়ো', '', flow.length ? `<ol class="ac-how">${flow.map((f, i) => `<li><b>${toBn(i + 1)}</b><span><strong>${esc(f.t)}</strong>${f.s ? `<small>${esc(f.s)}</small>` : ''}</span></li>`).join('')}</ol>` : empty('পরামর্শ শিগগিরই যোগ হচ্ছে।'))}
+      ${vidSecs.length ? step('mint', 'ভিডিও লেসন', 'অধ্যায় বেছে নাও, ভেতরে শুধু সেই অধ্যায়ের ভিডিও', `${toBn(vidSecs.reduce((a, y) => a + y.v.length, 0))}টি ভিডিও`,
+        `<div class="ac-tests">${vidSecs.map((y) => `<button class="ac-test" data-vs="${y.i}"><span class="ac-test-ic">${icon('video')}</span><span class="ac-test-t"><b>${esc(String(y.x.t || '').replace(/^অধ্যায়\s*[০-৯\d]+\s*:\s*/, ''))}</b><small>${toBn(y.v.length)}টি ভিডিও</small></span><span class="ac-go">${ic('next')}</span></button>`).join('')}</div>`) : ''}
+      ${step('mint', 'নোট, প্র্যাকটিস ও মডেল টেস্ট', 'অধ্যায় ধরে প্র্যাকটিস আর টেস্ট — বোর্ড স্ট্যান্ডার্ড দিয়ে শুরু, চাইলে বিশ্ববিদ্যালয়/ইঞ্জিনিয়ারিং স্ট্যান্ডার্ডও', `${toBn(hm.stds.length)}টি স্ট্যান্ডার্ড`,
+        `<div class="grid subjects ac-subgrid"><button class="subj" data-s="0" style="--h:${HUES[0]}"><span class="ico">${esc(monogram(D.subjects[0].name || '?'))}</span><span class="nm">${esc(D.subjects[0].name)}</span>
+          <span class="subj-meta"><span>${toBn(chs.length)}টি অধ্যায়</span><b>${toBn(pct)}%</b></span>${progressBar(pct)}</button></div>
+        <div class="ac-stdchips">${hm.stds.map(([k, nm]) => `<span class="${k === hm.std ? 'on' : ''}">${nm}</span>`).join('')}<small>সব স্ট্যান্ডার্ড এই কোর্সে ফ্রি</small></div>`)}
+      ${step('coral', 'প্রশ্ন ব্যাংক সমাধান', 'বিগত বছরের প্রশ্ন, সমাধানসহ', '', (c.hmQb || []).length ? `<div class="ac-tests">${c.hmQb.map((t) => `<a class="ac-test" href="${esc(t.url)}" target="_blank" rel="noopener"><span class="ac-test-ic">${icon('book')}</span><span class="ac-test-t"><b>${esc(t.title)}</b><small>${esc(t.sub || 'সমাধানসহ')}</small></span><span class="ac-go">${ic('next')}</span></a>`).join('')}</div>` : empty('প্রশ্ন ব্যাংক সমাধান শিগগিরই যোগ হচ্ছে।'))}
+      ${step('sun', 'মডেল টেস্ট', 'বোর্ড পরীক্ষার ধাঁচে — সবগুলো দিলে বইয়ের কোনো টাইপ বাদ থাকে না', `${toBn(mts.length + fulls.length)}টি টেস্ট`,
+        `${mts.length ? `<h3 class="ac-tg">পূর্ণাঙ্গ মডেল টেস্ট <small>পুরো পত্র</small></h3><div class="ac-tests">${mts.map((l) => lessonCard(l, 'trophy')).join('')}</div>` : ''}
+         ${fulls.length ? `<h3 class="ac-tg">অধ্যায় ফাইনাল <small>প্রতি অধ্যায়ের পুরো পরীক্ষা</small></h3><div class="ac-tests">${fulls.map((l) => lessonCard(l, 'exam')).join('')}</div>` : ''}`)}
+      ${step('lav', 'নিজের মডেল টেস্ট বানাও', 'অধ্যায়, প্রশ্নসংখ্যা আর সময় নিজে ঠিক করে নিজের মতো টেস্ট', '',
+        `<button class="ac-test ac-own" data-own="1"><span class="ac-test-ic">${icon('sliders')}</span><span class="ac-test-t"><b>টেস্ট বানাও</b><small>যতগুলো খুশি প্রশ্ন · যে অধ্যায় থেকে খুশি</small></span><span class="ac-go">শুরু ${ic('next')}</span></button>`)}
+    </div>
+    <p class="ac-more"><a href="#/course/${esc(c.id)}/cur">${ic('list')} সব লেসনের তালিকা</a></p></div>`);
+  void pg;
+  $$('[data-s]', C.root).forEach((b) => b.onclick = () => go(c, 's0'));
+  $$('[data-own]', C.root).forEach((b) => b.onclick = () => go(c, 'own'));
+  $$('[data-les]', C.root).forEach((b) => b.onclick = () => go(c, b.dataset.les));
+  $$('[data-vs]', C.root).forEach((b) => b.onclick = () => go(c, `v${b.dataset.vs}`));
+}
+// one chapter's videos, nothing else
+function hmVideos(D, i) {
+  const { c, hm } = D;
+  const sec = hm.secs[i];
+  if (!sec) return go(c);
+  const vids = sec.lessons.filter((l) => l.video);
+  set(`<div class="ac"><button class="ac-back" id="acBack">${ic('back')} ধাপগুলোতে ফিরে যাও</button>
+    <div class="card"><h2>${esc(String(sec.t || '').replace(/^অধ্যায়\s*[০-৯\d]+\s*:\s*/, ''))}</h2><p class="small muted">${toBn(vids.length)}টি ভিডিও</p>
+    <div class="ac-tests">${vids.map((l) => `<button class="ac-test" data-les="${esc(l.id)}"><span class="ac-test-ic">${icon('play')}</span><span class="ac-test-t"><b>${esc(l.title)}</b>${l.dur ? `<small>${toBn(Math.round(l.dur / 60))} মিনিট</small>` : ''}</span><span class="ac-go">${ic('next')}</span></button>`).join('')}</div></div></div>`);
+  $('#acBack').onclick = () => go(c);
+  $$('[data-les]', C.root).forEach((b) => b.onclick = () => go(c, b.dataset.les));
+}
+
 // ---------- step 5: the student's own model test ----------
 // subjects → chapters (only the ones this student may open), how many questions, how they are spread and the time;
 // the questions come from the chosen chapters' admission banks, marked by this unit's own rules
@@ -177,7 +277,7 @@ async function ownPage(D) {
   const draw = () => {
     const bySub = subjects.map((x, si) => ({ x, si, list: chs.filter((ch) => ch.si === si) })).filter((g) => g.list.length);
     const mins = st.time === '0' ? 0 : Math.max(1, Math.ceil(st.n * Number(st.time)));
-    set(`<div class="ac"><button class="ac-back" id="acBack">${ic('back')} পাঁচ ধাপে ফিরে যাও</button>
+    set(`<div class="ac"><button class="ac-back" id="acBack">${ic('back')} ধাপগুলোতে ফিরে যাও</button>
       <div class="card mt-make"><div class="mt-hd"><span class="si">${icon('sliders')}</span><div><h3>নিজের মডেল টেস্ট বানাও</h3><p class="small muted">অধ্যায় বেছে নাও, তারপর কতটি প্রশ্ন আর কত সময় — নম্বর এই ইউনিটের নিয়মে (প্রতি প্রশ্নে ${num(rules.mark)}${rules.neg ? `, ভুলে −${num(rules.neg)}` : ''})।</p></div></div>
       ${bySub.map((g) => { const all = g.list.every((ch) => st.pick.has(ch.bank)); return `<div class="mt-row"><div class="mt-l"><b>${esc(g.x.name)}</b><button type="button" class="linkbtn small" data-subt="${g.si}">${all ? 'সব বাদ দাও' : 'সব বাছো'}</button></div>
         <div class="mt-chs">${g.list.map((ch) => `<button type="button" class="${st.pick.has(ch.bank) ? 'on' : ''}" data-pk="${esc(ch.bank)}"><span>${esc(ch.name)}</span></button>`).join('')}</div></div>`; }).join('')}

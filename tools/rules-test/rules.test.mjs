@@ -112,7 +112,7 @@ await t('a pass cannot be made for someone else', () => assertFails(setDoc(doc(o
 // ---- a Higher Math course buyer: that paper's admission chapters free ----
 const hmSeed = (paid) => seed(true, async (db) => {
   await setDoc(doc(db, 'wallets/rafi'), { balance: 0, planUntil: 0, free: [], paid: paid ? { [paid]: 1 } : {} });
-  for (const k of ['hsc_hmath1_c01.varsity', 'hsc_hmath2_c01.varsity', 'hsc_physics1_c01.varsity']) {
+  for (const k of ['hsc_hmath1_c01.varsity', 'hsc_hmath2_c01.varsity', 'hsc_physics1_c01.varsity', 'hsc_hmath1_c01', 'hsc_hmath1_c01.board.en', 'hsc_hmath2_c01']) {
     await setDoc(doc(db, `chapters/${k}`), { published: true });
     await setDoc(doc(db, `chapters/${k}/parts/0`), { json: '[]' });
   }
@@ -123,6 +123,13 @@ await t('a HM 1st paper buyer reads its admission chapter', async () => {
   await assertSucceeds(getDoc(doc(student(), 'chapters/hsc_hmath1_c01.varsity/parts/0')));
 });
 await t('but not the 2nd paper\'s', () => assertFails(getDoc(doc(student(), 'chapters/hsc_hmath2_c01.varsity/parts/0'))));
+await hmSeed('course_hm1-course');
+await t('and its board bank, both versions (payments on)', async () => {
+  await open(student(), ['hsc_hmath1_c01', 'hsc_hmath1_c01.board.en', 'hsc_hmath2_c01'], 3);
+  await assertSucceeds(getDoc(doc(student(), 'chapters/hsc_hmath1_c01/parts/0')));
+  await assertSucceeds(getDoc(doc(student(), 'chapters/hsc_hmath1_c01.board.en/parts/0')));
+});
+await t('but not the 2nd paper\'s board bank', () => assertFails(getDoc(doc(student(), 'chapters/hsc_hmath2_c01/parts/0'))));
 await t('nor another subject\'s', () => assertFails(getDoc(doc(student(), 'chapters/hsc_physics1_c01.varsity/parts/0'))));
 await hmSeed('');
 await t('without the HM course the admission chapter stays closed', async () => {

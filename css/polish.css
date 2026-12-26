@@ -2634,3 +2634,17 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
 
 #root .cp-path .cp-demo { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; }
 #root .cp-path a.ac-test { text-decoration: none; color: inherit; }
+
+/* the Combined Book course room (admission-room look) */
+.ac-how { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
+.ac-how li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; }
+.ac-how li > b { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #6d5df6; color: #fff; font-size: .85rem; }
+.ac-how li span { display: grid; gap: 2px; } .ac-how li small { color: var(--muted); line-height: 1.5; }
+.ac-stdchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.ac-stdchips span { font-size: .78rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
+.ac-stdchips span.on { background: var(--brand); color: #fff; }
+.ac-stdchips small { font-size: .76rem; color: #157f43; font-weight: 700; margin-left: 4px; }
+.ac-stds { margin: 0 0 12px; }
+.ac-tg { font-size: .95rem; margin: 10px 0 8px; } .ac-tg small { font-weight: 500; color: var(--muted); margin-left: 6px; }
+.ac-more { text-align: center; margin: 6px 0 0; } .ac-more a { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; }
+.ac a.ac-test { text-decoration: none; color: inherit; }

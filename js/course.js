@@ -134,6 +134,7 @@ export async function renderCourse(ctx, id, lesson) {
     if (content) {
       const secs = sectionsOf(content);
       const l = lesson && flat(secs).find((x) => x.id === lesson);
+      if (c.hmBook && !l && lesson !== 'cur' && lesson !== 'mine') return (await import('./adm-course.js')).hmRoom(C, c, content, lesson, secs);
       // big question sets live in extra documents: a lesson loads only its own; the classroom loads them
       // all only when there are few (a course with an exam in every lesson stays quick to open)
       if (l) await loadQuizDocs(C.S, [{ lessons: [l] }]);
