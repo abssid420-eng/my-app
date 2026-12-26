@@ -2802,3 +2802,10 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
 .ac-how2 li { padding-left: 2px; }
 .ac-how2 li:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 44px; bottom: -6px; border-left: 2px dotted #c9c1fb; }
 .ac-how2-n, .ac-how2 li:nth-child(even) .ac-how2-n { width: 28px; height: 28px; border-radius: 50%; margin: 2px 0 0 2px; font-size: .82rem; background: var(--card); color: #6d5df6; border: 2px solid #6d5df6; box-shadow: 0 0 0 4px var(--brand-soft); }
+
+/* the day plan folds too (closed at first) */
+.ac-planfold > summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.ac-planfold > summary::-webkit-details-marker { display: none; }
+.ac-planfold-t { flex: 1; display: grid; gap: 2px; } .ac-planfold-t b { font-size: 1.02rem; }
+.ac-planfold .cp2-chev { color: var(--muted); transition: transform .2s; } .ac-planfold[open] .cp2-chev { transform: rotate(90deg); }
+.ac-planfold[open] > summary { padding-bottom: 6px; border-bottom: 1px dashed #c9c1fb; margin-bottom: 4px; }
