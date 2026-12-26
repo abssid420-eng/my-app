@@ -3306,3 +3306,50 @@ body.cp2-co-on { overflow: hidden; }
 [data-theme="dark"] #root .cp2-tch-aw b { color: #ffe9a8; }
 [data-theme="dark"] #root .cp2-tch-aw small { color: #cdbb85; }
 #root .cp2-tch .cp2-trole { display: inline-block; padding: 3px 11px; border-radius: 99px; font-weight: 800; font-size: .74rem; margin-bottom: 2px; }
+
+/* 2026-12-26 money-back line; review quote mark beside the first line */
+#root .cp2-mb { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: #eef8f2; border: 1px solid #bfe5cf; color: #14532d; text-decoration: none; }
+#root .cp2-mb > .i:first-child { flex: none; width: 22px; height: 22px; color: #1a7f4b; }
+#root .cp2-mb > span { display: grid; flex: 1; gap: 1px; }
+#root .cp2-mb b { font-size: .9rem; } #root .cp2-mb small { font-size: .76rem; color: #3f6b52; }
+#root .cp2-mb > .i:last-child { width: 15px; height: 15px; flex: none; }
+[data-theme="dark"] #root .cp2-mb { background: #15291f; border-color: #285a3e; color: #c8f1d9; }
+[data-theme="dark"] #root .cp2-mb small { color: #9cc9ae; }
+@media (max-width: 860px) { #root .cp2-slot-end .cp2-mb { margin-top: 10px; } }
+#root .tm .tm-q, #root .tm-row .tm-q { float: left; height: auto; margin: 4px 6px 0 0; font-size: 3rem; line-height: .7; }
+#root .tm-card blockquote::after { content: ''; display: block; clear: both; }
+#root .cp2-tch-aw { gap: 6px; margin-top: 10px; }
+#root .cp2-tch-aw li { padding: 7px 10px; gap: 8px; border-radius: 12px; }
+#root .cp2-aw-ic { width: 28px; height: 28px; border-radius: 8px; }
+#root .cp2-aw-ic .i { width: 15px; height: 15px; }
+#root .cp2-tch-aw b { font-size: .84rem; line-height: 1.25; } #root .cp2-tch-aw small { font-size: .74rem; line-height: 1.25; }
+#root .cp2-tch-bio { margin-top: 12px; font-size: .9rem; line-height: 1.6; }
+@media (min-width: 600px) { #root .cp2-tch-aw { grid-template-columns: 1fr 1fr; } }
+/* 2026-12-26 buy card text a size bigger */
+#root .cp2-buy .cp2-rc li > span.cp2-rc-t { font-size: .98rem; }
+#root .cp2-buy .cp2-rc-t small { font-size: .82rem; }
+#root .cp2-buy .cp2-rc li > em { font-size: .98rem; }
+#root .cp2-buy .cp2-rc li > em s { font-size: .82rem; }
+#root .cp2-buy .cp2-rc-h { font-size: .92rem; }
+#root .cp2-buy .cp2-pack button b { font-size: 1rem; }
+#root .cp2-buy .cp2-pack button small { font-size: .82rem; }
+#root .cp2-buy .cp2-pack button > em { font-size: 1.06rem; }
+#root .cp2-buy .cp2-pack .cp2-pack-save { font-size: .76rem; }
+#root .cp2-buy .cp2-anch { font-size: .94rem; }
+#root .cp2-buy .cp2-anch b { font-size: .86rem; }
+#root .cp2-buy .cp2-pay::before { font-size: 1.02rem; }
+#root .cp2-buy .cp2-bhead > b { font-size: 1.2rem; }
+@media (min-width: 861px) { #root .cp-side .cp2-rc li:not(.cp2-rc-main) .cp2-rc-t small { display: none; } #root .cp-side .cp2-rc li { min-height: 40px; } }
+@media (min-width: 861px) { #root .cp-side .cp2-buy .cp2-bhead > b { font-size: 1.1rem; } #root .cp-side .cp2-pack button { padding: 8px 12px; } #root .cp-side .cp2-pay .cp-now { font-size: 2.1rem; } }
+#root .tm .tm-q, #root .tm-row .tm-q { height: 22px; font-size: 2.8rem; line-height: 1; margin: 0 6px 0 0; overflow: visible; }
+
+/* 2026-12-26 teacher card: points and the coaching names */
+#root .cp2-tch-pts { list-style: none; display: grid; gap: 4px; margin: 12px 18px 0; padding: 0; }
+#root .cp2-tch-pts li { display: flex; align-items: flex-start; gap: 7px; font-size: .92rem; line-height: 1.5; color: var(--text); }
+#root .cp2-tch-pts .i { flex: none; width: 16px; height: 16px; margin-top: 4px; color: #1a7f4b; }
+#root .cp2-tch-wk { margin: 10px 18px 0; display: grid; gap: 6px; }
+#root .cp2-tch-wk small { font-size: .78rem; font-weight: 800; color: var(--muted); }
+#root .cp2-tch-wk span { display: flex; flex-wrap: wrap; gap: 6px; }
+#root .cp2-tch-wk b { padding: 5px 12px; border-radius: 99px; background: #ede9ff; color: #3d2fb8; border: 1px solid #d5ceff; font-size: .86rem; font-weight: 800; }
+[data-theme="dark"] #root .cp2-tch-wk b { background: #2b2550; color: #d9d2ff; border-color: #3d3570; }
+[data-theme="dark"] #root .cp2-tch-pts .i { color: #5fd99a; }

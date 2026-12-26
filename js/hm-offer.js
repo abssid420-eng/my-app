@@ -597,7 +597,12 @@ export async function renderHmOffer() {
 const RET = [
   ['কবে ফেরত দেওয়া যাবে', [
     'বই হাতে পাওয়ার <b>৭ দিনের মধ্যে</b> জানাতে হবে।',
-    'বই ছাড়া শুধু কোর্স কিনলে: কেনার ৭ দিনের মধ্যে জানাতে হবে।',
+    'কোর্সের সাথে উপহারের বই পেলে: বই হাতে পাওয়ার ৭ দিনের মধ্যে জানাতে হবে।',
+  ]],
+  ['কোর্স পছন্দ না হলে টাকা ফেরত', [
+    'বই হাতে পাওয়ার <b>৭ দিনের মধ্যে</b> জানালে কোর্স ফি ফেরত পাবে।',
+    'উপহারের বই ফেরত দিলে <b>পুরো কোর্স ফি</b> ফেরত; বই রেখে দিলে বইয়ের দাম (প্রতিটা ৳৭৯৯) কেটে বাকি টাকা।',
+    'টাকা ফেরতের পর কোর্স আর প্র্যাকটিস সাবস্ক্রিপশন বন্ধ হয়ে যাবে।',
   ]],
   ['বইয়ের অবস্থা কেমন থাকতে হবে', [
     'বইয়ের ভেতরে কোনো <b>দাগ দেওয়া যাবে না</b> — কলম, পেন্সিল বা হাইলাইটার, কিছুই না।',
@@ -613,7 +618,7 @@ const RET = [
   ['কত টাকা, কবে ফেরত পাবে', [
     'বই আমাদের হাতে পৌঁছে ঠিক অবস্থায় পেলে দামের <b>প্রায় ৭০%</b> টাকা ফেরত পাবে। ডেলিভারি চার্জ ফেরত হয় না।',
     'বই হাতে পাওয়ার <b>৪৮ ঘণ্টার মধ্যে</b> টাকা পৌঁছে যাবে — বিকাশ, নগদ বা রকেটে (অনলাইনে দিলে যে মাধ্যমে দিয়েছিলে, সেখানে)।',
-    'কোর্স ফেরত দিলে কোর্সের অ্যাক্সেস বন্ধ হয়ে যাবে; শুধু কোর্স কিনলে জানানোর ৪৮ ঘণ্টার মধ্যে টাকা ফেরত।',
+    'কোর্স ফেরত দিলে কোর্সের অ্যাক্সেস বন্ধ হয়ে যাবে; উপহারের বই রেখে দিলে জানানোর ৪৮ ঘণ্টার মধ্যে টাকা ফেরত।',
   ]],
   ['আরও কিছু নিয়ম', [
     'ভুল বই, ছাপার ভুল বা ছেঁড়া বই এলে বই হাতে পাওয়ার ৩ দিনের মধ্যে ছবিসহ জানালে <b>বিনা খরচে বদলে দেওয়া হবে</b> — এটা ওপরের ৭০% নিয়মের বাইরে।',
@@ -624,10 +629,11 @@ const RET = [
 ];
 
 const RET_EN = [
-  ['When you can return', ['Tell us within <b>7 days</b> of getting the books.', 'Course bought without the books: tell us within 7 days of buying.']],
+  ['When you can return', ['Tell us within <b>7 days</b> of getting the books.', 'Course with gift books: tell us within 7 days of getting the books.']],
+  ['Course not for you? Money back', ['Tell us within <b>7 days</b> of getting the books and you get the course fee back.', 'Return the gift books for the <b>full course fee</b>; keep them and the books\' price (৳799 each) is taken off.', 'After the refund the course and the practice subscription are closed.']],
   ['What the books must be like', ['<b>No marks</b> inside the books — no pen, pencil or highlighter.', '<b>No torn pages</b>, no folds or cuts.', '<b>No damage of any kind</b> — wet, dirty or broken covers are not taken back.', 'A set is returned as a whole set.']],
   ['How to return', ['First call or WhatsApp us (01940397703) with your order number.', 'Write on a sheet <b>what you did not like</b> about the book or the course, and send it with the books.', 'Send the books by home delivery to our address in <b>Dogormura, Savar, Dhaka</b>: 15, Mostafa Mia Plaza, 27 Chapain Road, Dogormura (Shahbag 3-road crossing), Savar, Dhaka 1343. The sender pays the delivery.']],
-  ['How much, and when', ['When the books reach us in good shape you get <b>about 70%</b> of the price back. The delivery charge is not returned.', 'The money reaches you <b>within 48 hours</b> of the books reaching us — by bKash, Nagad or Rocket (or the way you paid online).', 'A returned course is closed; for a course bought alone the money comes within 48 hours of telling us.']],
+  ['How much, and when', ['When the books reach us in good shape you get <b>about 70%</b> of the price back. The delivery charge is not returned.', 'The money reaches you <b>within 48 hours</b> of the books reaching us — by bKash, Nagad or Rocket (or the way you paid online).', 'A returned course is closed; if you keep the gift books, the money comes within 48 hours of telling us.']],
   ['A few more rules', ['A wrong, misprinted or torn copy reported with a photo within 3 days is <b>replaced free</b> — outside the 70% rule.', 'Returning part of a combo or set: the money is worked out on that part\'s own price, without the combo discount.', 'An order can be returned once.', 'A gift code that came with the book stops working when the book is returned.']],
 ];
 

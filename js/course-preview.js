@@ -161,7 +161,13 @@ export async function salesPage(C, c, reopen, readyReviews) {
       ${c.teacher && c.hmBook ? (() => { const L = String(c.teacherBio || '').split('\n').map((x) => x.trim()).filter(Boolean); const aw = L.filter((x) => /^★/.test(x)).map((x) => x.replace(/^★\s*/, '')); const tx = L.filter((x) => !/^★/.test(x)); const cred = tx[0] || ''; const bio = tx.slice(1).join(' ');
         return `<div class="card cp2-tch"><div class="cp2-tch-top">${c.teacherPhoto ? `<img src="${esc(c.teacherPhoto)}" alt="" width="96" height="96" loading="lazy">` : `<span class="tc-ph">${icon('user')}</span>`}
           <span><small class="cp2-trole">${isEn() ? 'Author & Moderator' : 'লেখক ও মডারেটর'}</small><h3>${esc(c.teacher)}</h3>${cred ? `<p class="cp2-tch-cred">${esc(cred)}</p>` : ''}</span></div>
-          ${bio ? `<p class="cp2-tch-bio">${esc(bio)}</p>` : ''}
+          ${bio ? (() => {
+            // "worked with A, B, C and D" becomes highlighted names; the rest stays as short lines
+            const m = bio.match(/কাজ করেছেন\s+(.+?)-র সাথে।?/) || bio.match(/[Hh]as worked with\s+(.+?)\.(\s|$)/) || bio.match(/[Ww]orked with\s+(.+?)\.(\s|$)/);
+            const names = m ? m[1].split(/,\s*|\s+ও\s+|\s+and\s+/).map((x) => x.trim()).filter(Boolean) : [];
+            const rest = (m ? bio.replace(m[0], '') : bio).split(/[।.;]\s*/).map((x) => x.replace(/;$/, '').trim().replace(/[,;]?\s+(and|ও)$/, '')).filter(Boolean);
+            return `<ul class="cp2-tch-pts">${rest.map((x) => `<li>${ic('check')} ${esc(x)}</li>`).join('')}</ul>${names.length ? `<div class="cp2-tch-wk"><small>${isEn() ? 'Has taught at' : 'যেসব কোচিংয়ে পড়িয়েছেন'}</small><span>${names.map((x) => `<b>${esc(x)}</b>`).join('')}</span></div>` : ''}`;
+          })() : ''}
           ${aw.length ? `<ul class="cp2-tch-aw">${aw.map((a) => { const [t, ...r] = a.split(' · '); return `<li><span class="cp2-aw-ic">${ic('trophy')}</span><span><b>${esc(t)}</b>${r.length ? `<small>${esc(r.join(' · '))}</small>` : ''}</span></li>`; }).join('')}</ul>` : ''}</div>`; })() : ''}
       ${c.teacher && !c.hmBook ? `<div class="card teacher-card">${c.teacherPhoto ? `<img src="${esc(c.teacherPhoto)}" alt="">` : `<span class="tc-ph">${icon('user')}</span>`}<div>${c.hmBook ? `<small class="cp2-trole">${isEn() ? 'Author & Moderator' : 'লেখক ও মডারেটর'}</small>` : ''}<h3>${esc(c.teacher)}</h3><p class="pre small">${esc(c.teacherBio || 'কোর্স ইন্সট্রাক্টর')}</p></div></div>` : ''}
       <div class="cp-rv" id="cpRv">${rv.length || !c.hmBook ? `<h3>শিক্ষার্থীদের রিভিউ</h3>${rv.length ? ratingHtml(rv) : '<div class="card"><p class="muted small">এখনো রিভিউ নেই। ভর্তি হয়ে প্রথম রিভিউটা তুমিই দাও।</p></div>'}` : ''}<div class="card cp2-tm" id="cpTm" hidden></div></div>
@@ -173,7 +179,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
       ${c.salePrice && c.saleUntil > Date.now() ? `<p class="cp-offer">${ic('clock')} অফার শেষ হতে <b data-cd="${c.saleUntil}"></b></p>` : ''}
       ${c.level === 'admission' && priceNow(c) ? `<p class="small"><b>${billingText(c)}</b>${c.accessUntil ? ` · কোর্স খোলা থাকবে ${fmtDate(c.accessUntil)} পর্যন্ত (পরীক্ষার ৭ দিন পর)` : ''}</p>` : ''}
       <button class="btn big block" data-buy>${buyText()}</button>
-      ${c.hmBook && c.gift ? `<p class="cp2-dnote">${ic('lock')} ${en ? 'Pay online or when the books arrive' : 'অনলাইনে, অথবা বই হাতে পেয়ে টাকা দাও'}</p><div id="cpRc">${giftMini()}</div>` : ''}
+      ${c.hmBook && c.gift ? `<p class="cp2-dnote">${ic('lock')} ${en ? 'Pay online or when the books arrive' : 'অনলাইনে, অথবা বই হাতে পেয়ে টাকা দাও'}</p><a class="cp2-mb" href="#/hm-return">${ic('shield')}<span><b>${en ? '7-day money back' : '৭ দিনে টাকা ফেরত'}</b><small>${en ? 'Not for you? Tell us within 7 days of getting the books' : 'পছন্দ না হলে বই হাতে পাওয়ার ৭ দিনের মধ্যে জানাও'}</small></span>${ic('next')}</a><div id="cpRc">${giftMini()}</div>` : ''}
       ${freeDays(c) && priceNow(c) && !c.gift ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c, 'ভর্তি হলেই')}</p>` : ''}
       ${c.hmBook && c.gift ? giftBox() : c.hmBook ? `<div class="cp2-wbk"><b>${ic('book')} ${isEn() ? 'Cheaper with the book' : 'বইয়ের সাথে নিলে অনেক কম'}</b>
         <button type="button" class="cp2-wbo" data-hmgo="paper"><span>${isEn() ? `${c.hmBook === 'p1' ? '1st' : '2nd'} paper books + this course` : `${c.hmBook === 'p1' ? '১ম' : '২য়'} পত্রের মূল ও সমাধান বই + এই কোর্স`}</span><em>${isEn() ? 'course ৳899' : 'কোর্স ৳৮৯৯'}</em></button>
