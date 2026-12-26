@@ -177,7 +177,9 @@ async function classroom(c, secs, content, tab) {
       ${li(3, '"লেসন শেষ করলাম" চাপো', 'প্রোগ্রেস জমা হবে, পরের লেসনে যাবে')}</ol>
     <button class="btn block big" data-gl="${next.id}">${step === 1 ? 'প্রথম লেসন শুরু করো' : 'যে লেসনে ছিলে সেখানে যাও'}</button>
     <button type="button" class="linkbtn small" id="crGuideOff">বুঝেছি, আর দেখিও না</button></section>`;
-  set(`${heroHtml(c, st, pct)}${guide}${newbie ? '' : resumeHtml(next, pg, st, c) + statsHtml(st)}
+  // the Combined Book courses: the classroom as a path of steps, like the admission course room
+  const PATH = c.hmBook ? await import('./course-path.js') : null;
+  set(`${heroHtml(c, st, pct)}${PATH ? PATH.pathHtml(c, secs, pg) : ''}${guide}${newbie ? '' : resumeHtml(next, pg, st, c) + statsHtml(st)}
     ${c.certificate ? `<div class="card cr-cert row-between"><span class="small muted">${allDone(secs, pg) ? 'অভিনন্দন! কোর্স শেষ।' : `সার্টিফিকেট পেতে আর ${toBn(left)}টি লেসন বাকি`}</span>${allDone(secs, pg) ? '<button class="btn" id="cert">সার্টিফিকেট নাও</button>' : ''}</div>` : ''}
     ${all.length > 1 && !newbie ? planCard(secs, pg) : ''}${c.includes && c.includes.length ? '<div id="inc"></div>' : ''}${tabs(items, tab && items.some((x) => x[0] === tab) ? tab : 'cur')}`);
   const box = () => $('#tab', C.root);
@@ -219,6 +221,7 @@ async function classroom(c, secs, content, tab) {
     $$('[data-l]', box()).forEach((b) => b.onclick = () => (locks[b.dataset.l] ? toast(locks[b.dataset.l], 'bad') : C.go(`#/course/${c.id}/${b.dataset.l}`)));
   };
   bindTabs(show);
+  if (PATH) PATH.bindPath(C.root, { c, secs, pg, locks, go: (h) => C.go(h), toast, mine: () => { const b = $('[data-tab="mine"]', C.root); if (b) { b.click(); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); } } });
   if ($('#crGuideOff', C.root)) {
     $('#crGuideOff', C.root).onclick = () => { localStorage.setItem(`cr_guide_off_${C.user.uid}`, '1'); classroom(c, secs, content, tab); };
     $('[data-gl]', C.root).onclick = (e) => C.go(`#/course/${c.id}/${e.currentTarget.dataset.gl}`);

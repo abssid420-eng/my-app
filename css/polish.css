@@ -2623,3 +2623,9 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
 #root .mt-sum { padding: 12px 14px; border-radius: 14px; background: var(--brand-soft); font-size: .9rem; }
 #root .mt-sum span { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 #root .cp2-gift { padding-top: 34px; } #root .cp2-gift-h { padding-right: 0; }
+
+/* the Combined Book classroom path (admission-room look) */
+#root .cp-path { margin: 14px 0; }
+#root .cp-path .ac-subj { text-align: left; }
+#root .cp-path .ac-subj .ic { font-family: inherit; font-weight: 800; }
+.cp-chls { display: grid; gap: 8px; margin-top: 10px; max-height: 65vh; overflow: auto; }

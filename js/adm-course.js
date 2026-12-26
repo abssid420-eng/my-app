@@ -73,6 +73,7 @@ export async function admRoom(ctx, c, content, sub, owned = true) {
   const free = new Set(freeKeysOf(subjects, adm));
   const D = { c, adm, exam, subjects, rules, owned, open: (key) => owned || free.has(key) };
   const s = String(sub || '');
+  if (s === 'own') return ownPage(D);
   if (s.startsWith('s')) return subjectPage(D, Number(s.slice(1)) || 0);
   if (s.startsWith('x~')) { const [, mode, key, from] = s.split('~'); return runner(D, mode, key, from); }
   return home(D);
@@ -146,13 +147,75 @@ function home(D) {
         bank.length ? `<div class="ac-tests">${bank.map((t) => testCard(t, 'b')).join('')}</div>` : empty('বিগত সালের প্রশ্ন শিগগিরই যোগ হচ্ছে।'))}
       ${step(4, TONES[3], 'শিওর চান্স মডেল টেস্ট', 'আমাদের বানানো পূর্ণাঙ্গ মডেল টেস্ট, আসল পরীক্ষার মানবণ্টনে', tests.length ? `${toBn(tests.length)}টি টেস্ট` : '',
         tests.length ? groupedTests(tests, (t) => testCard(t, 't')) : empty('শিওর চান্স মডেল টেস্ট শিগগিরই যোগ হচ্ছে।'))}
+      ${subjects.length ? step(5, TONES[0], 'নিজের মডেল টেস্ট বানাও', 'বিষয় আর অধ্যায় বেছে, প্রশ্নসংখ্যা আর সময় ঠিক করে নিজের মতো টেস্ট', '',
+        `<button class="ac-test ac-own" ${D.owned ? 'data-own="1"' : 'data-lock="1"'}><span class="ac-test-ic">${icon('sliders')}</span><span class="ac-test-t"><b>টেস্ট বানাও</b><small>যতগুলো খুশি প্রশ্ন · যে অধ্যায় থেকে খুশি · এই ইউনিটের নম্বরের নিয়মে</small></span>${D.owned ? `<span class="ac-go">শুরু ${ic('next')}</span>` : lockIc()}</button>`) : ''}
     </div></div>`);
+  $$('[data-own]', C.root).forEach((b) => b.onclick = () => go(c, 'own'));
   $$('[data-v]', C.root).forEach((b) => b.onclick = () => { const i = +b.dataset.v; const a = advice[i]; if (!D.owned && i >= FREE.advice) return locked(D); if (a && a.video) openVideo(a.video, a.title || 'পরামর্শ'); else toast('ভিডিওটা এখনো যোগ হয়নি', 'bad'); });
   $$('[data-lock]', C.root).forEach((b) => b.onclick = () => locked(D));
   $$('[data-ver]', C.root).forEach((b) => b.onclick = () => { localStorage.setItem(VER_KEY, b.dataset.ver); toast(b.dataset.ver === 'en' ? 'এখন থেকে English Version-এর প্রশ্ন ও নোট' : 'এখন থেকে বাংলা ভার্সনের প্রশ্ন ও নোট', 'ok'); home(D); });
   bindBuy(D);
   $$('[data-s]', C.root).forEach((b) => b.onclick = () => go(c, `s${b.dataset.s}`));
   $$('[data-run]', C.root).forEach((b) => b.onclick = () => go(c, `x~${b.dataset.run}`));
+}
+
+
+// ---------- step 5: the student's own model test ----------
+// subjects → chapters (only the ones this student may open), how many questions, how they are spread and the time;
+// the questions come from the chosen chapters' admission banks, marked by this unit's own rules
+async function ownPage(D) {
+  const { c, subjects, rules } = D;
+  if (!D.owned) return locked(D);
+  const prefKey = `adm_own_${c.id}`;
+  const chs = subjects.flatMap((x, si) => x.books.flatMap((b) => b.chapters.map((ch) => ({ ...ch, si, sub: x.name })))).filter((ch) => ch.bank && D.open(ch.bank));
+  const st = { pick: new Set(), n: 25, time: '1', spread: 'even' };
+  try { const p = JSON.parse(localStorage.getItem(prefKey) || '{}'); Object.assign(st, p, { pick: new Set((p.pick || []).filter((k) => chs.some((ch) => ch.bank === k))) }); } catch { /* fresh */ }
+  if (!st.pick.size) chs.forEach((ch) => st.pick.add(ch.bank));
+  const draw = () => {
+    const bySub = subjects.map((x, si) => ({ x, si, list: chs.filter((ch) => ch.si === si) })).filter((g) => g.list.length);
+    const mins = st.time === '0' ? 0 : Math.max(1, Math.ceil(st.n * Number(st.time)));
+    set(`<div class="ac"><button class="ac-back" id="acBack">${ic('back')} পাঁচ ধাপে ফিরে যাও</button>
+      <div class="card mt-make"><div class="mt-hd"><span class="si">${icon('sliders')}</span><div><h3>নিজের মডেল টেস্ট বানাও</h3><p class="small muted">অধ্যায় বেছে নাও, তারপর কতটি প্রশ্ন আর কত সময় — নম্বর এই ইউনিটের নিয়মে (প্রতি প্রশ্নে ${num(rules.mark)}${rules.neg ? `, ভুলে −${num(rules.neg)}` : ''})।</p></div></div>
+      ${bySub.map((g) => { const all = g.list.every((ch) => st.pick.has(ch.bank)); return `<div class="mt-row"><div class="mt-l"><b>${esc(g.x.name)}</b><button type="button" class="linkbtn small" data-subt="${g.si}">${all ? 'সব বাদ দাও' : 'সব বাছো'}</button></div>
+        <div class="mt-chs">${g.list.map((ch) => `<button type="button" class="${st.pick.has(ch.bank) ? 'on' : ''}" data-pk="${esc(ch.bank)}"><span>${esc(ch.name)}</span></button>`).join('')}</div></div>`; }).join('')}
+      <div class="mt-row"><div class="mt-l"><b>কতটি প্রশ্ন?</b></div><div class="mt-seg">${[10, 25, 50, 100].map((k) => `<button type="button" class="${st.n === k ? 'on' : ''}" data-n="${k}">${toBn(k)}</button>`).join('')}<input class="input mt-num" id="mtN" type="number" min="1" max="200" value="${[10, 25, 50, 100].includes(st.n) ? '' : st.n}" placeholder="নিজে লেখো"></div></div>
+      <div class="mt-row"><div class="mt-l"><b>প্রশ্ন কীভাবে ভাগ হবে?</b></div><div class="mt-seg"><button type="button" class="${st.spread === 'even' ? 'on' : ''}" data-spread="even">প্রতি অধ্যায় থেকে সমান</button><button type="button" class="${st.spread === 'rand' ? 'on' : ''}" data-spread="rand">এলোমেলো</button></div></div>
+      <div class="mt-row"><div class="mt-l"><b>সময়</b></div><div class="mt-seg">${[['1', 'প্রতি প্রশ্নে ১ মিনিট'], ['0.5', '৩০ সেকেন্ড'], ['1.5', '১.৫ মিনিট']].map(([k, t]) => `<button type="button" class="${st.time === k ? 'on' : ''}" data-time="${k}">${t}</button>`).join('')}</div></div>
+      <div class="mt-sum"><span>${icon('exam')} <b>${toBn(st.n)}টি প্রশ্ন</b> · ${toBn(st.pick.size)}টি অধ্যায় · ${toBn(mins)} মিনিট</span></div>
+      <button type="button" class="btn big block" id="mtGo" ${st.pick.size ? '' : 'disabled'}>${ic('play')} পরীক্ষা শুরু করো</button></div></div>`);
+    $('#acBack').onclick = () => go(c, '');
+    $$('[data-pk]', C.root).forEach((b) => b.onclick = () => { const k = b.dataset.pk; if (st.pick.has(k)) st.pick.delete(k); else st.pick.add(k); draw(); });
+    $$('[data-subt]', C.root).forEach((b) => b.onclick = () => { const list = chs.filter((ch) => ch.si === +b.dataset.subt); const all = list.every((ch) => st.pick.has(ch.bank)); list.forEach((ch) => (all ? st.pick.delete(ch.bank) : st.pick.add(ch.bank))); draw(); });
+    $$('[data-n]', C.root).forEach((b) => b.onclick = () => { st.n = +b.dataset.n; draw(); });
+    $('#mtN').onchange = (e) => { const v = Math.round(Number(e.target.value)); if (v >= 1) { st.n = Math.min(200, v); draw(); } };
+    $$('[data-spread]', C.root).forEach((b) => b.onclick = () => { st.spread = b.dataset.spread; draw(); });
+    $$('[data-time]', C.root).forEach((b) => b.onclick = () => { st.time = b.dataset.time; draw(); });
+    $('#mtGo').onclick = () => start();
+  };
+  const start = async () => {
+    const keys = [...st.pick];
+    localStorage.setItem(prefKey, JSON.stringify({ ...st, pick: keys }));
+    set('<div class="ac"><div class="card center"><div class="spinner"></div><p class="small muted">প্রশ্ন সাজানো হচ্ছে…</p></div></div>');
+    const pools = [];
+    for (const key of keys) {
+      let all = [];
+      try { const k = vk(c, key); if (k !== key) { try { await ensureOpen(k); all = await C.S.getQuestions(k); } catch { all = []; } } if (!all.length) { await ensureOpen(key); all = await C.S.getQuestions(key); } } catch { all = []; }
+      all = all.filter((q) => q && Array.isArray(q.opts) && q.opts.length && q.ans >= 0);
+      if (all.length) pools.push(shuffle(all));
+    }
+    if (!pools.length) { toast('বাছা অধ্যায়ে এখনো প্রশ্ন নেই', 'bad'); return draw(); }
+    let qs = [];
+    if (st.spread === 'rand') qs = shuffle(pools.flat()).slice(0, st.n);
+    else {
+      const take = pools.map((p) => Math.min(p.length, Math.floor(st.n / pools.length)));
+      let left = st.n - take.reduce((a, b) => a + b, 0);
+      for (let g = 0; left > 0 && g < 2000; g++) { const k = g % pools.length; if (take[k] < pools[k].length) { take[k]++; left--; } }
+      pools.forEach((p, k) => qs.push(...p.slice(0, take[k])));
+    }
+    const minutes = Math.max(1, Math.ceil(qs.length * Number(st.time)));
+    return timedTest(D, 'own', 'নিজের মডেল টেস্ট', qs, minutes, () => go(c, 'own'));
+  };
+  draw();
 }
 
 // ---------- one subject: its chapters, like a board subject page ----------
@@ -191,7 +254,7 @@ async function subjectPage(D, i) {
       <span class="sx-tag">${tag}</span></button>`;
   };
   set(`<div class="ac">${buyBar(D)}
-    <button class="ac-back" id="acBack">${ic('back')} চার ধাপে ফিরে যাও</button>
+    <button class="ac-back" id="acBack">${ic('back')} ধাপগুলোতে ফিরে যাও</button>
     <section class="sx-hero" style="--h:${hue}">
       <div class="sx-top"><span class="sx-ico">${esc(monogram(x.name || '?'))}</span>
         <div class="grow"><h2>${esc(x.name)}</h2><p>${toBn(chs.length)}টি অধ্যায় · ${toBn(total)}টি MCQ</p></div>
