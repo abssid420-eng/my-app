@@ -2622,3 +2622,4 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
 #root .mt-num { width: 120px; min-height: 40px; }
 #root .mt-sum { padding: 12px 14px; border-radius: 14px; background: var(--brand-soft); font-size: .9rem; }
 #root .mt-sum span { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#root .cp2-gift { padding-top: 34px; } #root .cp2-gift-h { padding-right: 0; }
