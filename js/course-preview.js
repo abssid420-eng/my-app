@@ -77,6 +77,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
       <div class="cp2-gift-bks">${book(false, g.main || 799)}${book(true, g.sol || 799)}</div>
       <div class="cp2-gift-tot"><span>${en ? `Books worth ${fmtTk(g.worth || 1598)}` : `${fmtTk(g.worth || 1598)} দামের বই`}</span><b>${en ? 'FREE' : 'ফ্রি'}</b></div>
       <small class="cp2-gift-s">${ic('truck')} ${en ? 'Delivery free too · home delivery all over Bangladesh' : 'ডেলিভারি চার্জও লাগবে না · সারাদেশে হোম ডেলিভারি'}</small>
+      <a class="cp2-gdemo cp2-cdemo" href="#/course/${esc(c.id)}/demo">${ic('play')} <span><b>${en ? 'Look inside the course' : 'কোর্সের ভেতরটা দেখে নাও'}</b><small>${en ? 'Every step, class and test — a demo' : 'সব ধাপ, ক্লাস আর পরীক্ষা কীভাবে সাজানো — ডেমো'}</small></span>${ic('next')}</a>
       <button type="button" class="cp2-gdemo" id="bkDemo">${ic('book')} <span><b>${en ? 'Look inside the book' : 'বইয়ের ভেতরটা দেখে নাও'}</b><small>${en ? 'The whole first chapter, free' : 'প্রথম অধ্যায় পুরোটা — ফ্রি ডেমো'}</small></span>${ic('next')}</button>
       <div class="cp2-gift-pay"><p>${en ? 'Two ways to buy' : 'দুইভাবে কিনতে পারো'}</p>
         <button type="button" class="cp2-gp" data-buy><b>${ic('card')} ${en ? 'Pay online now' : 'অনলাইনে পেমেন্ট করো'}</b><small>${en ? 'The course opens at once; the books come home' : 'কোর্স সাথে সাথে চালু, বই বাসায় যাবে'}</small></button>

@@ -145,6 +145,7 @@ export async function renderCourse(ctx, id, lesson) {
   // a signed-in student who has not bought an admission course still walks its four steps: the free parts
   // open (first two chapters of each subject, two past years, two model tests, one advice video), the rest is locked
   if (C.user && c.level === 'admission' && c.admExam && lesson !== 'buy') return (await import('./adm-course.js')).admRoom(C, c, null, lesson, false);
+  if (c.hmBook && lesson === 'demo') return (await import('./adm-course.js')).hmDemo(C, c);
   const { salesPage } = await import('./course-preview.js');
   // the preview page draws itself; after buying it asks for this page again
   const ctx2 = Object.create(C, { reload: { value: () => renderCourse(C, c.id) } });

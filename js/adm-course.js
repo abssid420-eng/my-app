@@ -170,7 +170,14 @@ function home(D) {
 // this course's buyer) · ধাপ ৪ প্রশ্ন ব্যাংক সমাধান · ধাপ ৫ মডেল টেস্ট · ধাপ ৬ নিজের মডেল টেস্ট
 const HM_STD = [['board', 'বোর্ড'], ['varsity', 'বিশ্ববিদ্যালয়'], ['engineering', 'ইঞ্জিনিয়ারিং'], ['medical', 'মেডিকেল']];
 const HM_STD_KEY = (c) => `hm_std_${c.id}`;
-export async function hmRoom(ctx, c, content, sub, secs) {
+// A visitor's look inside a Combined Book course (#/course/<id>/demo): the room drawn from the public outline,
+// every step and card shown, nothing opens (a tap says it opens after buying)
+export async function hmDemo(ctx, c) {
+  const qn = (l) => l.n || (/mt\d+$/.test(l.id || '') ? 25 : 20);
+  const secs = (c.outline || []).map((s) => ({ t: s.s, lessons: (s.l || []).map((l) => ({ id: l.id, title: l.t, video: '', qpool: !!l.b, ...(l.q ? { qcount: qn(l), qtime: qn(l), quiz: [1] } : { quiz: [] }) })) }));
+  return hmRoom(ctx, c, null, '', secs, true);
+}
+export async function hmRoom(ctx, c, content, sub, secs, demo = false) {
   C = ctx;
   C.setTop('কোর্স', true);
   set('<div class="spinner"></div>');
@@ -189,18 +196,37 @@ export async function hmRoom(ctx, c, content, sub, secs) {
   const rules = { mark: 1, neg: 0 };
   const all = secs.flatMap((x) => x.lessons);
   const adm = { notes: c.hmNotes || {}, bank: [], tests: [] };
-  const qbi = await C.S.getOne('courseContent', `${c.id}~qb~index`).catch(() => null);
+  const qbi = demo ? (c.qbIdx || null) : await C.S.getOne('courseContent', `${c.id}~qb~index`).catch(() => null);
   const counts = Object.fromEntries(HM_STD.map(([k]) => [k, sj.chapters.reduce((a2, ch) => a2 + ((ix[keyOf(`hsc_${subj}_${ch.id}`, k)] || {}).count || 0), 0)]));
   const qb = ((qbi || {})[en ? 'ev' : 'bv'] || []).slice().sort((a, b) => b.year - a.year);
-  const D = { c, adm, exam: { name: c.title }, subjects, rules, owned: true, hmFree: () => true, open: () => true, hm: { std, stds, secs, all, sj, qb, counts, cards: ['board', 'varsity', 'engineering'] } };
+  const D = { c, demo, adm, exam: { name: c.title }, subjects, rules, owned: true, hmFree: () => true, open: () => true, hm: { std, stds, secs, all, sj, qb, counts, cards: ['board', 'varsity', 'engineering'] } };
   const s2 = String(sub || '');
   if (s2 === 'own') return ownPage(D);
   if (s2.startsWith('s')) return subjectPage(D, 0);
   if (s2.startsWith('x~')) { const [, mode, key, from] = s2.split('~'); return runner(D, mode, key, from); }
   if (s2.startsWith('v')) return hmVideos(D, Number(s2.slice(1)) || 0);
   if (s2.startsWith('q~')) return hmPaper(D, s2.slice(2));
+  if (demo) { D.hm.pg = null; hmHome(D); return demoWrap(D); }
   D.hm.pg = await (await import('./course.js')).getProg(c.id).catch(() => null);
   return hmHome(D);
+}
+// the demo: a strip on top with the price and the way back, and every tap that would open something says so
+function demoWrap(D) {
+  const { c } = D;
+  const bar = document.createElement('div');
+  bar.className = 'ac-demobar';
+  bar.innerHTML = `<span class="ac-demobar-t"><b>${icon('eye')} কোর্সের ডেমো</b><small>ভেতরটা এভাবেই সাজানো — কিনলে সব ক্লাস, পরীক্ষা আর প্রশ্ন খুলে যাবে</small></span><a class="btn" href="#/course/${esc(c.id)}">কোর্সটি কিনুন — ৳${toBn(c.price || 0)}</a>`;
+  const ac = C.root.querySelector('.ac');
+  if (ac) ac.prepend(bar);
+  const back = C.root.querySelector('.ac-back'); if (back) back.remove();
+  if (C.root.dataset.demoOn) return;
+  C.root.dataset.demoOn = '1';
+  C.root.addEventListener('click', (e) => {
+    if (!C.root.querySelector('.ac-demobar')) return;
+    const t = e.target;
+    if (t.closest('summary, .ac-demobar, #prizeRules, #howVid, [data-pdays], #pOwnGo, #pOwn, #pReset')) return;
+    if (t.closest('button, a, [data-les], [data-qb], [data-sstd], [data-soon]')) { e.preventDefault(); e.stopPropagation(); toast('ডেমো: কোর্সটি কিনলে এটা খুলে যাবে', 'ok'); }
+  }, true);
 }
 // the standard switch on the chapters page (বোর্ড · বিশ্ববিদ্যালয় · ইঞ্জিনিয়ারিং)
 function stdTabs(D) {
@@ -324,10 +350,10 @@ function hmHome(D) {
       <li><b>ফলাফল:</b> লটারি/ফলাফলের তারিখ আমাদের ফেসবুক পেজে জানানো হবে।</li>
       <li>এই ব্যাপারে কর্তৃপক্ষের সিদ্ধান্তই চূড়ান্ত।</li>
     </ol>${c.prizeLink ? `<a class="btn" href="${esc(c.prizeLink)}" target="_blank" rel="noopener">বিস্তারিত দেখো</a>` : ''}`);
-  const setPlan = (d) => { d = Math.round(Number(d)); if (!(d >= 7 && d <= 365)) return toast('৭ থেকে ৩৬৫ দিনের মধ্যে লেখো', 'bad'); localStorage.setItem(`hm_plan_${c.id}`, JSON.stringify({ days: d, start: new Date(new Date().toDateString()).getTime() })); toast(`${toBn(d)} দিনের প্ল্যান তৈরি`, 'ok'); hmHome(D); };
+  const setPlan = (d) => { d = Math.round(Number(d)); if (!(d >= 7 && d <= 365)) return toast('৭ থেকে ৩৬৫ দিনের মধ্যে লেখো', 'bad'); localStorage.setItem(`hm_plan_${c.id}`, JSON.stringify({ days: d, start: new Date(new Date().toDateString()).getTime() })); toast(`${toBn(d)} দিনের প্ল্যান তৈরি`, 'ok'); hmHome(D); if (D.demo) demoWrap(D); };
   $$('[data-pdays]', C.root).forEach((b) => b.onclick = () => setPlan(b.dataset.pdays));
   if ($('#pOwnGo', C.root)) $('#pOwnGo', C.root).onclick = () => setPlan($('#pOwn', C.root).value);
-  if ($('#pReset', C.root)) $('#pReset', C.root).onclick = () => { localStorage.removeItem(`hm_plan_${c.id}`); hmHome(D); };
+  if ($('#pReset', C.root)) $('#pReset', C.root).onclick = () => { localStorage.removeItem(`hm_plan_${c.id}`); hmHome(D); if (D.demo) demoWrap(D); };
   $$('[data-soon]', C.root).forEach((b) => b.onclick = () => toast('ইঞ্জিনিয়ারিং স্ট্যান্ডার্ডের প্রশ্ন শিগগিরই আসছে — এলে এখানেই ফ্রিতে পাবে', 'ok'));
   $$('[data-own]', C.root).forEach((b) => b.onclick = () => go(c, 'own'));
   $$('[data-les]', C.root).forEach((b) => b.onclick = () => go(c, b.dataset.les));

@@ -2809,3 +2809,9 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
 .ac-planfold-t { flex: 1; display: grid; gap: 2px; } .ac-planfold-t b { font-size: 1.02rem; }
 .ac-planfold .cp2-chev { color: var(--muted); transition: transform .2s; } .ac-planfold[open] .cp2-chev { transform: rotate(90deg); }
 .ac-planfold[open] > summary { padding-bottom: 6px; border-bottom: 1px dashed #c9c1fb; margin-bottom: 4px; }
+
+/* the course demo: a strip on top of the room */
+.ac-demobar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 12px; border-radius: 18px; background: #ffd66b; color: #17142a; position: sticky; top: 64px; z-index: 5; box-shadow: 0 10px 24px -16px rgba(23, 20, 42, .6); }
+.ac-demobar-t { display: grid; gap: 2px; } .ac-demobar-t b { display: inline-flex; align-items: center; gap: 6px; } .ac-demobar-t small { font-size: .8rem; color: #4a3f10; }
+.ac-demobar .btn { background: #17142a; color: #fff; }
+a.cp2-cdemo { text-decoration: none; color: inherit; margin-bottom: 8px; }
