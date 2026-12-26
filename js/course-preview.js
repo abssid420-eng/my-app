@@ -123,7 +123,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
       ${c.salePrice && c.saleUntil > Date.now() ? `<p class="cp-offer">${ic('clock')} অফার শেষ হতে <b data-cd="${c.saleUntil}"></b></p>` : ''}
       ${c.level === 'admission' && priceNow(c) ? `<p class="small"><b>${billingText(c)}</b>${c.accessUntil ? ` · কোর্স খোলা থাকবে ${fmtDate(c.accessUntil)} পর্যন্ত (পরীক্ষার ৭ দিন পর)` : ''}</p>` : ''}
       <button class="btn big block" data-buy>${buyText()}</button>
-      ${freeDays(c) && priceNow(c) ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c, 'ভর্তি হলেই')}</p>` : ''}
+      ${freeDays(c) && priceNow(c) && !c.gift ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c, 'ভর্তি হলেই')}</p>` : ''}
       ${c.hmBook && c.gift ? giftBox() : c.hmBook ? `<div class="cp2-wbk"><b>${ic('book')} ${isEn() ? 'Cheaper with the book' : 'বইয়ের সাথে নিলে অনেক কম'}</b>
         <button type="button" class="cp2-wbo" data-hmgo="paper"><span>${isEn() ? `${c.hmBook === 'p1' ? '1st' : '2nd'} paper books + this course` : `${c.hmBook === 'p1' ? '১ম' : '২য়'} পত্রের মূল ও সমাধান বই + এই কোর্স`}</span><em>${isEn() ? 'course ৳899' : 'কোর্স ৳৮৯৯'}</em></button>
         <button type="button" class="cp2-wbo best" data-hmgo="all"><span>${isEn() ? 'All 4 books + courses of both papers' : '৪টি বই + দুই পত্রের কোর্স'}</span><em>${isEn() ? 'both courses ৳999' : 'দুই কোর্স ৳৯৯৯'}</em></button></div>` : ''}
@@ -214,7 +214,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
           <input class="input" id="gP" placeholder="${en ? 'Mobile number' : 'মোবাইল নম্বর'}" inputmode="tel" maxlength="14" value="${esc(ga.phone || pf.phone || '')}">
           <input class="input" id="gD" placeholder="${en ? 'District' : 'জেলা'}" maxlength="40" value="${esc(ga.district || '')}">
           <textarea class="input" id="gA" rows="2" placeholder="${en ? 'Full address' : 'পুরো ঠিকানা'}" maxlength="300">${esc(ga.address || '')}</textarea></div>` : ''}
-        ${freeDays(c) && amt ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c)}</p>` : ''}
+        ${freeDays(c) && amt && !c.gift ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c)}</p>` : ''}
         ${priceNow(c) ? `<div class="cp-cpn"><input class="input" id="coC" placeholder="প্রোমো কোড" maxlength="20" value="${esc(coupon ? coupon.code : '')}"><button class="btn small ghost" id="coCgo">প্রয়োগ</button></div>` : ''}
         ${amt ? `<p class="small">ওয়ালেটে আছে <b>${fmtTk(have)}</b></p>` : ''}
         ${!short ? `<button class="btn big block" id="coBuy">${ic('unlock')} ${amt ? `${fmtTk(amt)} দিয়ে কিনে আনলক করুন` : 'ফ্রিতে এনরোল করুন'}</button>`
