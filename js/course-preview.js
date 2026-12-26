@@ -67,12 +67,17 @@ export async function salesPage(C, c, reopen, readyReviews) {
   const gPid = `gift-hm${gPaper}-${en ? 'ev' : 'bv'}`;
   const gTitle = `উপহার: উচ্চতর গণিত কম্বাইন্ড বুক ${gPaper === '1' ? '১ম' : '২য়'} পত্র — মূল বই + সমাধান বই (${en ? 'English Version' : 'বাংলা ভার্সন'})`;
   const giftBox = () => {
-    const g = c.gift || {}; const n = en ? (gPaper === '1' ? '1st' : '2nd') : (gPaper === '1' ? '১ম' : '২য়');
+    const g = c.gift || {}; const ver = en ? 'ev' : 'bv';
+    const nBn = gPaper === '1' ? '১ম' : '২য়'; const nEn = gPaper === '1' ? '1st' : '2nd';
+    const book = (sol, price) => `<div class="cp2-gb"><img src="bookprev/hm${gPaper}${sol ? '-sol' : ''}-${ver}/cover.jpg" alt="" loading="lazy" width="96" height="136">
+      <span class="cp2-gb-t"><small>${en ? 'Higher Math Combined Book' : 'উচ্চতর গণিত কম্বাইন্ড বুক'}</small><b>${en ? `${nEn} Paper · ${sol ? 'Solution Book' : 'Main Book'}` : `${nBn} পত্র · ${sol ? 'সমাধান বই' : 'মূল বই'}`}</b>
+        <i>${en ? 'English Version' : 'বাংলা ভার্সন'}</i><em><s>${fmtTk(price)}</s> ${en ? 'FREE' : 'ফ্রি'}</em></span></div>`;
     return `<div class="cp2-gift"><span class="cp2-gift-rb">${ic('gift')} ${en ? 'Gift' : 'উপহার'}</span>
-      <b class="cp2-gift-h">${en ? `Buy this course and get the ${n} paper books free` : `এই কোর্স কিনলেই ${n} পত্রের বই একদম ফ্রি`}</b>
-      <div class="cp2-gift-bk"><div><i>${ic('book')}</i><span>${en ? 'Main book' : 'মূল বই'}</span><s>${fmtTk(g.main || 799)}</s></div><div><i>${ic('book')}</i><span>${en ? 'Solution book' : 'সমাধান বই'}</span><s>${fmtTk(g.sol || 799)}</s></div></div>
-      <div class="cp2-gift-tot"><span>${en ? `Books worth ${fmtTk(g.worth || 1598)}` : `${fmtTk(g.worth || 1598)}-এর বই`}</span><b>${en ? 'FREE' : 'ফ্রি'}</b></div>
+      <b class="cp2-gift-h">${en ? `Buy this course, get both ${nEn} paper books free` : `এই কোর্স কিনলেই ${nBn} পত্রের দুটো বই একদম ফ্রি`}</b>
+      <div class="cp2-gift-bks">${book(false, g.main || 799)}${book(true, g.sol || 799)}</div>
+      <div class="cp2-gift-tot"><span>${en ? `Books worth ${fmtTk(g.worth || 1598)}` : `${fmtTk(g.worth || 1598)} দামের বই`}</span><b>${en ? 'FREE' : 'ফ্রি'}</b></div>
       <small class="cp2-gift-s">${ic('truck')} ${en ? 'Delivery free too · home delivery all over Bangladesh' : 'ডেলিভারি চার্জও লাগবে না · সারাদেশে হোম ডেলিভারি'}</small>
+      <button type="button" class="cp2-gdemo" id="bkDemo">${ic('book')} <span><b>${en ? 'Look inside the book' : 'বইয়ের ভেতরটা দেখে নাও'}</b><small>${en ? 'The whole first chapter, free' : 'প্রথম অধ্যায় পুরোটা — ফ্রি ডেমো'}</small></span>${ic('next')}</button>
       <div class="cp2-gift-pay"><p>${en ? 'Two ways to buy' : 'দুইভাবে কিনতে পারো'}</p>
         <button type="button" class="cp2-gp" data-buy><b>${ic('card')} ${en ? 'Pay online now' : 'অনলাইনে পেমেন্ট করো'}</b><small>${en ? 'The course opens at once; the books come home' : 'কোর্স সাথে সাথে চালু, বই বাসায় যাবে'}</small></button>
         <button type="button" class="cp2-gp" data-hmgo="cod"><b>${ic('truck')} ${en ? 'Pay when the books arrive' : 'বই হাতে পেয়ে টাকা দাও'}</b><small>${en ? 'Cash on delivery; the course opens after delivery' : 'ক্যাশ অন ডেলিভারি — বই পৌঁছানোর পর কোর্স চালু'}</small></button></div></div>`;
@@ -82,14 +87,17 @@ export async function salesPage(C, c, reopen, readyReviews) {
 
   C.root.innerHTML = `<div class="cp cp2">
     <div class="cp-main">
+      ${c.versions ? `<div class="cp2-verbar"><span class="cp2-vb-t"><b>${isEn() ? 'Choose your version' : 'তোমার ভার্সন বেছে নাও'}</b><small>${isEn() ? 'Bangla Version and English Version — both are here' : 'বাংলা ভার্সন আর English Version — দুটোই আছে'}</small></span>
+        <div class="cp2-vb-seg" role="radiogroup" aria-label="ভার্সন">${[['bv', 'বাংলা ভার্সন'], ['ev', 'English Version']].map(([k, n]) => `<button type="button" role="radio" data-cver="${k}" aria-checked="${(k === 'ev') === isEn()}" class="${(k === 'ev') === isEn() ? 'on' : ''}">${n}</button>`).join('')}</div></div>` : ''}
+      ${c.hmBook && c.gift ? `<div class="cp2-gstrip"><b>${ic('gift')} ${isEn() ? 'Free with this course' : 'এই কোর্সের সাথে উপহার'}</b><ul>
+        <li>${ic('book')}<span><strong>${isEn() ? `${c.hmBook === 'p2' ? '2nd' : '1st'} paper main book + solution book` : `${c.hmBook === 'p2' ? '২য়' : '১ম'} পত্রের মূল বই + সমাধান বই`}</strong><small>${isEn() ? `${fmtTk((c.gift || {}).worth || 1598)} worth — free, delivery free too` : `${fmtTk((c.gift || {}).worth || 1598)} দামের বই — ফ্রি, ডেলিভারিও ফ্রি`}</small></span></li>
+        <li>${ic('layers')}<span><strong>${isEn() ? '2-year Higher Math practice subscription' : '২ বছরের উচ্চতর গণিত প্র্যাকটিস সাবস্ক্রিপশন'}</strong><small>${isEn() ? 'Every board and university standard question, by chapter' : 'বোর্ড আর বিশ্ববিদ্যালয় স্ট্যান্ডার্ডের সব প্রশ্ন, অধ্যায় ধরে'}</small></span></li></ul></div>` : ''}
       <div class="cp-player" id="cpPlay"></div>
       <section class="cp2-head"><span class="cp-chips">${c.level ? `<span>${esc(LEVELS[c.level] || c.level)}</span>` : ''}${c.subject ? `<span>${esc(c.subject)}</span>` : ''}<span>${CTYPES[c.type || 'recorded']}</span>${c.badge ? `<span class="hot">${esc(c.badge)}</span>` : ''}</span>
         <h1>${esc(c.title)}</h1>
         ${c.teacher || rv.length ? `<p class="cp-by">${c.teacher ? `${ic('user')} ${esc(c.teacher)}` : ''}${rv.length ? `<span class="cp-rate">${stars(avg)} <b>${toBn(avg.toFixed(1))}</b> (${toBn(rv.length)})</span>` : ''}</p>` : ''}
         <div class="cp2-stats">${stats.map(([i, n, t]) => `<div><span>${i}</span><b>${n}</b><small>${t}</small></div>`).join('')}</div>
-        ${c.versions ? `<div class="cp2-ver"><div role="radiogroup" aria-label="ভার্সন">${[['bv', 'বাংলা ভার্সন'], ['ev', 'English Version']].map(([k, n]) => `<button type="button" role="radio" data-cver="${k}" aria-checked="${(k === 'ev') === isEn()}" class="${(k === 'ev') === isEn() ? 'on' : ''}">${n}</button>`).join('')}</div><small>${isEn() ? 'Both versions are available. Bangla Version shows the whole course in Bangla.' : 'দুটো ভার্সনই আছে। English Version বাছলে পুরো কোর্স ইংরেজিতে দেখাবে।'}</small></div>` : ''}
         <ul class="cp2-perks">${perks.map(([i, t]) => `<li>${i} ${t}</li>`).join('')}</ul>
-        ${c.hmBook ? `<button class="btn cp2-demo" id="bkDemo" type="button">${ic('book')} ${isEn() ? 'Read the book’s demo' : 'কম্বাইন্ড বুকের ডেমো পড়ুন'}</button>` : ''}
         <div class="cp-cta">${free.length ? `<button class="btn" id="fp">${PLAY} ফ্রি প্রিভিউ দেখুন</button>` : ''}${c.trailer ? `<button class="btn ghost" id="tr">${ic('video')} পরিচিতি ভিডিও</button>` : ''}<button class="btn ghost cp2-shr" id="shr" aria-label="শেয়ার">${ic('send')} শেয়ার</button></div></section>
       <div class="cp2-slot" id="cpSlotM"></div>
       ${nav.length > 1 ? `<nav class="cp2-nav" aria-label="কোর্সের অংশ">${nav.map(([id, t]) => `<a href="#${id}" data-jump="${id}">${t}</a>`).join('')}</nav>` : ''}
