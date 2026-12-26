@@ -195,7 +195,7 @@ export async function hmRoom(ctx, c, content, sub, secs) {
   const D = { c, adm, exam: { name: c.title }, subjects, rules, owned: true, hmFree: () => true, open: () => true, hm: { std, stds, secs, all, sj, qb, counts, cards: ['board', 'varsity', 'engineering'] } };
   const s2 = String(sub || '');
   if (s2 === 'own') return ownPage(D);
-  if (s2.startsWith('s')) { await subjectPage(D, 0); return stdTabs(D); }
+  if (s2.startsWith('s')) return subjectPage(D, 0);
   if (s2.startsWith('x~')) { const [, mode, key, from] = s2.split('~'); return runner(D, mode, key, from); }
   if (s2.startsWith('v')) return hmVideos(D, Number(s2.slice(1)) || 0);
   if (s2.startsWith('q~')) return hmPaper(D, s2.slice(2));
@@ -219,6 +219,10 @@ function hmHome(D) {
   const doneCh = chs.filter((ch) => res[ch.bank] && (res[ch.bank].practiced || res[ch.bank].best != null)).length;
   const pct = chs.length ? Math.round((doneCh / chs.length) * 100) : 0;
   const vidSecs = hm.secs.map((x, i) => ({ x, i, v: x.lessons.filter((l) => l.video) })).filter((y) => y.v.length);
+  hm.chs = hm.secs.map((x) => ({ name: String(x.t || '').replace(/^অধ্যায়\s*[০-৯\d]+\s*:\s*/, ''), ls: x.lessons.filter((l) => !/(bank|mt\d+)$/.test(l.id || '')) }))
+    .filter((y) => y.ls.some((l) => !/c\d+full$/.test(l.id || '')))
+    .map((y) => ({ ...y, cls: y.ls.filter((l) => !/c\d+full$/.test(l.id || '')), ex: y.ls.filter((l) => l.qcount || (l.quiz || []).length).length }));
+  const res2 = (() => { try { return (JSON.parse(localStorage.getItem(`cp_${c.id}_${(C.user || {}).uid}`) || 'null') || {}).done || {}; } catch { return {}; } })();
   const mts = hm.all.filter((l) => /mt\d+$/.test(l.id || ''));
   const fulls = hm.all.filter((l) => /c\d+full$/.test(l.id || ''));
   const pg = (() => { try { return JSON.parse(localStorage.getItem(`prog_${c.id}`) || 'null'); } catch { return null; } })();
@@ -234,16 +238,17 @@ function hmHome(D) {
       <div class="ac-ring" style="--p:${pct}"><b>${toBn(pct)}%</b><small>প্রস্তুতি</small></div></header>
     <div class="ac-path">
       ${step('lav', 'কীভাবে কোর্সটা করবে', 'কোর্স থেকে সবচেয়ে বেশি পেতে এই ক্রমে পড়ো', '', flow.length ? `<ol class="ac-how">${flow.map((f, i) => `<li><b>${toBn(i + 1)}</b><span><strong>${esc(f.t)}</strong>${f.s ? `<small>${esc(f.s)}</small>` : ''}</span></li>`).join('')}</ol>` : empty('পরামর্শ শিগগিরই যোগ হচ্ছে।'))}
-      ${vidSecs.length ? step('mint', 'ভিডিও লেসন', 'অধ্যায় বেছে নাও, ভেতরে শুধু সেই অধ্যায়ের ভিডিও', `${toBn(vidSecs.reduce((a, y) => a + y.v.length, 0))}টি ভিডিও`,
-        `<div class="ac-tests">${vidSecs.map((y) => `<button class="ac-test" data-vs="${y.i}"><span class="ac-test-ic">${icon('video')}</span><span class="ac-test-t"><b>${esc(String(y.x.t || '').replace(/^অধ্যায়\s*[০-৯\d]+\s*:\s*/, ''))}</b><small>${toBn(y.v.length)}টি ভিডিও</small></span><span class="ac-go">${ic('next')}</span></button>`).join('')}</div>`) : ''}
+      ${step('mint', 'ভিডিও ক্লাস', 'অধ্যায় খোলো, অনুশীলনী বেছে নাও — ভেতরে ভিডিও চলবে', `${toBn(hm.chs.length)}টি অধ্যায় · ${toBn(hm.chs.reduce((a2, y) => a2 + y.cls.length, 0))}টি ক্লাস`,
+        `<div class="cp2-cur ac-vcur">${hm.chs.map((y, k) => `<details class="sec cp-sec" ${k === 0 ? 'open' : ''}><summary><i class="cp2-n">${toBn(k + 1)}</i><span class="grow"><b>${esc(y.name)}</b><small>${toBn(y.cls.length)}টি ক্লাস${y.ex ? ` · ${toBn(y.ex)}টি পরীক্ষা` : ''}</small></span><span class="cp2-chev">${ic('next')}</span></summary>
+          ${y.ls.map((l) => { const full = /c\d+full$/.test(l.id || ''); const r0 = res2[l.id]; return `<button type="button" class="cp-les ${full ? 'exam' : ''}" data-les="${esc(l.id)}"><span class="st">${full ? icon('exam') : l.video ? icon('play') : icon('video')}</span><span class="grow"><b>${esc(l.title)}</b><small>${full ? `<span>${icon('exam')} পূর্ণাঙ্গ পরীক্ষা</span>` : `<span>${icon('video')} ${l.video ? 'ভিডিও ক্লাস' : 'ভিডিও শিগগিরই'}</span>${(l.qcount || (l.quiz || []).length) ? `<span>${icon('exam')} পরীক্ষা</span>` : ''}`}</small></span>${r0 ? `<em>${ic('check')}</em>` : ''}</button>`; }).join('')}</details>`).join('')}</div>`)}
       ${step('mint', 'নোট, প্র্যাকটিস ও মডেল টেস্ট', 'অধ্যায় ধরে প্র্যাকটিস আর টেস্ট — বোর্ড স্ট্যান্ডার্ড তোমার কোর্স; ভর্তির স্ট্যান্ডার্ডগুলো উপহার হিসেবে ফ্রি', '',
         `<div class="grid subjects ac-subgrid">${hm.cards.map((k, i) => { const nm = { board: 'বোর্ড স্ট্যান্ডার্ড', varsity: 'বিশ্ববিদ্যালয় স্ট্যান্ডার্ড', engineering: 'ইঞ্জিনিয়ারিং স্ট্যান্ডার্ড' }[k]; const has = hm.stds.some(([s0]) => s0 === k); const n0 = hm.counts[k] || 0;
-          return `<button class="subj ac-stdcard${has ? '' : ' soon'}" ${has ? `data-sstd="${k}"` : 'disabled'} style="--h:${HUES[i]}"><span class="ico">${esc(monogram(D.subjects[0].name || '?'))}</span>
+          return `<button class="subj ac-stdcard" ${has ? `data-sstd="${k}"` : 'data-soon="1"'} style="--h:${HUES[i]}"><span class="ico">${esc(monogram(D.subjects[0].name || '?'))}</span>
             <span class="nm">${esc(D.subjects[0].name)}<small>${nm}</small></span>
-            <span class="ac-stdtag ${k === 'board' ? 'own' : 'free'}">${!has ? 'শিগগিরই আসছে' : k === 'board' ? 'তোমার কোর্স' : 'উপহার · ফ্রি'}</span>
-            <span class="subj-meta"><span>${has ? `${toBn(chs.length)}টি অধ্যায় · ${toBn(n0)}টি MCQ` : 'প্রশ্ন যোগ হচ্ছে'}</span></span></button>`; }).join('')}</div>`)}
+            <span class="ac-stdtag ${k === 'board' ? 'own' : 'free'}">${k === 'board' ? 'তোমার কোর্স' : 'উপহার · ফ্রি'}</span>
+            <span class="subj-meta"><span>${has ? `${toBn(chs.length)}টি অধ্যায় · ${toBn(n0)}টি MCQ` : `${toBn(chs.length)}টি অধ্যায়`}</span></span></button>`; }).join('')}</div>`)}
       ${step('coral', 'প্রশ্ন ব্যাংক', 'বিগত সালের আসল বোর্ড প্রশ্ন, পরীক্ষার মতো সময় ধরে — শেষে সমাধান ও ব্যাখ্যা', hm.qb.length ? `${toBn(new Set(hm.qb.map((x) => x.year)).size)}টি সাল · ${toBn(hm.qb.length)}টি প্রশ্নপত্র` : '',
-        hm.qb.length ? [...new Set(hm.qb.map((x) => x.year))].map((y) => `<h3 class="ac-tg">${toBn(y)} <small>${toBn(hm.qb.filter((x) => x.year === y).length)}টি বোর্ড</small></h3><div class="ac-tests">${hm.qb.filter((x) => x.year === y).map((x) => { const r = res[x.id] || {}; return `<button class="ac-test" data-qb="${esc(x.id)}"><span class="ac-test-ic">${icon('book')}</span><span class="ac-test-t"><b>${esc(x.name)}</b><small>${toBn(x.n)}টি প্রশ্ন · ${toBn(x.n)} মিনিট · সমাধানসহ</small></span>${r.best != null ? `<span class="ac-best">সেরা ${num(r.best)}</span>` : `<span class="ac-go">শুরু ${ic('next')}</span>`}</button>`; }).join('')}</div>`).join('') : empty('বিগত সালের বোর্ড প্রশ্ন শিগগিরই যোগ হচ্ছে।'))}
+        hm.qb.length ? [...new Set(hm.qb.map((x) => x.year))].map((y) => `<details class="ac-yr"><summary><b>${toBn(y)}</b><small>${toBn(hm.qb.filter((x) => x.year === y).length)}টি বোর্ড</small><span class="cp2-chev">${ic('next')}</span></summary><div class="ac-tests">${hm.qb.filter((x) => x.year === y).map((x) => { const r = res[x.id] || {}; return `<button class="ac-test" data-qb="${esc(x.id)}"><span class="ac-test-ic">${icon('book')}</span><span class="ac-test-t"><b>${esc(x.name)}</b><small>${toBn(x.n)}টি প্রশ্ন · ${toBn(x.n)} মিনিট · সমাধানসহ</small></span>${r.best != null ? `<span class="ac-best">সেরা ${num(r.best)}</span>` : `<span class="ac-go">শুরু ${ic('next')}</span>`}</button>`; }).join('')}</div></details>`).join('') : empty('বিগত সালের বোর্ড প্রশ্ন শিগগিরই যোগ হচ্ছে।'))}
       ${step('sun', 'মডেল টেস্ট', 'বোর্ড পরীক্ষার ধাঁচে — সবগুলো দিলে বইয়ের কোনো টাইপ বাদ থাকে না', `${toBn(mts.length + fulls.length)}টি টেস্ট`,
         `${mts.length ? `<h3 class="ac-tg">পূর্ণাঙ্গ মডেল টেস্ট <small>পুরো পত্র</small></h3><div class="ac-tests">${mts.map((l) => lessonCard(l, 'trophy')).join('')}</div>` : ''}
          ${fulls.length ? `<h3 class="ac-tg">অধ্যায় ফাইনাল <small>প্রতি অধ্যায়ের পুরো পরীক্ষা</small></h3><div class="ac-tests">${fulls.map((l) => lessonCard(l, 'exam')).join('')}</div>` : ''}`)}
@@ -253,6 +258,7 @@ function hmHome(D) {
     <p class="ac-more"><a href="#/course/${esc(c.id)}/cur">${ic('list')} সব লেসনের তালিকা</a></p></div>`);
   void pg;
   $$('[data-sstd]', C.root).forEach((b) => b.onclick = () => { localStorage.setItem(HM_STD_KEY(c), b.dataset.sstd); go(c, 's0'); });
+  $$('[data-soon]', C.root).forEach((b) => b.onclick = () => toast('ইঞ্জিনিয়ারিং স্ট্যান্ডার্ডের প্রশ্ন শিগগিরই আসছে — এলে এখানেই ফ্রিতে পাবে', 'ok'));
   $$('[data-own]', C.root).forEach((b) => b.onclick = () => go(c, 'own'));
   $$('[data-les]', C.root).forEach((b) => b.onclick = () => go(c, b.dataset.les));
   $$('[data-vs]', C.root).forEach((b) => b.onclick = () => go(c, `v${b.dataset.vs}`));

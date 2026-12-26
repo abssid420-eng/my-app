@@ -2683,3 +2683,25 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
 .ac-stdtag { display: inline-block; align-self: flex-start; font-size: .7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; margin: 2px 0 4px; }
 .ac-stdtag.own { background: #6d5df6; color: #fff; } .ac-stdtag.free { background: #157f43; color: #fff; }
 .ac-stdcard.soon { opacity: .6; cursor: default; } .ac-stdcard.soon .ac-stdtag { background: #8a8499; color: #fff; }
+
+/* the video classes step of the Combined Book course room, drawn like the course curriculum */
+.ac-vcur .cp-sec { border: 1px solid var(--line); border-radius: 16px; margin-top: 8px; padding: 0 10px; background: var(--card); }
+.ac-vcur .cp-sec > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 12px 2px; cursor: pointer; }
+.ac-vcur .cp-sec > summary::-webkit-details-marker { display: none; }
+.ac-vcur .cp-sec > summary .grow { display: flex; flex-direction: column; gap: 2px; } .ac-vcur .cp-sec > summary small { font-size: .78rem; color: var(--muted); font-weight: 500; }
+.ac-vcur .cp2-n { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-style: normal; font-weight: 800; background: var(--brand-soft); color: var(--brand); }
+.ac-vcur .cp2-chev { flex: none; color: var(--muted); transition: transform .2s; } .ac-vcur .cp-sec[open] .cp2-chev { transform: rotate(90deg); }
+.ac-vcur .cp-les { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; border-top: 1px dashed var(--line); background: none; padding: 11px 2px; text-align: left; color: var(--text); font: inherit; cursor: pointer; }
+.ac-vcur .cp-les .st { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); }
+.ac-vcur .cp-les.exam .st { background: color-mix(in srgb, #ffd66b 45%, var(--card)); color: #6b4e00; }
+.ac-vcur .cp-les .grow { display: flex; flex-direction: column; flex: 1; } .ac-vcur .cp-les b { font-weight: 600; }
+.ac-vcur .cp-les small { display: flex; gap: 10px; font-size: .76rem; color: var(--muted); } .ac-vcur .cp-les small span { display: inline-flex; align-items: center; gap: 4px; }
+.ac-vcur .cp-les em { font-style: normal; color: #157f43; }
+
+/* the question bank: one fold per year, all closed at first */
+.ac-yr { border: 1px solid var(--line); border-radius: 14px; margin-top: 8px; padding: 0 12px; background: var(--card); }
+.ac-yr > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 2px; cursor: pointer; }
+.ac-yr > summary::-webkit-details-marker { display: none; }
+.ac-yr > summary b { font-size: 1.05rem; } .ac-yr > summary small { color: var(--muted); font-size: .82rem; flex: 1; }
+.ac-yr .cp2-chev { color: var(--muted); transition: transform .2s; } .ac-yr[open] .cp2-chev { transform: rotate(90deg); }
+.ac-yr[open] { padding-bottom: 12px; }
