@@ -95,7 +95,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
   const PAIR = 4999;
   let pack = 'one'; let other = null;
   const otherId = c.hmBook === 'p2' ? 'hm1-course' : 'hm2-course';
-  const gWorth = () => { const g = c.gift || {}; const one = (g.main || 799) + (g.sol || 799); return (pack === 'both' ? one * 2 : one) + (g.sub || 2000); };
+  const gWorth = () => { const g = c.gift || {}; const one = (g.main || 799) + (g.sol || 799); return (pack === 'both' ? (one + (g.sub || 2000)) * 2 : one + (g.sub || 2000)); };
   const packPrice = () => (pack === 'both' ? PAIR : price());
   const giftAnchor = () => `<div class="cp2-anch"><span>${en ? 'Total value' : 'মোট মূল্য'} <s>${fmtTk(packPrice() + gWorth())}</s></span><b>${en ? `You save ${fmtTk(gWorth() + (pack === 'both' ? 2 * price() - PAIR : 0))}` : `${fmtTk(gWorth() + (pack === 'both' ? 2 * price() - PAIR : 0))} সাশ্রয়`}</b></div>`;
   const giftMini = () => {
@@ -112,7 +112,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
       <li class="cp2-rc-main"><span class="cp2-rc-l">${ic('video')}</span><span class="cp2-rc-t">${en ? `Video course · ${pEn}` : `ভিডিও কোর্স · ${pBn}`}<small>${cls ? (en ? `${cls} classes · ${tst} tests` : `${toBn(cls)}টি ক্লাস · ${toBn(tst)}টি পরীক্ষা`) : (en ? 'Both papers, every exercise' : 'দুই পত্রের প্রতিটা অনুশীলনী')}</small></span><em><b>${fmtTk(packPrice())}</b></em></li>
       ${row(cov(false), en ? `Main Book · ${pEn}` : `মূল বই · ${pBn}`, en ? `${k} book${k > 1 ? 's' : ''} · home delivery` : `${toBn(k)}টি বই · বাসায় পৌঁছে যাবে`, (g.main || 799) * k)}
       ${row(cov(true), en ? `Solution Book · ${pEn}` : `সমাধান বই · ${pBn}`, en ? `${k} book${k > 1 ? 's' : ''} · home delivery` : `${toBn(k)}টি বই · বাসায় পৌঁছে যাবে`, (g.sol || 799) * k)}
-      ${row(ic('layers'), en ? 'Practice subscription' : 'প্র্যাকটিস সাবস্ক্রিপশন', en ? `2 years · ${both ? 'both papers' : 'board and university questions'}` : `২ বছর · ${both ? 'দুই পত্র, বোর্ড ও বিশ্ববিদ্যালয়ের প্রশ্ন' : 'বোর্ড ও বিশ্ববিদ্যালয়ের প্রশ্ন'}`, g.sub || 2000)}
+      ${row(ic('layers'), en ? 'Practice subscription' : 'প্র্যাকটিস সাবস্ক্রিপশন', en ? `2 years · ${both ? 'both papers' : 'board and university questions'}` : `২ বছর · ${both ? 'দুই পত্র, বোর্ড ও বিশ্ববিদ্যালয়ের প্রশ্ন' : 'বোর্ড ও বিশ্ববিদ্যালয়ের প্রশ্ন'}`, (g.sub || 2000) * k)}
       ${row(ic('truck'), en ? 'Delivery charge' : 'ডেলিভারি চার্জ', en ? 'All over Bangladesh' : 'সারাদেশে')}</ul></div>`;
   };
   const packBox = () => `<div class="cp2-pack" role="radiogroup" aria-label="${en ? 'Choose a pack' : 'প্যাক বেছে নাও'}"><p class="cp2-pack-h">${en ? 'Choose your pack' : 'কোনটা নেবে বেছে নাও'}</p>
