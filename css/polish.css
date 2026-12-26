@@ -2884,3 +2884,20 @@ a.cp2-cdemo { text-decoration: none; color: inherit; margin-bottom: 8px; }
 .ac-plan-date button svg { width: 16px; height: 16px; }
 .ac-plan-opts small { align-self: center; margin-right: 2px; }
 .ac-plan-opts > button { padding: 6px 12px; font-size: .82rem; }
+
+/* the plan's day cards */
+.ac-plan-cards { display: grid; gap: 8px; margin-top: 8px; }
+@media (min-width: 900px) { .ac-plan-cards { grid-template-columns: 1fr 1fr; } }
+.ac-plan-card { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px; border-radius: 16px; border: 1.5px solid #c9c1fb; background: var(--card); color: var(--text); font: inherit; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.ac-plan-card:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -16px rgba(109, 93, 246, .7); }
+.ac-plan-card.hot { border-color: #6d5df6; background: linear-gradient(135deg, #f3f0ff, var(--card)); box-shadow: 0 0 0 3px rgba(109, 93, 246, .14); }
+.ac-plan-cd { flex: none; width: 56px; height: 56px; border-radius: 16px; display: grid; place-content: center; text-align: center; background: #6d5df6; color: #fff; }
+.ac-plan-card.hot .ac-plan-cd { background: linear-gradient(135deg, #17142a, #4a3ad8); }
+.ac-plan-cd b { font-size: 1.35rem; line-height: 1; } .ac-plan-cd small { font-size: .7rem; color: #fff; opacity: .85; }
+.ac-plan-ct { display: grid; gap: 3px; min-width: 0; }
+.ac-plan-ct em { justify-self: start; font-style: normal; font-size: .7rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: #ffd66b; color: #17142a; }
+.ac-plan-ct strong { font-size: .86rem; line-height: 1.5; font-weight: 700; }
+.ac-plan-ct small { font-size: .74rem; color: var(--brand); font-weight: 700; }
+.ac-plan-own { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.ac-plan-own span { font-size: .82rem; color: var(--muted); }
+.ac-plan-moti { display: block; margin: 2px 0 4px; padding: 8px 10px; border-left: 3px solid #ffd66b; border-radius: 8px; background: var(--card); color: var(--text) !important; font-weight: 700; }

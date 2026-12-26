@@ -225,7 +225,7 @@ function demoWrap(D) {
   C.root.addEventListener('click', (e) => {
     if (!C.root.querySelector('.ac-demobar') && D.demo !== 'inline') return;
     const t = e.target;
-    if (t.closest('summary, .ac-demobar, #prizeRules, #howVid, [data-pdays], #pDate, #pDateGo, #pReset')) return;
+    if (t.closest('summary, .ac-demobar, #prizeRules, #howVid, [data-pdays], #pOwn, #pOwnGo, #pReset')) return;
     if (t.closest('button, a, [data-les], [data-qb], [data-sstd], [data-soon]')) { e.preventDefault(); e.stopPropagation(); toast('ডেমো: কোর্সটি কিনলে এটা খুলে যাবে', 'ok'); }
   }, true);
 }
@@ -251,6 +251,14 @@ const HM_HOW = [
   { tag: 'ধাপ ৫', t: 'সিওর A+ মডেল টেস্ট দাও', s: 'সব অধ্যায় শেষ হলে ১০টা পূর্ণাঙ্গ মডেল টেস্ট দাও। বোর্ডের মানবণ্টনে বানানো, সবগুলো দিলে বইয়ের কোনো টাইপ বাদ থাকে না। প্রতিটায় ৮০% পাওয়াই লক্ষ্য।', tip: 'পরীক্ষার হলের মতো একটানা বসে, ফোনের নোটিফিকেশন বন্ধ রেখে দাও।' },
   { tag: 'শেষ ধাপ', t: 'নিজের মডেল টেস্ট বানিয়ে দুর্বল জায়গা ঠিক করো', s: 'যে অধ্যায়গুলোতে নম্বর কম আসছে, সেগুলো বেছে নিজের মতো প্রশ্নসংখ্যা আর সময় দিয়ে টেস্ট বানাও। পরীক্ষার আগের সপ্তাহে এটাই সবচেয়ে কাজের।', tip: '' },
 ];
+// the day picks of the plan, each with the line that should make a student take it
+const PLAN_PICKS = [
+  [30, 'সবচেয়ে জনপ্রিয়', '৩০ দিনেই তুমি হবে উচ্চতর গণিতের প্রো! শুধু রোজ একটু ডেডিকেশন দাও — কথা দিচ্ছি, এই এক মাস তোমার প্রস্তুতি পুরো পাল্টে দেবে।'],
+  [45, 'দ্রুত কিন্তু নিশ্চিন্ত', '৪৫ দিনে প্রতিটা টাইপ পাকা — চাপ ছাড়া, তবু গতি নিয়ে। দেড় মাস পরে নিজেকেই চিনতে পারবে না।'],
+  [60, 'A+ এর নিরাপদ পথ', '৬০ দিনে পুরো বই, সাথে বারবার রিভিশন আর সব মডেল টেস্ট — পরীক্ষার হলে ঢুকবে আত্মবিশ্বাস নিয়ে।'],
+  [90, 'আরামের প্ল্যান', 'কলেজ, প্রাইভেট সব সামলেও ৯০ দিনে পুরো সিলেবাস — রোজ অল্প অল্প, শেষে পুরোটা তোমার দখলে।'],
+];
+const planLine = (d) => (d <= 35 ? 'শুধু রোজ একটু ডেডিকেশন — কথা দিচ্ছি, এই কয়টা দিন তোমার প্রস্তুতি পাল্টে দেবে। তুমি পারবে!' : d <= 50 ? 'প্রতিটা দিন একটা করে টাইপ জয় — দেখবে, শেষে উচ্চতর গণিত তোমার সবচেয়ে প্রিয় বিষয়।' : d <= 75 ? 'ধীরে, কিন্তু থামবে না — এই প্ল্যান শেষ করলে A+ শুধু সময়ের ব্যাপার।' : 'অল্প অল্প করে রোজ — শেষ দিনে দেখবে পুরো সিলেবাস তোমার হাতের মুঠোয়।');
 function hmHome(D) {
   const { c, hm } = D;
   const res = results(c);
@@ -280,11 +288,11 @@ function hmHome(D) {
   const plan = (() => { try { return JSON.parse(localStorage.getItem(PK) || 'null'); } catch { return null; } })();
   const DAY = 864e5;
   const planHtml = (() => {
-    const iso = (ms) => new Date(ms - new Date(ms).getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
     const t0 = new Date(new Date().toDateString()).getTime();
-    const ask = `<div class="ac-plan-ask"><b>কোন তারিখের মধ্যে কোর্সটা শেষ করতে চাও?</b><small>তারিখটা ঠিক করো — আজ থেকে ওই দিন পর্যন্ত দিন ধরে প্ল্যান বানিয়ে দেব</small>
-      <div class="ac-plan-date"><input type="date" id="pDate" min="${iso(t0 + 7 * DAY)}" max="${iso(t0 + 365 * DAY)}" value="${iso(t0 + 60 * DAY)}"><button type="button" id="pDateGo">${icon('calendar')} প্ল্যান বানাও</button></div>
-      <div class="ac-plan-opts"><small>অথবা চট করে:</small>${[30, 60, 90].map((d) => `<button type="button" data-pdays="${d}">${toBn(d)} দিনে</button>`).join('')}</div></div>`;
+    const endOf = (d) => new Date(t0 + (d - 1) * DAY).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long' });
+    const ask = `<div class="ac-plan-ask"><b>কত দিনে কোর্সটা শেষ করতে চাও?</b><small>বেছে নাও — আজ থেকে গুনে দিন ধরে প্ল্যান বানিয়ে দেব</small>
+      <div class="ac-plan-cards">${PLAN_PICKS.map(([d, tag, line]) => `<button type="button" class="ac-plan-card ${d === 30 ? 'hot' : ''}" data-pdays="${d}"><span class="ac-plan-cd"><b>${toBn(d)}</b><small>দিন</small></span><span class="ac-plan-ct"><em>${tag}</em><strong>${line}</strong><small>আজ থেকে · শেষ ${endOf(d)}</small></span></button>`).join('')}</div>
+      <label class="ac-plan-own"><span>নিজের মতো দিন:</span><input type="number" min="7" max="365" inputmode="numeric" placeholder="যেমন ৪০" id="pOwn"><button type="button" id="pOwnGo">প্ল্যান বানাও</button></label></div>`;
     if (!plan || !plan.days) return ask;
     const days = plan.days; const chDays = Math.max(hm.chs.length, Math.round(days * 0.75));
     const tot = hm.chs.reduce((a2, y) => a2 + y.ls.length, 0) || 1;
@@ -295,9 +303,10 @@ function hmHome(D) {
     const past = today - 1; const should = Math.min(units.length, Math.floor((past <= chDays ? (past / chDays) * tot : tot + ((past - chDays) / Math.max(1, days - chDays)) * mts.length)));
     const gap = doneN - should;
     const cur = rows.find((r) => today >= r.from && today <= r.to);
-    return `<details class="ac-plan ac-planfold"><summary><span class="ac-planfold-t"><span class="ac-plan-k">${icon('calendar')} তোমার প্ল্যান · ${new Date(plan.start + (days - 1) * DAY).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' })} পর্যন্ত (${toBn(days)} দিন)</span><b>আজ দিন ${toBn(today)} / ${toBn(days)}</b><small>${cur ? `আজকের কাজ: অধ্যায় ${toBn(cur.k + 1)}: ${esc(cur.y.name)}` : today > chDays ? 'আজকের কাজ: মডেল টেস্ট ও প্রশ্ন ব্যাংক' : ''}</small></span><span class="cp2-chev">${ic('next')}</span></summary>
+    return `<details class="ac-plan ac-planfold"><summary><span class="ac-planfold-t"><span class="ac-plan-k">${icon('calendar')} তোমার ${toBn(days)} দিনের প্ল্যান · শেষ ${new Date(plan.start + (days - 1) * DAY).toLocaleDateString('bn-BD', { day: 'numeric', month: 'long' })}</span><b>আজ দিন ${toBn(today)} / ${toBn(days)}</b><small>${cur ? `আজকের কাজ: অধ্যায় ${toBn(cur.k + 1)}: ${esc(cur.y.name)}` : today > chDays ? 'আজকের কাজ: মডেল টেস্ট ও প্রশ্ন ব্যাংক' : ''}</small></span><span class="cp2-chev">${ic('next')}</span></summary>
       <div class="ac-plan-h"><div>
-        <small>${gap >= 0 ? `দারুণ! তুমি প্ল্যানের ${gap ? `${toBn(gap)}টি অংশ আগে` : 'সাথে সাথে'} আছ।` : `প্ল্যান থেকে ${toBn(-gap)}টি অংশ পিছিয়ে — আজ একটু বেশি করো।`} ${cur ? `আজকের কাজ: <strong>অধ্যায় ${toBn(cur.k + 1)}: ${esc(cur.y.name)}</strong>` : today > chDays ? 'আজকের কাজ: <strong>মডেল টেস্ট ও প্রশ্ন ব্যাংক</strong>' : ''}</small></div>
+        <small class="ac-plan-moti">${esc(planLine(days))}</small>
+        <small>${gap >= 0 ? `দারুণ! তুমি প্ল্যানের ${gap ? `${toBn(gap)}টি অংশ আগে` : 'সাথে সাথে'} আছ।` : `প্ল্যান থেকে ${toBn(-gap)}টি অংশ পিছিয়ে — আজ একটু বেশি করো।`}</small></div>
         <button type="button" class="ac-plan-ch" id="pReset">বদলাও</button></div>
       <ol class="ac-plan-list">${rows.map((r) => { const ok = r.y.ls.every(isDone); const now = cur === r; return `<li class="${ok ? 'ok' : ''} ${now ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(r.from)}${r.to > r.from ? `–${toBn(r.to)}` : ''}<small>${dayOf(r.from)}</small></span><span class="grow"><b>অধ্যায় ${toBn(r.k + 1)}: ${esc(r.y.name)}</b><small>${toBn(r.y.cls.length)}টি ক্লাস + অধ্যায় ফাইনাল${cntS(r.y.ls)}</small></span>${ok ? `<em class="ac-ok">${ic('check')}</em>` : now ? '<em class="ac-plan-now">আজ</em>' : ''}</li>`; }).join('')}
         <li class="${mts.every(isDone) ? 'ok' : ''} ${today > chDays ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(chDays + 1)}–${toBn(days)}<small>${dayOf(chDays + 1)}</small></span><span class="grow"><b>সিওর A+ মডেল টেস্ট + প্রশ্ন ব্যাংক</b><small>${toBn(mts.length)}টি মডেল টেস্ট (প্রতি ${toBn(Math.max(1, Math.floor((days - chDays) / Math.max(1, mts.length))))} দিনে ১টি), ফাঁকে বোর্ড প্রশ্ন${cntS(mts)}</small></span>${mts.every(isDone) ? `<em class="ac-ok">${ic('check')}</em>` : ''}</li></ol></details>`;
@@ -357,7 +366,7 @@ function hmHome(D) {
     </ol>${c.prizeLink ? `<a class="btn" href="${esc(c.prizeLink)}" target="_blank" rel="noopener">বিস্তারিত দেখো</a>` : ''}`);
   const setPlan = (d) => { d = Math.round(Number(d)); if (!(d >= 7 && d <= 365)) return toast('৭ থেকে ৩৬৫ দিনের মধ্যে লেখো', 'bad'); localStorage.setItem(`hm_plan_${c.id}`, JSON.stringify({ days: d, start: new Date(new Date().toDateString()).getTime() })); toast(`${toBn(d)} দিনের প্ল্যান তৈরি`, 'ok'); hmHome(D); if (D.demo) demoWrap(D); };
   $$('[data-pdays]', C.root).forEach((b) => b.onclick = () => setPlan(b.dataset.pdays));
-  if ($('#pDateGo', C.root)) $('#pDateGo', C.root).onclick = () => { const v = $('#pDate', C.root).value; if (!v) return toast('তারিখ বেছে নাও', 'bad'); const end = new Date(`${v}T00:00:00`).getTime(); const t0 = new Date(new Date().toDateString()).getTime(); setPlan(Math.round((end - t0) / 864e5) + 1); };
+  if ($('#pOwnGo', C.root)) $('#pOwnGo', C.root).onclick = () => setPlan($('#pOwn', C.root).value);
   if ($('#pReset', C.root)) $('#pReset', C.root).onclick = () => { localStorage.removeItem(`hm_plan_${c.id}`); hmHome(D); if (D.demo) demoWrap(D); };
   $$('[data-soon]', C.root).forEach((b) => b.onclick = () => toast('ইঞ্জিনিয়ারিং স্ট্যান্ডার্ডের প্রশ্ন শিগগিরই আসছে — এলে এখানেই ফ্রিতে পাবে', 'ok'));
   $$('[data-own]', C.root).forEach((b) => b.onclick = () => go(c, 'own'));
