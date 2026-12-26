@@ -33,7 +33,7 @@ export function pathHtml(c, secs, pg) {
       <span class="nm">${esc(name(s.t))}</span><span class="subj-meta"><span>${toBn(ls.filter((l) => !isFull(l)).length)}টি ক্লাস</span><b>${toBn(pct)}%</b></span>${progressBar(pct)}</button>`;
   };
   return `<div class="ac cp-path"><div class="ac-path">
-    ${step(1, TONES[0], 'ভিডিও ক্লাস ও অনুশীলনীর পরীক্ষা', 'অধ্যায় বেছে নাও: প্রতিটা অনুশীলনীর ক্লাস, তার পরীক্ষা আর অধ্যায় শেষে পূর্ণাঙ্গ পরীক্ষা', `${toBn(chapters.length)}টি অধ্যায়`,
+    ${step(1, TONES[0], 'ভিডিও ক্লাস ও অধ্যায় পরীক্ষা', 'অধ্যায় বেছে নাও: প্রতিটা অনুশীলনীর ক্লাস আর অধ্যায় শেষে পূর্ণাঙ্গ পরীক্ষা', `${toBn(chapters.length)}টি অধ্যায়`,
       `<div class="grid subjects ac-subgrid">${chapters.map(card).join('')}</div>`)}
     ${bank.length ? step(2, TONES[1], 'প্রশ্নব্যাংক থেকে পরীক্ষা', 'অধ্যায়ের পুরো প্রশ্নব্যাংক থেকে যতগুলো খুশি প্রশ্ন — প্রতিবার নতুন', `${toBn(bank.reduce((a, l) => a + (l.qcount || 0), 0).toLocaleString('en-US'))}টি প্রশ্ন`,
       `<div class="ac-tests">${bank.map((l) => test(l, 'b')).join('')}</div>`) : ''}

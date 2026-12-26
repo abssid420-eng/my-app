@@ -337,7 +337,8 @@ export async function renderHmOffer() {
             <ul class="hmo-crs-pts">
               <li><b>${isEn() ? nVids('p1') + nVids('p2') : `${toBn(nVids('p1') + nVids('p2'))}টি`}</b><span>${isEn() ? `videos: ${nVids('p1')} for the 1st paper, ${nVids('p2')} for the 2nd` : `ভিডিও: ১ম পত্রে ${toBn(nVids('p1'))}, ২য় পত্রে ${toBn(nVids('p2'))}`}</span></li>
               <li><b>${isEn() ? 'Every' : 'প্রতিটা'}</b><span>${isEn() ? 'exercise of the book explained in its own video' : 'অনুশীলনী আলাদা ভিডিওতে বুঝিয়ে দেওয়া'}</span></li>
-              <li><b>${isEn() ? 'Tests' : 'পরীক্ষা'}</b><span>${isEn() ? 'after every part and chapter, 10 model tests per paper' : 'প্রতিটা অংশ আর অধ্যায়ের পরে, প্রতি পত্রে ১০টি মডেল টেস্ট'}</span></li>
+              <li><b>${isEn() ? 'Tests' : 'পরীক্ষা'}</b><span>${isEn() ? 'a full test after every chapter, 10 Sure A+ model tests per paper' : 'প্রতিটা অধ্যায় শেষে পূর্ণাঙ্গ পরীক্ষা, প্রতি পত্রে ১০টি সিওর A+ মডেল টেস্ট'}</span></li>
+              <li><b>${isEn() ? 'Board papers' : 'বোর্ড প্রশ্ন'}</b><span>${isEn() ? '49 board question papers of 2018–2026 per paper, timed, with solutions' : 'প্রতি পত্রে ২০১৮–২০২৬ সালের ৪৯টি বোর্ড প্রশ্নপত্র, সময় ধরে, সমাধানসহ'}</span></li>
               <li><b>${isEn() ? 'Question bank' : 'প্রশ্নব্যাংক'}</b><span>${isEn() ? '5,047 questions: pick a chapter and how many, a fresh set every time' : '৫,০৪৭টি প্রশ্ন — অধ্যায় আর প্রশ্নসংখ্যা বেছে যতবার খুশি পরীক্ষা, প্রতিবার নতুন প্রশ্ন'}</span></li>
             </ul>
             <p class="hmo-crs-p">${isEn() ? 'With a book: one paper ৳899 · both papers with the full set ৳999' : 'বইয়ের সাথে নিলে: এক পত্র ৳৮৯৯ · পুরো সেটের সাথে দুই পত্র ৳৯৯৯'}</p></div>
@@ -367,9 +368,9 @@ export async function renderHmOffer() {
         ${st.tab === 'p2' ? partTab('p2', '২য়') : ''}
         ${st.tab === 'course' ? `<div class="hmo-sec">
           <h3>শুধু ভিডিও কোর্স — বইয়ের প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া</h3>
-          ${opt('course:p1', st.c1 && !st.c2, '১ম পত্রের কোর্স', `${toBn(nVids('p1'))}টি ভিডিও · ১০টি অধ্যায়`, st.p1 !== 'none' ? 899 : 2999, st.p1 !== 'none' ? 2999 : 0)}
-          ${opt('course:p2', st.c2 && !st.c1, '২য় পত্রের কোর্স', `${toBn(nVids('p2'))}টি ভিডিও · ১০টি অধ্যায়`, st.p2 !== 'none' ? 899 : 2999, st.p2 !== 'none' ? 2999 : 0)}
-          ${opt('course:both', st.c1 && st.c2, 'দুই পত্রের কোর্স', `${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও · ২০টি অধ্যায়`, isAll ? 999 : Math.min(4999, (st.p1 !== 'none' ? 899 : 2999) + (st.p2 !== 'none' ? 899 : 2999)), 5998, 'দুটো একসাথে কম')}
+          ${opt('course:p1', st.c1 && !st.c2, '১ম পত্রের কোর্স', `${toBn(nVids('p1'))}টি ভিডিও · ১০টি অধ্যায়${st.p1 === 'none' ? ' · মূল বই + সমাধান বই ফ্রি' : ''}`, st.p1 !== 'none' ? 899 : 2999, st.p1 !== 'none' ? 2999 : 0)}
+          ${opt('course:p2', st.c2 && !st.c1, '২য় পত্রের কোর্স', `${toBn(nVids('p2'))}টি ভিডিও · ১০টি অধ্যায়${st.p2 === 'none' ? ' · মূল বই + সমাধান বই ফ্রি' : ''}`, st.p2 !== 'none' ? 899 : 2999, st.p2 !== 'none' ? 2999 : 0)}
+          ${opt('course:both', st.c1 && st.c2, 'দুই পত্রের কোর্স', `${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও · ২০টি অধ্যায়${st.p1 === 'none' && st.p2 === 'none' ? ' · ৪টি বই ফ্রি' : ''}`, isAll ? 999 : Math.min(4999, (st.p1 !== 'none' ? 899 : 2999) + (st.p2 !== 'none' ? 899 : 2999)), 5998, 'দুটো একসাথে কম')}
           <p class="hmo-note">${ic('gift')} বইয়ের সাথে নিলে কোর্স অনেক কম: এক পত্রের যেকোনো বইয়ের সাথে ওই পত্রের কোর্স ৳৮৯৯, দুই পত্রের পুরো সেটের সাথে দুই পত্রের কোর্স মাত্র ৳৯৯৯।</p>
           <details class="hmo-outline"><summary>${ic('list')} কোর্সে কী কী ভিডিও থাকবে</summary>
             ${['p1', 'p2'].map((p) => `<h4>${p === 'p1' ? '১ম' : '২য়'} পত্র</h4><ol>${HM_OUTLINE[p].map(([n, ex]) => `<li><b>${esc(n)}</b><span>${ex.map((e) => `অনুশীলনী ${e}`).join(' · ')}</span></li>`).join('')}</ol>`).join('')}
