@@ -3353,3 +3353,21 @@ body.cp2-co-on { overflow: hidden; }
 #root .cp2-tch-wk b { padding: 5px 12px; border-radius: 99px; background: #ede9ff; color: #3d2fb8; border: 1px solid #d5ceff; font-size: .86rem; font-weight: 800; }
 [data-theme="dark"] #root .cp2-tch-wk b { background: #2b2550; color: #d9d2ff; border-color: #3d3570; }
 [data-theme="dark"] #root .cp2-tch-pts .i { color: #5fd99a; }
+/* 2026-12-26 day chips never wider than a phone (longer English tags) */
+.ac-plan-pick .ac-pb-b, .ac-plan-made .ac-pb-b { min-width: 0; }
+.ac-plan-chips { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ac-plan-chips button { min-width: 0; }
+.ac-plan-chips em { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 400px) { .ac-plan-chips { gap: 4px; } .ac-plan-chips em { font-size: .56rem; padding: 1px 4px; } }
+.ac-plan-moti { overflow-wrap: anywhere; }
+.ac-plan-list { grid-template-columns: minmax(0, 1fr); } .ac-plan-list li { min-width: 0; } .ac-plan-list .ac-plan-d { flex: none; }
+@media (max-width: 600px) {
+  .ac-plan-made .ac-pb-b { margin-left: -6px; }
+  .ac-plan-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: start; }
+  .ac-plan-list .ac-plan-d { grid-column: 1; display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+  .ac-plan-list .ac-plan-d small { margin: 0; }
+  .ac-plan-list .grow { grid-column: 1 / -1; grid-row: 2; }
+  .ac-plan-list li > em { grid-column: 2; grid-row: 1; justify-self: end; }
+  .ac-plan-list b { overflow-wrap: anywhere; }
+}
+@media (max-width: 600px) { .ac-plan-list .ac-plan-d { width: auto; white-space: nowrap; } }
