@@ -2767,3 +2767,38 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
 .ac-how2 em { font-style: normal; font-size: .8rem; color: var(--brand); display: flex; gap: 6px; align-items: flex-start; } .ac-how2 em svg { flex: none; width: 15px; height: 15px; margin-top: 2px; }
 .ac-howday { margin-top: 6px; padding: 12px 14px; border-radius: 14px; background: var(--brand-soft); display: grid; gap: 4px; font-size: .86rem; }
 .ac-howday b { display: flex; align-items: center; gap: 6px; color: var(--brand); } .ac-howday svg { width: 16px; height: 16px; }
+
+/* the 100% challenge (laptop) */
+.ac-prize { display: flex; gap: 14px; align-items: center; margin: 4px 0 6px; padding: 14px 16px; border-radius: 20px; color: #fff; background: radial-gradient(120% 90% at 100% 0%, rgba(255, 214, 107, .28), transparent 55%), linear-gradient(135deg, #17142a, #3a2f86); box-shadow: 0 16px 34px -22px rgba(23, 20, 42, .8); }
+.ac-prize.won { background: radial-gradient(120% 90% at 100% 0%, rgba(255, 214, 107, .35), transparent 55%), linear-gradient(135deg, #0f5b33, #22a861); }
+.ac-prize-art { flex: none; width: 72px; } .ac-prize-art svg { width: 100%; height: auto; display: block; }
+.ac-prize-t { display: grid; gap: 4px; min-width: 0; }
+.ac-prize-k { display: inline-flex; align-items: center; gap: 5px; font-size: .74rem; font-weight: 800; color: #ffd66b; } .ac-prize-k svg { width: 14px; height: 14px; }
+.ac-prize-t b { font-size: 1.08rem; line-height: 1.35; color: #fff; } .ac-prize-t small { font-size: .82rem; opacity: .9; }
+.ac-prize-btn { justify-self: start; display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; padding: 6px 12px; border: 0; border-radius: 999px; background: #ffd66b; color: #17142a; font: inherit; font-weight: 800; font-size: .8rem; cursor: pointer; }
+.ac-prize-btn svg { width: 14px; height: 14px; }
+.ac-prize-rules { padding-left: 1.2em; display: grid; gap: 8px; line-height: 1.6; }
+
+/* the day plan of the Combined Book course */
+.ac-plan-ask, .ac-plan { margin-bottom: 12px; padding: 14px; border-radius: 16px; background: var(--brand-soft); display: grid; gap: 6px; }
+.ac-plan-ask small, .ac-plan small { color: var(--muted); font-size: .8rem; }
+.ac-plan-opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.ac-plan-opts > button, .ac-plan-own button { padding: 8px 14px; border-radius: 999px; border: 1px solid #b9aefc; background: var(--card); color: var(--brand); font: inherit; font-weight: 800; cursor: pointer; }
+.ac-plan-opts > button:hover { background: #6d5df6; color: #fff; }
+.ac-plan-own { display: inline-flex; gap: 6px; align-items: center; }
+.ac-plan-own input { width: 104px; padding: 8px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; }
+.ac-plan-h { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.ac-plan-h > div { display: grid; gap: 3px; } .ac-plan-h b { font-size: 1.05rem; } .ac-plan-h strong { color: var(--text); }
+.ac-plan-k { display: inline-flex; gap: 5px; align-items: center; font-size: .76rem; font-weight: 800; color: var(--brand); } .ac-plan-k svg { width: 14px; height: 14px; }
+.ac-plan-ch { flex: none; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: inherit; font-size: .78rem; cursor: pointer; }
+.ac-plan-list { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.ac-plan-list li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: var(--card); }
+.ac-plan-list li.now { outline: 2px solid #6d5df6; } .ac-plan-list li.ok { opacity: .75; }
+.ac-plan-d { flex: none; width: 74px; display: grid; font-weight: 800; font-size: .8rem; color: var(--brand); } .ac-plan-d small { font-weight: 500; font-size: .7rem; }
+.ac-plan-list .grow { display: grid; flex: 1; min-width: 0; } .ac-plan-list b { font-size: .9rem; font-weight: 700; } .ac-plan-list .grow small { font-size: .74rem; }
+.ac-plan-now { flex: none; font-style: normal; font-size: .72rem; font-weight: 800; color: #fff; background: #6d5df6; padding: 2px 8px; border-radius: 999px; }
+
+/* the plan's inner numbers: not like the outer step badges — a thin ring on a timeline */
+.ac-how2 li { padding-left: 2px; }
+.ac-how2 li:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 44px; bottom: -6px; border-left: 2px dotted #c9c1fb; }
+.ac-how2-n, .ac-how2 li:nth-child(even) .ac-how2-n { width: 28px; height: 28px; border-radius: 50%; margin: 2px 0 0 2px; font-size: .82rem; background: var(--card); color: #6d5df6; border: 2px solid #6d5df6; box-shadow: 0 0 0 4px var(--brand-soft); }

@@ -245,6 +245,35 @@ function hmHome(D) {
   const doneN = units.filter(isDone).length;
   const pctAll = units.length ? Math.round((doneN / units.length) * 100) : 0;
   const cnt = (ls) => `${toBn(ls.filter(isDone).length)}/${toBn(ls.length)} শেষ`;
+  const mtGot = mts.map(got).filter((x) => x != null);
+  const mtAvg = mts.length && mtGot.length === mts.length ? Math.round((mtGot.reduce((a2, x) => a2 + x, 0) / mts.length) * 100) : null;
+  const left = units.length - doneN;
+  const PK = `hm_plan_${c.id}`;
+  const plan = (() => { try { return JSON.parse(localStorage.getItem(PK) || 'null'); } catch { return null; } })();
+  const DAY = 864e5;
+  const planHtml = (() => {
+    const ask = `<div class="ac-plan-ask"><b>কত দিনে কোর্সটা শেষ করতে চাও?</b><small>বেছে নাও — সেই অনুযায়ী দিন ধরে প্ল্যান বানিয়ে দেব</small>
+      <div class="ac-plan-opts">${[30, 45, 60, 90].map((d) => `<button type="button" data-pdays="${d}">${toBn(d)} দিন</button>`).join('')}<label class="ac-plan-own"><input type="number" min="7" max="365" inputmode="numeric" placeholder="নিজে লেখো" id="pOwn"><button type="button" id="pOwnGo">ঠিক আছে</button></label></div></div>`;
+    if (!plan || !plan.days) return ask;
+    const days = plan.days; const chDays = Math.max(hm.chs.length, Math.round(days * 0.75));
+    const tot = hm.chs.reduce((a2, y) => a2 + y.ls.length, 0) || 1;
+    let at = 0;
+    const rows = hm.chs.map((y, k) => { const from = Math.floor((at / tot) * chDays) + 1; at += y.ls.length; const to = Math.max(from, Math.floor((at / tot) * chDays)); return { from, to, k, y }; });
+    const today = Math.min(days, Math.max(1, Math.floor((Date.now() - plan.start) / DAY) + 1));
+    const dayOf = (d) => new Date(plan.start + (d - 1) * DAY).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' });
+    const past = today - 1; const should = Math.min(units.length, Math.floor((past <= chDays ? (past / chDays) * tot : tot + ((past - chDays) / Math.max(1, days - chDays)) * mts.length)));
+    const gap = doneN - should;
+    const cur = rows.find((r) => today >= r.from && today <= r.to);
+    return `<div class="ac-plan"><div class="ac-plan-h"><div><span class="ac-plan-k">${icon('calendar')} তোমার ${toBn(days)} দিনের প্ল্যান</span><b>আজ দিন ${toBn(today)} / ${toBn(days)}</b>
+        <small>${gap >= 0 ? `দারুণ! তুমি প্ল্যানের ${gap ? `${toBn(gap)}টি অংশ আগে` : 'সাথে সাথে'} আছ।` : `প্ল্যান থেকে ${toBn(-gap)}টি অংশ পিছিয়ে — আজ একটু বেশি করো।`} ${cur ? `আজকের কাজ: <strong>অধ্যায় ${toBn(cur.k + 1)}: ${esc(cur.y.name)}</strong>` : today > chDays ? 'আজকের কাজ: <strong>মডেল টেস্ট ও প্রশ্ন ব্যাংক</strong>' : ''}</small></div>
+        <button type="button" class="ac-plan-ch" id="pReset">বদলাও</button></div>
+      <ol class="ac-plan-list">${rows.map((r) => { const ok = r.y.ls.every(isDone); const now = cur === r; return `<li class="${ok ? 'ok' : ''} ${now ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(r.from)}${r.to > r.from ? `–${toBn(r.to)}` : ''}<small>${dayOf(r.from)}</small></span><span class="grow"><b>অধ্যায় ${toBn(r.k + 1)}: ${esc(r.y.name)}</b><small>${toBn(r.y.cls.length)}টি ক্লাস + অধ্যায় ফাইনাল · ${cnt(r.y.ls)}</small></span>${ok ? `<em class="ac-ok">${ic('check')}</em>` : now ? '<em class="ac-plan-now">আজ</em>' : ''}</li>`; }).join('')}
+        <li class="${mts.every(isDone) ? 'ok' : ''} ${today > chDays ? 'now' : ''}"><span class="ac-plan-d">দিন ${toBn(chDays + 1)}–${toBn(days)}<small>${dayOf(chDays + 1)}</small></span><span class="grow"><b>সিওর A+ মডেল টেস্ট + প্রশ্ন ব্যাংক</b><small>${toBn(mts.length)}টি মডেল টেস্ট (প্রতি ${toBn(Math.max(1, Math.floor((days - chDays) / Math.max(1, mts.length))))} দিনে ১টি), ফাঁকে বোর্ড প্রশ্ন · ${cnt(mts)}</small></span>${mts.every(isDone) ? `<em class="ac-ok">${ic('check')}</em>` : ''}</li></ol></div>`;
+  })();
+  const prize = `<div class="ac-prize ${left ? '' : 'won'}"><div class="ac-prize-art" aria-hidden="true"><svg viewBox="0 0 64 48"><rect x="10" y="6" width="44" height="28" rx="3" fill="#2b2456" stroke="#ffd66b" stroke-width="2"/><rect x="14" y="10" width="36" height="20" rx="1" fill="#6d5df6"/><path d="M4 38h56l-4 6H8z" fill="#ffd66b"/><path d="M27 18l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="ac-prize-t"><span class="ac-prize-k">${icon('trophy')} ১০০% চ্যালেঞ্জ</span><b>১০০% কোর্স শেষ করে জিতে নাও ল্যাপটপ!</b>
+        <small>${left ? `আর মাত্র ${toBn(left)}টি অংশ বাকি — সব ক্লাস শেষ করো আর প্রতিটা পরীক্ষায় ৮০% তোলো।` : `অভিনন্দন! তুমি ১০০% শেষ করেছ — ল্যাপটপের প্রতিযোগিতায় তুমি আছ।${mtAvg != null ? ` তোমার মডেল টেস্টের গড় ${toBn(mtAvg)}%।` : ''}`}</small>
+        <button type="button" class="ac-prize-btn" id="prizeRules">নিয়ম দেখো ${ic('next')}</button></div></div>`;
   const pg = (() => { try { return JSON.parse(localStorage.getItem(`prog_${c.id}`) || 'null'); } catch { return null; } })();
   let n = 0;
   const step = (tone, title, sub2, count, body) => { n++; return `<section class="ac-step" data-tone="${tone}"><div class="ac-node">${toBn(n)}</div>
@@ -257,9 +286,10 @@ function hmHome(D) {
       <div class="ac-chips"><span>${icon('video')} ${toBn(hm.all.filter((l) => !/(full|bank|mt\d+)$/.test(l.id || '')).length)}টি ক্লাস</span><span>${icon('trophy')} ${toBn(mts.length)}টি মডেল টেস্ট</span><span>${hm.stds.map(([, k]) => k).join(' · ')} স্ট্যান্ডার্ড</span></div></div>
       <div class="ac-ring" style="--p:${pctAll}"><b>${toBn(pctAll)}%</b><small>শেষ</small></div></header>
     <div class="ac-pbar"><div class="ac-pbar-h"><b>কোর্সের অগ্রগতি</b><span>${toBn(doneN)}/${toBn(units.length)} অংশ শেষ · ${toBn(pctAll)}%</span></div><div class="ac-pbar-t"><i style="width:${pctAll}%"></i></div><small>ভিডিও ক্লাস দেখে "লেসন শেষ করলাম" চাপলে, আর অধ্যায় পরীক্ষা ও মডেল টেস্টে ৮০% বা বেশি পেলে সেই অংশ শেষ ধরা হয়।</small></div>
+    ${prize}
     <div class="ac-path">
       ${step('lav', 'কীভাবে কোর্সটা করবে', 'শুরুর আগে একবার দেখে নাও — কোন ধাপে কী করবে, কখন পরের ধাপে যাবে', `${toBn(HM_HOW.length)}টি ধাপ`,
-        `<details class="ac-howfold"><summary><span class="ac-howfold-t"><b>পুরো পরিকল্পনা দেখো</b><small>${c.howVideo ? 'ভিডিওসহ · ' : ''}২ মিনিটে পড়া যায়</small></span><span class="cp2-chev">${ic('next')}</span></summary>
+        `${planHtml}<details class="ac-howfold"><summary><span class="ac-howfold-t"><b>পুরো পরিকল্পনা দেখো</b><small>${c.howVideo ? 'ভিডিওসহ · ' : ''}২ মিনিটে পড়া যায়</small></span><span class="cp2-chev">${ic('next')}</span></summary>
           ${c.howVideo ? `<button type="button" class="ac-howvid" id="howVid"><span class="hl-play">${icon('play')}</span><span><b>ভিডিওতে দেখো কীভাবে কোর্সটা করবে</b><small>শিক্ষকের মুখে পুরো পরিকল্পনা</small></span></button>` : ''}
           <ol class="ac-how2">${HM_HOW.map((f, i) => `<li><span class="ac-how2-n">${toBn(i + 1)}</span><div><span class="ac-how2-tag">${esc(f.tag)}</span><strong>${esc(f.t)}</strong><p>${esc(f.s)}</p>${f.tip ? `<em>${icon('bulb')} ${esc(f.tip)}</em>` : ''}</div></li>`).join('')}</ol>
           <div class="ac-howday"><b>${icon('calendar')} প্রতিদিনের রুটিন (১.৫–২ ঘণ্টা)</b><span>৩০ মিনিট বই আর ভিডিও ক্লাস → ৪৫ মিনিট নিজে অঙ্ক → ১৫ মিনিট MCQ প্র্যাকটিস → ১০ মিনিট আগের দিনের ভুলগুলো আবার।</span></div>
@@ -285,6 +315,18 @@ function hmHome(D) {
   void pg;
   $$('[data-sstd]', C.root).forEach((b) => b.onclick = () => { localStorage.setItem(HM_STD_KEY(c), b.dataset.sstd); go(c, 's0'); });
   if ($('#howVid', C.root)) $('#howVid', C.root).onclick = () => openVideo(c.howVideo, 'কীভাবে কোর্সটা করবে');
+  if ($('#prizeRules', C.root)) $('#prizeRules', C.root).onclick = () => modal(`<h2>${icon('trophy')} ১০০% চ্যালেঞ্জ: জিতে নাও ল্যাপটপ</h2>
+    <ol class="ac-prize-rules">
+      <li><b>কে অংশ নিতে পারবে:</b> এই কোর্সের যেকোনো শিক্ষার্থী, যে কোর্সটা ১০০% শেষ করবে।</li>
+      <li><b>১০০% শেষ মানে:</b> সব ভিডিও ক্লাস শেষ করা, আর প্রতিটা অধ্যায় ফাইনাল ও প্রতিটা সিওর A+ মডেল টেস্টে ৮০% বা বেশি নম্বর। উপরের বারটা ১০০% হলে তুমি যোগ্য।</li>
+      <li><b>কে জিতবে:</b> ১০০% শেষ করা শিক্ষার্থীদের মধ্যে ১০টি মডেল টেস্টের গড় নম্বর যার সবচেয়ে বেশি, সে ল্যাপটপ পাবে। গড় সমান হলে যে আগে ১০০% শেষ করেছে, সে এগিয়ে থাকবে।</li>
+      <li><b>ফলাফল:</b> লটারি/ফলাফলের তারিখ আমাদের ফেসবুক পেজে জানানো হবে।</li>
+      <li>এই ব্যাপারে কর্তৃপক্ষের সিদ্ধান্তই চূড়ান্ত।</li>
+    </ol>${c.prizeLink ? `<a class="btn" href="${esc(c.prizeLink)}" target="_blank" rel="noopener">বিস্তারিত দেখো</a>` : ''}`);
+  const setPlan = (d) => { d = Math.round(Number(d)); if (!(d >= 7 && d <= 365)) return toast('৭ থেকে ৩৬৫ দিনের মধ্যে লেখো', 'bad'); localStorage.setItem(`hm_plan_${c.id}`, JSON.stringify({ days: d, start: new Date(new Date().toDateString()).getTime() })); toast(`${toBn(d)} দিনের প্ল্যান তৈরি`, 'ok'); hmHome(D); };
+  $$('[data-pdays]', C.root).forEach((b) => b.onclick = () => setPlan(b.dataset.pdays));
+  if ($('#pOwnGo', C.root)) $('#pOwnGo', C.root).onclick = () => setPlan($('#pOwn', C.root).value);
+  if ($('#pReset', C.root)) $('#pReset', C.root).onclick = () => { localStorage.removeItem(`hm_plan_${c.id}`); hmHome(D); };
   $$('[data-soon]', C.root).forEach((b) => b.onclick = () => toast('ইঞ্জিনিয়ারিং স্ট্যান্ডার্ডের প্রশ্ন শিগগিরই আসছে — এলে এখানেই ফ্রিতে পাবে', 'ok'));
   $$('[data-own]', C.root).forEach((b) => b.onclick = () => go(c, 'own'));
   $$('[data-les]', C.root).forEach((b) => b.onclick = () => go(c, b.dataset.les));
