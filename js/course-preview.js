@@ -321,7 +321,10 @@ export async function salesPage(C, c, reopen, readyReviews) {
     const md = modal(`<h2>${isEn() ? 'Which book do you want to see?' : 'কোন বইয়ের ডেমো দেখবে?'}</h2><p class="small muted">${isEn() ? 'The whole first chapter of each book.' : 'প্রতিটা বইয়ের প্রথম অধ্যায় পুরোটা দেখা যাবে।'}</p>
       <div class="hmo-ver dm-ver" role="radiogroup">${[['bv', 'বাংলা ভার্সন'], ['ev', 'English Version']].map(([k, n]) => `<button type="button" role="radio" data-dv="${k}">${n}</button>`).join('')}</div>
       <div class="dm-list" id="dmList"><div class="spinner"></div></div>`);
-    const books = [[pp, isEn() ? `${nEn} Paper — Main Book` : `${nBn} পত্র — মূল বই`, `${nEn} Paper — Main Book`, `${nBn} পত্র — মূল বই`], [`${pp}-sol`, '', `${nEn} Paper — Solution Book`, `${nBn} পত্র — সমাধান বই`]];
+    // all four books, this course's paper first
+    const one = (b, n) => [[b, '', `${n === 'hm2' ? '2nd' : '1st'} Paper — Main Book`, `${n === 'hm2' ? '২য়' : '১ম'} পত্র — মূল বই`], [`${b}-sol`, '', `${n === 'hm2' ? '2nd' : '1st'} Paper — Solution Book`, `${n === 'hm2' ? '২য়' : '১ম'} পত্র — সমাধান বই`]];
+    const op = pp === 'hm2' ? 'hm1' : 'hm2';
+    const books = [...one(pp, pp), ...one(op, op)];
     const list = async () => {
       $$('[data-dv]', md.el).forEach((b) => { const on = b.dataset.dv === dv; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
       await Promise.all(books.map(async ([b]) => { const id = `${b}-${dv}`; if (!(id in P)) P[id] = await C.S.getOne('products', id).catch(() => null); }));

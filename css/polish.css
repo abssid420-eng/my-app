@@ -3254,3 +3254,4 @@ body.cp2-co-on { overflow: hidden; }
 #root .cp2-rc-both li { grid-template-columns: 40px 1fr auto !important; }
 #root .cp2-rc-both li > span.cp2-rc-l { display: flex !important; width: 40px; align-items: center; justify-content: flex-start; }
 #root .cp2-rc-both .cp2-rc-l img + img { margin-left: -14px; transform: rotate(6deg); }
+.modal .dm-list { max-height: min(60vh, 520px); overflow-y: auto; }
