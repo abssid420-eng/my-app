@@ -3143,3 +3143,35 @@ body.cp2-co-on { overflow: hidden; }
 /* 2026-12-26 headlines: big, no highlight */
 #root .cp2 .cp2-cur .cp2-h h3, #root .cp2 .cp2-feat > h3, #root .cp2 .tm-hd h3, #root .cp2 .cp2-faq > h3, #root .cp2 .cp-rv > h3,
 [data-theme="dark"] #root .cp2 .cp2-cur .cp2-h h3, [data-theme="dark"] #root .cp2 .cp2-feat > h3, [data-theme="dark"] #root .cp2 .tm-hd h3, [data-theme="dark"] #root .cp2 .cp2-faq > h3, [data-theme="dark"] #root .cp2 .cp-rv > h3 { background: none; padding: 0; margin-left: 0; margin-right: 0; display: block; }
+/* 2026-12-26 review quote mark: a proper big opening quote */
+#root .tm-row .tm-q, #root .tm .tm-q { display: block; height: 34px; margin: 2px 0 4px; font-family: Georgia, 'Times New Roman', serif; font-size: 4.2rem; font-weight: 700; line-height: 1; color: #6d5df6; opacity: .9; overflow: visible; }
+#root .tm-row .tm-q { height: 30px; }
+@media (min-width: 861px) { #root .tm-row { scrollbar-width: none; } #root .tm-row::-webkit-scrollbar { display: none; } }
+
+/* 2026-12-26 buy card v3: price and button first, then what is included */
+#root .cp2-anch { display: none; }
+@media (min-width: 861px) {
+  #root .cp-side .cp2-anch { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; font-size: .86rem; color: var(--muted); }
+  #root .cp-side .cp2-anch s { margin-left: 4px; }
+  #root .cp-side .cp2-anch b { padding: 3px 10px; border-radius: 99px; background: #e7f7ee; color: #1a7f4b; font-weight: 900; font-size: .8rem; }
+  #root .cp-side .cp2-pay { margin-bottom: 10px; }
+  #root .cp-side .cp2-pay .cp-now { font-size: 2.3rem; line-height: 1.1; }
+  #root .cp-side .cp2-dnote { margin: 8px 0 14px; }
+  #root .cp-side .cp2-rc { margin: 0 0 10px; padding: 12px 14px 6px; }
+  #root .cp2-rc li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; padding: 7px 0; }
+  #root .cp2-rc-l { display: grid; place-items: center; width: 28px; height: 36px; }
+  #root .cp2-rc-l img { width: 26px; height: 36px; object-fit: cover; border-radius: 3px; box-shadow: 0 3px 8px -4px rgba(0,0,0,.6); }
+  #root .cp2-rc-l .i { width: 18px; height: 18px; color: #6d5df6; }
+  #root .cp2-rc-t { display: grid; gap: 1px; font-size: .88rem; font-weight: 700; color: var(--text); line-height: 1.3; }
+  #root .cp2-rc-t small { font-size: .74rem; font-weight: 500; color: var(--muted); }
+  #root .cp2-rc li > em { display: grid; justify-items: end; gap: 0; line-height: 1.2; }
+  #root .cp2-rc li > em s { margin: 0; font-size: .74rem; }
+  #root .cp-side .cp2-buy .cp-wa { background: none; border: 0; padding: 4px 0; margin-top: 4px; font-size: .86rem; }
+  #root .cp-side .cp2-buy:has(.cp2-rc) .cp2-safe { display: none; }
+  #root .cp-side .cp2-buy .cp2-cpn { margin-top: 4px; }
+}
+[data-theme="dark"] #root .cp-side .cp2-anch b { background: #17352a; color: #5fd99a; }
+@media (min-width: 861px) {
+  #root .cp2-rc li > span.cp2-rc-t { display: grid; gap: 1px; align-items: start; }
+  #root .cp2-rc li > span.cp2-rc-l { display: grid; gap: 0; }
+}
