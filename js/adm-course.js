@@ -339,7 +339,7 @@ function hmHome(D) {
     <div class="ac-pbar"><div class="ac-pbar-h"><b>কোর্সের অগ্রগতি</b><span>${toBn(doneN)}/${toBn(units.length)} অংশ শেষ · ${toBn(pctAll)}%</span></div><div class="ac-pbar-t"><i style="width:${pctAll}%"></i></div><small>ভিডিও ক্লাস দেখে "লেসন শেষ করলাম" চাপলে, আর অধ্যায় পরীক্ষা ও মডেল টেস্টে ৮০% বা বেশি পেলে সেই অংশ শেষ ধরা হয়।</small></div>
     ${prize}
     <div class="ac-path">
-      ${step('lav', 'কীভাবে কোর্সটা করবে', 'শুরুর আগে একবার দেখে নাও — কোন ধাপে কী করবে, কখন পরের ধাপে যাবে', `${toBn(HM_HOW.length)}টি ধাপ`,
+      ${step('lav', 'কোর্স পরিকল্পনা', 'শুরুর আগে একবার দেখে নাও — কোন ধাপে কী করবে, কখন পরের ধাপে যাবে', `${toBn(HM_HOW.length)}টি ধাপ`,
         `${planHtml}<details class="ac-howfold"><summary><span class="ac-howfold-t"><b>পুরো পরিকল্পনা দেখো</b><small>${c.howVideo ? 'ভিডিওসহ · ' : ''}২ মিনিটে পড়া যায়</small></span><span class="cp2-chev">${ic('next')}</span></summary>
           ${c.howVideo ? `<button type="button" class="ac-howvid" id="howVid"><span class="hl-play">${icon('play')}</span><span><b>ভিডিওতে দেখো কীভাবে কোর্সটা করবে</b><small>শিক্ষকের মুখে পুরো পরিকল্পনা</small></span></button>` : ''}
           <ol class="ac-how2">${HM_HOW.map((f0, i) => { const f = f0.t.startsWith('প্রশ্ন ব্যাংকে') ? { ...f0, tip: bankTipFor(planDays) } : f0; return `<li><span class="ac-how2-n">${toBn(i + 1)}</span><div><span class="ac-how2-tag">${esc(f.tag)}</span><strong>${esc(f.t)}</strong><p>${esc(f.s)}</p>${f.tip ? `<em>${icon('bulb')} ${esc(f.tip)}</em>` : ''}</div></li>`; }).join('')}</ol>
@@ -365,7 +365,7 @@ function hmHome(D) {
     <p class="ac-more"><a href="#/course/${esc(c.id)}/cur">${ic('list')} সব লেসনের তালিকা</a></p></div>`);
   void pg;
   $$('[data-sstd]', C.root).forEach((b) => b.onclick = () => { localStorage.setItem(HM_STD_KEY(c), b.dataset.sstd); go(c, 's0'); });
-  if ($('#howVid', C.root)) $('#howVid', C.root).onclick = () => openVideo(c.howVideo, 'কীভাবে কোর্সটা করবে');
+  if ($('#howVid', C.root)) $('#howVid', C.root).onclick = () => openVideo(c.howVideo, 'কোর্স পরিকল্পনা');
   if ($('#prizeRules', C.root)) $('#prizeRules', C.root).onclick = () => modal(`<h2>${icon('trophy')} ১০০% চ্যালেঞ্জ: জিতে নাও ল্যাপটপ</h2>
     <ol class="ac-prize-rules">
       <li><b>কে অংশ নিতে পারবে:</b> এই কোর্সের যেকোনো শিক্ষার্থী, যে কোর্সটা ১০০% শেষ করবে।</li>
