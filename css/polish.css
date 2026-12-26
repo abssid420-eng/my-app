@@ -2960,3 +2960,39 @@ body:has(.modal-back) .to-top { display: none; }
 @media (max-width: 640px) { .ac-planbox .ac-plan-pick, .ac-plan-made { padding: 14px 12px; gap: 10px; } .ac-plan-chips { gap: 4px; } .ac-plan-chips b { font-size: 1.15rem; } .ac-plan-made::before { left: 24px; } }
 
 .ac-howday small { color: var(--muted); font-size: .76rem; }
+
+/* the head under the banner of a gift course: only the name and the teacher (the banner has the numbers) */
+#root .cp2-head.cp2-headlite { padding: 14px 16px; }
+#root .cp2-head.cp2-headlite .cp2-stats, #root .cp2-head.cp2-headlite .cp2-perks, #root .cp2-head.cp2-headlite .cp-cta { display: none; }
+#root .cp2-head.cp2-headlite h1 { font-size: 1.35rem; line-height: 1.35; margin: 6px 0 4px; }
+#root .cp2-head.cp2-headlite .cp-by { margin: 0; }
+/* the buying part at the end on phones; a short glow when the bar sends you there */
+#root .cp2-slot-end { scroll-margin-top: 70px; }
+#root .cp2-slot-end:empty { display: none; }
+#root .cp2-buy { scroll-margin-top: 70px; }
+#root .cp2-buy.cp2-flash { animation: cp2Flash 1.4s ease; }
+@keyframes cp2Flash { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 214, 107, 0); } 30% { box-shadow: 0 0 0 6px rgba(255, 214, 107, .9); } }
+
+/* the buying part of a gift course: 1 the address for the gift books, 2 how to pay */
+#root .cp2-buy:has(.cp2-gwrap) > .btn[data-buy] { display: none; }
+#root .cp2-addr { display: grid; gap: 8px; margin-top: 12px; padding: 14px; border-radius: 18px; background: var(--card); border: 1.5px solid var(--line); }
+#root .cp2-addr > b, #root .cp2-paybox > p { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: .98rem; color: var(--text); margin: 0 0 2px; }
+#root .cp2-stepn { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #6d5df6; color: #fff; font-size: .8rem; font-weight: 900; }
+#root .cp2-addr label { display: grid; gap: 3px; }
+#root .cp2-addr label span { font-size: .78rem; font-weight: 700; color: var(--muted); }
+#root .cp2-addr .input { width: 100%; }
+#root .cp2-addr .input.cp2-bad { border-color: #e5484d; box-shadow: 0 0 0 3px rgba(229, 72, 77, .2); }
+/* dark mode: the gift card keeps its own light paper, so its words stay dark */
+[data-theme="dark"] #root .cp2-gwrap { background: repeating-linear-gradient(90deg, transparent 0 calc(50% - 14px), rgba(229, 72, 77, .18) calc(50% - 14px) calc(50% + 14px), transparent calc(50% + 14px) 100%), linear-gradient(160deg, #2a1d24, #33202a 55%, #3a222b); box-shadow: inset 0 0 0 2px #7a3a42, 0 16px 34px -24px rgba(0, 0, 0, .8); }
+[data-theme="dark"] #root .cp2-gwrap .cp2-gift-h, [data-theme="dark"] #root .cp2-gwrap .cp2-gift-s { color: #f4eef0; }
+[data-theme="dark"] #root .cp2-gwrap .cp2-gb, [data-theme="dark"] #root .cp2-gwrap .cp2-gsub { background: #1d1826; color: #f4eef0; }
+[data-theme="dark"] #root .cp2-gwrap .cp2-gb b, [data-theme="dark"] #root .cp2-gwrap .cp2-gsub b { color: #f4eef0; }
+[data-theme="dark"] #root .cp2-gwrap .cp2-gb small, [data-theme="dark"] #root .cp2-gwrap .cp2-gsub small { color: #b9b2c9; }
+[data-theme="dark"] #root .cp2-gwrap .cp2-gift-rb { background: #1d1826; border-color: #7a3a42; color: #ff8a8e; }
+[data-theme="dark"] #root .cp2-gsub em { color: #4ad58b; } [data-theme="dark"] #root .cp2-gb em { color: #4ad58b; }
+#root .cp2-gwrap::after { display: none; }
+#root .cp2-demos .cp2-gdemo { color: var(--text); }
+#root .cp2-demos .cp2-gdemo small { color: var(--muted); }
+#root .cp-side .cp2-buy::after, #root .cp2-slot-end .cp2-buy::after { display: none; }
+/* room at the end of the page for the bar that stays at the bottom */
+@media (max-width: 860px) { #root .cp2 { padding-bottom: 90px; } }

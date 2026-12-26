@@ -79,9 +79,14 @@ export async function salesPage(C, c, reopen, readyReviews) {
       <div class="cp2-gsub">${ic('layers')}<span><b>${en ? '2-year Higher Math practice subscription' : '২ বছরের উচ্চতর গণিত প্র্যাকটিস সাবস্ক্রিপশন'}</b><small>${en ? 'Every board and university standard question, by chapter' : 'বোর্ড আর বিশ্ববিদ্যালয় স্ট্যান্ডার্ডের সব প্রশ্ন, অধ্যায় ধরে'}</small></span><em><s>${fmtTk(g.sub || 2000)}</s> ${en ? 'FREE' : 'ফ্রি'}</em></div>
       <div class="cp2-gtot"><span class="cp2-gtot-l"><small>${en ? 'Total value of your gifts' : 'তোমার উপহারের মোট দাম'}</small><b>${fmtTk((g.worth || 1598) + (g.sub || 2000))}</b><i>${en ? `2 books ${fmtTk(g.worth || 1598)} + subscription ${fmtTk(g.sub || 2000)}` : `২টি বই ${fmtTk(g.worth || 1598)} + সাবস্ক্রিপশন ${fmtTk(g.sub || 2000)}`}</i></span><em>${en ? 'All FREE' : 'সব ফ্রি'}</em></div>
       <small class="cp2-gift-s">${ic('truck')} ${en ? 'Delivery free too · home delivery all over Bangladesh' : 'ডেলিভারি চার্জও লাগবে না · সারাদেশে হোম ডেলিভারি'}</small></div>
-      <div class="cp2-demos"><a class="cp2-gdemo cp2-cdemo" href="#/course/${esc(c.id)}/demo">${ic('play')} <span><b>${en ? 'Look inside the course' : 'কোর্সের ভেতরটা দেখে নাও'}</b><small>${en ? 'Every step, class and test — a demo' : 'সব ধাপ, ক্লাস আর পরীক্ষা কীভাবে সাজানো — ডেমো'}</small></span>${ic('next')}</a>
+      <div class="cp2-demos">
       <button type="button" class="cp2-gdemo" id="bkDemo">${ic('book')} <span><b>${en ? 'Look inside the book' : 'বইয়ের ভেতরটা দেখে নাও'}</b><small>${en ? 'The whole first chapter, free' : 'প্রথম অধ্যায় পুরোটা — ফ্রি ডেমো'}</small></span>${ic('next')}</button></div>
-      <div class="cp2-gift-pay cp2-paybox"><p>${en ? 'Two ways to buy' : 'দুইভাবে কিনতে পারো'}</p>
+      <div class="cp2-addr" id="cpAddr"><b><span class="cp2-stepn">১</span> ${en ? 'Where should we send your free books?' : 'উপহারের বই কোন ঠিকানায় যাবে?'}</b>
+        <label><span>${en ? 'Name' : 'নাম'}</span><input class="input" id="pgN" autocomplete="name" maxlength="80" placeholder="${en ? 'Your name' : 'তোমার নাম'}"></label>
+        <label><span>${en ? 'Mobile number' : 'মোবাইল নম্বর'}</span><input class="input" id="pgP" type="tel" inputmode="tel" autocomplete="tel" maxlength="14" placeholder="01XXXXXXXXX"></label>
+        <label><span>${en ? 'District' : 'জেলা'}</span><input class="input" id="pgD" autocomplete="address-level2" maxlength="40" placeholder="${en ? 'e.g. Dhaka' : 'যেমন ঢাকা'}"></label>
+        <label><span>${en ? 'Full address' : 'পুরো ঠিকানা'}</span><textarea class="input" id="pgA" rows="2" autocomplete="street-address" maxlength="300" placeholder="${en ? 'House, road, area, police station' : 'বাড়ি, রোড, এলাকা, থানা'}"></textarea></label></div>
+      <div class="cp2-gift-pay cp2-paybox"><p><span class="cp2-stepn">২</span> ${en ? 'How will you pay?' : 'কীভাবে পেমেন্ট করবে?'}</p>
         <button type="button" class="cp2-gp" data-buy><b>${ic('card')} ${en ? 'Pay online now' : 'অনলাইনে পেমেন্ট করো'}</b><small>${en ? 'The course opens at once; the books come home' : 'কোর্স সাথে সাথে চালু, বই বাসায় যাবে'}</small></button>
         <button type="button" class="cp2-gp" data-hmgo="cod"><b>${ic('truck')} ${en ? 'Pay when the books arrive' : 'বই হাতে পেয়ে টাকা দাও'}</b><small>${en ? 'Cash on delivery; the course opens after delivery' : 'ক্যাশ অন ডেলিভারি — বই পৌঁছানোর পর কোর্স চালু'}</small></button></div>`;
   };
@@ -93,7 +98,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
       ${c.versions ? `<div class="cp2-verbar"><span class="cp2-vb-t"><b>${isEn() ? 'Choose your version' : 'তোমার ভার্সন বেছে নাও'}</b><small>${isEn() ? 'Bangla Version and English Version — both are here' : 'বাংলা ভার্সন আর English Version — দুটোই আছে'}</small></span>
         <div class="cp2-vb-seg" role="radiogroup" aria-label="ভার্সন">${[['bv', 'বাংলা ভার্সন'], ['ev', 'English Version']].map(([k, n]) => `<button type="button" role="radio" data-cver="${k}" aria-checked="${(k === 'ev') === isEn()}" class="${(k === 'ev') === isEn() ? 'on' : ''}">${n}</button>`).join('')}</div></div>` : ''}
       <div class="cp-player" id="cpPlay"></div>
-      <section class="cp2-head${c.gift && c.cover ? ' cp2-headoff' : ''}"><span class="cp-chips">${c.level ? `<span>${esc(LEVELS[c.level] || c.level)}</span>` : ''}${c.subject ? `<span>${esc(c.subject)}</span>` : ''}<span>${CTYPES[c.type || 'recorded']}</span>${c.badge ? `<span class="hot">${esc(c.badge)}</span>` : ''}</span>
+      <section class="cp2-head${c.gift && c.cover ? ' cp2-headlite' : ''}"><span class="cp-chips">${c.level ? `<span>${esc(LEVELS[c.level] || c.level)}</span>` : ''}${c.subject ? `<span>${esc(c.subject)}</span>` : ''}<span>${CTYPES[c.type || 'recorded']}</span>${c.badge ? `<span class="hot">${esc(c.badge)}</span>` : ''}</span>
         <h1>${esc(c.title)}</h1>
         ${c.teacher || rv.length ? `<p class="cp-by">${c.teacher ? `${ic('user')} ${esc(c.teacher)}` : ''}${rv.length ? `<span class="cp-rate">${stars(avg)} <b>${toBn(avg.toFixed(1))}</b> (${toBn(rv.length)})</span>` : ''}</p>` : ''}
         <div class="cp2-stats">${stats.map(([i, n, t]) => `<div><span>${i}</span><b>${n}</b><small>${t}</small></div>`).join('')}</div>
@@ -117,6 +122,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
       ${c.teacher ? `<div class="card teacher-card">${c.teacherPhoto ? `<img src="${esc(c.teacherPhoto)}" alt="">` : `<span class="tc-ph">${icon('user')}</span>`}<div><h3>${esc(c.teacher)}</h3><p class="pre small">${esc(c.teacherBio || 'কোর্স ইন্সট্রাক্টর')}</p></div></div>` : ''}
       <div class="cp-rv" id="cpRv">${rv.length || !c.hmBook ? `<h3>শিক্ষার্থীদের রিভিউ</h3>${rv.length ? ratingHtml(rv) : '<div class="card"><p class="muted small">এখনো রিভিউ নেই। ভর্তি হয়ে প্রথম রিভিউটা তুমিই দাও।</p></div>'}` : ''}<div class="card cp2-tm" id="cpTm" hidden></div></div>
       ${(c.faq || []).length ? `<div class="card cp2-faq" id="cpFaq"><h3>সাধারণ প্রশ্ন</h3>${c.faq.map((f, i) => `<details class="sec" ${i === 0 ? 'open' : ''}><summary><span class="grow">${esc(f.q)}</span><span class="cp2-chev">${ic('next')}</span></summary><p class="pre">${esc(f.a)}</p></details>`).join('')}</div>` : ''}
+      <div class="cp2-slot cp2-slot-end" id="cpSlotEnd"></div>
     </div>
     <aside class="cp-side" id="cpSlotD"><div class="card cp2-buy" id="cpBuyCard">
       ${c.demo ? '<p class="muted">নমুনা কোর্স — শুধু দেখার জন্য।</p>' : `<div class="cp-price" data-price>${priceHtml()}</div>
@@ -137,7 +143,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
   // one price card: under the title on a phone, in the side column on a wide screen
   const card = $('#cpBuyCard', C.root);
   const mq = matchMedia('(min-width: 861px)');
-  const place = () => { const to = mq.matches ? $('#cpSlotD', C.root) : $('#cpSlotM', C.root); if (card && to && card.parentNode !== to) to.appendChild(card); };
+  const place = () => { const to = mq.matches ? $('#cpSlotD', C.root) : $('#cpSlotEnd', C.root); if (card && to && card.parentNode !== to) to.appendChild(card); };
   place();
   mq.onchange = () => { if (document.body.contains(card)) place(); };
   const bar = $('.cp-bar', C.root);
@@ -254,7 +260,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
     sessionStorage.setItem('hm_offer', JSON.stringify({ ...old, ...pre, ver: isEn() ? 'ev' : 'bv' }));
     location.hash = '#/hm';
   };
-  $$('[data-hmgo]', C.root).forEach((b) => b.onclick = () => hmGo(b.dataset.hmgo));
+  $$('[data-hmgo]', C.root).forEach((b) => b.onclick = () => { if (b.closest('.cp2-paybox') && typeof addrOk === 'function' && !addrOk()) return; hmGo(b.dataset.hmgo); });
   const wb = $('.cp2-wb', C.root); if (wb && c.hmBook) wb.onclick = (e) => { e.preventDefault(); hmGo('paper'); };
   if ($('#cpPath', C.root)) {
     const box = $('#cpPath', C.root);
@@ -269,7 +275,23 @@ export async function salesPage(C, c, reopen, readyReviews) {
   cover(); tick();
   $$('[data-c]', C.root).forEach((b) => b.onclick = () => C.go(`#/course/${b.dataset.c}`));
   $$('.cp-les', C.root).forEach((b) => b.onclick = () => { const l = all.find((x) => x.id === b.dataset.l); if (canPlay(l)) play(l); else if (buyable) buy(l.title); });
-  $$('[data-buy]', C.root).forEach((b) => b.onclick = () => buy());
+  const addrBox = $('#cpAddr', C.root);
+  const addrOk = () => {
+    if (!addrBox) return true;
+    const g = { name: $('#pgN', addrBox).value.trim(), phone: String($('#pgP', addrBox).value).replace(/[^\d]/g, '').replace(/^88/, ''), district: $('#pgD', addrBox).value.trim(), address: $('#pgA', addrBox).value.trim() };
+    const bad = !g.name ? '#pgN' : !/^01[3-9]\d{8}$/.test(g.phone) ? '#pgP' : !g.district ? '#pgD' : g.address.length < 8 ? '#pgA' : '';
+    if (bad) { toast(en ? 'Write the name, a right mobile number, district and full address for the gift books' : 'উপহারের বই পাঠাতে নাম, সঠিক মোবাইল নম্বর, জেলা আর পুরো ঠিকানা লেখো', 'bad'); const f = $(bad, addrBox); f.focus(); f.classList.add('cp2-bad'); setTimeout(() => f.classList.remove('cp2-bad'), 1600); return false; }
+    localStorage.setItem('orbit_addr', JSON.stringify(g));
+    return true;
+  };
+  if (addrBox) {
+    const ga = (() => { try { return JSON.parse(localStorage.getItem('orbit_addr') || '{}'); } catch { return {}; } })(); const pf = C.profile || {};
+    $('#pgN', addrBox).value = ga.name || pf.name || ''; $('#pgP', addrBox).value = ga.phone || pf.phone || ''; $('#pgD', addrBox).value = ga.district || ''; $('#pgA', addrBox).value = ga.address || '';
+  }
+  $$('[data-buy]', C.root).forEach((b) => b.onclick = () => { if (b.closest('.cp2-paybox') && !addrOk()) return; buy(); });
+  // the bottom bar on a phone: down to the buying part (gift, the two ways to pay), where the choice is made
+  const barBuy = $('.cp-bar [data-buy]', C.root);
+  if (barBuy && card) barBuy.onclick = () => { if (mq.matches) return buy(); card.scrollIntoView({ behavior: 'smooth', block: 'start' }); card.classList.add('cp2-flash'); setTimeout(() => card.classList.remove('cp2-flash'), 1400); };
   if ($('#cpnGo', C.root)) $('#cpnGo', C.root).onclick = once($('#cpnGo', C.root), () => applyCoupon($('#cpnIn', C.root).value));
   if ($('#tr', C.root)) $('#tr', C.root).onclick = () => { stage.innerHTML = frame(c.trailer); stage.scrollIntoView({ behavior: 'smooth' }); };
   if ($('#fp', C.root)) $('#fp', C.root).onclick = () => play(free.find((l) => l.video) || free[0]);
