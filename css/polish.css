@@ -3094,3 +3094,36 @@ body.cp2-co-on { overflow: hidden; }
 #root .cp2-bhead > small { display: flex; align-items: center; gap: 6px; font-size: .84rem; color: var(--muted); }
 #root .cp2-bhead > small .i { width: 15px; height: 15px; flex: none; }
 [data-theme="dark"] #root .cp2-bh-c i { background: #2b2550; color: #c8bfff; }
+
+/* 2026-12-26 buy card on a computer: a receipt of everything you get */
+#root .cp2-rc { display: none; }
+@media (min-width: 861px) {
+  #root .cp-side .cp2-rc { display: block; margin: 2px 0 12px; padding: 12px 14px 10px; border-radius: 16px; background: var(--bg); border: 1px solid var(--line); }
+  #root .cp2-rc-h { margin: 0 0 6px; font-weight: 800; font-size: .86rem; color: var(--muted); }
+  #root .cp2-rc ul { list-style: none; margin: 0; padding: 0; display: grid; }
+  #root .cp2-rc li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: .87rem; }
+  #root .cp2-rc li:last-child { border-bottom: 0; }
+  #root .cp2-rc li > span { display: flex; align-items: center; gap: 7px; color: var(--text); line-height: 1.3; }
+  #root .cp2-rc li .i { width: 16px; height: 16px; flex: none; color: #6d5df6; }
+  #root .cp2-rc li > em { font-style: normal; white-space: nowrap; text-align: right; }
+  #root .cp2-rc li > em s { color: var(--muted); font-size: .8rem; margin-right: 3px; }
+  #root .cp2-rc-main > span { font-weight: 800; }
+  #root .cp2-rc-main b { font-weight: 900; color: var(--text); }
+  #root .cp2-rc-free { color: #1a7f4b; font-weight: 900; }
+  #root .cp2-rc-save { display: flex; align-items: center; gap: 7px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #fff3f0; color: #c9343a; font-weight: 800; font-size: .84rem; }
+  #root .cp2-rc-save .i { width: 16px; height: 16px; flex: none; }
+  #root .cp-side .cp2-pay { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  #root .cp-side .cp2-pay::before { content: attr(data-pl); font-weight: 800; font-size: .95rem; color: var(--muted); }
+  #root .cp-side .cp2-dgift { display: none; }
+}
+[data-theme="dark"] #root .cp2-rc-save { background: #2a1d24; color: #ff8a8e; }
+[data-theme="dark"] #root .cp2-rc-free { color: #5fd99a; }
+[data-theme="dark"] #root .cp2-rc li .i { color: #a99cff; }
+#root .cp2-dnote { display: none; }
+@media (min-width: 861px) {
+  #root .cp-side .cp2-dnote { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0 0; font-size: .84rem; color: var(--muted); }
+  #root .cp-side .cp2-dnote .i { width: 15px; height: 15px; color: #1a7f4b; }
+  #root .cp2-rc li { padding: 5px 0; }
+  #root .cp-side .cp2-bhead { padding-bottom: 10px; margin-bottom: 10px; }
+  #root .cp-side .cp2-buy .cp-wa { margin-top: 8px; padding: 8px 10px; }
+}

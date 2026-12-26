@@ -92,11 +92,20 @@ export async function salesPage(C, c, reopen, readyReviews) {
   };
   // on a computer the side card stays short: price, the buy button and the gift in one line; the gift itself sits in the main column
   const giftMini = () => {
-    const g = c.gift || {}; const ver = en ? 'ev' : 'bv';
-    return `<div class="cp2-dgift"><span class="cp2-dg-bk"><img src="bookprev/hm${gPaper}-${ver}/cover.jpg" alt="" width="44" height="62"><img src="bookprev/hm${gPaper}-sol-${ver}/cover.jpg" alt="" width="44" height="62"></span>
-      <span class="cp2-dg-t"><small>${ic('gift')} ${en ? 'Free with this course' : 'এই কোর্সের সাথে ফ্রি'}</small><b>${en ? '2 books + 2-year subscription' : '২টি বই + ২ বছরের সাবস্ক্রিপশন'}</b><em><s>${fmtTk((g.worth || 1598) + (g.sub || 2000))}</s> ${en ? 'FREE' : 'ফ্রি'}</em></span></div>
-      <ul class="cp2-dlist"><li>${ic('check')} ${en ? 'Delivery free, all over Bangladesh' : 'ডেলিভারি ফ্রি, সারাদেশে'}</li><li>${ic('check')} ${en ? 'Pay online or when the books arrive' : 'অনলাইনে বা বই হাতে পেয়ে টাকা'}</li><li>${ic('check')} ${en ? 'Bangla Version and English Version' : 'বাংলা ভার্সন ও English Version'}</li></ul>`;
+    const g = c.gift || {}; const nBn = gPaper === '1' ? '১ম' : '২য়'; const nEn = gPaper === '1' ? '1st' : '2nd';
+    const fr = en ? 'FREE' : 'ফ্রি';
+    const row = (ico, t, was) => `<li><span>${ic(ico)} ${t}</span><em>${was ? `<s>${fmtTk(was)}</s> ` : ''}<b class="cp2-rc-free">${fr}</b></em></li>`;
+    const worth = (g.main || 799) + (g.sol || 799) + (g.sub || 2000);
+    return `<div class="cp2-rc"><p class="cp2-rc-h">${en ? 'What you get' : 'তুমি যা যা পাচ্ছ'}</p><ul>
+      <li class="cp2-rc-main"><span>${ic('video')} ${en ? 'Video course' : 'ভিডিও কোর্স'}</span><em><b>${fmtTk(price())}</b></em></li>
+      ${row('book', en ? `Math ${nEn} Paper · Main Book` : `গণিত ${nBn} পত্র · মূল বই`, g.main || 799)}
+      ${row('book', en ? `Math ${nEn} Paper · Solution Book` : `গণিত ${nBn} পত্র · সমাধান বই`, g.sol || 799)}
+      ${row('layers', en ? '2-year practice subscription' : '২ বছরের প্র্যাকটিস সাবস্ক্রিপশন', g.sub || 2000)}
+      ${row('truck', en ? 'Home delivery' : 'হোম ডেলিভারি')}</ul>
+      <div class="cp2-rc-save">${ic('gift')} ${en ? `${fmtTk(worth)} worth of gifts, free` : `${fmtTk(worth)} সমমূল্যের উপহার একদম ফ্রি`}</div></div>
+      `;
   };
+
   const waUrl = `https://wa.me/88${String(ORG.whatsapp || '01940397703').replace(/\D/g, '').replace(/^88/, '')}?text=${encodeURIComponent(`আসসালামু আলাইকুম, «${c.title}» কোর্সটা কিনতে চাই — কিছু জানার আছে।\nhttps://orbitacademyonline.com/c/${c.id}`)}`;
   const nav = [secs.length ? ['cpCur', 'কারিকুলাম'] : null, c.desc || learn.length || (c.forWhom || []).length ? ['cpAbout', 'বিস্তারিত'] : null, ['cpRv', 'রিভিউ'], (c.faq || []).length ? ['cpFaq', 'প্রশ্নোত্তর'] : null].filter(Boolean);
 
@@ -132,12 +141,13 @@ export async function salesPage(C, c, reopen, readyReviews) {
       <div class="cp2-slot cp2-slot-end" id="cpSlotEnd"></div>
     </div>
     <aside class="cp-side" id="cpSlotD"><div class="card cp2-buy" id="cpBuyCard">
-      ${c.demo ? '<p class="muted">নমুনা কোর্স — শুধু দেখার জন্য।</p>' : `${c.gift ? `<div class="cp2-bhead"><span class="cp2-bh-c">${c.level ? `<i>${esc(LEVELS[c.level] || c.level)}</i>` : ''}${c.subject ? `<i>${esc(c.subject)}</i>` : ''}<i>${CTYPES[c.type || 'recorded']}</i></span><b>${esc(c.title)}</b>${c.teacher ? `<small>${ic('user')} ${esc(c.teacher)}</small>` : ''}${nClass || nExam ? `<small>${ic('video')} ${isEn() ? `${nClass} video classes · ${nExam} tests` : `${toBn(nClass)}টি ভিডিও ক্লাস · ${toBn(nExam)}টি পরীক্ষা`}</small>` : ''}</div>` : ''}<div class="cp-price" data-price>${priceHtml()}</div>
+      ${c.demo ? '<p class="muted">নমুনা কোর্স — শুধু দেখার জন্য।</p>' : `${c.gift ? `<div class="cp2-bhead"><span class="cp2-bh-c">${c.level ? `<i>${esc(LEVELS[c.level] || c.level)}</i>` : ''}${c.subject ? `<i>${esc(c.subject)}</i>` : ''}<i>${CTYPES[c.type || 'recorded']}</i></span><b>${esc(c.title)}</b>${c.teacher ? `<small>${ic('user')} ${esc(c.teacher)}</small>` : ''}${nClass || nExam ? `<small>${ic('video')} ${isEn() ? `${nClass} video classes · ${nExam} tests` : `${toBn(nClass)}টি ভিডিও ক্লাস · ${toBn(nExam)}টি পরীক্ষা`}</small>` : ''}</div>` : ''}${c.hmBook && c.gift ? giftMini() : ''}<div class="cp-price${c.gift ? ' cp2-pay' : ''}"${c.gift ? ` data-pl="${en ? 'You pay' : 'তুমি দেবে'}"` : ''} data-price>${priceHtml()}</div>
       ${c.salePrice && c.saleUntil > Date.now() ? `<p class="cp-offer">${ic('clock')} অফার শেষ হতে <b data-cd="${c.saleUntil}"></b></p>` : ''}
       ${c.level === 'admission' && priceNow(c) ? `<p class="small"><b>${billingText(c)}</b>${c.accessUntil ? ` · কোর্স খোলা থাকবে ${fmtDate(c.accessUntil)} পর্যন্ত (পরীক্ষার ৭ দিন পর)` : ''}</p>` : ''}
       <button class="btn big block" data-buy>${buyText()}</button>
+      ${c.hmBook && c.gift ? `<p class="cp2-dnote">${ic('check')} ${en ? 'Pay online, or when the books arrive' : 'অনলাইনে, অথবা বই হাতে পেয়ে টাকা দাও'}</p>` : ''}
       ${freeDays(c) && priceNow(c) && !c.gift ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c, 'ভর্তি হলেই')}</p>` : ''}
-      ${c.hmBook && c.gift ? giftMini() + giftBox() : c.hmBook ? `<div class="cp2-wbk"><b>${ic('book')} ${isEn() ? 'Cheaper with the book' : 'বইয়ের সাথে নিলে অনেক কম'}</b>
+      ${c.hmBook && c.gift ? giftBox() : c.hmBook ? `<div class="cp2-wbk"><b>${ic('book')} ${isEn() ? 'Cheaper with the book' : 'বইয়ের সাথে নিলে অনেক কম'}</b>
         <button type="button" class="cp2-wbo" data-hmgo="paper"><span>${isEn() ? `${c.hmBook === 'p1' ? '1st' : '2nd'} paper books + this course` : `${c.hmBook === 'p1' ? '১ম' : '২য়'} পত্রের মূল ও সমাধান বই + এই কোর্স`}</span><em>${isEn() ? 'course ৳899' : 'কোর্স ৳৮৯৯'}</em></button>
         <button type="button" class="cp2-wbo best" data-hmgo="all"><span>${isEn() ? 'All 4 books + courses of both papers' : '৪টি বই + দুই পত্রের কোর্স'}</span><em>${isEn() ? 'both courses ৳999' : 'দুই কোর্স ৳৯৯৯'}</em></button></div>` : ''}
       <a class="cp-wa" target="_blank" rel="noopener" href="${waUrl}">${ic('chat')} কেনার আগে প্রশ্ন? WhatsApp-এ জিজ্ঞেস করো</a>
