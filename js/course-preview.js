@@ -154,7 +154,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
         ${(c.flow || []).length && !(c.hmBook && c.gift) ? `<div class="card cp2-flow"><h3>${esc(c.flowTitle || 'কীভাবে পড়বে')}</h3><ol>${c.flow.map((x, i) => `<li><i>${toBn(i + 1)}</i><span><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></li>`).join('')}</ol></div>` : ''}
         ${c.desc && !c.gift ? `<div class="card cp2-desc"><h3>কোর্স সম্পর্কে</h3>${String(c.desc).split(/\n\s*\n/).map((x) => `<p class="pre">${esc(x.trim())}</p>`).join('')}</div>` : ''}
         ${c.withBook && c.withBook.price && !c.gift ? `<a class="cp2-wb" href="${esc(c.withBook.href || '#/hm')}"><span class="cp2-wb-ic">${ic('book')}</span><span class="grow"><b>${esc(c.withBook.t || 'বইয়ের সাথে নিলে দাম অনেক কম')}</b><small>${esc(c.withBook.s || '')}</small></span><span class="cp2-wb-pr"><b>${fmtTk(c.withBook.price)}</b>${c.price > c.withBook.price ? `<s>${fmtTk(c.price)}</s>` : ''}</span>${ic('next')}</a>` : ''}
-        ${list('এই কোর্সে যা শিখবে', learn)}
+        ${c.gift ? '' : list('এই কোর্সে যা শিখবে', learn)}
         ${c.gift ? '' : `<div class="cp2-two">${list('কাদের জন্য', c.forWhom)}${list('শুরু করতে যা লাগবে', c.requirements)}</div>`}
       </section>
       ${c.routine || safeUrl(c.routinePdf) ? `<div class="card"><h3>ক্লাস রুটিন</h3>${c.routine ? `<p class="pre">${esc(c.routine)}</p>` : ''}${safeUrl(c.routinePdf) ? `<a class="btn small ghost" href="${esc(c.routinePdf)}" target="_blank" rel="noopener">${ic('download')} রুটিন / সিলেবাস PDF</a>` : ''}</div>` : ''}
