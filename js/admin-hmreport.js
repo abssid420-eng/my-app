@@ -43,11 +43,17 @@ export async function renderHmReport(box, S) {
   box.innerHTML = '<div class="spinner"></div>';
   let D;
   try { D = await load(S, LOAD / 2); } catch (e) { box.innerHTML = `<p class="small muted">রিপোর্ট আনা যায়নি: ${esc(e.message)}</p>`; return; }
-  const draw = () => { box.innerHTML = html(D, range); wire(box, S, D, draw); };
+  let at = Date.now();
+  const draw = () => { box.innerHTML = html(D, range, at); wire(box, S, D, draw); };
   draw();
+  const t = setInterval(async () => {
+    if (!document.body.contains(box)) return clearInterval(t);
+    if (document.visibilityState !== 'visible' || box.querySelector('input:focus')) return;
+    try { const y = scrollY; D = await load(S, LOAD / 2); at = Date.now(); draw(); scrollTo(0, y); } catch { /* next minute */ }
+  }, 60000);
 }
 
-function html(D, rk) {
+function html(D, rk, at = Date.now()) {
   const R = RANGES.find((x) => x[0] === rk) || RANGES[3];
   const [, rLabel, o0, days, vsLabel] = R;
   const c = sums(D.stats, o0, o0 + days); const prev = sums(D.stats, o0 + days, o0 + days * 2);
@@ -95,7 +101,7 @@ function html(D, rk) {
   const hours = Array.from({ length: 24 }, (_, h) => g(`${P}h_${String(h).padStart(2, '0')}`));
   const hMax = Math.max(1, ...hours); const hBest = hours.indexOf(Math.max(...hours));
   const oHours = Array.from({ length: 24 }, (_, h) => osL.filter((o) => new Date((o.createdAt || 0) + 216e5).getUTCHours() === h).length);
-  const hLabel = (h) => (h === 0 ? 'রাত ১২টা' : h < 12 ? `সকাল ${toBn(h)}টা` : h === 12 ? 'দুপুর ১২টা' : h < 17 ? `দুপুর ${toBn(h - 12)}টা` : h < 19 ? `বিকাল ${toBn(h - 12)}টা` : `রাত ${toBn(h - 12)}টা`);
+  const hLabel = (h) => (h === 0 ? 'রাত ১২টা' : h < 12 ? `সকাল ${toBn(h)}টা` : h === 12 ? 'দুপুর ১২টা' : h < 17 ? `দুপুর ${toBn(h - 12)}টা` : h < 18 ? `বিকাল ${toBn(h - 12)}টা` : h < 20 ? `সন্ধ্যা ${toBn(h - 12)}টা` : `রাত ${toBn(h - 12)}টা`);
   const opened = Math.max(1, g('hmf_open'));
   const scroll = [25, 50, 75, 100].map((q) => [q, g(`${P}s_${q}`)]);
   const time = [[10, '১০ সেকেন্ড+'], [30, '৩০ সেকেন্ড+'], [60, '১ মিনিট+'], [180, '৩ মিনিট+']].map(([s2, n]) => [n, g(`${P}t_${s2}`)]);
@@ -144,7 +150,7 @@ function html(D, rk) {
 
   return `<div class="hr">
     <div class="hr-top"><div class="pills days">${RANGES.map(([k, n]) => `<button data-hr="${k}" class="${rk === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-      <span class="small muted">▲▼ = ${vsLabel} তুলনা</span><button class="btn small ghost" data-hrcopy>${ic('copy')} রিপোর্ট কপি</button><button class="btn small" data-hrai>${ic('sparkle')} Claude-এর বিশ্লেষণের জন্য কপি</button></div>
+      <span class="small muted">▲▼ = ${vsLabel} তুলনা · <span class="hr-live">● প্রতি মিনিটে নিজে আপডেট</span> · শেষ ${new Date(at).toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' })}</span><button class="btn small ghost" data-hrcopy>${ic('copy')} রিপোর্ট কপি</button><button class="btn small" data-hrai>${ic('sparkle')} Claude-এর বিশ্লেষণের জন্য কপি</button></div>
     <div class="hr-hero">
       ${hero('ইউনিক মানুষ', toBn(people), people, g(`${P}u_d`, prev), byDay.map((x) => x.p), '#6d5df6', 'একই ফোন/ব্রাউজার দিনে যতবারই খুলুক, ১ জন')}
       ${hero('অর্ডার', toBn(osL.length), osL.length, osP.length, byDay.map((x) => x.o), '#e4572e', 'বাতিল বাদে')}
@@ -196,6 +202,26 @@ function html(D, rk) {
         ${stack('পেমেন্ট', [{ n: 'বই হাতে পেয়ে টাকা', v: pay.cod, p: pc(pay.cod, osL.length), col: '#6d5df6' }, { n: 'অনলাইনে আগে', v: pay.adv, p: pc(pay.adv, osL.length), col: '#2a9d8f' }])}
         ${itemRows.length ? `<h5>সবচেয়ে বেশি বিক্রি</h5>${itemRows.map(([t, n]) => hbar(esc(t), n, itemRows[0][1])).join('')}` : ''}
         ${distRows.length ? `<h5>কোন জেলা থেকে</h5>${distRows.map(([t, n]) => hbar(esc(t), n, distRows[0][1])).join('')}` : ''}`)}
+    </div>
+    <div class="hr-2">
+      ${sec('খুঁটিনাটি', '', `
+        ${hbar('অর্ডার কনফার্মে চাপ দিয়েছে', g('hmx_try'), Math.max(1, g('hmx_try')))}
+        ${hbar('— কিছু না বেছেই', g('hmx_err_empty'), Math.max(1, g('hmx_try')))}
+        ${hbar('— শর্তে টিক দেয়নি', g('hmx_err_agree'), Math.max(1, g('hmx_try')))}
+        ${hbar('— ভুল মোবাইল নম্বর', g('hmx_err_phone'), Math.max(1, g('hmx_try')))}
+        ${hbar('— নাম/ঠিকানা বাকি বা সেভ হয়নি', g('hmx_err_save'), Math.max(1, g('hmx_try')))}
+        ${hbar('অনলাইন পেমেন্ট পাতায় গেছে', g('hmx_paypage'), Math.max(1, g('hmx_try')))}
+        <div class="hr-gap"></div>
+        ${hbar('নিচের বারের "অর্ডার করো" চেপেছে', g('hmx_bar'), opened)}
+        ${hbar('বইয়ের ডেমো খুলেছে', g('hm_demo'), opened)}
+        ${stack('কোন ভার্সন বেছেছে', [{ n: 'বাংলা ভার্সন', v: g('hmx_ver_bv'), p: pc(g('hmx_ver_bv'), g('hmx_ver_bv') + g('hmx_ver_ev')), col: '#6d5df6' }, { n: 'English Version', v: g('hmx_ver_ev'), p: pc(g('hmx_ver_ev'), g('hmx_ver_bv') + g('hmx_ver_ev')), col: '#2a9d8f' }])}
+        ${Object.keys(fromKeys('hmx_demo_')).length ? `<h5>কোন বইয়ের ডেমো</h5>${Object.entries(fromKeys('hmx_demo_')).sort((a, b) => b[1] - a[1]).map(([k, n]) => hbar({ hm1: '১ম পত্র মূল বই', hm1_sol: '১ম পত্র সমাধান', hm2: '২য় পত্র মূল বই', hm2_sol: '২য় পত্র সমাধান' }[k] || k, n, Math.max(...Object.values(fromKeys('hmx_demo_'))))).join('')}` : ''}`)}
+      ${sec('সর্বশেষ কার্যকলাপ', '— নতুন অর্ডার আর নম্বর, সময়সহ', (() => {
+        const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${toBn(Math.max(1, m))} মিনিট আগে` : m < 1440 ? `${toBn(Math.round(m / 60))} ঘণ্টা আগে` : `${toBn(Math.round(m / 1440))} দিন আগে`; };
+        const ev = [...D.orders.map((o) => ({ t: o.createdAt || 0, k: o.status === 'cancelled' ? 'x' : 'o', who: o.name || '', ph: o.phone || '', what: (o.items || []).map((i) => String(i.title || '').replace(/^উচ্চতর গণিত\s*/, '')).join(', '), amt: o.total, pay: o.payment, cmp: o.cmp || '' })),
+          ...D.leads.filter((l) => !D.orders.some((o) => o.phone === l.phone && (o.createdAt || 0) >= (l.at || 0) - 3600e3)).map((l) => ({ t: l.at || 0, k: 'l', who: l.name || '', ph: l.phone || '', what: l.title || '', amt: l.value }))].sort((a, b) => b.t - a.t).slice(0, 12);
+        return ev.length ? `<ol class="hr-feed">${ev.map((e) => `<li class="${e.k}"><i>${e.k === 'o' ? ic('cart') : e.k === 'x' ? ic('close') : ic('phone')}</i><span><b>${e.k === 'o' ? 'অর্ডার' : e.k === 'x' ? 'বাতিল অর্ডার' : 'নম্বর দিয়েছে, অর্ডার দেয়নি'}${e.amt ? ` · ${fmtTk(e.amt)}` : ''}${e.k === 'o' ? ` · ${e.pay === 'advance' ? 'অনলাইন' : 'ক্যাশ অন ডেলিভারি'}` : ''}</b><small>${esc(e.who)}${e.ph ? ` · ${esc(e.ph)}` : ''}${e.cmp ? ` · অ্যাড: ${esc(e.cmp)}` : ''}</small><small class="hr-feed-w">${esc(String(e.what).slice(0, 90))}</small></span><em>${ago(e.t)}</em></li>`).join('')}</ol>` : '<p class="small muted">এখনো কিছু নেই</p>';
+      })())}
     </div>
     ${sec('Facebook Pixel-এ যা গেছে', D.pixelOn ? '— এই পাতা থেকে, এই সময়ে' : '— Pixel চালু নেই', D.pixelOn ? `<div class="hr-px">${PX.map(([e, n, t]) => `<div title="${esc(t)}"><small>${n}</small><b>${toBn(g(`hmpx_${e}`))}</b>${delta(g(`hmpx_${e}`), g(`hmpx_${e}`, prev)) || '<em class="flat">—</em>'}<code>${e}</code></div>`).join('')}</div>
       <p class="small muted">Facebook Ads Manager এই ইভেন্টগুলো দিয়েই অ্যাড অপ্টিমাইজ করে (যেমন Purchase বা Lead অবজেক্টিভ)। Events Manager-এ একই সংখ্যা কাছাকাছি দেখালে Pixel ঠিক চলছে; অনেক কম দেখালে বিজ্ঞাপন-ব্লকার বা ইন্টারনেট সমস্যা। ${D.pxAM ? 'ক্রেতার ফোন নম্বর মিলিয়ে দেখা (advanced matching) চালু আছে।' : 'অ্যাডমিন → অ্যানালিটিক্স ও ট্র্যাকিং-এ "advanced matching" চালু করলে Facebook আরও বেশি ক্রেতাকে অ্যাডের সাথে মেলাতে পারবে।'}</p>` : '<p class="small">অ্যাডমিন → অ্যানালিটিক্স ও ট্র্যাকিং-এ Pixel ID বসান — তাহলে Facebook জানবে কে অর্ডার দিল, আর সেই রকম মানুষকেই অ্যাড দেখাবে।</p>')}

@@ -3372,3 +3372,23 @@ body.cp2-co-on { overflow: hidden; }
 }
 @media (max-width: 600px) { .ac-plan-list .ac-plan-d { width: auto; white-space: nowrap; } }
 
+
+/* 2026-12-26 the offer page: one receipt for the order */
+.hmo .hmo-rcpt { padding: 16px; border-radius: 18px; }
+.hmo .hmo-rcpt > div:not(.hmo-rc) { padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.hmo .hmo-rc { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--bg); display: grid; gap: 6px; }
+.hmo .hmo-rc > div { display: flex; justify-content: space-between; gap: 10px; font-size: .92rem; }
+.hmo .hmo-rc > div.big { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); align-items: baseline; }
+.hmo .hmo-rc > div.big span { font-weight: 800; }
+.hmo .hmo-rc > div.big b { font-size: 1.6rem; color: #6d5df6; }
+.hmo .hmo-rc .hmo-free { color: #1a7f4b; }
+.hmo .hmo-rc-bn { color: #1a7f4b; font-weight: 700; }
+.hmo .hmo-rc-bn span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.hmo .hmo-rc-bn .i { width: 16px; height: 16px; }
+.hmo .hmo-rc-save { display: flex !important; justify-content: center !important; align-items: center; gap: 6px; margin-top: 4px; padding: 8px 10px; border-radius: 10px; background: #e7f7ee; color: #14532d; font-weight: 800; font-size: .9rem !important; }
+.hmo .hmo-rc-save .i { width: 16px; height: 16px; } .hmo .hmo-rc-save small { font-weight: 600; }
+.hmo .hmo-rc-hint { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; font-size: .8rem; color: var(--muted); }
+.hmo .hmo-rc-hint .i { width: 15px; height: 15px; color: #1a7f4b; }
+[data-theme="dark"] .hmo .hmo-rc-save { background: #15291f; color: #c8f1d9; }
+[data-theme="dark"] .hmo .hmo-rc .hmo-free, [data-theme="dark"] .hmo .hmo-rc-bn { color: #5fd99a; }
+[data-theme="dark"] .hmo .hmo-rc > div.big b { color: #a99cff; }

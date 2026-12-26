@@ -381,9 +381,7 @@ export async function renderHmOffer() {
 
       <section class="hmo-step" id="hmoSum">
         <h2><i>৩</i> ${E('st3', 'তোমার অর্ডার')}</h2>
-        ${lines.length ? `<div class="card hmo-lines">${lines.map((id) => isGift(id) ? `<div class="hmo-gl"><span>${ic('gift')} ${esc(P[id].title)}</span><b><s>${tk(mrpOf(id))}</s> ${isEn() ? 'FREE' : 'ফ্রি'}</b></div>` : `<div><span>${esc(P[id] ? P[id].title : id)}</span><b>${tk(price(id))}</b></div>`).join('')}${hasGift ? `<div class="hmo-gl"><span>${ic('truck')} ${isEn() ? 'Delivery' : 'ডেলিভারি'}</span><b>${isEn() ? 'FREE' : 'ফ্রি'}</b></div>` : ''}
-
-          ${full > sub ? `<div class="hmo-save"><span>মোট সাশ্রয়</span><b>${tk(full - sub)} <small>(${off(sub, full)}% কম)</small></b></div>` : ''}</div>`
+        ${lines.length ? `<div class="card hmo-lines hmo-rcpt">${lines.map((id) => isGift(id) ? `<div class="hmo-gl"><span>${ic('gift')} ${esc(P[id].title)}</span><b><s>${tk(mrpOf(id))}</s> ${isEn() ? 'FREE' : 'ফ্রি'}</b></div>` : `<div><span>${esc(P[id] ? P[id].title : id)}</span><b>${tk(price(id))}</b></div>`).join('')}<div class="hmo-tot hmo-rc" id="hmoTot"></div></div>`
           : '<div class="card empty-state">উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও — তারপর নিচে অর্ডার করো।</div>'}
         ${lines.some((id) => id.startsWith('crs-') || id.startsWith('cpl-')) ? `<p class="hmo-note">${ic('sparkle')} কোর্স খুলবে অর্ডারের মোবাইল নম্বরের অ্যাকাউন্টে — অনলাইনে পেমেন্ট করলে সাথে সাথে, ক্যাশ অন ডেলিভারিতে বই পৌঁছানোর পর; খুললেই SMS যাবে। অ্যাকাউন্ট না থাকলে এই নম্বর দিয়ে খুলে নিও, তখনই কোর্স খুলে যাবে।</p>` : ''}
         <div class="hmo-ret">
@@ -401,7 +399,6 @@ export async function renderHmOffer() {
             <label class="${st.pay !== 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="cod" ${st.pay !== 'advance' ? 'checked' : ''}><span><b>${ic('truck')} ক্যাশ অন ডেলিভারি</b><small><b class="hmo-noadv">১ টাকাও অগ্রিম ছাড়া অর্ডার করো।</b> বই হাতে পেয়ে টাকা দাও; কোর্স খুলবে ডেলিভারির পর।</small></span></label>
             <label class="${st.pay === 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="advance" ${st.pay === 'advance' ? 'checked' : ''}><span><b>${ic('send')} অনলাইনে আগে পেমেন্ট${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি' : ''}${onlineBonus(cfg) ? ` <em class="hmo-bn">অনলাইন পেমেন্ট বোনাস +${toBn(Number(cfg.onlineBonusPct ?? 2) || 0)}%</em>` : ''}</b><small>বিকাশ · নগদ · রকেট · কার্ড। কোর্স খুলবে সাথে সাথে${onlineBonus(cfg) ? `, আর মোট থেকে ${toBn(Number(cfg.onlineBonusPct ?? 2) || 0)}% কম` : ''}।</small></span></label></div>`
             : `<div class="hmo-cod">${ic('truck')} ক্যাশ অন ডেলিভারি — অর্ডারের পর ফোন করে নিশ্চিত করা হবে, তারপর কুরিয়ার</div>`}
-          <div class="hmo-tot" id="hmoTot"></div>
           ${agreeHtml()}
           <button class="btn block big" id="hGo">${ic('check')} অর্ডার কনফার্ম করো</button>
           <p class="small muted hmo-leadnote">${LEAD_NOTE}</p></div>
@@ -412,7 +409,18 @@ export async function renderHmOffer() {
     const payNow = () => (online && st.pay === 'advance' ? 'advance' : 'cod');
     const bonusPct = Number(cfg.onlineBonusPct ?? 2) || 0;
     const total = () => { const fee = hasGift ? 0 : feeFor(sub, cfg, payNow(), ($('#hd') || {}).value); const offNow = payNow() === 'advance' && bonusPct > 0 ? Math.floor((sub + fee) * bonusPct / 100) : 0; return { fee, off: offNow, total: sub + fee - offNow }; };
-    const drawTot = () => { const t = total(); if ($('#hBarT')) $('#hBarT').textContent = tk(t.total); if (!lines.length) { if ($('#hmoTot')) $('#hmoTot').innerHTML = ''; return; } if ($('#hmoTot')) $('#hmoTot').innerHTML = `<div><span>পণ্য</span><span>${tk(sub)}</span></div><div><span>ডেলিভারি চার্জ</span><span>${t.fee ? tk(t.fee) : 'ফ্রি'}</span></div><div class="big"><span>${payNow() === 'advance' ? 'মোট (এখন অনলাইনে)' : 'মোট (বই হাতে পেয়ে দেবে)'}</span><b>${tk(t.total)}</b></div>${bonusRows(t)}`; };
+    const drawTot = () => {
+      const t = total(); if ($('#hBarT')) $('#hBarT').textContent = tk(t.total);
+      if ($('#hGo')) $('#hGo').innerHTML = `${ic('check')} ${lines.length ? `অর্ডার কনফার্ম করো · ${tk(t.total)}` : 'অর্ডার কনফার্ম করো'}`;
+      if (!lines.length || !$('#hmoTot')) return;
+      const saved = full - sub + t.off;
+      $('#hmoTot').innerHTML = `<div><span>পণ্যের দাম</span><span>${tk(sub)}</span></div>
+        <div><span>ডেলিভারি চার্জ</span><span>${t.fee ? tk(t.fee) : '<b class="hmo-free">ফ্রি</b>'}</span></div>
+        ${t.off ? `<div class="hmo-rc-bn"><span>${ic('gift')} অনলাইন পেমেন্ট বোনাস ${toBn(bonusPct)}%</span><span>−${tk(t.off)}</span></div>` : ''}
+        <div class="big"><span>${payNow() === 'advance' ? 'মোট — এখন অনলাইনে' : 'মোট — বই হাতে পেয়ে দেবে'}</span><b>${tk(t.total)}</b></div>
+        ${saved > 0 ? `<div class="hmo-rc-save">${ic('sparkle')} তুমি মোট ${tk(saved)} বাঁচাচ্ছ${full > sub ? ` <small>(${off(sub + t.fee - t.off, full + t.fee)}% কম)</small>` : ''}</div>` : ''}
+        ${online && bonusPct > 0 && !t.off ? `<p class="hmo-rc-hint">${ic('gift')} অনলাইনে পেমেন্ট করলে আরও ${tk(Math.floor((sub + t.fee) * bonusPct / 100))} কম লাগবে</p>` : ''}`;
+    };
     // paying online: the 2% that comes back to the wallet, and what the order really costs then
     // the online payment bonus: that much off the price when paying online (nothing to do with the app wallet)
     const bonusRows = (t) => {
@@ -428,7 +436,7 @@ export async function renderHmOffer() {
     if ($('#hd')) $('#hd').addEventListener('input', drawTot);
 
     $$('input[name=hpay]').forEach((r) => r.onchange = () => { st.pay = r.value; save(); $$('.hmo-pay label').forEach((l) => l.classList.toggle('on', l.contains(r))); drawTot(); });
-    $$('[data-ver]').forEach((b) => b.onclick = () => { st.ver = b.dataset.ver; save(); if ((st.ver === 'ev') !== isEn()) followVersion(st.ver === 'ev' ? 'en' : 'bn', { chosen: true }); else draw(); });
+    $$('[data-ver]').forEach((b) => b.onclick = () => { st.ver = b.dataset.ver; save(); an.hit(`hmx_ver_${st.ver}`); if ((st.ver === 'ev') !== isEn()) followVersion(st.ver === 'ev' ? 'en' : 'bn', { chosen: true }); else draw(); });
     $('#hDemo').onclick = () => pickDemo();
     $$('[data-tab]').forEach((b) => b.onclick = () => { st.tab = b.dataset.tab; draw(); });
     flashTick();
@@ -465,7 +473,7 @@ export async function renderHmOffer() {
       if (grp === 'combo') ($('.hmo-ad-tab') || $('#hmoSum')).scrollIntoView({ behavior: 'smooth', block: 'center' });
       else if (grp === 'course') $('#hmoSum').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    if ($('#hBar')) $('#hBar').onclick = () => ($('.hmo-form') || $('#hmoSum')).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if ($('#hBar')) $('#hBar').onclick = () => (an.hit('hmx_bar'), 0) || ($('.hmo-form') || $('#hmoSum')).scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (!$('#hGo')) return;
     if (!window.__hmFormSeen && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { window.__hmFormSeen = 1; an.hit('hmf_form'); io.disconnect(); } }); io.observe($('.hmo-form')); }
     const keep = () => { st.f = { n: $('#hn').value, p: $('#hp').value, d: $('#hd').value, a: $('#ha').value }; save(); };
@@ -480,16 +488,18 @@ export async function renderHmOffer() {
     if ($('#hp').value && $('#hn').value && lines.length) $('#hp').dispatchEvent(new Event('blur'));
     bindAgree(document);
     $('#hGo').onclick = once($('#hGo'), async () => {
-      if (!lines.length) { $('#hmoSum').scrollIntoView({ behavior: 'smooth', block: 'start' }); return toast('আগে উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও', 'bad'); }
-      if (!agreed(document, toast)) return;
+      an.hit('hmx_try', { always: true });
+      if (!lines.length) { an.hit('hmx_err_empty', { always: true }); $('#hmoSum').scrollIntoView({ behavior: 'smooth', block: 'start' }); return toast('আগে উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও', 'bad'); }
+      if (!agreed(document, toast)) { an.hit('hmx_err_agree', { always: true }); return; }
       if (lines.some((id) => !P[id])) return toast('এই অপশনটা এখনো চালু হয়নি — WhatsApp-এ জানাও', 'bad');
       const f = { name: $('#hn').value.trim(), phone: normalizePhone($('#hp').value), district: $('#hd').value.trim(), address: $('#ha').value.trim() };
-      if (!f.phone) return toast('সঠিক মোবাইল নম্বর দাও, যেমন 01712345678', 'bad');
+      if (!f.phone) { an.hit('hmx_err_phone', { always: true }); return toast('সঠিক মোবাইল নম্বর দাও, যেমন 01712345678', 'bad'); }
       const items = lines.map((id) => ({ id, title: P[id].title, qty: 1, price: P[id].price }));
       const payment = payNow();
       const done = await placeGuestOrder({ ...f, items, fee: total().fee, payment, ...(payment === 'advance' ? { trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), src: 'hm-offer' });
-      if (!done) return;
+      if (!done) { an.hit('hmx_err_save', { always: true }); return; }
       an.landingGoal('hm', 'o', done.total);
+      if (payment === 'advance') an.hit('hmx_paypage', { always: true });
       sessionStorage.removeItem('hm_offer');
       // online: straight to the payment page; the course opens as soon as the payment is confirmed
       if (payment === 'advance' && await goPay('guestOrders', done.id)) return;
@@ -508,7 +518,7 @@ export async function renderHmOffer() {
       $('#dmList', md.el).innerHTML = DEMO_BOOKS.map(([b, bn, en]) => { const p = P[vid(b, dv)]; return `<button type="button" class="dm-book" data-b="${b}" ${p && p.previewCount ? '' : 'disabled'}>
         <span class="dm-cv" style="${cover(vid(b, dv)) ? `background-image:url('${esc(cover(vid(b, dv)))}')` : ''}"></span>
         <span><b>${dv === 'ev' ? en : bn}</b><small>${p && p.previewCount ? `${toBn(p.previewCount - (BLANK[vid(b, dv)] || 0))} পৃষ্ঠা দেখা যাবে` : 'ডেমো শিগগিরই'}</small></span>${ic('back')}</button>`; }).join('');
-      $$('.dm-book', md.el).forEach((x) => x.onclick = () => { const p = P[vid(x.dataset.b, dv)]; md.close(); an.hit('hm_demo', { always: true }); openReader(p); });
+      $$('.dm-book', md.el).forEach((x) => x.onclick = () => { const p = P[vid(x.dataset.b, dv)]; md.close(); an.hit('hm_demo', { always: true }); an.hit(`hmx_demo_${x.dataset.b.replace(/-/g, '_')}`); openReader(p); });
     };
     $$('[data-dv]', md.el).forEach((b) => b.onclick = () => { dv = b.dataset.dv; list(); });
     list();
