@@ -2906,3 +2906,16 @@ a.cp2-cdemo { text-decoration: none; color: inherit; margin-bottom: 8px; }
 .ac-plan-switch small { color: var(--muted); font-size: .8rem; margin-right: 2px; }
 .ac-plan-switch button { padding: 6px 12px; border-radius: 999px; border: 1.5px solid #c9c1fb; background: var(--card); color: var(--brand); font: inherit; font-size: .82rem; font-weight: 800; cursor: pointer; }
 .ac-plan-switch button.on { background: #6d5df6; border-color: #6d5df6; color: #fff; }
+
+/* the plan choice on top: five chips, the chosen one lit, its line under them */
+.ac-plan-pick { margin-bottom: 10px; padding: 14px; border-radius: 18px; background: linear-gradient(135deg, #17142a, #3a2f86); color: #fff; display: grid; gap: 4px; }
+.ac-plan-pick > b { font-size: 1.05rem; color: #fff; } .ac-plan-pick > small { color: #d9d4ff; font-size: .8rem; }
+.ac-plan-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 8px; }
+.ac-plan-chips button { display: grid; justify-items: center; gap: 0; padding: 8px 2px 6px; border-radius: 14px; border: 1.5px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .08); color: #fff; font: inherit; cursor: pointer; transition: transform .15s, background .15s; }
+.ac-plan-chips button:hover { transform: translateY(-2px); background: rgba(255, 255, 255, .16); }
+.ac-plan-chips b { font-size: 1.3rem; line-height: 1.1; } .ac-plan-chips span { font-size: .68rem; opacity: .85; }
+.ac-plan-chips em { font-style: normal; font-size: .62rem; font-weight: 800; margin-top: 3px; padding: 1px 6px; border-radius: 999px; background: rgba(255, 255, 255, .14); white-space: nowrap; }
+.ac-plan-chips button.on { background: #ffd66b; border-color: #ffd66b; color: #17142a; box-shadow: 0 10px 20px -10px rgba(255, 214, 107, .9); transform: translateY(-2px); }
+.ac-plan-chips button.on em { background: #17142a; color: #ffd66b; }
+.ac-plan-pick .ac-plan-moti { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 0; padding: 10px 12px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .1); color: #fff !important; font-weight: 700; font-size: .88rem; line-height: 1.55; }
+.ac-plan-pick .ac-plan-moti svg { flex: none; width: 18px; height: 18px; color: #ffd66b; margin-top: 2px; }
