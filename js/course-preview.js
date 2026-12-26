@@ -132,7 +132,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
       <p class="cp2-safe">${ic('lock')} নিরাপদ পেমেন্ট · বিকাশ · নগদ · রকেট · কার্ড</p>`}
     </div></aside>
   </div>
-  ${buyable ? `<div class="buybar cp-bar"><div class="grow" data-price>${priceHtml()}</div><button class="btn" data-buy>${price() ? 'ভর্তি হোন' : 'ফ্রি শুরু'}</button></div>` : ''}`;
+  ${buyable ? `<div class="buybar cp-bar"><div class="grow" data-price>${priceHtml()}</div><button class="btn" data-buy>${price() ? 'কোর্সটি কিনুন' : 'ফ্রি শুরু'}</button></div>` : ''}`;
 
   // one price card: under the title on a phone, in the side column on a wide screen
   const card = $('#cpBuyCard', C.root);
@@ -141,13 +141,8 @@ export async function salesPage(C, c, reopen, readyReviews) {
   place();
   mq.onchange = () => { if (document.body.contains(card)) place(); };
   const bar = $('.cp-bar', C.root);
-  if (bar && card && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver(([e]) => {
-      if (!document.body.contains(card)) { io.disconnect(); return; }
-      bar.classList.toggle('cp2-hide', e.isIntersecting || e.boundingClientRect.top > innerHeight);
-    });
-    io.observe(card);
-  }
+  // the bar with the price stays at the bottom all the time (2026-12-26), so buying is one tap from anywhere
+  void bar;
   $$('[data-jump]', C.root).forEach((x) => x.onclick = (e) => { e.preventDefault(); const t = document.getElementById(x.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 
   // ---------- the player at the top ----------

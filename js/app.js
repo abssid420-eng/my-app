@@ -2529,3 +2529,15 @@ function last7() {
         <div style="height:${Math.round((d.n / max) * 70)}px;min-height:2px;background:var(--brand);border-radius:6px 6px 0 0"></div>
         <div class="muted">${d.label}</div></div>`).join('')}</div>`;
 }
+
+// back to the top: a round button once the page has been scrolled far (every page)
+(() => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'to-top'; b.hidden = true; b.setAttribute('aria-label', 'একদম উপরে যাও');
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  b.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  const on = () => { b.hidden = window.scrollY < 900; };
+  window.addEventListener('scroll', on, { passive: true });
+  window.addEventListener('hashchange', () => setTimeout(on, 300));
+  if (document.body) document.body.appendChild(b); else addEventListener('DOMContentLoaded', () => document.body.appendChild(b));
+})();
