@@ -2675,3 +2675,6 @@ html[data-theme="dark"] #root .hmo-noadv { color: #4ade80; }
 #root .cp2-gstrip li { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 10px 12px; border-radius: 14px; background: #fff; }
 #root .cp2-gstrip li > svg.i { width: 22px; height: 22px; color: #6d5df6; margin-top: 2px; }
 #root .cp2-gstrip li span { display: grid; gap: 2px; } #root .cp2-gstrip li strong { font-size: .92rem; } #root .cp2-gstrip li small { font-size: .78rem; color: #5a5470; }
+
+.ac-run .qfig, .q .qfig { display: block; max-width: min(100%, 420px); margin: 8px auto; border-radius: 8px; background: #fff; }
+.q .qst { margin-top: 6px; display: grid; gap: 2px; }

@@ -189,12 +189,15 @@ export async function hmRoom(ctx, c, content, sub, secs) {
   const rules = { mark: 1, neg: 0 };
   const all = secs.flatMap((x) => x.lessons);
   const adm = { notes: c.hmNotes || {}, bank: [], tests: [] };
-  const D = { c, adm, exam: { name: c.title }, subjects, rules, owned: true, hmFree: () => true, open: () => true, hm: { std, stds, secs, all, sj } };
+  const qbi = await C.S.getOne('courseContent', `${c.id}~qb~index`).catch(() => null);
+  const qb = ((qbi || {})[en ? 'ev' : 'bv'] || []).slice().sort((a, b) => b.year - a.year);
+  const D = { c, adm, exam: { name: c.title }, subjects, rules, owned: true, hmFree: () => true, open: () => true, hm: { std, stds, secs, all, sj, qb } };
   const s2 = String(sub || '');
   if (s2 === 'own') return ownPage(D);
   if (s2.startsWith('s')) { await subjectPage(D, 0); return stdTabs(D); }
   if (s2.startsWith('x~')) { const [, mode, key, from] = s2.split('~'); return runner(D, mode, key, from); }
   if (s2.startsWith('v')) return hmVideos(D, Number(s2.slice(1)) || 0);
+  if (s2.startsWith('q~')) return hmPaper(D, s2.slice(2));
   return hmHome(D);
 }
 // the standard switch on the chapters page (বোর্ড · বিশ্ববিদ্যালয় · ইঞ্জিনিয়ারিং)
@@ -236,7 +239,8 @@ function hmHome(D) {
         `<div class="grid subjects ac-subgrid"><button class="subj" data-s="0" style="--h:${HUES[0]}"><span class="ico">${esc(monogram(D.subjects[0].name || '?'))}</span><span class="nm">${esc(D.subjects[0].name)}</span>
           <span class="subj-meta"><span>${toBn(chs.length)}টি অধ্যায়</span><b>${toBn(pct)}%</b></span>${progressBar(pct)}</button></div>
         <div class="ac-stdchips">${hm.stds.map(([k, nm]) => `<span class="${k === hm.std ? 'on' : ''}">${nm}</span>`).join('')}<small>সব স্ট্যান্ডার্ড এই কোর্সে ফ্রি</small></div>`)}
-      ${step('coral', 'প্রশ্ন ব্যাংক সমাধান', 'বিগত বছরের প্রশ্ন, সমাধানসহ', '', (c.hmQb || []).length ? `<div class="ac-tests">${c.hmQb.map((t) => `<a class="ac-test" href="${esc(t.url)}" target="_blank" rel="noopener"><span class="ac-test-ic">${icon('book')}</span><span class="ac-test-t"><b>${esc(t.title)}</b><small>${esc(t.sub || 'সমাধানসহ')}</small></span><span class="ac-go">${ic('next')}</span></a>`).join('')}</div>` : empty('প্রশ্ন ব্যাংক সমাধান শিগগিরই যোগ হচ্ছে।'))}
+      ${step('coral', 'প্রশ্ন ব্যাংক', 'বিগত সালের আসল বোর্ড প্রশ্ন, পরীক্ষার মতো সময় ধরে — শেষে সমাধান ও ব্যাখ্যা', hm.qb.length ? `${toBn(new Set(hm.qb.map((x) => x.year)).size)}টি সাল · ${toBn(hm.qb.length)}টি প্রশ্নপত্র` : '',
+        hm.qb.length ? [...new Set(hm.qb.map((x) => x.year))].map((y) => `<h3 class="ac-tg">${toBn(y)} <small>${toBn(hm.qb.filter((x) => x.year === y).length)}টি বোর্ড</small></h3><div class="ac-tests">${hm.qb.filter((x) => x.year === y).map((x) => { const r = res[x.id] || {}; return `<button class="ac-test" data-qb="${esc(x.id)}"><span class="ac-test-ic">${icon('book')}</span><span class="ac-test-t"><b>${esc(x.name)}</b><small>${toBn(x.n)}টি প্রশ্ন · ${toBn(x.n)} মিনিট · সমাধানসহ</small></span>${r.best != null ? `<span class="ac-best">সেরা ${num(r.best)}</span>` : `<span class="ac-go">শুরু ${ic('next')}</span>`}</button>`; }).join('')}</div>`).join('') : empty('বিগত সালের বোর্ড প্রশ্ন শিগগিরই যোগ হচ্ছে।'))}
       ${step('sun', 'মডেল টেস্ট', 'বোর্ড পরীক্ষার ধাঁচে — সবগুলো দিলে বইয়ের কোনো টাইপ বাদ থাকে না', `${toBn(mts.length + fulls.length)}টি টেস্ট`,
         `${mts.length ? `<h3 class="ac-tg">পূর্ণাঙ্গ মডেল টেস্ট <small>পুরো পত্র</small></h3><div class="ac-tests">${mts.map((l) => lessonCard(l, 'trophy')).join('')}</div>` : ''}
          ${fulls.length ? `<h3 class="ac-tg">অধ্যায় ফাইনাল <small>প্রতি অধ্যায়ের পুরো পরীক্ষা</small></h3><div class="ac-tests">${fulls.map((l) => lessonCard(l, 'exam')).join('')}</div>` : ''}`)}
@@ -249,6 +253,14 @@ function hmHome(D) {
   $$('[data-own]', C.root).forEach((b) => b.onclick = () => go(c, 'own'));
   $$('[data-les]', C.root).forEach((b) => b.onclick = () => go(c, b.dataset.les));
   $$('[data-vs]', C.root).forEach((b) => b.onclick = () => go(c, `v${b.dataset.vs}`));
+  $$('[data-qb]', C.root).forEach((b) => b.onclick = () => go(c, `q~${b.dataset.qb}`));
+}
+async function hmPaper(D, id) {
+  const { c } = D;
+  set('<div class="spinner"></div>');
+  const d = await C.S.getOne('courseContent', id).catch(() => null);
+  if (!d || !(d.qs || []).length) { toast('প্রশ্নপত্রটি খোলা যায়নি', 'bad'); return go(c); }
+  return timedTest(D, id, d.name, d.qs, d.qs.length, () => go(c));
 }
 // one chapter's videos, nothing else
 function hmVideos(D, i) {
