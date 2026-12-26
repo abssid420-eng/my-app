@@ -7,14 +7,17 @@
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
   <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
-  <link rel="preload" href="/start.json" as="fetch" crossorigin="anonymous" fetchpriority="high">
-  <link rel="modulepreload" href="js/fast.js" fetchpriority="high">
-  <link rel="modulepreload" href="js/i18n.js">
-  <link rel="modulepreload" href="js/landing.js" fetchpriority="high">
-  <link rel="modulepreload" href="js/course-card.js" fetchpriority="high">
-  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js" crossorigin>
-  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js" crossorigin>
-  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
+  <!-- the home page's data and the database code are fetched early — except on the ad's offer page (#/hm),
+       which draws from its own small file and must not share the phone's bandwidth with them at first -->
+  <script>(function () {
+    var hm = /^#\/hm(?:[\/?]|$)/.test(location.hash);
+    var add = function (rel, href, o) { var l = document.createElement('link'); l.rel = rel; l.href = href; for (var k in (o || {})) l.setAttribute(k, o[k]); document.head.appendChild(l); };
+    if (hm) { add('preload', 'hm/offer.json', { as: 'fetch', crossorigin: 'anonymous', fetchpriority: 'high' }); add('modulepreload', 'js/hm-offer.js', { fetchpriority: 'high' }); return; }
+    add('preload', '/start.json', { as: 'fetch', crossorigin: 'anonymous', fetchpriority: 'high' });
+    add('modulepreload', 'js/fast.js', { fetchpriority: 'high' }); add('modulepreload', 'js/i18n.js');
+    add('modulepreload', 'js/landing.js', { fetchpriority: 'high' }); add('modulepreload', 'js/course-card.js', { fetchpriority: 'high' });
+    ['app', 'auth', 'firestore'].forEach(function (m) { add('modulepreload', 'https://www.gstatic.com/firebasejs/10.12.2/firebase-' + m + '.js', { crossorigin: '' }); });
+  })();</script>
   <!-- the first screen (top bar and the name) is styled right here, so it shows before the big style file arrives -->
   <style>html{background:#f6f3ea}body{margin:0;font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif;color:#14213d;line-height:1.5}.hidden{display:none!important}.topbar{display:flex;align-items:center;gap:10px;padding:10px 14px;min-height:56px;box-sizing:border-box;background:#fff;border-bottom:1px solid #e4dccb;position:sticky;top:0;z-index:20}.topbar .logo-sm{width:30px;height:30px;border-radius:9px}.topbar .title{font-weight:700;font-size:18px;flex:1}.boot{text-align:center;padding:36px 16px}.boot h1{font-size:1.35rem;margin:0 0 6px;color:#062b58}.boot p{margin:0 auto;max-width:420px;color:#5f6b7a;line-height:1.6;font-size:.92rem}</style>
   <meta charset="UTF-8">

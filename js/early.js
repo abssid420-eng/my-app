@@ -21,7 +21,10 @@ try {
   var l = document.createElement('link');
   l.rel = 'stylesheet';
   l.href = 'https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@600..800&family=Hind+Siliguri:wght@600;700&family=Noto+Sans+Bengali:wght@400..700&display=swap';
-  document.head.appendChild(l);
+  // the ad's offer page (#/hm) brings its own fonts; the site's set comes once that page is drawn, so the two do not share the bandwidth
+  if (!/^#\/hm(?:[\/?]|$)/.test(location.hash)) return document.head.appendChild(l);
+  var t0 = Date.now();
+  (function wait() { if (document.querySelector('.hmo [data-k]') || Date.now() - t0 > 8000) document.head.appendChild(l); else setTimeout(wait, 250); })();
 })();
 
 // the styles that the first screen does not use (games, classroom, dashboard) load without holding it up
