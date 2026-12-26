@@ -87,7 +87,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
         <label><span>${en ? 'District' : 'জেলা'}</span><input class="input" id="pgD" autocomplete="address-level2" maxlength="40" placeholder="${en ? 'e.g. Dhaka' : 'যেমন ঢাকা'}"></label>
         <label><span>${en ? 'Full address' : 'পুরো ঠিকানা'}</span><textarea class="input" id="pgA" rows="2" autocomplete="street-address" maxlength="300" placeholder="${en ? 'House, road, area, police station' : 'বাড়ি, রোড, এলাকা, থানা'}"></textarea></label></div>
       <div class="cp2-gift-pay cp2-paybox"><p><span class="cp2-stepn">২</span> ${en ? 'How will you pay?' : 'কীভাবে পেমেন্ট করবে?'}</p>
-        <button type="button" class="cp2-gp" data-buy><b>${ic('card')} ${en ? 'Pay online now' : 'অনলাইনে পেমেন্ট করো'}</b><small>${en ? 'The course opens at once; the books come home' : 'কোর্স সাথে সাথে চালু, বই বাসায় যাবে'}</small></button>
+        <button type="button" class="cp2-gp" data-buy><span class="cp2-bon" id="cpBon" hidden></span><b>${ic('card')} ${en ? 'Pay online now' : 'অনলাইনে পেমেন্ট করো'}</b><small>${en ? 'The course opens at once; the books come home' : 'কোর্স সাথে সাথে চালু, বই বাসায় যাবে'}</small></button>
         <button type="button" class="cp2-gp" data-hmgo="cod"><b>${ic('truck')} ${en ? 'Pay when the books arrive' : 'বই হাতে পেয়ে টাকা দাও'}</b><small>${en ? 'Cash on delivery; the course opens after delivery' : 'ক্যাশ অন ডেলিভারি — বই পৌঁছানোর পর কোর্স চালু'}</small></button></div></div>`;
   };
   // on a computer the side card stays short: price, the buy button and the gift in one line; the gift itself sits in the main column
@@ -376,6 +376,8 @@ export async function salesPage(C, c, reopen, readyReviews) {
     $$('.cp2-buy > .btn[data-buy]', C.root).forEach((x) => { x.textContent = both() ? `${isEn() ? 'Buy both' : 'দুই পত্র কিনুন'} — ${fmtTk(PAIR)}` : pack !== own ? `${isEn() ? `Buy the ${pNo() === '1' ? '1st' : '2nd'} paper` : `${pNo() === '1' ? '১ম' : '২য়'} পত্র কিনুন`} — ${fmtTk(packPrice())}` : buyText(); });
     const cs = $('.cp2-co-gift', C.root); if (cs) cs.textContent = both() ? (isEn() ? '4 books + 2-year subscription' : '৪টি বই + ২ বছরের সাবস্ক্রিপশন') : (isEn() ? '2 books + 2-year subscription' : '২টি বই + ২ বছরের সাবস্ক্রিপশন');
     $$('.cp2-cpn', C.root).forEach((x) => { x.hidden = pack !== own; });
+    const bp = Number((C.settings || {}).onlineBonusPct ?? 2) || 0; const bn = $('#cpBon', C.root);
+    if (bn) { bn.hidden = !bp; if (bp) { const amt = packPrice(); bn.textContent = pack === own ? (isEn() ? `${bp}% bonus back to your wallet` : `${toBn(bp)}% বোনাস ওয়ালেটে ফেরত`) : (isEn() ? `${bp}% less · ${fmtTk(Math.floor(amt * bp / 100))} off` : `${toBn(bp)}% কম · ${fmtTk(Math.floor(amt * bp / 100))} কম লাগবে`); } }
     $$('[data-pack]', pk).forEach((b) => b.onclick = () => { if (pack === b.dataset.pack) return; pack = b.dataset.pack; drawPack(); $('#cpRc', C.root).classList.add('cp2-flash'); setTimeout(() => $('#cpRc', C.root) && $('#cpRc', C.root).classList.remove('cp2-flash'), 1200); });
   };
   if ($('#cpPack', C.root)) {

@@ -3257,3 +3257,7 @@ body.cp2-co-on { overflow: hidden; }
 .modal .dm-list { max-height: min(60vh, 520px); overflow-y: auto; }
 #root .cp2-fbtn.up .i { transform: rotate(-90deg); }
 #root .cp2-feat, #root .cp2-faq { scroll-margin-top: 80px; }
+#root .cp2-gp { position: relative; }
+#root .cp2-bon { justify-self: start; display: inline-block; margin-bottom: 4px; padding: 2px 9px; border-radius: 99px; background: #e7f7ee; color: #1a7f4b; font-weight: 900; font-size: .74rem; }
+#root .cp2-bon[hidden] { display: none; }
+[data-theme="dark"] #root .cp2-bon { background: #17352a; color: #5fd99a; }
