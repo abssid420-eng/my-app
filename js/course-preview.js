@@ -291,7 +291,8 @@ export async function salesPage(C, c, reopen, readyReviews) {
         ${priceNow(c) ? `<div class="cp-cpn"><input class="input" id="coC" placeholder="প্রোমো কোড" maxlength="20" value="${esc(coupon ? coupon.code : '')}"><button class="btn small ghost" id="coCgo">প্রয়োগ</button></div>` : ''}
         ${!short ? `<button class="btn big block" id="coBuy">${ic('unlock')} ${amt ? `${fmtTk(amt)} দিয়ে কিনে আনলক করুন` : 'ফ্রিতে এনরোল করুন'}</button>`
           : (C.settings || {}).sslOn && C.S.startRecharge ? `<div class="cp-pay"><button class="btn big block" id="coSsl">${ic('card')} ${fmtTk(amt)} পেমেন্ট করো</button><p class="muted small">বিকাশ · নগদ · রকেট · কার্ড।${onlineBonus(C.settings) ? ` অনলাইন পেমেন্টে ${onlineBonus(C.settings)} ওয়ালেটে যোগ হবে।` : ''} তোমার ওয়ালেটের টাকা যেমন আছে তেমনই থাকবে।</p></div>`
-          : '<p class="cp-wait">অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।</p>'}`;
+          : '<p class="cp-wait">অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।</p>'}
+        ${amt && c.gift && c.hmBook ? `<div class="cp-cod"><span class="cp-or">অথবা</span><button class="btn big block ghost" id="coCod">${ic('truck')} ক্যাশ অন ডেলিভারি</button><p class="muted small">ফ্রি বই হাতে পেয়ে টাকা দাও। ডেলিভারির ২৪ ঘণ্টার মধ্যে কোর্স খুলে যাবে।</p></div>` : ''}`;
       // the gift order: the same step as the purchase (the database allows it only then, once)
       const giftCreate = () => {
         if (!(c.gift && c.hmBook)) return [];
@@ -306,6 +307,13 @@ export async function salesPage(C, c, reopen, readyReviews) {
         await payDirect(C, { price: amt, title: esc(c.title), back: `#/course/${c.id}`, done: 'কোর্স খুলে গেছে!', note: { title: 'ভর্তি সম্পন্ন', body: `“${c.title}” খুলে গেছে।` },
           run: { type: 'purchase', args: { uid: C.user.uid, ref: courseRef(c), price: amt, note: `কোর্স: ${c.title} (সরাসরি পেমেন্ট)`, coupon: (coupon && coupon.code) || null, subDays: freeDays(c), create: [...(coupon && coupon.ref ? [{ col: 'courseRefs', id: `${c.id}_${C.user.uid}`, data: { cid: c.id, uid: C.user.uid, code: coupon.code } }] : []), ...gift] } } });
       });
+      // cash on delivery: the offer page takes the order (the free books go to the address, the course opens on delivery)
+      if ($('#coCod', body)) $('#coCod', body).onclick = () => {
+        const p2 = c.hmBook === 'p2';
+        sessionStorage.setItem('hm_offer', JSON.stringify({ pay: 'cod', tab: 'course', p1: 'none', p2: 'none', c1: !p2, c2: p2 }));
+        md.close(); C.go('#/hm');
+        let n = 0; const t = setInterval(() => { const el = document.getElementById('hmoSum'); if (el || ++n > 40) { clearInterval(t); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 150);
+      };
       if ($('#coBuy', body)) $('#coBuy', body).onclick = once($('#coBuy', body), async () => {
         try {
           const gift = giftCreate();

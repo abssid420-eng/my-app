@@ -850,7 +850,7 @@ function renderAuth(mode = 'login') {
 function setTop(title, back) {
   // the bottom bar's own pages need no back button
   const page = location.hash.replace(/^#\/?/, '').split('/')[0];
-  if (['learn', 'review', 'wallet', 'profile'].includes(page) && user && !$('#bnav').classList.contains('hidden')) back = false;
+  if (['learn', 'review', 'wallet', 'profile', 'shop', 'courses'].includes(page) && user && !$('#bnav').classList.contains('hidden')) back = false;
   $('#title').textContent = title;
   $('#backBtn').classList.toggle('hidden', !back);
   document.title = title === APP_NAME ? 'Orbit Academy | HSC ও SSC MCQ প্র্যাকটিস, মডেল টেস্ট, কোর্স ও বই' : `${title} — ${APP_NAME}`;
@@ -1016,8 +1016,8 @@ function route() {
 }
 
 // ---------------- bottom navigation (phone-app style) ----------------
-const NAV_ITEMS = { home: ['home', 'হোম'], review: ['refresh', 'রিভিশন'], learn: ['sparkle', 'শিখো'], course: ['video', 'কোর্স'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
-const NAV_OF = { '': 'home', growth: 'home', ch: 'home', focus: 'home', group: 'home', s: 'home', c: 'home', full: 'home', tex: 'home', review: 'review', learn: 'learn', events: 'learn', ev: 'learn', hall: 'learn', courses: 'course', course: 'course', shop: 'learn', book: 'learn', cart: 'learn', orders: 'learn', tutors: 'learn', tutor: 'learn', classes: 'learn', notifs: 'home', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
+const NAV_ITEMS = { home: ['home', 'হোম'], review: ['refresh', 'রিভিশন'], book: ['book', 'বই'], course: ['video', 'কোর্স'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
+const NAV_OF = { '': 'home', growth: 'home', ch: 'home', focus: 'home', group: 'home', s: 'home', c: 'home', full: 'home', tex: 'home', review: 'review', learn: 'profile', events: 'profile', ev: 'profile', hall: 'profile', courses: 'course', course: 'course', shop: 'book', book: 'book', cart: 'book', orders: 'profile', tutors: 'profile', tutor: 'profile', classes: 'profile', notifs: 'home', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
 function setNav(page) {
   const nav = $('#bnav');
   if (!nav) return;
@@ -2347,6 +2347,13 @@ function renderProfile() {
       <button data-q="#/tickets">${icon('ticket')}টিকেট</button>
       <button data-q="#/wallet">${icon('wallet')}ওয়ালেট</button>
       <button data-q="#/hall">${icon('trophy')}সম্মাননা</button>
+    </div>
+    <div class="section-h mine-h"><h3>আরও ফিচার</h3></div>
+    <div class="mine-list">
+      <button class="mine-row" data-q="#/tutors">${ic('users')}<span class="grow">লাইভ শিক্ষক</span>${ic('next')}</button>
+      <button class="mine-row" data-q="#/classes">${ic('calendar')}<span class="grow">আমার লাইভ ক্লাস</span>${ic('next')}</button>
+      <button class="mine-row" data-q="#/events">${ic('flag')}<span class="grow">ক্যাম্পেইন — পরীক্ষা ও গিফট</span>${ic('next')}</button>
+      <button class="mine-row" data-q="#/orders">${ic('truck')}<span class="grow">আমার অর্ডার</span>${ic('next')}</button>
     </div>
     <div class="seg"><button data-ps="prog" class="${profTab === 'prog' ? 'on' : ''}">${ic('chart')} প্রোগ্রেস</button><button data-ps="win" class="${profTab === 'win' ? 'on' : ''}">${ic('award')} অর্জন</button><button data-ps="acc" class="${profTab === 'acc' ? 'on' : ''}">${ic('sliders')} অ্যাকাউন্ট</button></div>
 

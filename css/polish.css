@@ -3418,3 +3418,8 @@ body.cp2-co-on { overflow: hidden; }
 /* 2026-12-27 Learn has three tiles now (courses moved to their own menu button) */
 .hub-grid4.hub-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 620px) { .hub-grid4.hub-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hub-grid4.hub-3 > .hub:last-child { grid-column: 1 / -1; } }
+/* course page: cash on delivery under the online payment */
+#root .cp-cod, .modal .cp-cod { margin-top: 12px; text-align: center; }
+.cp-cod .cp-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .85rem; margin-bottom: 10px; }
+.cp-cod .cp-or::before, .cp-cod .cp-or::after { content: ''; flex: 1; border-top: 1px solid var(--line, rgba(127,127,127,.25)); }
+.cp-cod .btn { margin-bottom: 6px; }
