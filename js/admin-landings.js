@@ -69,10 +69,14 @@ const SRC_NAME = { 'hm-offer': 'উচ্চতর গণিত অফার' };
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${toBn(Math.max(1, m))} মিনিট আগে` : m < 1440 ? `${toBn(Math.round(m / 60))} ঘণ্টা আগে` : `${toBn(Math.round(m / 1440))} দিন আগে`; };
 const intl = (ph) => String(ph || '').replace(/\D/g, '').replace(/^0/, '880');
 let leadSrc = 'all';
-let leadSt = 'all';
+let leadSt = 'todo';
 // what happened on the call, kept on the lead (staff only): '' not called yet
 const ST = [['', 'কল বাকি'], ['na', 'ফোন ধরেনি'], ['later', 'পরে কিনবে'], ['no', 'কিনবে না']];
 const stName = (x) => (ST.find(([k]) => k === (x || '')) || ST[0])[1];
+// the inbox: not called yet; "did not pick up" comes back after a day, "will buy later" after three
+const AGAIN = { na: 864e5, later: 3 * 864e5 };
+const back = (l) => !!(AGAIN[l.st] && Date.now() - (l.stAt || 0) > AGAIN[l.st]);
+const todo = (l) => !l.st || back(l);
 
 export async function drawLeads(box, S) {
   if (!box) return;
@@ -84,19 +88,20 @@ export async function drawLeads(box, S) {
   const all = leads.filter((l) => !l.done && Date.now() - (l.at || 0) < 60 * 864e5 && (lastOrder[l.phone] || 0) < (l.at || 0) - 3600e3).sort((a, b) => b.at - a.at);
   const srcs = [...new Set(all.map((l) => l.src || 'other'))];
   const bySrc = leadSrc === 'all' ? all : all.filter((l) => (l.src || 'other') === leadSrc);
-  const list = leadSt === 'all' ? bySrc : bySrc.filter((l) => (l.st || '') === leadSt);
+  const list = leadSt === 'all' ? bySrc : leadSt === 'todo' ? bySrc.filter(todo) : bySrc.filter((l) => (l.st || '') === leadSt);
   box.innerHTML = `<div class="al-lt">
       <div class="seg al-seg"><button data-ls="all" class="${leadSrc === 'all' ? 'on' : ''}">সব (${toBn(all.length)})</button>${srcs.map((x) => `<button data-ls="${esc(x)}" class="${leadSrc === x ? 'on' : ''}">${esc(SRC_NAME[x] || x)} (${toBn(all.filter((l) => (l.src || 'other') === x).length)})</button>`).join('')}</div>
-      <div class="seg al-seg"><button data-lst="all" class="${leadSt === 'all' ? 'on' : ''}">সব অবস্থা</button>${ST.map(([k, t]) => `<button data-lst="${k}" class="${leadSt === k ? 'on' : ''}">${t} (${toBn(bySrc.filter((l) => (l.st || '') === k).length)})</button>`).join('')}</div>
+      <div class="seg al-seg"><button data-lst="todo" class="${leadSt === 'todo' ? 'on' : ''}">📥 কাজ বাকি (${toBn(bySrc.filter(todo).length)})</button><button data-lst="all" class="${leadSt === 'all' ? 'on' : ''}">সব অবস্থা</button>${ST.filter(([k]) => k).map(([k, t]) => `<button data-lst="${k}" class="${leadSt === k ? 'on' : ''}">${t} (${toBn(bySrc.filter((l) => (l.st || '') === k).length)})</button>`).join('')}</div>
       <button class="btn small ghost" id="alCsv" ${list.length ? '' : 'disabled'}>${ic('download')} Facebook-এর জন্য তালিকা (CSV)</button></div>
     ${list.length ? `<div class="al-rows">${list.map((l) => `<div class="al-row">
-        <div class="al-who"><b>${esc(l.name || '—')}</b><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a><small class="muted">${ago(l.at)} · ${esc(SRC_NAME[l.src] || l.src || '')}</small>${l.addr || l.dist ? `<small class="al-addr">${esc([l.addr, l.dist].filter(Boolean).join(', '))}</small>` : ''}</div>
+        <div class="al-who"><b>${esc(l.name || '—')}</b>${back(l) ? `<span class="chip warn">🔁 আবার ফোন করুন — ${esc(stName(l.st))}</span>` : ''}<a href="tel:${esc(l.phone)}">${esc(l.phone)}</a><small class="muted">${ago(l.at)} · ${esc(SRC_NAME[l.src] || l.src || '')}</small>${l.addr || l.dist ? `<small class="al-addr">${esc([l.addr, l.dist].filter(Boolean).join(', '))}</small>` : ''}</div>
         <div class="al-what"><small>${esc(l.title || '')}</small>${l.value ? `<b>${fmtTk(l.value)}</b>` : ''}</div>
         <div class="al-act"><a class="btn small" href="tel:${esc(l.phone)}">${ic('phone')} ফোন</a>
           <a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/${intl(l.phone)}?text=${encodeURIComponent(`আসসালামু আলাইকুম ${l.name || ''}, Orbit Academy থেকে বলছি। আপনি ${l.title ? `"${l.title}"` : 'আমাদের বই'} অর্ডার করতে গিয়েছিলেন — কোনো সমস্যা হয়েছে? অর্ডার করতে চাইলে বলুন, আমরা করে দিচ্ছি।`)}">WhatsApp</a>
           <button class="btn small ghost" data-ld="${esc(l.phone)}" title="অর্ডার নিয়েছেন বা আর লাগবে না — তালিকা থেকে সরবে">${ic('check')} অর্ডার নিয়েছি</button></div>
-        <div class="al-call"><select data-lstph="${esc(l.phone)}" aria-label="কলের ফল">${ST.map(([k, t]) => `<option value="${k}" ${(l.st || '') === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        <div class="al-call"><select data-lstph="${esc(l.phone)}" aria-label="কলের ফল">${ST.map(([k, t]) => `<option value="${k}" ${(back(l) ? '' : (l.st || '')) === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
           <input data-lnote="${esc(l.phone)}" maxlength="200" placeholder="নোট (যেমন: সন্ধ্যায় ফোন করতে বলেছে)" value="${esc(l.note || '')}">${l.stAt ? `<small class="muted">${stName(l.st)} · ${ago(l.stAt)}</small>` : ''}</div></div>`).join('')}</div>`
+      : leadSt === 'todo' && all.length ? '<p class="al-clear">✅ সব কাজ শেষ! নতুন কেউ নম্বর দিলে, অথবা "ফোন ধরেনি" (১ দিন পর) বা "পরে কিনবে" (৩ দিন পর) আবার ফোন করার সময় হলে এখানে আসবে।</p>'
       : '<p class="muted small" style="margin:8px 2px">এখনো কেউ নেই। যে নাম আর সঠিক নম্বর লিখে অর্ডার না দিয়ে চলে যায়, সে এখানে আসবে।</p>'}
     <details class="al-fb"><summary>${ic('megaphone')} Facebook-এ এদের আবার অ্যাড দেখাবেন কীভাবে</summary>
       <ol>

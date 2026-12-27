@@ -371,3 +371,5 @@ html[data-theme="dark"] .hr-verdict.bad { background: #3d1717; color: #ff9d9d; }
 .ch-slot img:not([src]) { visibility: hidden; height: 0; }
 .ch-slot input[type=file] { font-size: .75rem; max-width: 100%; }
 .ch-p { width: 80px; }
+/* the lead inbox: nothing left to do */
+.al-clear { margin: 10px 2px; padding: 14px; border-radius: 12px; background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.35); font-weight: 600; }
