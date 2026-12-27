@@ -6,6 +6,8 @@
 const { onDocumentUpdated, onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { getFirestore } = require('firebase-admin/firestore');
+const { getAuth } = require('firebase-admin/auth');
+const { randomInt } = require('crypto');
 const { send } = require('./smssend');
 
 const REGION = 'asia-south1';
@@ -42,13 +44,35 @@ function courseSms(why, open, o) {
     : `${head} To get your video course, create an account at ${SITE} with ${ph}. The course opens by itself.`;
 }
 
-async function openCourses(db, col, id, why) {
+// A cash-on-delivery buyer with no account yet: on delivery the shop makes one for the order's number
+// (same login as the sign-up page: number + password; the email is {number}@phone.orbitacademyonline.com)
+// with a random 6-digit password that only the SMS carries. Only when shop SMS is on, so the password reaches them;
+// a number whose login already exists is left to sign in as before. Returns { uid, pass } or null.
+const PHONE_DOMAIN = '@phone.orbitacademyonline.com';
+async function makeAccount(db, o, auth) {
+  const ph = digits(o.phone);
+  if (!/^01[3-9]\d{8}$/.test(ph)) return null;
+  if (!((await db.doc('config/app').get()).data() || {}).txSms) return null;
+  const pass = String(randomInt(100000, 1000000));
+  const name = String(o.name || '').trim().slice(0, 80);
+  let u;
+  try { u = await auth.createUser({ email: ph + PHONE_DOMAIN, password: pass, displayName: name || undefined }); }
+  catch (err) { console.log('auto account skipped', ph, err.code || err.message); return null; }
+  const at = Date.now();
+  await db.doc(`users/${u.uid}`).set({ name, phone: ph, whatsapp: ph, createdAt: at, autoAccount: true }, { merge: true });
+  return { uid: u.uid, pass, ph, email: ph + PHONE_DOMAIN, at };
+}
+
+async function openCourses(db, col, id, why, auth = null) {
   const ref = db.doc(`${col}/${id}`);
   const o = (await ref.get()).data();
   if (!o || o.smsCourse) return 'done';
   const cids = await coursesOf(db, o);
   if (!cids.length) return 'none';
-  const uid = await uidFor(db, o);
+  let uid = await uidFor(db, o);
+  // delivered with no account: one is made now, and its login goes in the course SMS
+  const made = !uid && why === 'delivered' ? await makeAccount(db, o, auth || getAuth()) : null;
+  if (made) uid = made.uid;
   if (!uid) {
     if (!o.courseWait) await ref.update({ courseWait: true });
     if (why !== 'account') await send(db, o.phone, courseSms(why, false, o), 'course', o.name);
@@ -59,8 +83,10 @@ async function openCourses(db, col, id, why) {
   await db.doc(`wallets/${uid}`).set({ paid, updatedAt: at }, { merge: true });
   const names = await Promise.all(cids.map(async (c) => ((await db.doc(`courses/${c}`).get()).data() || {}).title || 'ভিডিও কোর্স'));
   await db.collection('notes').doc().set({ to: uid, title: 'ভিডিও কোর্স খুলে গেছে!', body: `${names.join(', ')} — "আমার কোর্স"-এ দেখো।`, link: '#/courses/mine', at, read: false });
-  await ref.update({ coursesGiven: true, courseWait: false, smsCourse: true, courseOpenedAt: at, courseUid: uid });
-  await send(db, o.phone, courseSms(why, true, o), 'course', o.name);
+  await ref.update({ coursesGiven: true, courseWait: false, smsCourse: true, courseOpenedAt: at, courseUid: uid, ...(made ? { autoAccount: true } : {}) });
+  // the number is claimed only now, after the order is marked: the phones trigger then finds nothing left to open here
+  if (made) await db.doc(`phones/${made.ph}`).set({ uid, email: made.email, at: made.at });
+  await send(db, o.phone, made ? `Orbit Academy: Your order is delivered. Your Higher Math video course is open. Login at ${SITE} with ${made.ph}, password ${made.pass}` : courseSms(why, true, o), 'course', o.name);
   console.log('course opened', col, id, why, cids.join(','));
   return 'open';
 }

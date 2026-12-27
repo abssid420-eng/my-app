@@ -39,6 +39,27 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   mem['orders/o1'] = { uid: 'u2', phone: '01722222222', items: [{ id: 'cpl-hm1' }] };
   ok(await _test.openCourses(db, 'orders', 'o1', 'delivered') === 'open' && /delivered/.test(sent[2][1]) && /is now open/.test(sent[2][1]), 'delivered: one SMS says delivered + course open');
   ok(mem['wallets/u2'].paid.course_old === 1 && mem['wallets/u2'].paid['course_hm1-course'] && mem['wallets/u2'].balance === 50, 'other wallet fields kept');
+  // 6. delivered, no account, shop SMS on: an account is made, the course opens in it, the SMS carries the login
+  const made = [];
+  const auth = { createUser: async (d) => { if (d.email.startsWith('01755555555')) { const e = new Error('exists'); e.code = 'auth/email-already-exists'; throw e; } made.push(d); return { uid: 'auto' + made.length }; } };
+  mem['config/app'] = { txSms: true };
+  mem['guestOrders/g3'] = { phone: '01733333333', name: 'Rahim', items: [{ id: 'cpl-hm1' }], payment: 'cod' };
+  ok(await _test.openCourses(db, 'guestOrders', 'g3', 'delivered', auth) === 'open', 'delivered, no account → account made, open');
+  ok(made.length === 1 && made[0].email === '01733333333@phone.orbitacademyonline.com' && /^\d{6}$/.test(made[0].password) && made[0].displayName === 'Rahim', 'login: number email, 6-digit password, name');
+  ok(mem['phones/01733333333'] && mem['phones/01733333333'].uid === 'auto1' && mem['users/auto1'].phone === '01733333333', 'number claimed, profile made');
+  ok(mem['wallets/auto1'].paid['course_hm1-course'] && mem['guestOrders/g3'].autoAccount === true, 'course in the new wallet');
+  const last = sent[sent.length - 1];
+  ok(last[0] === '01733333333' && last[1].includes(made[0].password) && last[1].includes('01733333333') && /delivered/.test(last[1]), 'SMS has number and password');
+  // 7. paid online (not delivered) with no account: no account is made, waits as before
+  mem['guestOrders/g4'] = { phone: '01744444444', items: [{ id: 'cpl-hm1' }] };
+  ok(await _test.openCourses(db, 'guestOrders', 'g4', 'paid', auth) === 'wait' && made.length === 1, 'paid: waits, no account made');
+  // 8. a login with that email already exists: left as before (waits, tells them to sign in)
+  mem['guestOrders/g5'] = { phone: '01755555555', items: [{ id: 'cpl-hm1' }] };
+  ok(await _test.openCourses(db, 'guestOrders', 'g5', 'delivered', auth) === 'wait' && made.length === 1, 'existing login: waits');
+  // 9. shop SMS off: no account (the password could not reach them)
+  mem['config/app'] = { txSms: false };
+  mem['guestOrders/g6'] = { phone: '01766666666', items: [{ id: 'cpl-hm1' }] };
+  ok(await _test.openCourses(db, 'guestOrders', 'g6', 'delivered', auth) === 'wait' && made.length === 1, 'SMS off: no account made');
   for (const [ph, m] of sent) console.log('  SMS', ph, m.length + ' chars:', m);
   console.log(process.exitCode ? 'SOME FAILED' : 'ALL PASSED');
 })();
