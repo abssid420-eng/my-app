@@ -23,6 +23,13 @@ exports.verifyExam = onCall({ region: 'asia-south1', maxInstances: 3 }, async (r
   const db = getFirestore();
   const d = req.data || {};
 
+  // a student's own report: the checked marks and their own lines of the day-by-day record (never anyone else's)
+  if (d.self) {
+    const days = (Array.isArray(d.days) ? d.days : []).map(String).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(0, 60);
+    const daily = {};
+    await Promise.all(days.map(async (day) => { const u = (((await db.doc(`daily/${day}`).get()).data()) || {}).users || {}; daily[day] = u[uid] ? { [uid]: u[uid] } : {}; }));
+    return { tries: (((await db.doc(`examLog/${uid}`).get()).data()) || {}).tries || [], daily };
+  }
   // staff read a student's checked marks
   if (d.of) {
     const me = await db.doc(`admins/${uid}`).get();
