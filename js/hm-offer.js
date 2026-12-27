@@ -299,6 +299,8 @@ export async function renderHmOffer() {
           <ul class="hmo-pts"><li>${ic('check')} ${E('pt1', 'ক্যাশ অন ডেলিভারি — বই হাতে পেয়ে টাকা')}</li><li>${ic('check')} ${E('pt2', 'সারাদেশে হোম ডেলিভারি')}</li><li>${ic('check')} ${E('pt3', 'একসাথে নিলে ৭০০ টাকা পর্যন্ত কম')}</li></ul>
         </div>
         <div class="hmo-books" aria-hidden="true">${covers.map((c, i) => `<span class="hmo-cv c${i}" style="background-image:url('${esc(c)}')"></span>`).join('')}</div>
+        <div class="hmo-cta"><div class="hmo-cta-row"><div><small>${isEn() ? 'Starts at' : 'দাম শুরু'}</small><b>${tk(price(vid(MAINS, v)))}</b></div><span>${isEn() ? '3 packages<br>Both papers together' : '৩টি প্যাকেজ<br>দুই পত্র একসাথে'}</span></div>
+          <button type="button" class="hmo-cta-go" id="hCta">${isEn() ? 'Order now' : 'অর্ডার করো'} ${ic('next')}</button></div>
         <button type="button" class="hmo-demo" id="hDemo" aria-label="${W.demo}">
           <span class="hmo-pages" aria-hidden="true">${['t005', 't015', 't020'].map((t, i) => `<i class="pg${i}" style="background-image:url('bookprev/${vid('hm1', v)}/${t}.jpg')"></i>`).join('')}</span>
           <span class="hmo-dt"><em>${isEn() ? 'Free sample' : 'ফ্রি ডেমো'}</em><b>${W.demo}</b><small>${W.demoSub}</small>
@@ -352,7 +354,7 @@ export async function renderHmOffer() {
       </section>
       <section class="hmo-rv" id="hmoRv"></section>
 
-      <section class="hmo-step">
+      <section class="hmo-step" id="hmoPick">
         <h2><i>২</i> ${E('st2', 'কী নেবে?')}</h2>
         <div class="hmo-tabs" role="tablist">${tabs.map(([k, n]) => `<button type="button" role="tab" aria-selected="${st.tab === k}" class="${st.tab === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>
         ${st.tab === 'combo' ? `<div class="hmo-sec">
@@ -438,6 +440,8 @@ export async function renderHmOffer() {
     $$('input[name=hpay]').forEach((r) => r.onchange = () => { st.pay = r.value; save(); $$('.hmo-pay label').forEach((l) => l.classList.toggle('on', l.contains(r))); drawTot(); });
     $$('[data-ver]').forEach((b) => b.onclick = () => { st.ver = b.dataset.ver; save(); an.hit(`hmx_ver_${st.ver}`); if ((st.ver === 'ev') !== isEn()) followVersion(st.ver === 'ev' ? 'en' : 'bn', { chosen: true }); else draw(); });
     $('#hDemo').onclick = () => pickDemo();
+    // the order button on the first screen: down to the packages
+    $('#hCta').onclick = () => { an.hit('hmx_cta'); $('#hmoPick').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     $$('[data-tab]').forEach((b) => b.onclick = () => { st.tab = b.dataset.tab; draw(); });
     flashTick();
     fillRv();

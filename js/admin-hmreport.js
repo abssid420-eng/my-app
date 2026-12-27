@@ -235,6 +235,7 @@ function html(D, rk, at = Date.now()) {
         ${hbar('— নাম/ঠিকানা বাকি বা সেভ হয়নি', g('hmx_err_save'), Math.max(1, g('hmx_try')))}
         ${hbar('অনলাইন পেমেন্ট পাতায় গেছে', g('hmx_paypage'), Math.max(1, g('hmx_try')))}
         <div class="hr-gap"></div>
+        ${hbar('উপরের "অর্ডার করো" চেপেছে', g('hmx_cta'), opened)}
         ${hbar('নিচের বারের "অর্ডার করো" চেপেছে', g('hmx_bar'), opened)}
         ${hbar('বইয়ের ডেমো খুলেছে', g('hm_demo'), opened)}
         ${stack('কোন ভার্সন বেছেছে', [{ n: 'বাংলা ভার্সন', v: g('hmx_ver_bv'), p: pc(g('hmx_ver_bv'), g('hmx_ver_bv') + g('hmx_ver_ev')), col: '#6d5df6' }, { n: 'English Version', v: g('hmx_ver_ev'), p: pc(g('hmx_ver_ev'), g('hmx_ver_bv') + g('hmx_ver_ev')), col: '#2a9d8f' }])}

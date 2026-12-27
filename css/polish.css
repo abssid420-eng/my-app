@@ -3392,3 +3392,15 @@ body.cp2-co-on { overflow: hidden; }
 [data-theme="dark"] .hmo .hmo-rc-save { background: #15291f; color: #c8f1d9; }
 [data-theme="dark"] .hmo .hmo-rc .hmo-free, [data-theme="dark"] .hmo .hmo-rc-bn { color: #5fd99a; }
 [data-theme="dark"] .hmo .hmo-rc > div.big b { color: #a99cff; }
+
+/* 2026-12-27 offer page first screen: the starting price and an order button under the covers */
+#root .hmo-cta { margin: 2px 0 0; padding: 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 214, 107, .45); }
+#root .hmo-cta-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+#root .hmo-cta-row small { display: block; color: rgba(255, 255, 255, .75); font-size: 12.5px; }
+#root .hmo-cta-row b { display: block; font-family: 'Baloo Da 2', 'Anek Bangla', sans-serif; font-size: 28px; line-height: 1.1; color: #ffd66b; }
+#root .hmo-cta-row span { font-size: 12.5px; line-height: 1.6; color: rgba(255, 255, 255, .85); text-align: right; }
+#root .hmo-cta-go { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; border: 0; border-radius: 999px; padding: 13px 16px; font: 800 18px 'Baloo Da 2', 'Anek Bangla', sans-serif; background: #ffd66b; color: #17142a; cursor: pointer; }
+#root .hmo-cta-go svg { width: 18px; height: 18px; }
+#root .hmo-cta-go:active { transform: translateY(1px); }
+#root #hmoPick { scroll-margin-top: 70px; }
+@media (min-width: 720px) { #root .hmo-hero .hmo-cta { grid-column: 1; } }
