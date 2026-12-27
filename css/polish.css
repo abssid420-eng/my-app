@@ -3404,3 +3404,13 @@ body.cp2-co-on { overflow: hidden; }
 #root .hmo-cta-go:active { transform: translateY(1px); }
 #root #hmoPick { scroll-margin-top: 70px; }
 @media (min-width: 720px) { #root .hmo-hero .hmo-cta { grid-column: 1; } }
+
+/* 2026-12-27 order done: the two ways the video course comes */
+.nx-two { display: grid; gap: 6px; margin-top: 4px; }
+.nx-two > span { display: block; padding: 7px 10px; border-radius: 10px; background: rgba(109, 93, 246, .08); line-height: 1.55; }
+[data-theme="dark"] .nx-two > span { background: rgba(200, 191, 255, .1); }
+/* 2026-12-27 six buttons in the bottom menu (Course added): they share a narrow phone's width */
+.bnav button { min-width: 0; }
+@media (max-width: 420px) { .bnav button svg { padding: 4px 12px; } .bnav button span { font-size: 11.5px; } }
+@media (max-width: 340px) { .bnav button svg { padding: 4px 8px; } }
+.nx-steps .nx-two b { display: inline; font-size: inherit; }

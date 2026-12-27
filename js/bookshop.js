@@ -5,6 +5,7 @@ import { onlineBonus } from './ui.js';
 import { $, $$, esc, toBn, toast, ic, icon, once, openVideo, confirmBox, smallImg } from './ui.js';
 import { agreeHtml, agreed, bindAgree } from './agree.js';
 import { normalizePhone } from './store.js';
+import { isEn } from './i18n.js';
 import { shopCtx, visible, demoTag } from './shop.js';
 import { freeDays, freeDaysLine, catOf, catTabs, bySection } from './perks.js';
 import * as pixel from './pixel.js';
@@ -474,7 +475,12 @@ export function nextSteps({ paid = false, course = false, phone = '' } = {}) {
   const main = paid && course
     ? { t: 'কোর্সের অ্যাক্সেস নিন', d: `পেমেন্ট হয়ে গেছে — ${phone ? `<b>${esc(phone)}</b> নম্বর দিয়ে ` : 'অর্ডারের নম্বর দিয়ে '}${user ? 'এই অ্যাকাউন্টে' : 'অ্যাকাউন্ট খুলুন বা লগইন করুন'}, ভিডিও কোর্স "আমার কোর্স"-এ খোলা পাবেন।` }
     : course
-      ? { t: 'MCQ প্র্যাকটিস করতে লগইন করুন', d: `বই পৌঁছানোর পর ভিডিও কোর্সও এই নম্বরের অ্যাকাউন্টে নিজে খুলে যাবে${phone ? ` (<b>${esc(phone)}</b>)` : ''}। এর মধ্যে অ্যাপে অধ্যায় ধরে MCQ প্র্যাকটিস শুরু করুন।` }
+      ? { t: isEn() ? 'How you get the video course' : 'ভিডিও কোর্স কীভাবে পাবেন',
+        d: user
+          ? (isEn() ? 'Once the books are delivered, open "Course" and your course is unlocked there.' : 'বই ডেলিভারি হলে "কোর্স" অংশে গেলেই কোর্সটা আনলক পাবেন।')
+          : (isEn()
+            ? `<span class="nx-two"><span><b>Have an account?</b> Once the books are delivered, open "Course" and your course is unlocked.</span><span><b>No account?</b> Within 24 hours of delivery, a login mobile number and password come by SMS to ${phone ? `<b>${esc(phone)}</b>` : 'your number'}. Log in with them and the course is unlocked there.</span></span>`
+            : `<span class="nx-two"><span><b>অ্যাকাউন্ট খোলা থাকলে:</b> বই ডেলিভারি হলে "কোর্স" অংশে গেলেই কোর্সটা আনলক পাবেন।</span><span><b>অ্যাকাউন্ট না থাকলে:</b> ডেলিভারি হওয়ার ২৪ ঘণ্টার মধ্যে ${phone ? `<b>${esc(phone)}</b>` : 'আপনার'} নম্বরে লগইনের মোবাইল নম্বর আর পাসওয়ার্ড SMS-এ চলে যাবে। সেটা দিয়ে লগইন করলেই কোর্স আনলক থাকবে।</span></span>`) }
       : { t: 'MCQ প্র্যাকটিস করতে লগইন করুন', d: 'বই আসতে আসতে অ্যাপে অধ্যায় ধরে MCQ প্র্যাকটিস আর মডেল টেস্ট শুরু করুন।' };
   return `<div class="card nx-card">
     <div class="nx-gift"><span class="nx-amt">৳${toBn(gift)}</span><span><b>নিশ্চিত ৳${toBn(gift)} উপহার</b><small>অ্যাকাউন্ট খুলুন আর অ্যাপ ডাউনলোড করুন — ${toBn(gift)} টাকা ওয়ালেটে যোগ হবে।</small></span></div>

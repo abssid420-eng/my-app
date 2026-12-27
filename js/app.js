@@ -1016,8 +1016,8 @@ function route() {
 }
 
 // ---------------- bottom navigation (phone-app style) ----------------
-const NAV_ITEMS = { home: ['home', 'হোম'], review: ['refresh', 'রিভিশন'], learn: ['sparkle', 'শিখো'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
-const NAV_OF = { '': 'home', growth: 'home', ch: 'home', focus: 'home', group: 'home', s: 'home', c: 'home', full: 'home', tex: 'home', review: 'review', learn: 'learn', events: 'learn', ev: 'learn', hall: 'learn', courses: 'learn', course: 'learn', shop: 'learn', book: 'learn', cart: 'learn', orders: 'learn', tutors: 'learn', tutor: 'learn', classes: 'learn', notifs: 'home', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
+const NAV_ITEMS = { home: ['home', 'হোম'], review: ['refresh', 'রিভিশন'], learn: ['sparkle', 'শিখো'], course: ['video', 'কোর্স'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
+const NAV_OF = { '': 'home', growth: 'home', ch: 'home', focus: 'home', group: 'home', s: 'home', c: 'home', full: 'home', tex: 'home', review: 'review', learn: 'learn', events: 'learn', ev: 'learn', hall: 'learn', courses: 'course', course: 'course', shop: 'learn', book: 'learn', cart: 'learn', orders: 'learn', tutors: 'learn', tutor: 'learn', classes: 'learn', notifs: 'home', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
 function setNav(page) {
   const nav = $('#bnav');
   if (!nav) return;
