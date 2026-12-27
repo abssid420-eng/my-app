@@ -1,6 +1,7 @@
 // The game zone's front page. On a computer it is two columns (the games, and beside them who you
 // are, today's missions and the season); on a phone the same parts stack. Every number shown is the
 // student's own record.
+import { chAttr } from './chars.js';
 import { $, $$, esc, toBn, ic, progressBar, modal } from './ui.js';
 import { art, crest } from './game-art.js';
 import { dailyStrip } from './daily.js';
@@ -57,7 +58,7 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
   const price = r.gems === null || r.gems === undefined ? 'ফ্রি' : `💎 ${toBn(r.gemCost)}`;
   const row = (title, note, items, calm, cat) => `<section class="gz-sec" data-cat="${cat}"><h3>${title}<small>${note}</small></h3><div class="gz-grid">${items.filter(Boolean).map((x) => card(x, best, calm)).join('')}</div></section>`;
   const [first, second, third] = r.top;
-  const step = (x, n) => (x ? `<div class="gz-step p${n} ${x.me ? 'me' : ''}"><i class="${x.frame ? `gz-ring-on ${esc(x.frame)}` : ''}">${esc(x.name.slice(0, 1))}</i><b>${esc(x.name.split(' ')[0])}</b>${x.title ? `<em class="gm-title">${esc(x.title)}</em>` : ''}<small>${toBn(x.rp)}</small><span>${toBn(n)}</span></div>` : `<div class="gz-step p${n} empty"><i>?</i><b>সিট ফাঁকা</b><small>তুমি বসো!</small><span>${toBn(n)}</span></div>`);
+  const step = (x, n) => (x ? `<div class="gz-step p${n} ${x.me ? 'me' : ''}"><i class="${x.frame ? `gz-ring-on ${esc(x.frame)}` : ''}"${chAttr(x.ch)}>${esc(x.name.slice(0, 1))}</i><b>${esc(x.name.split(' ')[0])}</b>${x.title ? `<em class="gm-title">${esc(x.title)}</em>` : ''}<small>${toBn(x.rp)}</small><span>${toBn(n)}</span></div>` : `<div class="gz-step p${n} empty"><i>?</i><b>সিট ফাঁকা</b><small>তুমি বসো!</small><span>${toBn(n)}</span></div>`);
   const streak = (prog.streak || {}).n || 0;
 
   return `<div class="gz-layout">
@@ -96,6 +97,7 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
       <small><i></i>${r.left ? `আজ আরও ${toBn(r.left)}টি ম্যাচে র‍্যাঙ্ক বাড়বে` : 'আজকের র‍্যাঙ্ক ম্যাচ শেষ'} · প্রতি ম্যাচ ${price}</small>
     </section>
 
+    <a class="sq-entry ch-entry" href="#/battle/chars"><span class="sq-entry-ic">🧑‍🚀</span><span class="grow"><small>নতুন · ক্যারেক্টার</small><b>আমার ক্যারেক্টার</b><em>কেনো, সাজাও, লেভেল বাড়াও · জেম বোনাস আর হিন্ট</em></span><i>→</i></a>
     <a class="sq-entry" href="#/battle/squad"><span class="sq-entry-ic">🎮</span><span class="grow"><small>নতুন · কাস্টম রুম</small><b>স্কোয়াড রুম — দল বনাম দল</b><em>১–৫ জন বনাম ১–৫ জন · জেম জেতো · সারা দেশের লিডারবোর্ড</em></span><i>→</i></a>
 
     <nav class="gz-chips" aria-label="একা নাকি দুইজন"><button type="button" data-chip="all" class="on">সব খেলা</button><button type="button" data-chip="solo">👤 সোলো (একা)</button><button type="button" data-chip="duo">👥 ডুও (দুইজন)</button></nav>

@@ -363,3 +363,11 @@ html[data-theme="dark"] .al-call select, html[data-theme="dark"] .al-call input 
 html[data-theme="dark"] .hr-verdict { background: #143524; color: #8fe0b0; }
 html[data-theme="dark"] .hr-verdict.info { background: #3a2f0c; color: #ffd66b; }
 html[data-theme="dark"] .hr-verdict.bad { background: #3d1717; color: #ff9d9d; }
+
+/* admin: game characters (js/admin-chars.js) — five pictures side by side */
+.ch-up { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
+.ch-slot { display: grid; gap: 6px; padding: 8px; border: 1px dashed var(--line, #cbd5e1); border-radius: 10px; font-size: .82rem; }
+.ch-slot img { width: 100%; aspect-ratio: 3 / 4; object-fit: contain; background: repeating-conic-gradient(#e5e7eb 0 25%, #f8fafc 0 50%) 50% / 16px 16px; border-radius: 8px; }
+.ch-slot img:not([src]) { visibility: hidden; height: 0; }
+.ch-slot input[type=file] { font-size: .75rem; max-width: 100%; }
+.ch-p { width: 80px; }

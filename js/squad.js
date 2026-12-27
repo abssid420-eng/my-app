@@ -4,6 +4,7 @@
 import { $, $$, esc, toBn, toast, ic, questionHtml } from './ui.js';
 import { pickChapter } from './game-lobby.js';
 import { sound } from './sound.js';
+import { fillPics, chAttr } from './chars.js';
 
 const TEAM = { A: 'নীল দল', B: 'লাল দল' };
 const SIZES = [10, 20, 30, 50, 100];
@@ -45,9 +46,10 @@ async function hub(root, ctx, here) {
         <li>💎 প্রতি প্রশ্নে প্রত্যেকে ১ জেম দেয়। দুই দলই পারলে যে যার দলের অংশ পায়; এক দল পারলে সেই উত্তরদাতা পুরো জেম নেয়; কেউ না পারলে সবাই জেম ফেরত পায়।</li></ol></section>
       <section class="gz-panel sq-top"><div class="sq-top-h"><h3>🇧🇩 সারা বাংলাদেশের সেরা</h3><div class="sq-tabs"><button type="button" data-all="0" class="${all ? '' : 'on'}">এই মাস</button><button type="button" data-all="1" class="${all ? 'on' : ''}">সব সময়</button></div></div>
         <p class="small muted">স্কোয়াড রুমে যত জেম জিতেছে, দেওয়া জেম বাদ দিয়ে।</p>
-        ${list.length ? list.map((x, i) => `<div class="bt-row sq-row ${x.me ? 'me' : ''}"><em>${i < 3 ? ['🥇', '🥈', '🥉'][i] : toBn(i + 1)}</em><span class="grow">${esc(x.name)}${x.me ? ' (তুমি)' : ''}${x.title ? ` <em class="gm-title">${esc(x.title)}</em>` : ''}<small>${toBn(x.wins)} জয় · ${toBn(x.played)} খেলা</small></span><b>💎 ${toBn(x.net)}</b></div>`).join('') : '<p class="muted center">এখনো কেউ তালিকায় ওঠেনি — প্রথম জন তুমিই হও!</p>'}
+        ${list.length ? list.map((x, i) => `<div class="bt-row sq-row ${x.me ? 'me' : ''}"><em>${i < 3 ? ['🥇', '🥈', '🥉'][i] : toBn(i + 1)}</em><i class="sq-av"${chAttr(x.ch)}>${av(x.name)}</i><span class="grow">${esc(x.name)}${x.me ? ' (তুমি)' : ''}${x.title ? ` <em class="gm-title">${esc(x.title)}</em>` : ''}<small>${toBn(x.wins)} জয় · ${toBn(x.played)} খেলা</small></span><b>💎 ${toBn(x.net)}</b></div>`).join('') : '<p class="muted center">এখনো কেউ তালিকায় ওঠেনি — প্রথম জন তুমিই হও!</p>'}
         ${top && top.me && !top.place ? `<p class="small center">তোমার হিসাব: 💎 ${toBn(top.me.net)} · ${toBn(top.me.played)} খেলা</p>` : ''}</section>
       <a class="btn ghost block" href="#/battle">← গেম জোন</a></div>`;
+    fillPics(ctx.S, root);
     $$('[data-all]', root).forEach((x) => { x.onclick = () => { all = x.dataset.all === '1'; draw(); }; });
     $('#sqNew', root).onclick = async () => {
       $('#sqNew', root).disabled = true;
@@ -79,6 +81,7 @@ async function room(root, ctx, id, here0, first) {
   let mineQ = first ? first.q || null : null;
   let teamLeft = first ? first.teamLeft : null;
   let review = first ? first.review || null : null;
+  let hints = first ? first.hints || 0 : 0;
   let busy = false;
   let shown = ''; // which screen is drawn: lobby / count / play / end
   let tick = 0;
@@ -95,6 +98,7 @@ async function room(root, ctx, id, here0, first) {
     if ('q' in v) mineQ = v.q || null;
     if ('teamLeft' in v) teamLeft = v.teamLeft;
     if (v.review) review = v.review;
+    if ('hints' in v) hints = v.hints;
   };
   const act = async (d) => {
     try { const v = await call(ctx, { ...d, id }); got(v); paint(); return v; } catch (e) { toast(e.message, 'bad'); return null; }
@@ -132,7 +136,7 @@ async function room(root, ctx, id, here0, first) {
     const slot = (t) => {
       const list = team(t);
       return `<div class="sq-team ${t}"><h3><span>${TEAM[t]}</span><small>${toBn(list.length)}/${toBn(pub.size)}</small></h3>
-        ${list.map((u) => { const x = pub.players[u]; return `<div class="sq-slot ${x.ready ? 'ready' : ''} ${u === uid ? 'me' : ''}"><i>${av(x.name)}</i><span class="grow"><b>${esc(x.name)}</b><small>${u === pub.host ? '👑 রুমের মালিক' : x.ready ? '✅ রেডি' : '⏳ অপেক্ষা'}</small></span>${host && u !== uid ? `<button type="button" class="sq-kick" data-kick="${esc(u)}" aria-label="বের করো">✕</button>` : ''}</div>`; }).join('')}
+        ${list.map((u) => { const x = pub.players[u]; return `<div class="sq-slot ${x.ready ? 'ready' : ''} ${u === uid ? 'me' : ''}"><i${chAttr(x.ch)}>${av(x.name)}</i><span class="grow"><b>${esc(x.name)}</b><small>${u === pub.host ? '👑 রুমের মালিক' : x.ready ? '✅ রেডি' : '⏳ অপেক্ষা'}</small></span>${host && u !== uid ? `<button type="button" class="sq-kick" data-kick="${esc(u)}" aria-label="বের করো">✕</button>` : ''}</div>`; }).join('')}
         ${Array.from({ length: Math.max(0, pub.size - list.length) }, () => `<div class="sq-slot empty"><i>+</i><span class="grow"><small>খালি</small></span></div>`).join('')}
         ${p.team !== t && list.length < pub.size ? `<button type="button" class="sq-btn line" data-team="${t}">এই দলে যাও</button>` : ''}</div>`;
     };
@@ -151,6 +155,7 @@ async function room(root, ctx, id, here0, first) {
       <div class="sq-teams">${slot('A')}<div class="sq-vs">VS</div>${slot('B')}</div>
       <div class="sq-go">${host ? `<button type="button" class="sq-btn hot big" id="sqStart" ${ready ? '' : 'disabled'}>🔥 খেলা শুরু করো</button><small>${ready ? 'সবাই রেডি!' : !pub.key ? 'আগে অধ্যায় বেছে নাও' : !team('A').length || !team('B').length ? 'দুই দলেই কমপক্ষে একজন লাগবে' : 'সবাই রেডি হলে শুরু করা যাবে'}</small>` : `<button type="button" class="sq-btn ${p.ready ? 'line' : 'hot'} big" id="sqReady">${p.ready ? 'রেডি বাতিল করো' : '✅ আমি রেডি'}</button>`}</div>
       ${feedHtml()}</div>`;
+    fillPics(ctx.S, root);
     $('#sqLeave').onclick = async () => { await act({ do: 'roomLeave' }); stop(); ctx.go('#/battle/squad'); };
     $('#sqCopy').onclick = () => { navigator.clipboard.writeText(pub.code); toast('কোড কপি হয়েছে', 'ok'); };
     $('#sqShare').onclick = async () => {
@@ -214,16 +219,19 @@ async function room(root, ctx, id, here0, first) {
     }
     shown = key;
     clearInterval(tick);
-    const mates = Object.values(pub.players).filter((x) => x.team === me().team && !x.out).map((x) => `<span class="sq-mate">${av(x.name)}<em>${toBn(x.ok)}</em></span>`).join('');
+    const mates = Object.values(pub.players).filter((x) => x.team === me().team && !x.out).map((x) => `<span class="sq-mate"${chAttr(x.ch)}>${av(x.name)}<em>${toBn(x.ok)}</em></span>`).join('');
     root.innerHTML = `<div class="sq-play">
       <div class="sq-top"><b id="sqClock">${clock(pub.endAt - Date.now())}</b><span class="sq-mates">${mates}</span><button type="button" class="sq-x" id="sqQuit">ছেড়ে দাও</button></div>
       <div id="sqBars">${bars()}</div>
       <div class="sq-ticker" id="sqFeed">${(pub.feed || []).slice(0, 3).map((x) => `<p>${esc(x.t)}</p>`).join('')}</div>
       ${q ? `<div class="sq-q"><div class="sq-q-h"><b>প্রশ্ন ${toBn(q.n)}</b>${q.rival === 'ok' ? '<span class="sq-rival ok">⚠️ অন্য দল এটা পেরেছে — না পারলে পুরো জেম ওদের</span>' : q.rival === 'bad' ? '<span class="sq-rival bad">🎯 অন্য দল পারেনি — ঠিক করলে পুরো জেম তোমার</span>' : ''}<span class="grow"></span><em id="sqHold"></em></div>
         <div id="sqQ">${questionHtml(q)}</div>
-        <div class="sq-q-b"><button type="button" class="sq-btn line" id="sqSkip">⏭ স্কিপ — দলের কেউ ধরবে</button></div><div class="sq-flash" id="sqFlash" aria-live="polite"></div></div>`
+        <div class="sq-q-b">${hints ? `<button type="button" class="sq-btn line" id="sqHint" ${(q.cut || []).length >= 2 ? 'disabled' : ''}>💡 হিন্ট (${toBn(hints)})</button>` : ''}<button type="button" class="sq-btn line" id="sqSkip">⏭ স্কিপ — দলের কেউ ধরবে</button></div><div class="sq-flash" id="sqFlash" aria-live="polite"></div></div>`
     : `<div class="sq-wait"><b>${teamLeft ? '⏳' : '🏁'}</b><p>${teamLeft ? `দলের বাকি ${toBn(teamLeft)}টি প্রশ্ন এখন সতীর্থদের হাতে। কেউ স্কিপ করলে তোমার কাছে আসবে।` : 'তোমার দল সব প্রশ্ন শেষ করেছে! অন্য দল শেষ করলে বা ঘড়ি শেষ হলে ফল আসবে।'}</p></div>`}</div>`;
     window.scrollTo(0, 0);
+    fillPics(ctx.S, root);
+    if (q) (q.cut || []).forEach((n) => { const o = $(`#sqQ .opt[data-opt="${n}"]`); if (o) { o.disabled = true; o.classList.add('bt-hidden'); } });
+    if ($('#sqHint')) $('#sqHint').onclick = async () => { $('#sqHint').disabled = true; const v2 = await act({ do: 'roomHint', i: q.i }); if (v2) { shown = ''; paint(); } };
     $('#sqQuit').onclick = async () => { if (!window.confirm('খেলা ছেড়ে দেবে? দেওয়া জেম ফেরত আসবে না।')) return; await act({ do: 'roomLeave' }); stop(); ctx.go('#/battle/squad'); };
     const holdEnd = q ? Date.now() + q.left : 0;
     tick = setInterval(() => {
@@ -249,7 +257,7 @@ async function room(root, ctx, id, here0, first) {
         const v = await call(ctx, { do: 'roomAnswer', id, i: q.i, pick });
         const ok = v.last && v.last.ok;
         if (v.last) { $$('#sqQ .opt').forEach((y) => { if (Number(y.dataset.opt) === v.last.right) y.classList.add('right'); }); if (!ok) x.classList.add('wrong'); }
-        $('#sqFlash').innerHTML = ok ? '<b class="ok-text">✓ ঠিক!</b>' : '<b class="bad-text">✗ ভুল</b>';
+        $('#sqFlash').innerHTML = ok ? '<b class="ok-text">✓ ঠিক!</b>' : v.last && v.last.shield ? '<b class="ok-text">🛡️ শিল্ড! ভুলটা মাফ — প্রশ্ন দলে ফিরে গেল</b>' : '<b class="bad-text">✗ ভুল</b>';
         sound(ok ? 'right' : 'wrong');
         await sleep(ok ? 700 : 1300);
         got(v); shown = ''; paint();

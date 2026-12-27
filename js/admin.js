@@ -183,6 +183,7 @@ const NAV = [
     ['ledger', 'list', 'হিসাব-নিকাশ', 'আয়-ব্যয়, বাকি-পাওনা, বাজেট, রিপোর্ট, স্টক'],
     ['ads', 'image', 'অ্যাড বানান', 'সরিয়ে দেখার (carousel) অ্যাডের ছবি ও লেখা'],
     ['stories', 'star', 'সাফল্যের গল্প', 'ছাত্রদের ফল ও কথা, "এইমাত্র কিনেছেন" পপআপ'],
+    ['chars', 'user', 'গেমের ক্যারেক্টার', 'ক্যারেক্টারের ছবি, দাম, লেভেল, বোনাস, হিন্ট ও ক্ষমতা'],
     ['giftcodes', 'gift', 'বইয়ের গিফট কোড', 'বইয়ের সাথে দেওয়ার কোড — বানান, কার্ড প্রিন্ট করুন'],
     ['push', 'bell', 'নোটিফিকেশন পাঠান', 'সবাইকে বা বেছে বেছে — লেভেল, ভার্সন, বিভাগ, কোর্স, কেনাকাটা'],
     ['coupons', 'ticket', 'অফার, কুপন ও রেফার', 'ফ্ল্যাশ সেল, কুপন, রেফার, ফ্রি ডেলিভারি, অ্যাডভান্স পেমেন্ট'],
@@ -293,6 +294,7 @@ function render() {
   else if (tab === 'videos') import('./admin-videos.js').then((m) => m.renderVideos(v, { S, cur }));
   else if (tab === 'guide') renderGuide(v);
   else if (tab === 'ads') import('./admin-ads.js').then((m) => m.renderAds(v, { S }));
+  else if (tab === 'chars') import('./admin-chars.js').then((m) => m.renderChars(v, { S }));
   else if (tab === 'giftcodes') import('./admin-giftcodes.js').then((m) => m.renderGiftCodes(v, { S }));
   else if (tab === 'stories') import('./admin-stories.js').then((m) => m.renderStories(v, { S }));
   else if (tab === 'push') import('./admin-campaign.js').then((m) => m.renderCampaign(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));

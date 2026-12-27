@@ -15,6 +15,7 @@ import { crest } from './game-art.js';
 import { initFx } from './fx.js';
 import { trophyRoom, rankUp } from './trophies.js';
 import { squad } from './squad.js';
+import { charPage, fillPics } from './chars.js';
 
 const REACT = ['ভালো খেলেছ 👏', 'আবার হবে? 🔁', 'দারুণ 🔥', 'কাছাকাছি ছিল 😅'];
 let run = 0; // a new screen stops the timers of the old one
@@ -44,6 +45,7 @@ export async function renderBattle(root, ctx, a, b) {
   };
   try {
     if (a === 'squad') return await squad(root, ctx, b, here);
+    if (a === 'chars') return await charPage(root, ctx, here);
     if (a === 'gems') return await gemPage(root, ctx, here);
     if (a === 'trophies') return await trophyRoom(root, ctx, here);
     if (a === 'garden') return garden(root, ctx);
@@ -79,6 +81,7 @@ async function lobby(root, ctx, here) {
   const last = localStorage.getItem('orbit_battle_ch');
   const current = playable.find((c) => c.key === last) || playable.filter((c) => ctx.access(c.key)).sort((x, y) => y.solved - x.solved)[0] || null;
   root.innerHTML = lobbyHtml({ r, me: ctx.name, prog: ctx.prog, labs: labs.length, sound: soundOn(), current, lastGame: localStorage.getItem('orbit_battle_last') });
+  fillPics(ctx.S, root);
   $$('[data-chip]').forEach((x) => { x.onclick = () => {
     $$('[data-chip]').forEach((y) => y.classList.toggle('on', y === x));
     const pick = x.dataset.chip;
@@ -196,7 +199,7 @@ async function question(root, ctx, v, here) {
   const streak = v.me.marks.length - 1 - v.me.marks.lastIndexOf(false);
   root.innerHTML = `<div class="bt-game">
     <div class="bt-board" id="btBoard">${bars(v, max)}</div>
-    <div class="bt-head"><b>${toBn(i + 1)}/${toBn(v.n)}</b>${i >= v.n - 2 ? '<span class="bt-clutch">⚡ ক্লাচ জোন · ১.৫x</span>' : streak > 1 ? `<span class="bt-x2">🔥 টানা ${toBn(streak)}</span>` : ''}<span class="grow"></span><button type="button" class="bt-fifty" id="btMore" ${v.me.more ? 'disabled' : ''}>+১০ সে.</button><button type="button" class="bt-fifty" id="btFifty" ${v.me.fifty ? 'disabled' : ''}>৫০:৫০</button><b class="bt-sec" id="btSec">${toBn(v.sec)}</b></div>
+    <div class="bt-head"><b>${toBn(i + 1)}/${toBn(v.n)}</b>${i >= v.n - 2 ? '<span class="bt-clutch">⚡ ক্লাচ জোন · ১.৫x</span>' : streak > 1 ? `<span class="bt-x2">🔥 টানা ${toBn(streak)}</span>` : ''}<span class="grow"></span><button type="button" class="bt-fifty" id="btMore" ${v.me.more ? 'disabled' : ''}>+১০ সে.</button><button type="button" class="bt-fifty" id="btFifty" ${v.me.fifty ? 'disabled' : ''}>৫০:৫০</button>${v.me.hints ? `<button type="button" class="bt-fifty" id="btHint">💡 ${toBn(v.me.hints)}</button>` : ''}<b class="bt-sec" id="btSec">${toBn(v.sec)}</b></div>
     <div class="bt-time"><u id="btTime"></u></div>
     <label class="bt-sure"><input type="checkbox" id="btSure"><span>আমি নিশ্চিত — ঠিক হলে +১০০, ভুল হলে −১০০</span></label>
     <div id="btQ">${questionHtml(q)}</div>
@@ -233,6 +236,18 @@ async function question(root, ctx, v, here) {
     await question(root, ctx, next, here);
   };
   $$('#btQ .opt').forEach((b) => b.addEventListener('click', () => answer(Number(b.dataset.opt))));
+  // options a character's hint has already taken away on this question
+  (v.me.cut || []).forEach((n) => { const x = $(`#btQ .opt[data-opt="${n}"]`); if (x) { x.disabled = true; x.classList.add('bt-hidden'); } });
+  if ($('#btHint')) $('#btHint').onclick = async () => {
+    $('#btHint').disabled = true;
+    try {
+      const x = await ctx.S.battle({ do: 'hint', id: v.id, i });
+      (x.hide || []).forEach((n) => { const o = $(`#btQ .opt[data-opt="${n}"]`); if (o) { o.disabled = true; o.classList.add('bt-hidden'); } });
+      v.me.hints = x.hints;
+      $('#btHint').textContent = `💡 ${toBn(x.hints)}`;
+      $('#btHint').disabled = !x.hints || (x.hide || []).length >= 2;
+    } catch (e) { toast(e.message, 'bad'); }
+  };
   $('#btFifty').onclick = async () => {
     $('#btFifty').disabled = true;
     try {
