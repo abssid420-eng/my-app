@@ -167,10 +167,10 @@ async function buy(db, uid, cfg, taka) {
     const gRef = db.doc(`gems/${uid}`);
     const w = (await t.get(wRef)).data() || {};
     const g = (await t.get(gRef)).data();
-    if ((w.balance || 0) + (w.bonus || 0) < taka) throw new HttpsError('failed-precondition', 'ওয়ালেটে যথেষ্ট টাকা নেই।');
-    const fromBonus = Math.min(w.bonus || 0, taka);
-    w.bonus = (w.bonus || 0) - fromBonus;
-    w.balance = (w.balance || 0) - (taka - fromBonus);
+    // gems are paid only with money just paid straight through the gateway: the wallet's own money buys only a plan
+    if ((w.direct || 0) < taka || (w.balance || 0) < taka) throw new HttpsError('failed-precondition', 'ওয়ালেটের টাকা দিয়ে শুধু সাবস্ক্রিপশন কেনা যায়। জেম কিনতে বিকাশ/নগদে সরাসরি পেমেন্ট করো।');
+    w.direct = (w.direct || 0) - taka;
+    w.balance = (w.balance || 0) - taka;
     w.updatedAt = Date.now();
     g.bought += gems;
     note(g, gems, `৳${taka} দিয়ে কেনা`);

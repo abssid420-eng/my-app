@@ -106,6 +106,8 @@ async function settle(db, id, valId) {
     }
     const w = { balance: 0, planUntil: 0, plan: '', free: [], joined: {}, lastJoin: '', paid: {}, lastPaid: '', ...old };
     w.balance += p.amount;
+    // money paid straight for one thing (a course, a class…): only this money may buy it, never the wallet's own
+    if (p.direct) w.direct = (w.direct || 0) + p.amount;
     w.updatedAt = at;
     const note = `${p.direct ? 'সরাসরি পেমেন্ট · ' : ''}SSLCommerz · ${v.card_type || ''}`.trim();
     t.set(db.doc(`walletTx/${id}`), { uid: p.uid, amount: p.amount, kind: 'recharge', note, by: 'SSLCommerz', balance: w.balance, at, ...(p.direct ? { direct: true } : {}) });
