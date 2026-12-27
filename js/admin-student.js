@@ -128,7 +128,7 @@ export async function studentReport(u, w, env) {
   const meter = (p) => `<span class="sr-meter ${tone(p)}"><i style="width:${p}%"></i></span>`;
   const bars = (list, key, unit) => {
     const max = Math.max(1, ...list.map((r) => r[key]));
-    return `<div class="sr-bars">${list.map((r, i) => `<div title="${r.k}: ${r[key]} ${unit}"><b>${list.length <= 10 && r[key] ? toBn(r[key]) : ''}</b><i class="${r[key] ? '' : 'zero'}" style="height:${Math.max(3, (r[key] / max) * 72)}px"></i><span>${list.length <= 10 || i % 5 === 0 ? shortDay(r.k) : ''}</span></div>`).join('')}</div>`;
+    return `<div class="sr-bars">${list.map((r, i) => `<div title="${shortDay(r.k)}: ${toBn(r[key])} ${unit}"><b>${list.length <= 10 && r[key] ? toBn(r[key]) : ''}</b><i class="${r[key] ? '' : 'zero'}" style="height:${Math.max(3, (r[key] / max) * 72)}px"></i><span>${list.length <= 10 || i % 5 === 0 ? shortDay(r.k) : ''}</span></div>`).join('')}</div>`;
   };
   const empty = (t) => `<p class="muted small">${t}</p>`;
 
