@@ -441,9 +441,9 @@ export async function renderEvent(id) {
 
   $$('[data-go]').forEach((b) => b.onclick = () => C.go(`#/c/${b.dataset.go}/exam`));
   if ($('#join')) $('#join').onclick = once($('#join'), async () => {
-    if (e.fee && wallet.balance + (wallet.bonus || 0) < e.fee && canPayDirect(C)) return void payDirect(C, { price: e.fee, title: e.title, back: `#/ev/${id}`, done: 'তুমি নিবন্ধিত হয়েছ', run: { type: 'spend', op: { kind: 'join', ev: id, price: e.fee, note: e.title } } });
-    if (e.fee && wallet.balance + (wallet.bonus || 0) < e.fee) { toast(`ওয়ালেটে ${fmtTk(e.fee - wallet.balance - (wallet.bonus || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
-    if (e.fee && !(await confirmBox(`${fmtTk(e.fee)} ওয়ালেট থেকে কাটা হবে। অংশ নেবে?`, 'হ্যাঁ', 'না'))) return;
+    // a fee is paid only straight through the gateway (wallet money buys only a plan)
+    if (e.fee && canPayDirect(C)) return void payDirect(C, { price: e.fee, title: e.title, back: `#/ev/${id}`, done: 'তুমি নিবন্ধিত হয়েছ', run: { type: 'spend', op: { kind: 'join', ev: id, price: e.fee, note: e.title } } });
+    if (e.fee) return void toast('অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।', 'bad');
     try { wallet = await C.S.spend(C.user.uid, { kind: 'join', ev: id, price: e.fee || 0, note: e.title }); toast('তুমি নিবন্ধিত হয়েছ', 'ok'); renderEvent(id); }
     catch (er) { toast(er.message, 'bad'); }
   });

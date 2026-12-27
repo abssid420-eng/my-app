@@ -222,10 +222,15 @@ service cloud.firestore {
       let spent = (o.balance + o.get('bonus', 0)) - (n.balance + n.get('bonus', 0));
       let gift = o.get('bonus', 0) - n.get('bonus', 0);
       let ch = n.diff(o).affectedKeys();
-      return ch.hasOnly(['balance', 'planUntil', 'plan', 'free', 'joined', 'lastJoin', 'paid', 'lastPaid', 'lastCoupon', 'bonus', 'updatedAt'])
+      return ch.hasOnly(['balance', 'planUntil', 'plan', 'free', 'joined', 'lastJoin', 'paid', 'lastPaid', 'lastCoupon', 'bonus', 'direct', 'updatedAt'])
         && n.balance is number && n.balance >= 0 && n.balance <= o.balance && n.get('bonus', 0) >= 0 && gift >= 0
-        // gift money buys only digital things: a plan, a campaign or a course — never an order
-        && (gift == 0 || ((!payChanged(o, n) || n.lastPaid.matches('^course_.*')) && (payChanged(o, n) || ch.hasAny(['planUntil', 'plan', 'joined', 'lastJoin']))))
+        // gift money buys only a plan of the app
+        && (gift == 0 || (!payChanged(o, n) && !ch.hasAny(['joined', 'lastJoin']) && ch.hasAny(['planUntil', 'plan'])))
+        // the wallet's own money buys only a plan of the app: a course, an order, a class or a paid event is paid
+        // only with money that has just come straight through the gateway for it ("direct", written by the server)
+        && n.get('direct', 0) is number && n.get('direct', 0) >= 0 && n.get('direct', 0) <= o.get('direct', 0)
+        && ((!payChanged(o, n) && !ch.hasAny(['joined', 'lastJoin'])) || spent == 0
+          || (spent <= o.get('direct', 0) && n.get('direct', 0) == o.get('direct', 0) - spent))
         && n.free is list && n.free.hasAll(o.free) && n.free.size() <= freeLimit() + o.get('freeBonus', 0)
         && (!ch.hasAny(['planUntil', 'plan']) || planOk(o, n, spent) || courseGiftOk(o, n, spent))
         && (!ch.hasAny(['joined', 'lastJoin']) || joinOk(o, n, spent))

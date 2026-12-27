@@ -52,8 +52,8 @@ export async function gemPage(root, ctx, here) {
       const taka = Number(b.dataset.taka);
       const C = ctx.pay_ctx;
       try {
-        if (g.wallet < taka) {
-          if (!canPayDirect(C)) { toast('ওয়ালেটে টাকা নেই। আগে রিচার্জ করো।', 'bad'); ctx.go('#/wallet'); return; }
+        { // gems are paid only straight through the gateway (wallet money buys only a plan)
+          if (!canPayDirect(C)) { toast('অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।', 'bad'); return; }
           await payDirect(C, { price: taka, title: `${toBn(taka * g.perTaka)} অরবিট জেম`, run: { type: 'gems', taka }, back: '#/battle/gems', done: 'জেম যোগ হয়েছে' });
           return;
         }

@@ -50,9 +50,8 @@ export async function renderCounsel(C) {
 }
 
 async function book(C, t, price, start) {
-  const w = C.wallet();
-  const direct = !w || w.balance < price;
-  if (direct && !canPayDirect(C)) { toast(`ওয়ালেটে ৳${toBn(price - ((w && w.balance) || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
+  const direct = true; // wallet money buys only a plan: this is paid straight through the gateway
+  if (!canPayDirect(C)) return void toast('অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।', 'bad');
   const day = new Date(`${pick.date}T12:00:00`);
   const when = `${WEEK[day.getDay()]}বার ${fmtDate(day.getTime())}, ${hhmm(start)}`;
   if (!direct && !(await confirmBox(`<b>${esc(t.name)}</b>-এর সাথে ১০ মিনিট — ${when}।<br>৳${toBn(price)} ওয়ালেট থেকে কাটা হবে।`, 'বুক করো', 'না'))) return;

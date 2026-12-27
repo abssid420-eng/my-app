@@ -191,8 +191,9 @@ await t('a subscriber reads an admission-standard bank', async () => {
 await t('a subscriber reads a board bank', () => assertSucceeds(getDoc(doc(student(), 'chapters/ssc_physics_c03/parts/0'))));
 
 // ---- flash sale: the cheap price only within the student's own window after their first visit ----
-const wallet0 = { balance: 5000, planUntil: 0, plan: '', free: [], joined: {}, lastJoin: '', paid: {}, lastPaid: '' };
-const buy = (db, spent) => setDoc(doc(db, 'wallets/rafi'), { ...wallet0, balance: 5000 - spent, paid: { course_med: Date.now() }, lastPaid: 'course_med', updatedAt: Date.now() });
+// "direct": money just paid through the gateway for this purchase (only that money buys a course)
+const wallet0 = { balance: 5000, direct: 5000, planUntil: 0, plan: '', free: [], joined: {}, lastJoin: '', paid: {}, lastPaid: '' };
+const buy = (db, spent) => setDoc(doc(db, 'wallets/rafi'), { ...wallet0, balance: 5000 - spent, direct: 5000 - spent, paid: { course_med: Date.now() }, lastPaid: 'course_med', updatedAt: Date.now() });
 const flashSeed = (seenAt) => seed(true, async (db) => {
   await setDoc(doc(db, 'courses/med'), { level: 'admission', published: true, price: 3999, mrp: 4999, flashPrice: 499, flashHours: 48 });
   await setDoc(doc(db, 'wallets/rafi'), wallet0);
@@ -212,6 +213,22 @@ await t('after the 2 days: the flash price is refused', () => assertFails(buy(st
 await t('after the 2 days: the new price works', () => assertSucceeds(buy(student(), 3999)));
 await flashSeed(Date.now() - 3600000);
 await t('a price below the flash price is refused', () => assertFails(buy(student(), 199)));
+// ---- the wallet's own money buys only a plan ----
+const wSeed = (direct) => seed(true, async (db) => {
+  await setDoc(doc(db, 'courses/med'), { level: 'admission', published: true, price: 3999, mrp: 4999 });
+  await setDoc(doc(db, 'wallets/rafi'), { ...wallet0, direct });
+});
+await wSeed(0);
+await t('wallet money cannot buy a course', () => assertFails(setDoc(doc(student(), 'wallets/rafi'), { ...wallet0, direct: 0, balance: 5000 - 3999, paid: { course_med: Date.now() }, lastPaid: 'course_med', updatedAt: Date.now() })));
+await t('a student cannot give himself direct money', () => assertFails(setDoc(doc(student(), 'wallets/rafi'), { ...wallet0, direct: 9999, updatedAt: Date.now() })));
+await wSeed(1000);
+await t('direct money less than the price cannot buy a course', () => assertFails(setDoc(doc(student(), 'wallets/rafi'), { ...wallet0, direct: 0, balance: 5000 - 3999, paid: { course_med: Date.now() }, lastPaid: 'course_med', updatedAt: Date.now() })));
+await wSeed(3999);
+await t('a course bought with direct money must use it up', () => assertFails(setDoc(doc(student(), 'wallets/rafi'), { ...wallet0, direct: 3999, balance: 5000 - 3999, paid: { course_med: Date.now() }, lastPaid: 'course_med', updatedAt: Date.now() })));
+await wSeed(0);
+await t('wallet money still buys the monthly plan', () => assertSucceeds(setDoc(doc(student(), 'wallets/rafi'), { ...wallet0, direct: 0, balance: 4500, plan: 'monthly', planUntil: Date.now() + 30 * DAY, updatedAt: Date.now() })));
+await wSeed(3999);
+await t('direct money paid for the course buys it', () => assertSucceeds(setDoc(doc(student(), 'wallets/rafi'), { ...wallet0, direct: 0, balance: 5000 - 3999, paid: { course_med: Date.now() }, lastPaid: 'course_med', updatedAt: Date.now() })));
 
 // ---- settings, errors, admins ----
 await seed();
@@ -251,7 +268,7 @@ const giftSeed = (owned) => seed(true, async (db) => {
 });
 const buyWithGift = (db, order = giftOrder(), id = 'gift_hm1-course_rafi') => {
   const b = writeBatch(db);
-  b.set(doc(db, 'wallets/rafi'), { ...wallet0, balance: 5000 - 2999, paid: { 'course_hm1-course': Date.now() }, lastPaid: 'course_hm1-course', updatedAt: Date.now() });
+  b.set(doc(db, 'wallets/rafi'), { ...wallet0, balance: 5000 - 2999, direct: 5000 - 2999, paid: { 'course_hm1-course': Date.now() }, lastPaid: 'course_hm1-course', updatedAt: Date.now() });
   b.set(doc(db, `orders/${id}`), order);
   return b.commit();
 };

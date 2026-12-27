@@ -256,9 +256,8 @@ export async function renderTutor(id) {
   const bookSession = async (tu, start) => {
     if (tu.demo) return toast('নমুনা শিক্ষক — শুধু দেখার জন্য, বুক করা যাবে না', 'bad');
     const price = Number(prices[tState.dur]);
-    const w = C.wallet();
-    const direct = !w || w.balance < price;
-    if (direct && !canPayDirect(C)) { toast(`ওয়ালেটে ${fmtTk(price - ((w && w.balance) || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
+    const direct = true; // wallet money buys only a plan: this is paid straight through the gateway
+    if (!canPayDirect(C)) return void toast('অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।', 'bad');
     const dt = new Date(tState.date + 'T12:00:00');
     if (!direct && !(await confirmBox(`<b>${esc(tu.name)}</b>-এর সাথে ${WEEK[dt.getDay()]}বার ${fmtDate(dt.getTime())}, ${hhmm(start)} থেকে ${durName(tState.dur)}।<br>${fmtTk(price)} ওয়ালেট থেকে কাটা হবে।`, 'বুক করো', 'না'))) return;
     const id2 = C.S.newId('bookings');
@@ -280,9 +279,8 @@ export async function renderTutor(id) {
     if ((tState.wd || []).length !== n) return toast(`সপ্তাহের ${toBn(n)}টি দিন বেছে নাও`, 'bad');
     const tt = tState.tt || +$('#tuT').value;
     const price = Number(monthly[n]);
-    const w = C.wallet();
-    const direct = !w || w.balance < price;
-    if (direct && !canPayDirect(C)) { toast(`ওয়ালেটে ${fmtTk(price - ((w && w.balance) || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); return C.go('#/wallet'); }
+    const direct = true; // wallet money buys only a plan: this is paid straight through the gateway
+    if (!canPayDirect(C)) return void toast('অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।', 'bad');
     if (!direct && !(await confirmBox(`<b>${esc(tu.name)}</b>-এর কাছে মাসিক টিউশন: ${tState.wd.map((i) => WEEK[i]).join(', ')} — ${hhmm(tt)}।<br>প্রথম মাসের ${fmtTk(price)} এখন কাটা হবে; শিক্ষক গ্রহণ না করলে ফেরত পাবে।`, 'রিকোয়েস্ট পাঠাও', 'না'))) return;
     const id2 = C.S.newId('bookings');
     const data = { uid: C.user.uid, sname: C.profile.name || '', sphone: C.profile.phone || '', tid: tu.id, tname: tu.name || '', type: 'tuition', days: tState.wd, nDays: n, time: tt, dur: tu.tuitionMinutes || 60, start: tt, date: dk(Date.now()), price, status: 'pending', meet: tu.meet || '' };

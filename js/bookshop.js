@@ -342,10 +342,9 @@ export async function renderCart() {
       <div class="form-row"><label class="field"><span>নাম</span><input id="on" value="${esc(last.name || prof.name || '')}"></label><label class="field"><span>মোবাইল</span><input id="oph" type="tel" value="${esc(last.phone || prof.phone || '')}"></label></div>
       <label class="field"><span>জেলা</span><input id="od" value="${esc(last.district || '')}"></label>
       <label class="field"><span>পূর্ণ ঠিকানা (বাড়ি, রোড, এলাকা, থানা)</span><textarea id="oa" rows="2">${esc(last.address || '')}</textarea></label>
-      <div class="pay-pick">${C().user ? payOpt('wallet', 'wallet', 'ওয়ালেট থেকে', `ব্যালেন্স ${fmtTk((C().wallet() || {}).balance || 0)}`, true) : ''}
-        ${payOpt('cod', 'truck', 'ক্যাশ অন ডেলিভারি', C().user ? 'বই হাতে পেয়ে টাকা দাও' : 'লগইন লাগবে না — বই হাতে পেয়ে টাকা দিন', !C().user)}
+      <div class="pay-pick">${payOpt('cod', 'truck', 'ক্যাশ অন ডেলিভারি', C().user ? 'বই হাতে পেয়ে টাকা দাও' : 'লগইন লাগবে না — বই হাতে পেয়ে টাকা দিন', true)}
         ${online ? payOpt('advance', 'send', `অনলাইনে আগে পেমেন্ট${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি!' : ''}${onlineBonus(cfg) ? ` · ${toBn(Number(cfg.onlineBonusPct ?? 2) || 0)}% কম` : ''}`, `বিকাশ · নগদ · রকেট · কার্ড${onlineBonus(cfg) ? ` — অনলাইন পেমেন্ট বোনাস: মোট থেকে ${toBn(Number(cfg.onlineBonusPct ?? 2) || 0)}% কম` : ''}`, false) : ''}</div>
-      ${C().user ? '' : `<button class="linkbtn small" id="oLogin" type="button">${ic('wallet')} ওয়ালেট থেকে দিতে চাইলে লগইন করুন</button>`}</div>
+      </div>
     <div class="card cpn-card" id="cpnBox"></div>
     <div class="card order-sum" id="osum"></div>
     ${agreeHtml()}

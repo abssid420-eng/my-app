@@ -96,6 +96,7 @@ export const BONUS_KINDS = ['reward', 'cashback', 'refer', 'gift', 'code'];
 export const spendable = (w) => ((w && w.balance) || 0) + ((w && w.bonus) || 0);
 const cleanWallet = (w) => ({ ...blankWallet(), ...(w || {}), free: [...((w && w.free) || [])], joined: { ...((w && w.joined) || {}) }, paid: { ...((w && w.paid) || {}) } });
 const NO_MONEY = 'ওয়ালেটে যথেষ্ট টাকা নেই। আগে রিচার্জ করো।';
+const PLAN_ONLY = 'ওয়ালেটের টাকা দিয়ে শুধু অ্যাপের সাবস্ক্রিপশন কেনা যায়। কোর্স, বই বা অন্য কিছুর জন্য বিকাশ/নগদে সরাসরি পেমেন্ট করো।';
 const BONUS_ONLY = 'গিফট/বোনাস টাকা শুধু কোর্স আর প্ল্যানে খরচ করা যায় — বই কিনতে রিচার্জের টাকা লাগবে।';
 const ALREADY_PAID = 'এটার টাকা আগেই যোগ হয়ে গেছে — আবার যোগ করা হয়নি।';
 // a book's gift code: either days of the full plan or money in the wallet (the database checks the same)
@@ -132,14 +133,18 @@ function applySpend(old, op, t) {
   // a course, an order or a class: paid once, under its own name ("course_ID", "order_ID", "booking_ID")
   if (op.kind === 'pay' && w.paid[op.ref]) return { w, tx: null, same: true };
   const price = Math.max(0, Math.round(op.price || 0));
-  const digital = op.kind === 'plan' || op.kind === 'join' || (op.kind === 'pay' && String(op.ref).startsWith('course_'));
-  if (price > (digital ? spendable(w) : w.balance)) throw new Error(!digital && w.bonus && price <= spendable(w) ? BONUS_ONLY : NO_MONEY);
+  // the wallet's own money (and its gift money) buys only a plan of the app; anything else is paid with the
+  // money that has just come straight through the gateway for it ("direct", added by the server)
+  const digital = op.kind === 'plan';
+  if (!digital && price > 0 && (!op.direct || price > (w.direct || 0))) throw new Error(PLAN_ONLY);
+  if (price > (digital ? spendable(w) : w.balance)) throw new Error(NO_MONEY);
+  if (!digital) w.direct = (w.direct || 0) - price;
   // a gift is used first, so the student's own money stays for what only it can buy
   // (not when the price was just paid through the gateway: then the gift stays for later)
   const gift = digital && !op.direct ? Math.min(w.bonus || 0, price) : 0;
   if (gift) w.bonus -= gift;
   w.balance -= price - gift;
-  if (op.kind === 'plan') { w.planUntil = Math.max(w.planUntil || 0, t) + op.days * DAY; w.plan = op.plan; }
+  if (op.kind === 'plan') { w.planUntil = Math.max(w.planUntil || 0, t) + op.days * DAY; w.plan = op.plan; if (w.direct) w.direct = Math.min(w.direct, w.balance); }
   if (op.kind === 'join') { w.joined[op.ev] = t; w.lastJoin = op.ev; }
   if (op.kind === 'pay') { w.paid[op.ref] = t; w.lastPaid = op.ref; if (op.coupon) w.lastCoupon = op.coupon; }
   // free days of the app that come with a paid course (the database checks the number)
