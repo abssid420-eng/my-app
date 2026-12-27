@@ -57,6 +57,8 @@ async function settle(db, id, uid, cfg) {
   const done = await judge(db, id, uid, cfg);
   // a comeback gives the entry back
   if (done && done.comeback && cfg.onGems && !(await db.doc(`admins/${uid}`).get()).exists) await gems.refund(db, uid, cfg, cfg.gemCost, 'কামব্যাক — এন্ট্রি জেম ফেরত');
+  // knowledge shards for the right answers (the characters' gear)
+  if (done && done.right) await gems.update(db, uid, cfg, (g) => { chars.shard(g, done.right); return true; });
   // a ranked win also pays gems
   if (done && done.res === 'w' && done.ranked) {
     const got = await gems.duelPrize(db, uid, cfg);
@@ -124,7 +126,7 @@ async function judge(db, id, uid, cfg) {
     r.level = b.level;
     if (r.open === id) r.open = '';
     r.log = [{ id, at: Date.now(), vs: other.name, mine, theirs, res, delta: delta + bonus, title: b.title }, ...(r.log || [])].slice(0, 10);
-    me.settled = { res, delta, bonus, ranked, shield, comeback };
+    me.settled = { res, delta, bonus, ranked, shield, comeback, right: rights(me) };
     t.set(rRef, r);
     // a board not made yet this season is made from the ranks on the next look (topOf)
     if (board) t.set(tRef, { list: putTop(board.list, r), at: Date.now() });
@@ -200,7 +202,7 @@ async function view(db, id, uid) {
   }
   const out = {
     id, kind: b.kind, key: b.key, title: b.title, sec: b.sec, n: b.qs.length,
-    me: { name: me.name, tier: me.tier, n: me.ans.length, score: total(me), marks: me.ans.map((x) => x.ok), fifty: !!me.fifty, more: me.more !== undefined && !(me.skill === 'time' && me.more2 === undefined), hints: me.hints || 0, cut: (me.cut || {})[me.ans.length] || [], skill: me.skill || '' },
+    me: { name: me.name, tier: me.tier, n: me.ans.length, score: total(me), marks: me.ans.map((x) => x.ok), fifty: !!me.fifty, more: me.more !== undefined && !(me.extraMore > 0 && me.more2 === undefined), hints: me.hints || 0, cut: (me.cut || {})[me.ans.length] || [], shields: me.shields || 0, sup: me.sup || 0 },
     opp, done, result: me.settled || null,
   };
   if (!done && (o || b.kind === 'friend') && b.qs[me.ans.length]) out.q = face(b.qs[me.ans.length]);
@@ -230,7 +232,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
   };
   const player = (r) => ({ name, tier: tierOf(r.rp).name, ans: [], mark: Date.now() });
   // what the worn character brings to a match: hints for its questions and a skill
-  const gear = async (n) => { const g = (await db.doc(`gems/${uid}`).get()).data(); const { c, s } = await chars.worn(db, g); return { hints: chars.hintsFor(c, s, n), skill: chars.skillOf(c, s) }; };
+  const gear = async (n) => { const g = (await db.doc(`gems/${uid}`).get()).data(); const { c, s } = await chars.worn(db, g); const k = chars.kit(c, s, n); return { hints: k.hints, shields: k.shields, extraMore: k.more, superOn: k.superOn }; };
 
   // the squad room (team against team): functions/room.js
   if (/^char[A-Z]/.test(String(d.do || ''))) return chars.act(db, uid, d, gems, cfg);
@@ -401,8 +403,8 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
         return { hide: cut, hints: me.hints };
       }
       if (d.do === 'more') {
-        // the 'time' skill: a second +10 seconds in a match
-        if (me.more !== undefined && me.skill === 'time' && me.more2 === undefined && me.more !== i) { me.more2 = i; t.update(ref, { players: b.players }); return { ok: true }; }
+        // a character's watch or time skill: a second +10 seconds in a match
+        if (me.more !== undefined && me.extraMore > 0 && me.more2 === undefined && me.more !== i) { me.more2 = i; t.update(ref, { players: b.players }); return { ok: true }; }
         if (me.more !== undefined) bad('বাড়তি সময় একবারই।');
         me.more = i; // ten more seconds on this question; the speed bonus is not stretched
         t.update(ref, { players: b.players });
@@ -417,9 +419,14 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
       const combo = ok && i >= 2 && me.ans[i - 1].ok && me.ans[i - 2].ok ? 30 : 0;
       // "I am sure": a hundred more when right, a hundred less when wrong
       let bet = d.sure === true && pick >= 0 ? (ok ? 100 : -100) : 0;
-      // the 'shield' skill: the first lost bet of a match costs nothing
-      if (bet < 0 && me.skill === 'shield' && !me.shieldUsed) { bet = 0; me.shieldUsed = true; }
-      const pts = Math.round(points(ok, ms, b.sec, i >= b.qs.length - 2)) + combo + bet;
+      // a character's shield: a lost bet costs nothing
+      if (bet < 0 && me.shields > 0) { bet = 0; me.shields -= 1; }
+      // super mode (level 15): five right in a row, then three right answers count double
+      let sup = 1;
+      if (ok && me.sup > 0) { sup = 2; me.sup -= 1; }
+      me.run = ok ? (me.run || 0) + 1 : 0;
+      if (!ok) me.sup = 0; else if (me.superOn && me.run === 5 && !(me.sup > 0)) me.sup = 3;
+      const pts = Math.round(points(ok, ms, b.sec, i >= b.qs.length - 2)) * sup + combo + bet;
       me.ans.push({ pick, ok, ms, pts });
       me.mark = Date.now() + SHOW;
       t.update(ref, { players: b.players });

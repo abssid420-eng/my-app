@@ -46,7 +46,7 @@ function deal(room, uid, now, rnd = Math.random) {
   // all that is left was skipped by this player: a new round for them
   if (!fresh.length) { for (const [q] of open) q.sk = (q.sk || []).filter((x) => x !== uid); fresh = open; }
   const [q, i] = fresh[Math.floor(rnd() * fresh.length)];
-  q.s = 1; q.hBy = uid; q.hAt = now; q.hold = HOLD + (p.skill === 'time' ? 30000 : 0); q.cut = [];
+  q.s = 1; q.hBy = uid; q.hAt = now; q.hold = HOLD + (p.hold || 0); q.cut = [];
   return i;
 }
 function answer(room, uid, i, pick, now) {
@@ -54,16 +54,20 @@ function answer(room, uid, i, pick, now) {
   const q = room.st[p.team][i];
   if (!q || q.s !== 1 || q.hBy !== uid) return null;
   const ok = pick === room.qs[i].ans;
-  // the 'shield' skill: the first wrong answer of a game is forgiven — the question goes back to the team
-  if (!ok && p.skill === 'shield' && !p.shieldUsed) {
-    p.shieldUsed = true;
+  // a character's shield (armour, the shield skill): a wrong answer is forgiven — the question goes back to the team
+  if (!ok && p.shields > 0) {
+    p.shields -= 1;
     q.s = 0; q.hBy = ''; (q.sk = q.sk || []).includes(uid) || q.sk.push(uid);
     p.run = 0;
     return { ok: false, right: -1, shield: true, theirs: room.st[other(p.team)][i] };
   }
   Object.assign(q, { s: 2, by: uid, ok, pick, at: now, hBy: '' });
   p.n = (p.n || 0) + 1;
-  if (ok) { p.ok = (p.ok || 0) + 1; p.run = (p.run || 0) + 1; p.best = Math.max(p.best || 0, p.run); } else { p.bad = (p.bad || 0) + 1; p.run = 0; }
+  if (ok) {
+    p.ok = (p.ok || 0) + 1; p.run = (p.run || 0) + 1; p.best = Math.max(p.best || 0, p.run);
+    // super mode (a character at level 15): five right in a row, then three right answers earn a gem more each
+    if (p.sup > 0) { p.sup -= 1; p.supGems = (p.supGems || 0) + 1; } else if (p.superOn && p.run === 5) p.sup = 3;
+  } else { p.bad = (p.bad || 0) + 1; p.run = 0; p.sup = 0; }
   return { ok, right: room.qs[i].ans, theirs: room.st[other(p.team)][i] };
 }
 function hint(room, uid, i, rnd = Math.random) {
@@ -116,7 +120,7 @@ function score(room) {
 function face(room) {
   const prog = {};
   for (const t of ['A', 'B']) prog[t] = { done: room.st ? room.st[t].filter((q) => q.s === 2).length : 0, ok: room.st ? room.st[t].filter((q) => q.s === 2 && q.ok).length : 0 };
-  const players = Object.fromEntries(Object.entries(room.players).map(([u, p]) => [u, { name: p.name, team: p.team, ready: !!p.ready, out: !!p.out, ok: p.ok || 0, n: p.n || 0, run: p.run || 0, frame: p.frame || '', ch: p.ch || null, skill: p.skill || '' }]));
+  const players = Object.fromEntries(Object.entries(room.players).map(([u, p]) => [u, { name: p.name, team: p.team, ready: !!p.ready, out: !!p.out, ok: p.ok || 0, n: p.n || 0, run: p.run || 0, frame: p.frame || '', ch: p.ch || null, sup: p.sup || 0 }]));
   return {
     code: room.code, host: room.host, key: room.key, title: room.title, nq: room.nq, min: room.min, size: room.size,
     status: room.status, at: room.at, startAt: room.startAt || 0, endAt: room.endAt || 0, players, prog, feed: room.feed || [],
@@ -235,10 +239,13 @@ async function finish(db, id, ctx, force = false) {
         g.rp = [id, ...g.rp].slice(0, 30);
         if (n) { g.spent -= n; g.log = [{ at: Date.now(), amount: n, what: 'স্কোয়াড রুমের জেম' }, ...(g.log || [])].slice(0, 30); }
         const won = Math.max(0, n - room.nq);
-        const extra = Math.round((won * pct) / 100);
-        if (extra) { g.spent -= extra; g.log = [{ at: Date.now(), amount: extra, what: `ক্যারেক্টার বোনাস ${pct}%` }, ...(g.log || [])].slice(0, 30); }
+        const extra = Math.round((won * pct) / 100) + (p.supGems || 0);
+        if (extra) { g.spent -= extra; g.log = [{ at: Date.now(), amount: extra, what: `ক্যারেক্টার বোনাস ${pct}%${p.supGems ? ' + সুপার মোড' : ''}` }, ...(g.log || [])].slice(0, 30); }
         bonus[uid] = extra;
-        chars.feed(g, won + extra + chars.count(g, 'room') + (res.winner === p.team ? chars.count(g, 'win') : 0));
+        // knowledge shards for every right answer; the week's missions; a star shard for a win
+        chars.shard(g, p.ok || 0);
+        chars.count(g, 'room');
+        if (res.winner === p.team) { chars.count(g, 'win'); chars.star(g, 1); }
         return true;
       });
       first = r.out === true;
@@ -412,7 +419,7 @@ async function handle(db, uid, d, ctx) {
       taken.push(u);
     }
     const kit = {};
-    for (const u of ids) { const g = (await db.doc(`gems/${u}`).get()).data(); const { c, s } = await chars.worn(db, g); kit[u] = { hints: chars.hintsFor(c, s, nq), skill: chars.skillOf(c, s) }; }
+    for (const u of ids) { const g = (await db.doc(`gems/${u}`).get()).data(); const { c, s } = await chars.worn(db, g); const k = chars.kit(c, s, nq); kit[u] = { hints: k.hints, shields: k.shields, hold: k.hold, superOn: k.superOn }; }
     const qs = shuffle(usable.slice()).slice(0, nq).map((q) => ({ id: q.id, stem: q.stem, opts: q.opts, ans: q.ans, expl: q.expl || '', stim: q.stim || '', tags: q.tags || '' }));
     const { room: r2 } = await change(db, id, (r) => {
       if (r.status !== 'lobby') return false;
@@ -454,6 +461,7 @@ async function handle(db, uid, d, ctx) {
           const n = i + 1;
           const rival = got.theirs.s === 2 && got.theirs.ok;
           if (got.shield) say(r, `🛡️ ${p.name}-এর শিল্ড — ভুলটা মাফ, প্রশ্ন দলে ফিরল`);
+          else if (got.ok && p.sup === 3) say(r, `💥 ${p.name}-এর সুপার মোড চালু!`);
           else if (got.ok && p.run === 3) say(r, `🔥 ${p.name} টানা ৩টি ঠিক!`);
           else if (got.ok && p.run >= 5 && p.run % 5 === 0) say(r, `⚡ ${p.name} অপ্রতিরোধ্য — টানা ${p.run}টি!`);
           else if (got.ok && !r.firstOk) { r.firstOk = uid; say(r, `⚡ প্রথম সঠিক উত্তর: ${p.name} (${n} নং)`); }

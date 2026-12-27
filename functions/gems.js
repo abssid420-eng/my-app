@@ -64,8 +64,8 @@ async function update(db, uid, cfg, change) {
       g.days[d] = { mcq: Math.max(had.mcq, x.mcq), test: Math.max(had.test, x.test) };
       studied += g.days[d].mcq - had.mcq + g.days[d].test - had.test;
     }
-    // gems from study are XP for the character being worn
-    if (studied > 0 && old) chars.feed(g, studied);
+    // gems from study also bring knowledge shards (one for two) for the characters' gear
+    if (studied > 0 && old) chars.study(g, studied);
     const out = change ? change(g) : true;
     t.set(ref, g);
     return { g, out };
@@ -110,7 +110,7 @@ function addWin(g, cfg, amount, what, pct = 0) {
     if (g.winCount % CHEST_EVERY === 0) g.chests = (g.chests || 0) + 1;
     const extra = Math.round((got * pct) / 100);
     if (extra) { g.spent -= extra; note(g, extra, `ক্যারেক্টার বোনাস ${pct}%`); }
-    chars.feed(g, got + extra + chars.count(g, 'win'));
+    chars.count(g, 'win');
     return got + extra;
   }
   return got;
@@ -214,7 +214,7 @@ async function claim(db, uid, cfg, id, amount, what) {
 async function look(db, uid) {
   const g = (await db.doc(`gems/${uid}`).get()).data() || {};
   const s = g.equip && (g.chars || {})[g.equip];
-  return { frame: g.frame || '', title: (SHOP[g.title] || {}).name || '', ch: s && s.st ? { id: g.equip, st: s.st, awake: !!s.awake, lvl: s.lvl } : null };
+  return { frame: g.frame || '', title: (SHOP[g.title] || {}).name || '', ch: s && s.lvl > 0 ? { id: g.equip, lvl: s.lvl } : null };
 }
 
 exports.gemRules = { update, pctOf, balanceOf, charge, refund, summary, buy, win, duelPrize, chest, shop, claim, look };
