@@ -4,8 +4,13 @@
 // The rules: functions/chars.js. A level's picture is kept in charArt/{id}_{level}.
 import { $, $$, esc, toBn, toast, ic, once, compressImage, confirmBox } from './ui.js';
 
-const RARITY = [['common', 'সাধারণ'], ['rare', 'বিরল'], ['legend', 'কিংবদন্তি']];
-const SKILL = [['time', '⏱ বাড়তি সময়'], ['shield', '🛡️ শিল্ড (একটা ভুল মাফ)'], ['sharp', '🎯 তীক্ষ্ণ (+১ হিন্ট)']];
+// game words, as students know them (a power-4 character shows as MYTHIC to students)
+const RARITY = [['common', 'EPIC'], ['rare', 'LEGENDARY'], ['legend', 'MYTHIC']];
+const TCOL = { common: '#a855f7', rare: '#f59e0b', legend: '#ef4444' };
+const SKILL = [['time', '⏱ TIME WARP — বাড়তি সময়'], ['shield', '🛡️ IRON SHIELD — একটা ভুল মাফ'], ['sharp', '🎯 SHARP EYE — +১ হিন্ট']];
+const tierName = (c) => ((c.power || 1) >= 4 ? 'MYTHIC' : (RARITY.find((r) => r[0] === c.rarity) || RARITY[0])[1]);
+const tierCol = (c) => ((c.power || 1) >= 4 ? TCOL.legend : TCOL[c.rarity] || TCOL.common);
+const picUrl = (c, l) => (c.base ? `${c.base}lv${String(l).padStart(2, '0')}.webp` : '');
 // the level prices of a rare character (as in the Pir plan: 4,960 after a 500 unlock); common ×0.6, legendary ×1.5
 const RARE_COST = [40, 55, 70, 90, 110, 130, 150, 175, 200, 230, 260, 290, 320, 360, 400, 440, 480, 540, 620];
 const SCALE = { common: 0.6, rare: 1, legend: 1.5 };
@@ -20,13 +25,27 @@ const DEF = { name: '', rarity: 'rare', gender: 'm', desc: '', ...PRESET.rare, c
 export async function renderChars(v, { S }) {
   v.innerHTML = '<div class="spinner"></div>';
   const list = (await S.list('characters').catch(() => [])).sort((a, b) => (a.order || 0) - (b.order || 0));
-  v.innerHTML = `<div class="card"><h3 style="margin-top:0">${ic('user')} গেমের ক্যারেক্টার</h3>
+  const total = (c) => (c.unlock || 0) + (c.cost || []).reduce((a, x) => a + x, 0);
+  const card = (c) => `<article class="cxa-card ${c.published ? '' : 'off'}" style="--rc:${tierCol(c)}">
+      <div class="cxa-pics"><div data-pic="${esc(c.id)}|1"${picUrl(c, 1) ? ` style="background-image:url('${picUrl(c, 1)}')"` : ''}><span>LV.1</span></div><em>→</em><div data-pic="${esc(c.id)}|20"${picUrl(c, 20) ? ` style="background-image:url('${picUrl(c, 20)}')"` : ''}><span>LV.20</span></div></div>
+      <div class="cxa-body"><div class="cxa-tags"><span class="cxa-tier">${tierName(c)}</span>${(c.power || 1) > 1 ? `<span class="cxa-pow">⚡ x${toBn(c.power)} POWER</span>` : ''}<span class="cxa-st ${c.published ? 'on' : ''}">${c.published ? '● LIVE' : '○ লুকানো'}</span></div>
+        <h3>${esc(c.name)}</h3><p class="small muted">${c.gender === 'f' ? '♀ HEROINE' : '♂ HERO'}${c.desc ? ` · ${esc(c.desc)}` : ''}</p>
+        <div class="cxa-nums"><span><b>💎 ${toBn(c.unlock || 0)}</b><small>UNLOCK</small></span><span><b>💎 ${toBn(total(c))}</b><small>LV.২০ পর্যন্ত মোট</small></span><span><b>+${toBn((c.bonusPer || 0) * (c.power || 1))}%</b><small>BONUS / LV</small></span><span><b>${toBn((c.hintMax || 0) * (c.power || 1))}</b><small>HINTS @LV.২০</small></span></div>
+        <button class="btn small" data-ed="${esc(c.id)}">${ic('edit')} এডিট</button></div></article>`;
+  v.innerHTML = `<div class="card cxa-help"><h3 style="margin-top:0">${ic('user')} গেমের ক্যারেক্টার</h3>
     <p class="small"><b>নিয়ম:</b> ক্যারেক্টার জেম দিয়ে আনলক হয় (লেভেল ১), তারপর প্রতিটা লেভেল জেম দিয়ে কেনা, ২০ পর্যন্ত। প্রতি লেভেলের নিজের ছবি আর নাম থাকে — প্রতি লেভেলে চোখে পড়ার মতো বদল দিন। লেভেল ৫-এ ১ম ক্ষমতা, ১০-এ ২য়, ১৫-এ সুপার মোড, ২০-এ জাগরণ (+৫% বোনাস, +১ হিন্ট)।</p>
-    <p class="small"><b>দাম:</b> বিরল ক্যারেক্টার ৫০০ জেমে আনলক, বাকি ১৯ লেভেলে মোট ৪,৯৬০ — দিনে ৬০টা MCQ করা ছাত্রের প্রায় ৩ মাস। সাধারণ ৬০%, কিংবদন্তি দেড় গুণ। বিরলতা বাছলে দাম নিজে বসে যায়।</p>
+    <p class="small"><b>দাম:</b> LEGENDARY ক্যারেক্টার ৫০০ জেমে UNLOCK, বাকি ১৯ লেভেলে মোট ৪,৯৬০ — দিনে ৬০টা MCQ করা ছাত্রের প্রায় ৩ মাস। EPIC ৬০%, MYTHIC দেড় গুণ (POWER x4 দিলে সবসময় MYTHIC দেখায়)। TIER বাছলে দাম নিজে বসে যায়।</p>
     <p class="small muted">ছবি: ৩:৪ মাপের (যেমন ৮৬৪×১১৫২) পুরো শরীরের ছবি, অন্ধকার বা স্বচ্ছ ব্যাকগ্রাউন্ড। ছেলে আর মেয়ে দুই ধরনের ক্যারেক্টার রাখুন।</p>
     <button class="btn" id="chNew">${ic('plus')} নতুন ক্যারেক্টার</button></div>
-    <div id="chList">${list.length ? list.map((c) => `<div class="card row-between"><div><b>${esc(c.name)}</b> <span class="chip">${esc((RARITY.find((r) => r[0] === c.rarity) || RARITY[0])[1])}</span> <span class="chip">${c.gender === 'f' ? 'মেয়ে' : 'ছেলে'}</span> ${c.published ? '<span class="chip ok">চালু</span>' : '<span class="chip">লুকানো</span>'}${c.base ? ' <span class="chip">ছবি সাইটের সাথে</span>' : ''}<br><span class="small muted">আনলক ${toBn(c.unlock || 0)} · মোট লেভেলের দাম ${toBn((c.cost || []).reduce((a, x) => a + x, 0))} জেম · লেভেলপ্রতি ${toBn(c.bonusPer || 0)}% · সর্বোচ্চ হিন্ট ${toBn(c.hintMax || 0)}</span></div><button class="btn small ghost" data-ed="${esc(c.id)}">এডিট</button></div>`).join('') : '<div class="card muted">এখনো কোনো ক্যারেক্টার নেই।</div>'}</div>
+    <div id="chList" class="cxa-list">${list.length ? list.map(card).join('') : '<div class="card muted">এখনো কোনো ক্যারেক্টার নেই।</div>'}</div>
     <div id="chEd"></div>`;
+  // an uploaded character's first and last look (pictures kept in charArt)
+  $$('[data-pic]', v).forEach(async (el) => {
+    if (el.style.backgroundImage) return;
+    const [id, l] = el.dataset.pic.split('|');
+    const x = await S.getOne('charArt', `${id}_${l}`).catch(() => null);
+    if (x && x.img) el.style.backgroundImage = `url('${x.img}')`;
+  });
   $('#chNew', v).onclick = () => edit(v, S, { ...DEF, id: S.newId('characters') }, true);
   $$('[data-ed]', v).forEach((b) => { b.onclick = () => edit(v, S, { ...DEF, ...list.find((x) => x.id === b.dataset.ed) }, false); });
 }
@@ -39,7 +58,7 @@ async function edit(v, S, c, isNew) {
   const num = (id, label, val, min, max) => `<label class="field"><span>${label}</span><input id="${id}" type="number" min="${min}" max="${max}" value="${val}"></label>`;
   box.innerHTML = `<div class="card"><h3 style="margin-top:0">${isNew ? 'নতুন ক্যারেক্টার' : `এডিট: ${esc(c.name)}`}</h3>
     <div class="form-row3"><label class="field"><span>নাম</span><input id="cN" maxlength="40" value="${esc(c.name)}"></label>
-      <label class="field"><span>বিরলতা</span><select id="cR">${RARITY.map(([k, n]) => `<option value="${k}" ${c.rarity === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <label class="field"><span>TIER (বিরলতা)</span><select id="cR">${RARITY.map(([k, n]) => `<option value="${k}" ${c.rarity === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="field"><span>ধরন</span><select id="cG"><option value="m" ${c.gender === 'f' ? '' : 'selected'}>ছেলে</option><option value="f" ${c.gender === 'f' ? 'selected' : ''}>মেয়ে</option></select></label></div>
     <label class="field"><span>ছোট পরিচয় (ঐচ্ছিক)</span><input id="cD" maxlength="140" value="${esc(c.desc || '')}"></label>
     <div class="form-row3">${num('cU', 'আনলকের দাম (জেম)', c.unlock, 0, 100000)}${num('cB', 'লেভেলপ্রতি বোনাস (%)', c.bonusPer, 0, 5)}${num('cH', 'সর্বোচ্চ হিন্ট (প্রতি ১০০ প্রশ্নে, লেভেল ২০-এ)', c.hintMax, 0, 6)}</div>

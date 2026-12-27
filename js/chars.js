@@ -1,18 +1,21 @@
-// The game's characters for a student (#/battle/chars): the one worn in a big showcase with its look of this
-// level, the next look, the road of all 20 levels, the four pieces of gear, the milestones, the daily gift,
-// the week's missions and a card to share. The rules and the gems: functions/chars.js.
+// The game's characters for a student (#/battle/chars), as a game's character select: the one on show with its
+// look of this level and its stats, the other heroes, the milestones, the skills, the gear, the 20-level road,
+// the daily drop, the week's missions and a card to share. The rules and the gems: functions/chars.js.
+// Game words stay in English on purpose (EPIC, LEGENDARY, LEVEL UP …): students know them from their games.
 import { $, $$, esc, toBn, toast } from './ui.js';
 import { sound } from './sound.js';
 
-const RARE = { common: ['সাধারণ', '#94a3b8'], rare: ['বিরল', '#38bdf8'], legend: ['কিংবদন্তি', '#f59e0b'] };
-const SKILL = { time: ['⏱', 'বাড়তি সময়', '+৩০ সেকেন্ড প্রশ্ন ধরে রাখা, 1v1-এ আরেকবার +১০ সে.'], shield: ['🛡️', 'শিল্ড', 'খেলায় একটা ভুল মাফ'], sharp: ['🎯', 'তীক্ষ্ণ', 'প্রতি খেলায় +১ হিন্ট'] };
+// rarity as games call it; a character with power 4 is MYTHIC whatever its rarity
+const TIER = { common: ['EPIC', '#a855f7'], rare: ['LEGENDARY', '#f59e0b'], legend: ['MYTHIC', '#ef4444'] };
+const tierOf = (c) => (c.power >= 4 ? TIER.legend : TIER[c.rarity] || TIER.common);
+const SKILL = { time: ['⏱', 'TIME WARP', 'প্রশ্ন ধরে রাখার সময় +৩০ সে., 1v1-এ আরেকবার +১০ সে.'], shield: ['🛡️', 'IRON SHIELD', 'খেলায় একটা ভুল মাফ'], sharp: ['🎯', 'SHARP EYE', 'প্রতি খেলায় +১ হিন্ট'] };
 const GEAR = {
-  watch: ['⌚', 'ঘড়ি', (n) => `প্রশ্ন ধরে রাখার সময় +${toBn(n * 3)} সে.${n >= 5 ? ' · 1v1-এ আরেকবার +১০ সে.' : ''}`],
-  glass: ['👓', 'চশমা', (n) => `প্রতি ১০০ প্রশ্নে +${toBn(Math.floor(n / 3))} হিন্ট (লেভেল ৩, ৬, ৯-এ বাড়ে)`],
-  armor: ['🛡️', 'বর্ম', (n) => `প্রতি খেলায় ${toBn(n >= 2 ? Math.floor((n + 2) / 4) : 0)}টি ভুল মাফ (লেভেল ২, ৬, ১০-এ বাড়ে)`],
-  boots: ['👟', 'জুতা', (n) => `খেলার জেমে +${toBn(n)}% বোনাস`],
+  watch: ['⌚', 'CHRONO WATCH', (n) => `প্রশ্ন ধরে রাখার সময় +${toBn(n * 3)} সে.${n >= 5 ? ' · 1v1-এ আরেকবার +১০ সে.' : ''}`],
+  glass: ['👓', 'VISOR', (n) => `প্রতি ১০০ প্রশ্নে +${toBn(Math.floor(n / 3))} হিন্ট (লেভেল ৩, ৬, ৯-এ বাড়ে)`],
+  armor: ['🛡️', 'ARMOR', (n) => `প্রতি খেলায় ${toBn(n >= 2 ? Math.floor((n + 2) / 4) : 0)}টি ভুল মাফ (লেভেল ২, ৬, ১০-এ বাড়ে)`],
+  boots: ['👟', 'BOOTS', (n) => `খেলার জেমে +${toBn(n)}% বোনাস`],
 };
-const MILES = [[5, '১ম ক্ষমতা'], [10, '২য় ক্ষমতা'], [15, '💥 সুপার মোড'], [20, '👑 জাগরণ']];
+const MILES = [[5, 'SKILL 1'], [10, 'SKILL 2'], [15, 'SUPER MODE'], [20, 'AWAKEN']];
 const pad = (n) => String(n).padStart(2, '0');
 
 // the catalog and the pictures (one a level), kept while the app is open
@@ -40,6 +43,9 @@ export function fillPics(S, root) {
 }
 export const chAttr = (ch) => (ch && ch.lvl > 0 ? ` data-ch="${esc(ch.id)}|${ch.lvl}"` : '');
 
+// a stat as a bar, like a game's character screen
+const stat = (label, val, shown, max, hint) => `<div class="cx-stat" title="${esc(hint)}"><span>${label}</span><i><u style="width:${Math.max(3, Math.min(100, (val / max) * 100))}%"></u></i><b>${shown}</b></div>`;
+
 export async function charPage(root, ctx, here) {
   let v;
   let sel = ''; // the character on show (the one worn, or one looked at)
@@ -47,45 +53,76 @@ export async function charPage(root, ctx, here) {
   if (!(await load({ do: 'charList' })) || !here()) return;
   const draw = () => {
     const c = v.chars.find((x) => x.id === sel) || v.chars.find((x) => x.id === v.equip) || v.chars[0];
-    if (!c) { root.innerHTML = '<div class="ch-page"><div class="ch-hero ch-empty"><h1>শিগগিরই নতুন ক্যারেক্টার আসছে!</h1></div><a class="btn ghost block" href="#/battle">← গেম জোন</a></div>'; return; }
+    if (!c) { root.innerHTML = '<div class="ch-page"><div class="cx-hero cx-empty"><h1>NEW HEROES COMING SOON</h1><p>শিগগিরই নতুন ক্যারেক্টার আসছে!</p></div><a class="btn ghost block" href="#/battle">← গেম জোন</a></div>'; return; }
     sel = c.id;
-    const [rn, rc] = RARE[c.rarity] || RARE.common;
+    const [tier, rc] = tierOf(c);
     const owned = c.lvl > 0;
     const L = Math.max(1, c.lvl);
-    const look = (l) => c.looks[l - 1] || `লেভেল ${toBn(l)}`;
+    const look = (l) => c.looks[l - 1] || `LEVEL ${l}`;
     const nextMile = MILES.find(([m]) => m > c.lvl);
     const k = c.kit;
-    const skills = [c.skill1, c.skill2].map((s, i) => ({ s, on: c.lvl >= (i ? 10 : 5) }));
-    root.innerHTML = `<div class="ch-page" style="--rc:${rc}">
-      <div class="ch-wallet"><span>💎 <b>${toBn(v.balance)}</b> জেম</span><span>🔷 <b>${toBn(v.shard)}</b> জ্ঞান-শার্ড</span><span>⭐ <b>${toBn(v.star)}</b> তারকা-শার্ড</span></div>
-      ${v.chars.length > 1 ? `<div class="ch-pick">${v.chars.map((x) => `<button type="button" class="${x.id === c.id ? 'on' : ''}" data-sel="${esc(x.id)}" style="--rc:${(RARE[x.rarity] || RARE.common)[1]}"><i${chAttr({ id: x.id, lvl: Math.max(1, x.lvl) })} class="${x.lvl ? '' : 'locked'}"></i><span>${esc(x.name)}</span><small>${x.lvl ? `লেভেল ${toBn(x.lvl)}` : '🔒'}</small></button>`).join('')}</div>` : ''}
-      <section class="ch-hero">
-        <div class="ch-stage ${c.lvl >= 20 ? 'awake' : ''} ${owned ? '' : 'locked'}"><div class="ch-big"${chAttr({ id: c.id, lvl: L })}></div><span class="ch-lv">LV. ${toBn(L)}</span></div>
-        <div class="ch-info"><span class="ch-rare">${rn} · ${c.gender === 'f' ? 'মেয়ে' : 'ছেলে'}${c.lvl >= 20 ? ' · 👑 জাগ্রত' : ''}</span>${c.power > 1 ? `<span class="ch-power">⚡ ${toBn(c.power)}× শক্তি — সব সুবিধা ${toBn(c.power)} গুণ</span>` : ''}<h1>${esc(c.name)}</h1><p class="ch-look">${esc(look(L))}</p>${c.desc ? `<p class="small muted">${esc(c.desc)}</p>` : ''}
-          <ul class="ch-pow"><li><b>💎 +${toBn(owned ? c.bonus : c.bonusPer)}%</b><span>${owned ? 'খেলার জেমে বোনাস' : 'লেভেল ১-এ জেম বোনাস'}</span></li><li><b>💡 ${toBn(c.per100)}</b><span>হিন্ট / ১০০ প্রশ্ন</span></li><li><b>🛡️ ${toBn(k.shields)}</b><span>ভুল মাফ / খেলা</span></li></ul>
-          <div class="ch-miles">${MILES.map(([m, t]) => `<span class="${c.lvl >= m ? 'got' : ''}"><b>${toBn(m)}</b>${t}</span>`).join('')}</div>
-          <div class="ch-btns">${!owned ? `<button type="button" class="sq-btn hot big" id="chUnlock">🔓 আনলক করো · 💎 ${toBn(c.unlock)}</button>`
-            : `${c.lvl < 20 ? `<button type="button" class="sq-btn hot big" id="chLevel">⬆ লেভেল ${toBn(c.lvl + 1)} · 💎 ${toBn(c.next)}</button>` : ''}${c.id !== v.equip ? '<button type="button" class="sq-btn line" id="chWear">পরো</button>' : '<span class="chip ok">পরানো আছে</span>'}<button type="button" class="sq-btn line" id="chShare">ছবি শেয়ার</button>`}</div>
-          ${owned && nextMile ? `<p class="ch-goal">🎯 আর ${toBn(nextMile[0] - c.lvl)} লেভেল পরে: <b>${nextMile[1]}</b></p>` : ''}</div>
-        ${owned && c.lvl < 20 ? `<div class="ch-next"><small>পরের লুক</small><div class="ch-mini"${chAttr({ id: c.id, lvl: c.lvl + 1 })}></div><b>${esc(look(c.lvl + 1))}</b></div>` : ''}
+    const P = c.power || 1;
+    const skills = [c.skill1, c.skill2].map((s, i) => ({ s, on: c.lvl >= (i ? 10 : 5), at: i ? 10 : 5 }));
+    root.innerHTML = `<div class="ch-page cx" style="--rc:${rc}">
+      <div class="cx-wallet"><span>💎 <b>${toBn(v.balance)}</b><small>GEMS</small></span><span>🔷 <b>${toBn(v.shard)}</b><small>SHARDS</small></span><span>⭐ <b>${toBn(v.star)}</b><small>STAR SHARDS</small></span></div>
+      ${v.chars.length > 1 ? `<div class="cx-roster">${v.chars.map((x) => { const [t, col] = tierOf(x); return `<button type="button" class="${x.id === c.id ? 'on' : ''} ${x.lvl ? '' : 'locked'}" data-sel="${esc(x.id)}" style="--rc:${col}"><i${chAttr({ id: x.id, lvl: Math.max(1, x.lvl) })}></i><span>${esc(x.name)}</span><small>${t} · ${x.lvl ? `LV.${toBn(x.lvl)}` : '🔒'}</small></button>`; }).join('')}</div>` : ''}
+      <section class="cx-hero">
+        <div class="cx-art ${c.lvl >= 20 ? 'awake' : ''} ${owned ? '' : 'locked'}">
+          <div class="cx-glow"></div><div class="cx-img"${chAttr({ id: c.id, lvl: L })}></div>
+          <span class="cx-tier">${tier}</span><span class="cx-lv"><small>LV</small>${toBn(L)}</span>
+          ${owned && c.lvl < 20 ? `<div class="cx-next"><small>NEXT LOOK</small><div class="cx-mini"${chAttr({ id: c.id, lvl: c.lvl + 1 })}></div><b>${esc(look(c.lvl + 1))}</b></div>` : ''}
+        </div>
+        <div class="cx-info">
+          <div class="cx-tags"><span class="cx-chip">${c.gender === 'f' ? '♀ HEROINE' : '♂ HERO'}</span>${P > 1 ? `<span class="cx-chip hot">⚡ x${toBn(P)} POWER</span>` : ''}${c.lvl >= 20 ? '<span class="cx-chip gold">👑 AWAKENED</span>' : ''}${c.id === v.equip && owned ? '<span class="cx-chip ok">✔ EQUIPPED</span>' : ''}</div>
+          <h1 class="cx-name">${esc(c.name)}</h1>
+          <p class="cx-look">${esc(look(L))}</p>
+          ${c.desc ? `<p class="cx-desc">${esc(c.desc)}</p>` : ''}
+          <div class="cx-stats">
+            ${stat('GEM BONUS', owned ? c.bonus : c.bonusPer * P, `+${toBn(owned ? c.bonus : c.bonusPer * P)}%`, 100, 'খেলায় জেতা জেমে বাড়তি')}
+            ${stat('HINTS', c.per100, `${toBn(c.per100)}/১০০`, 20, 'প্রতি ১০০ প্রশ্নে কতটা ভুল অপশন কাটা যাবে')}
+            ${stat('SHIELDS', k.shields, toBn(k.shields), 12, 'প্রতি খেলায় কতটা ভুল মাফ')}
+            ${stat('POWER', P, `x${toBn(P)}`, 4, 'সব সুবিধা কত গুণ')}
+          </div>
+          <div class="cx-track">${MILES.map(([m, t]) => `<span class="${c.lvl >= m ? 'got' : ''}"><i>${toBn(m)}</i><small>${t}</small></span>`).join('')}<u style="width:${Math.min(100, ((L - 1) / 19) * 100)}%"></u></div>
+          <div class="cx-btns">${!owned ? `<button type="button" class="cx-btn" id="chUnlock">UNLOCK <em>💎 ${toBn(c.unlock)}</em></button>`
+            : `${c.lvl < 20 ? `<button type="button" class="cx-btn" id="chLevel">LEVEL UP → ${toBn(c.lvl + 1)} <em>💎 ${toBn(c.next)}</em></button>` : '<span class="cx-max">MAX LEVEL 👑</span>'}${c.id !== v.equip ? '<button type="button" class="cx-btn line" id="chWear">EQUIP</button>' : ''}<button type="button" class="cx-btn line" id="chShare">SHARE</button>`}</div>
+          ${owned && nextMile ? `<p class="cx-goal">🎯 আর ${toBn(nextMile[0] - c.lvl)} লেভেল পরে: <b>${nextMile[1]}</b></p>` : ''}
+        </div>
       </section>
-      <section class="gz-panel"><h3>বিশেষ ক্ষমতা</h3><div class="ch-skills">${skills.map(({ s, on }, i) => `<div class="${on ? 'on' : ''}"><b>${SKILL[s][0]} ${SKILL[s][1]}</b><small>${SKILL[s][2]}</small><em>${on ? '✓ চালু' : `লেভেল ${toBn(i ? 10 : 5)}-এ খুলবে`}</em></div>`).join('')}<div class="${c.lvl >= 15 ? 'on' : ''}"><b>💥 সুপার মোড</b><small>টানা ৫টা ঠিক হলে পরের ৩টা ঠিক উত্তরে দ্বিগুণ পয়েন্ট (1v1) বা +১ জেম করে (স্কোয়াড)</small><em>${c.lvl >= 15 ? '✓ চালু' : 'লেভেল ১৫-এ খুলবে'}</em></div></div></section>
-      ${owned ? `<section class="gz-panel"><h3>গিয়ার <small>· ক্যারেক্টারের লেভেলের অর্ধেক পর্যন্ত (এখন ${toBn(c.gearCap)})</small></h3><div class="ch-gear">${Object.entries(GEAR).map(([g, [icn, name, eff]]) => { const n = c.gear[g]; const nx = c.gearNext[g]; return `<div class="ch-g"><span class="ch-g-ic">${icn}</span><b>${name} <em>লেভেল ${toBn(n)}/১০</em></b><i class="ch-bar"><u style="width:${n * 10}%"></u></i><small>${eff(n)}</small>${nx ? `<button type="button" class="sq-btn line" data-gear="${g}" ${n >= c.gearCap ? 'disabled' : ''}>${n >= c.gearCap ? 'ক্যারেক্টারের লেভেল বাড়াও' : `⬆ 🔷 ${toBn(nx.shard)} · 💎 ${toBn(nx.gems)}${nx.star ? ` · ⭐ ${toBn(nx.star)}` : ''}`}</button>` : '<span class="chip ok">সর্বোচ্চ</span>'}</div>`; }).join('')}</div><p class="small muted">🔷 জ্ঞান-শার্ড আসে প্রশ্ন ঠিক করে: খেলায় প্রতিটা ঠিক উত্তরে ১টা, প্র্যাকটিসে প্রতি ২টা জেমে ১টা। ⭐ তারকা-শার্ড আসে মিশন, স্কোয়াড জয় আর ৭ দিনের টানা উপহারে।</p></section>` : ''}
-      <section class="gz-panel"><h3>২০ লেভেলের রোডম্যাপ</h3><div class="ch-road">${Array.from({ length: 20 }, (_, i) => i + 1).map((l) => `<div class="ch-step ${c.lvl >= l ? 'got' : ''} ${l === c.lvl ? 'now' : ''} ${l % 5 === 0 ? 'mile' : ''}"><div class="ch-thumb"${chAttr({ id: c.id, lvl: l })}></div><b>LV. ${toBn(l)}</b><small>${esc(look(l))}</small><em>${l === 1 ? `💎 ${toBn(c.unlock)}` : `💎 ${toBn(c.cost[l - 2])}`}</em></div>`).join('')}</div></section>
-      <section class="gz-panel ch-daily"><div><b>🎁 আজকের উপহার</b><small>${v.daily.got ? `নেওয়া হয়েছে · টানা ${toBn(v.daily.streak)} দিন` : `আজ ${toBn(10 * Math.min(7, v.daily.streak + 1))}টি জ্ঞান-শার্ড${v.daily.streak + 1 >= 7 ? ' + ১ তারকা-শার্ড' : ''} · টানা নিলে বাড়ে`}</small></div>${v.daily.got ? '<span class="chip ok">✓</span>' : '<button type="button" class="sq-btn hot" id="chGift">নাও</button>'}</section>
-      <section class="gz-panel"><h3>এই সপ্তাহের মিশন</h3>${v.missions.map((m) => `<div class="bt-mis ${m.done ? 'got' : ''}"><span class="grow"><b>${m.done ? '✅ ' : ''}${esc(m.label)}</b><i class="ch-bar"><u style="width:${(m.have / m.goal) * 100}%"></u></i></span><em>${toBn(m.have)}/${toBn(m.goal)}<br>+${toBn(m.star)} ⭐</em></div>`).join('')}</section>
+      <section class="gz-panel cx-sec"><h3>SKILLS</h3><div class="ch-skills">${skills.map(({ s, on, at }) => `<div class="${on ? 'on' : ''}"><b>${SKILL[s][0]} ${SKILL[s][1]}</b><small>${SKILL[s][2]}${P > 1 ? ` · x${toBn(P)}` : ''}</small><em>${on ? '✔ ACTIVE' : `🔒 LV.${toBn(at)}`}</em></div>`).join('')}<div class="${c.lvl >= 15 ? 'on' : ''}"><b>💥 SUPER MODE</b><small>টানা ৫টা ঠিক হলে পরের ৩টা ঠিক উত্তরে দ্বিগুণ পয়েন্ট (1v1) বা +১ জেম করে (স্কোয়াড)</small><em>${c.lvl >= 15 ? '✔ ACTIVE' : '🔒 LV.১৫'}</em></div></div></section>
+      ${owned ? `<section class="gz-panel cx-sec"><h3>GEAR <small>· ক্যারেক্টারের লেভেলের অর্ধেক পর্যন্ত (এখন ${toBn(c.gearCap)})</small></h3><div class="ch-gear">${Object.entries(GEAR).map(([g, [icn, name, eff]]) => { const n = c.gear[g]; const nx = c.gearNext[g]; return `<div class="ch-g"><span class="ch-g-ic">${icn}</span><b>${name} <em>LV.${toBn(n)}/১০</em></b><i class="ch-bar"><u style="width:${n * 10}%"></u></i><small>${eff(n)}</small>${nx ? `<button type="button" class="sq-btn line" data-gear="${g}" ${n >= c.gearCap ? 'disabled' : ''}>${n >= c.gearCap ? 'আগে ক্যারেক্টারের LEVEL UP' : `UPGRADE · 🔷 ${toBn(nx.shard)} · 💎 ${toBn(nx.gems)}${nx.star ? ` · ⭐ ${toBn(nx.star)}` : ''}`}</button>` : '<span class="chip ok">MAX</span>'}</div>`; }).join('')}</div><p class="small muted">🔷 SHARDS আসে প্রশ্ন ঠিক করে: খেলায় প্রতিটা ঠিক উত্তরে ১টা, প্র্যাকটিসে প্রতি ২টা জেমে ১টা। ⭐ STAR SHARDS আসে মিশন, স্কোয়াড জয় আর ৭ দিনের টানা ডেইলি ড্রপে।</p></section>` : ''}
+      <section class="gz-panel cx-sec"><h3>ROADMAP · LV.১ → ২০</h3><div class="ch-road">${Array.from({ length: 20 }, (_, i) => i + 1).map((l) => `<div class="ch-step ${c.lvl >= l ? 'got' : ''} ${l === c.lvl ? 'now' : ''} ${l % 5 === 0 ? 'mile' : ''}"><div class="ch-thumb"${chAttr({ id: c.id, lvl: l })}></div><b>LV.${toBn(l)}</b><small>${esc(look(l))}</small><em>💎 ${toBn(l === 1 ? c.unlock : c.cost[l - 2])}</em></div>`).join('')}</div></section>
+      <section class="gz-panel ch-daily cx-sec"><div><b>🎁 DAILY DROP</b><small>${v.daily.got ? `নেওয়া হয়েছে · STREAK ${toBn(v.daily.streak)}` : `আজ ${toBn(10 * Math.min(7, v.daily.streak + 1))}টি SHARDS${v.daily.streak + 1 >= 7 ? ' + ১ STAR SHARD' : ''} · টানা নিলে বাড়ে`}</small></div>${v.daily.got ? '<span class="chip ok">✔</span>' : '<button type="button" class="cx-btn sm" id="chGift">CLAIM</button>'}</section>
+      <section class="gz-panel cx-sec"><h3>WEEKLY MISSIONS</h3>${v.missions.map((m) => `<div class="bt-mis ${m.done ? 'got' : ''}"><span class="grow"><b>${m.done ? '✅ ' : ''}${esc(m.label)}</b><i class="ch-bar"><u style="width:${(m.have / m.goal) * 100}%"></u></i></span><em>${toBn(m.have)}/${toBn(m.goal)}<br>+${toBn(m.star)} ⭐</em></div>`).join('')}</section>
       <a class="btn ghost block" href="#/battle">← গেম জোন</a></div>`;
     fillPics(ctx.S, root);
-    const run = async (d, done) => { if (await load(d)) { if (done) { toast(done, 'ok'); sound('win'); } draw(); } };
+    const run = async (d, done, big) => {
+      if (!(await load(d))) return;
+      if (done) { toast(done, 'ok'); sound('win'); }
+      draw();
+      if (big) celebrate(root, ctx, big);
+    };
     $$('[data-sel]', root).forEach((b) => { b.onclick = () => { sel = b.dataset.sel; draw(); }; });
-    if ($('#chUnlock')) $('#chUnlock').onclick = () => run({ do: 'charUnlock', char: c.id }, `${c.name} তোমার!`);
-    if ($('#chLevel')) $('#chLevel').onclick = () => run({ do: 'charLevel', char: c.id }, `লেভেল ${toBn(c.lvl + 1)}: ${look(c.lvl + 1)}!`);
-    if ($('#chWear')) $('#chWear').onclick = () => run({ do: 'charEquip', char: c.id }, 'পরানো হয়েছে');
-    if ($('#chGift')) $('#chGift').onclick = () => run({ do: 'charGift' }, 'উপহার নেওয়া হয়েছে');
+    if ($('#chUnlock')) $('#chUnlock').onclick = () => run({ do: 'charUnlock', char: c.id }, `${c.name} তোমার!`, { title: 'UNLOCKED!', id: c.id, lvl: 1, sub: look(1) });
+    if ($('#chLevel')) $('#chLevel').onclick = () => run({ do: 'charLevel', char: c.id }, '', { title: `LEVEL ${c.lvl + 1}!`, id: c.id, lvl: c.lvl + 1, sub: look(c.lvl + 1) });
+    if ($('#chWear')) $('#chWear').onclick = () => run({ do: 'charEquip', char: c.id }, 'EQUIPPED');
+    if ($('#chGift')) $('#chGift').onclick = () => run({ do: 'charGift' }, 'DAILY DROP নেওয়া হয়েছে');
     if ($('#chShare')) $('#chShare').onclick = () => shareCard(ctx, c);
-    $$('[data-gear]', root).forEach((b) => { b.onclick = () => run({ do: 'charGear', char: c.id, gear: b.dataset.gear }, `${GEAR[b.dataset.gear][1]} উন্নত হয়েছে!`); });
+    $$('[data-gear]', root).forEach((b) => { b.onclick = () => run({ do: 'charGear', char: c.id, gear: b.dataset.gear }, `${GEAR[b.dataset.gear][1]} UPGRADED!`); });
   };
   draw();
+}
+
+// the moment of a new level: the new look, large, for a second and a half
+async function celebrate(root, ctx, x) {
+  const el = document.createElement('div');
+  el.className = 'cx-boom';
+  el.innerHTML = `<div class="cx-boom-in"><div class="cx-boom-img"${chAttr({ id: x.id, lvl: x.lvl })}></div><b>${esc(x.title)}</b><small>${esc(x.sub || '')}</small></div>`;
+  document.body.appendChild(el);
+  fillPics(ctx.S, el);
+  el.onclick = () => el.remove();
+  setTimeout(() => el.classList.add('out'), 1700);
+  setTimeout(() => el.remove(), 2200);
 }
 
 // a card of the character to keep or share
@@ -97,13 +134,13 @@ async function shareCard(ctx, c) {
   const font = "'Hind Siliguri', 'Noto Sans Bengali', sans-serif";
   try { await document.fonts.load(`700 60px ${font}`); } catch (e) { /* system font */ }
   g.fillStyle = '#0b1122'; g.fillRect(0, 0, 1080, 1350);
-  const rc = (RARE[c.rarity] || RARE.common)[1];
+  const [tier, rc] = tierOf(c);
   g.strokeStyle = rc; g.lineWidth = 14; g.strokeRect(40, 40, 1000, 1270);
   if (src) { const im = new Image(); im.crossOrigin = 'anonymous'; im.src = src; await new Promise((r) => { im.onload = r; im.onerror = r; }); const h = 860; const w = (im.width / (im.height || 1)) * h; if (im.width) g.drawImage(im, 540 - w / 2, 90, w, h); }
   const line = (t, y, size, color = '#fff') => { g.font = `700 ${size}px ${font}`; g.fillStyle = color; g.textAlign = 'center'; g.fillText(t, 540, y, 940); };
-  line(`${c.name} · LV. ${toBn(c.lvl)}`, 1030, 70);
-  line(`${c.looks[c.lvl - 1] || ''} · বোনাস ${toBn(c.bonus)}% · হিন্ট ${toBn(c.per100)}`, 1110, 40, rc);
-  line(`${ctx.name || ''} · Orbit Academy গেম জোন`, 1190, 36, '#cbd5ff');
+  line(`${c.name} · LV.${c.lvl}`, 1030, 70);
+  line(`${tier} · ${c.looks[c.lvl - 1] || ''} · BONUS +${c.bonus}% · HINTS ${c.per100}`, 1110, 38, rc);
+  line(`${ctx.name || ''} · Orbit Academy GAME ZONE`, 1190, 36, '#cbd5ff');
   line('orbitacademyonline.com', 1270, 32, '#ff9f1c');
   cv.toBlob(async (b) => {
     if (!b) return;

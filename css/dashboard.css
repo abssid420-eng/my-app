@@ -446,3 +446,29 @@ html[data-theme="dark"] .hr-verdict.bad { background: #3d1717; color: #ff9d9d; }
 html[data-theme="dark"] .hr-card, html[data-theme="dark"] .al-card { box-shadow: none; }
 html[data-theme="dark"] .al-row:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
 html[data-theme="dark"] .hr-top .pills.days button.on { box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.hr-grp .hr-kpi { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.hr-sec h4 { display: block; } .hr-sec h4 small { display: block; margin-top: 3px; }
+
+/* admin: game characters as a game's roster (js/admin-chars.js) */
+.cxa-list { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); margin: 16px 0; }
+.cxa-card { display: grid; grid-template-columns: 210px 1fr; gap: 18px; padding: 16px; border-radius: 20px; color: #e8ecff; position: relative; overflow: hidden;
+  background: radial-gradient(400px 220px at 0% 0%, color-mix(in srgb, var(--rc) 28%, transparent), transparent 70%), repeating-linear-gradient(135deg, rgba(255,255,255,.03) 0 2px, transparent 2px 14px), #0d1428;
+  border: 1px solid color-mix(in srgb, var(--rc) 45%, #222b45); box-shadow: 0 10px 30px rgba(13, 20, 40, .25); }
+.cxa-card.off { filter: saturate(.75); }
+.cxa-pics { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; }
+.cxa-pics > div { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; background: #141d35 center / cover no-repeat; box-shadow: 0 0 0 1px color-mix(in srgb, var(--rc) 50%, transparent); }
+.cxa-pics > div:last-child { box-shadow: 0 0 0 2px var(--rc), 0 0 22px color-mix(in srgb, var(--rc) 45%, transparent); }
+.cxa-pics span { position: absolute; left: 6px; top: 6px; padding: 2px 6px; border-radius: 5px; font-size: .62rem; font-weight: 900; letter-spacing: .08em; background: rgba(8,12,23,.85); }
+.cxa-pics em { font-style: normal; color: var(--rc); font-weight: 900; }
+.cxa-body { display: grid; align-content: start; gap: 8px; min-width: 0; }
+.cxa-body h3 { margin: 0; font-size: 1.45rem; color: #fff; }
+.cxa-body .small.muted { color: #9aa5c7; margin: 0; }
+.cxa-tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.cxa-tier { padding: 4px 12px; font-size: .7rem; font-weight: 900; letter-spacing: .16em; color: #fff; background: var(--rc); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.cxa-pow { padding: 4px 10px; font-size: .68rem; font-weight: 900; letter-spacing: .08em; color: #1a0b00; background: linear-gradient(90deg, #ff9f1c, #ef4444); border-radius: 6px; }
+.cxa-st { font-size: .72rem; font-weight: 800; color: #9aa5c7; } .cxa-st.on { color: #86efac; }
+.cxa-nums { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.cxa-nums span { padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.05); }
+.cxa-nums b { display: block; font-size: .98rem; color: #fff; } .cxa-nums small { font-size: .62rem; letter-spacing: .1em; color: #9aa5c7; font-weight: 800; }
+.cxa-body .btn { justify-self: start; }
+@media (max-width: 560px) { .cxa-card { grid-template-columns: 1fr; } .cxa-pics { max-width: 260px; } }

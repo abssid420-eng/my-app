@@ -97,8 +97,8 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
       <small><i></i>${r.left ? `আজ আরও ${toBn(r.left)}টি ম্যাচে র‍্যাঙ্ক বাড়বে` : 'আজকের র‍্যাঙ্ক ম্যাচ শেষ'} · প্রতি ম্যাচ ${price}</small>
     </section>
 
-    <a class="sq-entry ch-entry" href="#/battle/chars"><span class="sq-entry-ic">🧑‍🚀</span><span class="grow"><small>নতুন · ক্যারেক্টার</small><b>আমার ক্যারেক্টার</b><em>কেনো, সাজাও, লেভেল বাড়াও · জেম বোনাস আর হিন্ট</em></span><i>→</i></a>
-    <a class="sq-entry" href="#/battle/squad"><span class="sq-entry-ic">🎮</span><span class="grow"><small>নতুন · কাস্টম রুম</small><b>স্কোয়াড রুম — দল বনাম দল</b><em>১–৫ জন বনাম ১–৫ জন · জেম জেতো · সারা দেশের লিডারবোর্ড</em></span><i>→</i></a>
+    <a class="sq-entry ch-entry" href="#/battle/chars"><span class="sq-entry-ic">🧑‍🚀</span><span class="grow"><small>NEW · HEROES</small><b>MY HERO — আমার ক্যারেক্টার</b><em>UNLOCK · LEVEL UP · GEAR · SKILLS — জেম বোনাস আর হিন্ট</em></span><i>→</i></a>
+    <a class="sq-entry" href="#/battle/squad"><span class="sq-entry-ic">🎮</span><span class="grow"><small>NEW · CUSTOM ROOM</small><b>SQUAD ROOM — দল বনাম দল</b><em>১–৫ জন বনাম ১–৫ জন · জেম জেতো · সারা দেশের লিডারবোর্ড</em></span><i>→</i></a>
 
     <nav class="gz-chips" aria-label="একা নাকি দুইজন"><button type="button" data-chip="all" class="on">সব খেলা</button><button type="button" data-chip="solo">👤 সোলো (একা)</button><button type="button" data-chip="duo">👥 ডুও (দুইজন)</button></nav>
     ${dailyStrip(r.daily)}
