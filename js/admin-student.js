@@ -1,5 +1,6 @@
 // 👤 One student's full report for the admin: activity, progress by subject and chapter, exams,
 // courses, and a ready message for the guardian (edit, copy, WhatsApp or print).
+// The student sees the very same report of their own (env.self): only the admin's tools are left out.
 import { $, $$, esc, toBn, toast, modal, fmtDate, ic } from './ui.js';
 import { ORG } from './config.js';
 import { teamXpCard } from './engage.js';
@@ -16,18 +17,20 @@ const shortDay = (k) => `${toBn(+k.slice(8))}/${toBn(+k.slice(5, 7))}`;
 
 export async function studentReport(u, w, env) {
   if (!u) return;
-  const { S, chName, trackName, levelName, groupName, fmtTk, fmtDT, kindName } = env;
+  const { S, chName, trackName, levelName, groupName, fmtTk, fmtDT, kindName, self = false } = env;
   const md = modal('<div class="spinner"></div>', { wide: true });
   md.el.classList.add('sr');
   const x = md.el.querySelector('.modal-x');
   const xpBox = document.createElement('div'); // engagement, filled once and kept across redraws
   const span = daysBack(60);
   let prog; let tx; let daily; let courses;
-  const checked = S.verifyExam ? await S.verifyExam({ of: u.uid }).then((r) => r.tries).catch(() => []) : [];
+  // a student reads the checked marks and the day-by-day record only of their own, through the server
+  const own = self && S.verifyExam ? await S.verifyExam({ self: true, days: span }).catch(() => null) : null;
+  const checked = self ? (own ? own.tries : []) : S.verifyExam ? await S.verifyExam({ of: u.uid }).then((r) => r.tries).catch(() => []) : [];
   try {
     [prog, tx, daily, courses] = await Promise.all([
       S.getProgress(u.uid), S.myTx(u.uid).catch(() => []),
-      S.getDaily(span).catch(() => ({})), S.list('courses').catch(() => []),
+      self ? Promise.resolve((own && own.daily) || {}) : S.getDaily(span).catch(() => ({})), (self ? S.list('courses', 'published', true) : S.list('courses')).catch(() => []),
     ]);
   } catch (e) {
     md.el.querySelector('.spinner').outerHTML = `<p class="muted">তথ্য আনা যায়নি: ${esc(e.message)}</p>`;
@@ -144,12 +147,12 @@ export async function studentReport(u, w, env) {
         <p class="small">${ic('phone')} ${esc(u.phone || '—')} · ${ic('mail')} ${esc(u.email || '—')}${g ? ` · অভিভাবক: ${esc(g)}` : ''}</p>
         <p class="muted small">শেষ সক্রিয়: ${u.lastActive ? fmtDT(u.lastActive) : chapters[0] && chapters[0].last ? fmtDT(chapters[0].last) : '—'} · টানা ${toBn(streak.n || 0)} দিন (সেরা ${toBn(streak.best || 0)})</p></div></div>
     <div class="share-row sr-noprint">
-      ${wa ? `<a class="btn small" href="https://wa.me/88${esc(wa)}" target="_blank" rel="noopener">${ic('chat')} ছাত্রকে WhatsApp</a>` : ''}
-      ${u.phone ? `<a class="btn small ghost" href="tel:${esc(u.phone)}">${ic('phone')} কল</a>` : ''}
+      ${wa && !self ? `<a class="btn small" href="https://wa.me/88${esc(wa)}" target="_blank" rel="noopener">${ic('chat')} ছাত্রকে WhatsApp</a>` : ''}
+      ${u.phone && !self ? `<a class="btn small ghost" href="tel:${esc(u.phone)}">${ic('phone')} কল</a>` : ''}
       <button type="button" class="btn small ghost" data-go="guard">${ic('send')} অভিভাবককে জানান</button>
       <button type="button" class="btn small ghost" id="srPrint">${ic('download')} প্রিন্ট / PDF</button>
-      <button type="button" class="btn small ghost" id="srPw">${ic('lock')} নতুন পাসওয়ার্ড দিন</button>
-      <button type="button" class="btn small ghost" id="srUid">${ic('copy')} UID</button></div>
+      ${self ? '' : `<button type="button" class="btn small ghost" id="srPw">${ic('lock')} নতুন পাসওয়ার্ড দিন</button>
+      <button type="button" class="btn small ghost" id="srUid">${ic('copy')} UID</button>`}</div>
 
     <div class="sr-range sr-noprint">${[7, 30].map((n) => `<button type="button" data-n="${n}" class="${n === period ? 'on' : ''}">গত ${toBn(n)} দিন</button>`).join('')}</div>
     <div class="sr-verdict ${vt}"><b>${toBn(cur.active)}/${toBn(period)} দিন পড়েছে</b><span>${vtext}</span></div>
@@ -193,8 +196,8 @@ export async function studentReport(u, w, env) {
     // model test marks as the server worked them out (they cannot be changed from a browser)
     if (checked && checked.length) md.el.querySelector('.sr-range')?.insertAdjacentHTML('beforebegin', `<p class="small">${ic('check')} সার্ভারে চেক করা শেষ পরীক্ষা: ${checked.slice(0, 5).map((t) => `<b>${toBn(t.score)}/${toBn(t.n)}</b> (${fmtDate(t.at)})`).join(', ')}</p>`);
     $('[data-go]', md.el).onclick = () => $('#srGuard', md.el).scrollIntoView({ behavior: 'smooth' });
-    $('#srPw', md.el).onclick = () => newPassword(S, u);
-    $('#srUid', md.el).onclick = () => { navigator.clipboard.writeText(u.uid); toast('UID কপি হয়েছে', 'ok'); };
+    if ($('#srPw', md.el)) $('#srPw', md.el).onclick = () => newPassword(S, u);
+    if ($('#srUid', md.el)) $('#srUid', md.el).onclick = () => { navigator.clipboard.writeText(u.uid); toast('UID কপি হয়েছে', 'ok'); };
     $('#srCopy', md.el).onclick = () => { navigator.clipboard.writeText($('#srMsg', md.el).value); toast('মেসেজ কপি হয়েছে', 'ok'); };
     $('#srSend', md.el).onclick = () => {
       const n = $('#srPhone', md.el).value.replace(/\D/g, '').replace(/^88/, '');
@@ -210,7 +213,7 @@ export async function studentReport(u, w, env) {
     md.el.appendChild(xpBox);
   };
   draw();
-  teamXpCard(xpBox, { S, uid: u.uid });
+  teamXpCard(xpBox, { S, uid: u.uid, self });
 }
 
 // for a student who forgot the password: set a new one and send it to them

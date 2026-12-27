@@ -2339,7 +2339,7 @@ function renderProfile() {
         </div>
       </div>
       <div class="pf-stats"><span><b>${toBn(streakNow)}</b>দিনের ধারা</span><span><b>${toBn(acc)}%</b>সঠিক</span><span><b>${toBn(summary().passed)}</b>অধ্যায় শেষ</span></div>
-      <div class="row-end" style="margin-top:12px"><button class="btn small ghost light" id="pedit">${ic('edit')} প্রোফাইল এডিট</button></div>
+      <div class="row-end" style="margin-top:12px;gap:8px"><button class="btn small light" id="pReport">${ic('chart')} আমার পূর্ণ রিপোর্ট</button><button class="btn small ghost light" id="pedit">${ic('edit')} প্রোফাইল এডিট</button></div>
     </div>
 
     <div class="quick">
@@ -2430,6 +2430,19 @@ function renderProfile() {
   $('#pgoalN').onclick = editProfile;
   study.bindCountdown(() => renderProfile());
   $('#pedit').onclick = editProfile;
+  // the full report the admin sees of this student, the same for the student
+  $('#pReport').onclick = async () => {
+    const [{ studentReport }, w] = await Promise.all([import('./admin-student.js'), S.getWallet(user.uid).catch(() => null)]);
+    const tk = (n) => `৳${toBn(Math.round(n || 0))}`;
+    const dt = (t) => { if (!t) return ''; const d = new Date(t + 216e5); return `${fmtDate(t)} ${toBn(String(d.getUTCHours()).padStart(2, '0'))}:${toBn(String(d.getUTCMinutes()).padStart(2, '0'))}`; };
+    studentReport({ ...profile, uid: user.uid, email: profile.email || user.email || '' }, w, {
+      S, self: true, metas: index, fmtTk: tk, fmtDT: dt,
+      chName: (key) => { const l = findChapter(cur, key); return l ? `${l.subject.name} · ${l.chapter.name}` : key; },
+      levelName: (lv) => ((cur.levels || {})[lv] || {}).name || String(lv || '').toUpperCase(),
+      groupName: (g) => GROUPS[g] || '', trackName: (t) => (TRACKS[t] || {}).short || t,
+      kindName: { recharge: 'রিচার্জ', reward: 'পুরস্কার', refund: 'ফেরত', adjust: 'সংশোধন', plan: 'সাবস্ক্রিপশন', join: 'ক্যাম্পেইন', refer: 'রেফার পুরস্কার', cashback: 'ক্যাশব্যাক' },
+    });
+  };
   $('#pgoal').onclick = () => renderOnboarding(true);
   $('#pphone').onclick = () => renderPhoneStep(true);
   $('#pwa').onclick = () => go('#/whatsapp');

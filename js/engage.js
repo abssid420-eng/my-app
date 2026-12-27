@@ -78,10 +78,10 @@ function rewardsHtml(r) {
 }
 
 // the same picture inside the team's student report, with the message for the guardian
-export async function teamXpCard(el, { S, uid }) {
+export async function teamXpCard(el, { S, uid, self = false }) {
   if (!el || !S.engage) return;
   let r;
-  try { r = await S.engage({ of: uid }); } catch (e) { return; }
+  try { r = await S.engage(self ? {} : { of: uid }); } catch (e) { return; }
   const box = document.createElement('div');
   box.className = 'card sr-noprint';
   box.innerHTML = `<h3>${icon('target')} এনগেজমেন্ট: ${toBn(r.xp)} XP · লেভেল ${toBn(r.level.n)} (${r.level.tier})</h3>${pillarsHtml(r.pillars)}
