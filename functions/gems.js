@@ -1,5 +1,5 @@
 // অরবিট জেম: what a game costs. Gems come from studying (practice MCQ and model tests) or are bought
-// with wallet money (10 gems = ৳1). They never turn back into money. gems/{uid} is closed to browsers.
+// straight through the gateway (10 gems = ৳1; the wallet's own money buys only a plan). They never turn back into money. gems/{uid} is closed to browsers.
 const { HttpsError } = require('firebase-functions/v2/https');
 const xp = require('./xp');
 
@@ -156,7 +156,7 @@ async function summary(db, uid, cfg) {
   return { ...style(g), shop: Object.entries(SHOP).map(([id, x]) => ({ id, ...x })), on: !!cfg.onGems, winToday: (g.wins || {})[xp.dayOf(Date.now())] || 0, winCap: cfg.gemWinCap, winSolo: cfg.gemWinSolo, winDuel: cfg.gemWinDuel, balance: balanceOf(g), today, cap: cfg.gemDayCap, perMcq: cfg.gemPerMcq, perTest: cfg.gemPerTest, cost: cfg.gemCost, perTaka: cfg.gemPerTaka, packs: PACKS.map((taka) => ({ taka, gems: taka * cfg.gemPerTaka })), wallet: (w.balance || 0) + (w.bonus || 0), log: g.log || [] };
 }
 
-// gems for wallet money (the gift bonus is used first: it is only good for digital things)
+// gems for money just paid through the gateway for them
 async function buy(db, uid, cfg, taka) {
   if (!PACKS.includes(taka)) throw new HttpsError('invalid-argument', 'প্যাকটি পাওয়া যায়নি।');
   const gems = taka * cfg.gemPerTaka;

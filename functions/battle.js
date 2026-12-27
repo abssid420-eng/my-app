@@ -26,7 +26,7 @@ const tierOf = (rp) => {
   while (i + 1 < TIERS.length && rp >= TIERS[i + 1][1]) i += 1;
   return { i, name: TIERS[i][0], floor: TIERS[i][1], next: TIERS[i + 1] ? TIERS[i + 1][1] : 0, nextName: TIERS[i + 1] ? TIERS[i + 1][0] : '' };
 };
-// 100 for a right answer, up to 100 more for speed; the last question counts double
+// 100 for a right answer, up to 100 more for speed; the last two questions count one and a half times
 const points = (ok, ms, sec, last) => (ok ? (100 + Math.round(100 * Math.max(0, 1 - ms / (sec * 1000)))) * (last ? 1.5 : 1) : 0);
 const total = (p) => p.ans.reduce((a, x) => a + x.pts, 0);
 const rights = (p) => p.ans.filter((x) => x.ok).length;
@@ -34,6 +34,21 @@ const season = () => xp.dayOf(Date.now()).slice(0, 7);
 const blank = (uid, level, name) => ({ season: season(), uid, level, name, rp: 0, w: 0, l: 0, d: 0, streak: 0, best: 0, played: 0, perfect: 0, day: '', ranked: 0, vs: {}, mis: { play: 0, win: 0, right: 0, got: [] }, open: '', log: [] });
 
 const rankRef = (db, uid) => db.doc(`ranks/${season()}_${uid}`);
+// the season's best of one class, kept with every result (so the board never depends on how many play)
+const TOP_KEEP = 100;
+const topRef = (db, level) => db.doc(`rankTop/${season()}_${level}`);
+const byRank = (a, b) => b.rp - a.rp || b.w - a.w;
+const putTop = (list, r) => [...(list || []).filter((x) => x.uid !== r.uid), { uid: r.uid, name: r.name, rp: r.rp, w: r.w }].sort(byRank).slice(0, TOP_KEEP);
+// the first look in a season with no board yet: made once from the ranks themselves
+async function topOf(db, level) {
+  const ref = topRef(db, level);
+  const had = (await ref.get()).data();
+  if (had) return had.list || [];
+  const all = (await db.collection('ranks').where('season', '==', season()).where('level', '==', level).limit(3000).get()).docs.map((x) => x.data()).filter((x) => x.played > 0);
+  const list = all.map((x) => ({ uid: x.uid, name: x.name, rp: x.rp, w: x.w })).sort(byRank).slice(0, TOP_KEEP);
+  await ref.set({ list, at: Date.now() });
+  return list;
+}
 
 // one student's result goes into their rank (once: me.settled)
 async function settle(db, id, uid, cfg) {
@@ -65,6 +80,8 @@ async function judge(db, id, uid, cfg) {
     const other = otherId && b.players[otherId];
     if (!me || !other || me.settled || me.ans.length < b.qs.length || other.ans.length < b.qs.length) return null;
     const r = (await t.get(rRef)).data() || blank(uid, b.level, me.name);
+    const tRef = topRef(db, b.level);
+    const board = (await t.get(tRef)).data();
     const today = xp.dayOf(Date.now());
     if (r.day !== today) Object.assign(r, { day: today, ranked: 0, vs: {}, mis: { play: 0, win: 0, right: 0, got: [] } });
     const mine = total(me);
@@ -107,6 +124,8 @@ async function judge(db, id, uid, cfg) {
     r.log = [{ id, at: Date.now(), vs: other.name, mine, theirs, res, delta: delta + bonus, title: b.title }, ...(r.log || [])].slice(0, 10);
     me.settled = { res, delta, bonus, ranked, shield, comeback };
     t.set(rRef, r);
+    // a board not made yet this season is made from the ranks on the next look (topOf)
+    if (board) t.set(tRef, { list: putTop(board.list, r), at: Date.now() });
     t.update(ref, { players: b.players });
     return me.settled;
   });
@@ -228,8 +247,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     const now = await rank();
     const today = xp.dayOf(Date.now());
     const mis = now.day === today ? now.mis : { play: 0, win: 0, right: 0, got: [] };
-    const top = (await db.collection('ranks').where('season', '==', season()).limit(500).get()).docs.map((x) => x.data())
-      .filter((x) => x.level === level && x.played > 0).sort((a, b) => b.rp - a.rp || b.w - a.w);
+    const top = await topOf(db, level);
     const gem = await gems.summary(db, uid, cfg);
     return {
       gems: gem.on ? gem.balance : null, gemCost: gem.cost,
@@ -242,7 +260,8 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
       prizes: gem.on ? trophy.waiting(await trophy.list(db, uid)) : 0,
       // how far to the place just above
       above: (() => { const i = top.findIndex((x) => x.uid === uid); return i > 0 ? top[i - 1].rp - top[i].rp + 1 : 0; })(),
-      myPlace: top.findIndex((x) => x.uid === uid) + 1,
+      // -1: played this season but not among the best hundred
+      myPlace: top.findIndex((x) => x.uid === uid) + 1 || (now.played > 0 ? -1 : 0),
       speed: now.an ? Math.round(100 * Math.max(0, 1 - now.ms / now.an / ((now.sec || 20) * 1000))) : null,
       clutch: now.cn ? Math.round((100 * now.cr) / now.cn) : null,
     };
@@ -275,7 +294,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
           return true;
         });
         if (joined) {
-          await rankRef(db, uid).set({ ...r, name, level, open: w.id });
+          await rankRef(db, uid).set({ ...(await rank()), name, level, open: w.id });
           return view(db, w.id, uid);
         }
       }

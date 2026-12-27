@@ -24,7 +24,10 @@ function practised(progress, week, level) {
   if (wk.id !== week) return {};
   return Object.fromEntries(Object.entries(wk.q || {}).filter(([key]) => key.startsWith(`${level}_`)));
 }
-const count = (map) => Object.values(map).reduce((a, x) => a + x.length, 0);
+// MCQ practised this week, as the phone reports it: each question once, and never more than a real week can hold
+// (the count raises the leaderboard point, so a changed phone must not be able to make it up)
+const WEEK_MAX = 1400; // 200 a day
+const count = (map) => Math.min(WEEK_MAX, Object.values(map).reduce((a, x) => a + (Array.isArray(x) ? new Set(x.filter((id) => Number.isInteger(id) || (typeof id === 'string' && /^[\w.-]{1,60}$/.test(id)))).size : 0), 0));
 
 async function progressOf(db, uid) {
   const d = (await db.doc(`progress/${uid}`).get()).data() || {};

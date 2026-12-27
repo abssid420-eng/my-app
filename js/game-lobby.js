@@ -77,7 +77,7 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
       <div class="gz-podium">${step(second, 2)}${step(first, 1)}${step(third, 3)}</div>
       ${r.top.slice(3, 8).map((x, i) => `<div class="bt-row ${x.me ? 'me' : ''}"><em>${toBn(i + 4)}</em><span class="grow">${esc(x.name)}${x.me ? ' (তুমি)' : ''}</span><b>${toBn(x.rp)}</b></div>`).join('')}
       ${r.above ? `<p class="small center gz-above">ওপরের জনকে টপকাতে আর মাত্র ${toBn(r.above)} পয়েন্ট!</p>` : ''}
-      ${r.myPlace > 8 ? `<p class="small center">তোমার অবস্থান ${toBn(r.myPlace)} নম্বরে।</p>` : ''}</section>
+      ${r.myPlace > 8 ? `<p class="small center">তোমার অবস্থান ${toBn(r.myPlace)} নম্বরে।</p>` : r.myPlace === -1 ? '<p class="small center">তুমি এখন সেরা ১০০ জনের পরে — আরও জেতো, তালিকায় ওঠো!</p>' : ''}</section>
     ${r.log.length ? `<section class="gz-panel gz-log"><h3>আগের ম্যাচ</h3>${r.log.slice(0, 4).map((x) => `<a class="bt-row" href="#/battle/${esc(x.id)}"><em>${x.res === 'w' ? '🏆' : x.res === 'l' ? '✖' : '🤝'}</em><span class="grow">${esc(x.vs)}<small>${esc(x.title)}</small></span><b>${toBn(x.mine)}–${toBn(x.theirs)}</b></a>`).join('')}</section>` : ''}
   </aside>
 

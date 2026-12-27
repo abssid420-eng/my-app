@@ -289,7 +289,7 @@ async function result(root, ctx, v, here) {
       ${o && !o.ghost ? `<div class="pills">${REACT.map((x, i) => `<button type="button" data-react="${i}">${x}</button>`).join('')}</div>` : ''}</div>
     ${v.kind === 'friend' && !o ? `<button type="button" class="btn big block" id="btShare">${ic('send')} বন্ধুকে লিংক পাঠাও</button>` : ''}
     ${right < v.n ? `<button type="button" class="btn ghost big block" id="btFix">📘 ভুল ${toBn(v.n - right)}টি আবার খেলো</button>` : ''}
-    <button type="button" class="btn ${v.kind === 'friend' && !o ? 'ghost ' : ''}big block" id="btAgain">${res === 'l' ? '⚔️ রিভেঞ্জ ম্যাচ — জিতলে এন্ট্রি জেম ফেরত' : '🔁 আরেক ম্যাচ'}</button>
+    <button type="button" class="btn ${v.kind === 'friend' && !o ? 'ghost ' : ''}big block" id="btAgain">${res === 'l' ? (v.result && v.result.ranked ? '⚔️ রিভেঞ্জ ম্যাচ — ৩০ মিনিটের মধ্যে জিতলে এন্ট্রি জেম ফেরত' : '⚔️ রিভেঞ্জ ম্যাচ') : '🔁 আরেক ম্যাচ'}</button>
     <button type="button" class="btn ghost block" id="btCard">${ic('send')} ফলের ছবি শেয়ার করো</button>
     <a class="btn ghost block" href="#/battle">${icon('trophy')} ব্যাটল পাতা</a>
     <details class="card sec"><summary>প্রশ্ন ও ব্যাখ্যা দেখো${v.n - right ? ` (${toBn(v.n - right)}টি ভুল রিভিশনে গেল)` : ''}</summary>${v.review.map((q, i) => questionHtml(q, { number: i + 1, picked: q.pick, reveal: true, showExpl: true }) + `<button type="button" class="linkbtn report-btn" data-rp="${i}">${ic('alert')} প্রশ্নে ভুল আছে?</button>`).join('')}</details>`;
