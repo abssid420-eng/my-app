@@ -6,7 +6,7 @@ import { pickChapter } from './game-lobby.js';
 import { sound } from './sound.js';
 import { fillPics, chAttr } from './chars.js';
 
-const TEAM = { A: 'নীল দল', B: 'লাল দল' };
+const TEAM = { A: 'BLUE TEAM', B: 'RED TEAM' };
 const SIZES = [10, 20, 30, 50, 100];
 const MINUTES = [3, 5, 10, 15, 20, 30];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -35,16 +35,16 @@ async function hub(root, ctx, here) {
     if (!here()) return;
     const list = (top && top.top) || [];
     root.innerHTML = `<div class="sq-hub">
-      <section class="sq-hero"><span class="sq-tag">🎮 কাস্টম রুম</span><h1>স্কোয়াড রুম</h1><p>দল বনাম দল · প্রতি দলে ১–৫ জন · একই অধ্যায়, একই সময়</p>
-        <div class="sq-cta"><button type="button" class="sq-btn hot" id="sqNew">➕ রুম খোলো</button>
-          <div class="sq-join"><input class="input" id="sqCode" inputmode="numeric" maxlength="6" placeholder="৬ অঙ্কের রুম কোড"><button type="button" class="sq-btn" id="sqJoin">ঢোকো</button></div></div></section>
-      <section class="gz-panel sq-how"><h3>কীভাবে খেলবে</h3><ol>
+      <section class="sq-hero"><span class="sq-tag">🎮 CUSTOM ROOM</span><h1>SQUAD ROOM</h1><p>দল বনাম দল · প্রতি দলে ১–৫ জন · একই অধ্যায়, একই সময়</p>
+        <div class="sq-cta"><button type="button" class="sq-btn hot" id="sqNew">➕ CREATE ROOM</button>
+          <div class="sq-join"><input class="input" id="sqCode" inputmode="numeric" maxlength="6" placeholder="৬ অঙ্কের রুম কোড"><button type="button" class="sq-btn" id="sqJoin">JOIN</button></div></div></section>
+      <section class="gz-panel sq-how"><h3>HOW TO PLAY</h3><ol>
         <li>রুম খুলে কোড বা লিংক বন্ধুদের পাঠাও — নীল আর লাল, যে যার দলে বসো।</li>
         <li>রুমের মালিক অধ্যায়, প্রশ্নের সংখ্যা আর সময় ঠিক করবে। সবাই রেডি হলে শুরু।</li>
         <li>দলের প্রশ্ন এলোমেলো করে একজন একজন করে আসে। কেউ উত্তর দিলে দলের আর কারো কাছে যাবে না; না পারলে স্কিপ করো — দলের অন্য কেউ ধরবে।</li>
         <li>সব শেষ হলে স্কিপ করা প্রশ্ন আবার আসবে। ঘড়ি শেষ হওয়ার আগে যত পারো ঠিক করো।</li>
         <li>💎 প্রতি প্রশ্নে প্রত্যেকে ১ জেম দেয়। দুই দলই পারলে যে যার দলের অংশ পায়; এক দল পারলে সেই উত্তরদাতা পুরো জেম নেয়; কেউ না পারলে সবাই জেম ফেরত পায়।</li></ol></section>
-      <section class="gz-panel sq-top"><div class="sq-top-h"><h3>🇧🇩 সারা বাংলাদেশের সেরা</h3><div class="sq-tabs"><button type="button" data-all="0" class="${all ? '' : 'on'}">এই মাস</button><button type="button" data-all="1" class="${all ? 'on' : ''}">সব সময়</button></div></div>
+      <section class="gz-panel sq-top"><div class="sq-top-h"><h3>🇧🇩 BANGLADESH TOP</h3><div class="sq-tabs"><button type="button" data-all="0" class="${all ? '' : 'on'}">THIS MONTH</button><button type="button" data-all="1" class="${all ? 'on' : ''}">ALL TIME</button></div></div>
         <p class="small muted">স্কোয়াড রুমে যত জেম জিতেছে, দেওয়া জেম বাদ দিয়ে।</p>
         ${list.length ? list.map((x, i) => `<div class="bt-row sq-row ${x.me ? 'me' : ''}"><em>${i < 3 ? ['🥇', '🥈', '🥉'][i] : toBn(i + 1)}</em><i class="sq-av"${chAttr(x.ch)}>${av(x.name)}</i><span class="grow">${esc(x.name)}${x.me ? ' (তুমি)' : ''}${x.title ? ` <em class="gm-title">${esc(x.title)}</em>` : ''}<small>${toBn(x.wins)} জয় · ${toBn(x.played)} খেলা</small></span><b>💎 ${toBn(x.net)}</b></div>`).join('') : '<p class="muted center">এখনো কেউ তালিকায় ওঠেনি — প্রথম জন তুমিই হও!</p>'}
         ${top && top.me && !top.place ? `<p class="small center">তোমার হিসাব: 💎 ${toBn(top.me.net)} · ${toBn(top.me.played)} খেলা</p>` : ''}</section>
@@ -153,7 +153,7 @@ async function room(root, ctx, id, here0, first) {
         <label class="sq-lab">প্রতি দলে সর্বোচ্চ</label>${chip('size', [1, 2, 3, 4, 5], pub.size, ' জন')}
         <p class="sq-stake">💎 প্রত্যেকে দেবে <b>${toBn(pub.nq)}টি জেম</b> · মোট পুরস্কার <b>${toBn(pub.nq * ids.length)}টি জেম</b></p></section>
       <div class="sq-teams">${slot('A')}<div class="sq-vs">VS</div>${slot('B')}</div>
-      <div class="sq-go">${host ? `<button type="button" class="sq-btn hot big" id="sqStart" ${ready ? '' : 'disabled'}>🔥 খেলা শুরু করো</button><small>${ready ? 'সবাই রেডি!' : !pub.key ? 'আগে অধ্যায় বেছে নাও' : !team('A').length || !team('B').length ? 'দুই দলেই কমপক্ষে একজন লাগবে' : 'সবাই রেডি হলে শুরু করা যাবে'}</small>` : `<button type="button" class="sq-btn ${p.ready ? 'line' : 'hot'} big" id="sqReady">${p.ready ? 'রেডি বাতিল করো' : '✅ আমি রেডি'}</button>`}</div>
+      <div class="sq-go">${host ? `<button type="button" class="sq-btn hot big" id="sqStart" ${ready ? '' : 'disabled'}>🔥 START MATCH</button><small>${ready ? 'সবাই রেডি!' : !pub.key ? 'আগে অধ্যায় বেছে নাও' : !team('A').length || !team('B').length ? 'দুই দলেই কমপক্ষে একজন লাগবে' : 'সবাই রেডি হলে শুরু করা যাবে'}</small>` : `<button type="button" class="sq-btn ${p.ready ? 'line' : 'hot'} big" id="sqReady">${p.ready ? 'CANCEL READY' : '✅ READY'}</button>`}</div>
       ${feedHtml()}</div>`;
     fillPics(ctx.S, root);
     $('#sqLeave').onclick = async () => { await act({ do: 'roomLeave' }); stop(); ctx.go('#/battle/squad'); };
