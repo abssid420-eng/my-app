@@ -6,7 +6,15 @@ import { $, $$, esc, toBn, toast, ic, once, compressImage, confirmBox } from './
 const STAGES = ['১. মুখ', '২. শরীর (চাদর পরানো)', '৩. হাত-পা', '৪. পোশাক — পুরো ক্যারেক্টার', '★ জাগরণের চেহারা'];
 const RARITY = [['common', 'সাধারণ'], ['rare', 'বিরল'], ['legend', 'কিংবদন্তি']];
 const SKILL = [['', 'নেই'], ['time', '⏱ বাড়তি সময় (স্কোয়াডে প্রশ্ন ধরে রাখার সময় +৩০ সে., 1v1-এ +১০ সে. দুইবার)'], ['shield', '🛡️ শিল্ড (খেলার প্রথম ভুল মাফ)'], ['sharp', '🎯 তীক্ষ্ণ (প্রতি খেলায় +১টি হিন্ট)']];
-const DEF = { name: '', rarity: 'common', prices: [50, 100, 150, 200], bonusPer: 1, hintMax: 2, skill: '', boost: 30, awaken: 500, published: false, order: 0, desc: '' };
+// the balance by rarity, for a student who studies about 60 MCQ (about 60 gems) a day: the face of the common
+// one on the first day, the whole common one in about a week, the rare one in about three weeks, the
+// legendary one in six or seven; level 20 (about 4,560 XP) stays a goal of two to three months
+const PRESET = {
+  common: { prices: [40, 80, 120, 160], bonusPer: 1, hintMax: 2, skill: 'time', boost: 10, awaken: 600 },
+  rare: { prices: [100, 200, 300, 400], bonusPer: 2, hintMax: 3, skill: 'sharp', boost: 15, awaken: 1000 },
+  legend: { prices: [200, 400, 600, 800], bonusPer: 2, hintMax: 4, skill: 'shield', boost: 20, awaken: 1500 },
+};
+const DEF = { name: '', rarity: 'common', ...PRESET.common, published: false, order: 0, desc: '' };
 
 export async function renderChars(v, { S }) {
   v.innerHTML = '<div class="spinner"></div>';
@@ -14,6 +22,7 @@ export async function renderChars(v, { S }) {
   v.innerHTML = `<div class="card"><h3 style="margin-top:0">${ic('user')} গেমের ক্যারেক্টার</h3>
     <p class="small muted">প্রতিটা ক্যারেক্টারের ৪টা ধাপের ৪টা পুরো ছবি দিন (ধাপে ধাপে আরও সম্পূর্ণ), আর চাইলে জাগরণের একটা ছবি। স্বচ্ছ ব্যাকগ্রাউন্ডের PNG সবচেয়ে ভালো দেখায়। শরীরের ধাপের ছবিতে চাদর পরানো থাকবে।</p>
     <p class="small"><b>নিয়ম:</b> প্রতিটা ধাপ কিনলে ৫ লেভেল খোলে (সর্বোচ্চ ২০)। পড়ে আর খেলে যত জেম পায়, পরানো ক্যারেক্টার তত XP পায়; জেম দিয়ে এক লেভেল কেনাও যায় (দাম = লেভেলের দাম × এখনকার লেভেল)। বোনাস = লেভেল × "লেভেলপ্রতি বোনাস"%। হিন্ট = সর্বোচ্চ হিন্ট × লেভেল ÷ ২০, প্রতি ১০০ প্রশ্নে।</p>
+    <p class="small"><b>দাম কীভাবে ঠিক করা:</b> যে ছাত্র দিনে প্রায় ৬০টা MCQ করে (দিনে প্রায় ৬০ জেম), সে প্রথম দিনেই সাধারণ ক্যারেক্টারের মুখ পাবে, পুরো সাধারণটা প্রায় ১ সপ্তাহে, বিরলটা প্রায় ৩ সপ্তাহে, কিংবদন্তিটা ৬–৭ সপ্তাহে। লেভেল ২০ (প্রায় ৪,৫৬০ XP) দুই-তিন মাসের লক্ষ্য। বিরলতা বাছলে এই হিসাবের দাম নিজে থেকে বসে যায়, চাইলে বদলাতে পারেন।</p>
     <button class="btn" id="chNew">${ic('plus')} নতুন ক্যারেক্টার</button></div>
     <div id="chList">${list.length ? list.map((c) => `<div class="card row-between"><div><b>${esc(c.name)}</b> <span class="chip">${esc((RARITY.find((r) => r[0] === c.rarity) || RARITY[0])[1])}</span> ${c.published ? '<span class="chip ok">চালু</span>' : '<span class="chip">লুকানো</span>'}<br><span class="small muted">দাম ${(c.prices || []).map((p) => toBn(p)).join(' · ')} জেম · লেভেলপ্রতি ${toBn(c.bonusPer || 0)}% · সর্বোচ্চ হিন্ট ${toBn(c.hintMax || 0)}${c.skill ? ` · ${esc((SKILL.find((s) => s[0] === c.skill) || ['', ''])[1].split(' (')[0])}` : ''}</span></div><button class="btn small ghost" data-ed="${esc(c.id)}">এডিট</button></div>`).join('') : '<div class="card muted">এখনো কোনো ক্যারেক্টার নেই।</div>'}</div>
     <div id="chEd"></div>`;
@@ -38,6 +47,12 @@ function edit(v, S, c, imgs0, isNew) {
     <label class="field"><span>বিশেষ ক্ষমতা (শরীর কেনার পর থেকে কাজ করে)</span><select id="cS">${SKILL.map(([k, n]) => `<option value="${k}" ${c.skill === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <div class="form-row">${num('cO', 'তালিকায় ক্রম', c.order || 0, 0, 999)}<label class="field"><span>অবস্থা</span><select id="cPub"><option value="0" ${c.published ? '' : 'selected'}>লুকানো</option><option value="1" ${c.published ? 'selected' : ''}>চালু — ছাত্ররা দেখবে</option></select></label></div>
     <div class="row-end">${isNew ? '' : '<button class="btn small ghost" id="cDel">মুছুন</button>'}<button class="btn" id="cSave">সেভ</button></div></div>`;
+  // a rarity brings its balanced numbers (they can still be changed by hand)
+  $('#cR', box).onchange = () => {
+    const p = PRESET[$('#cR', box).value];
+    [0, 1, 2, 3].forEach((i) => { $(`#cP${i}`, box).value = p.prices[i]; });
+    $('#cAw', box).value = p.awaken; $('#cB', box).value = p.bonusPer; $('#cH', box).value = p.hintMax; $('#cL', box).value = p.boost; $('#cS', box).value = p.skill;
+  };
   $$('[data-img]', box).forEach((inp) => { inp.onchange = async (e) => {
     const i = Number(inp.dataset.img);
     try { imgs[i] = await compressImage(e.target.files[0], 640, 150000); $(`#cI${i}`, box).src = imgs[i]; } catch (er) { toast(er.message, 'bad'); }
