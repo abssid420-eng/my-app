@@ -33,11 +33,13 @@ const gearCost = (n) => ({ shard: 15 * (n + 1), gems: 10 * (n + 1), star: (n + 1
 const g0 = (s) => ({ watch: 0, glass: 0, armor: 0, boots: 0, ...((s && s.gear) || {}) });
 const own = (s) => !!(s && s.lvl > 0);
 const skillsOf = (c, s) => (own(s) ? [s.lvl >= 5 ? c.skill1 : '', s.lvl >= 10 ? c.skill2 : ''].filter((k) => SKILLS.includes(k)) : []);
-const bonusPct = (c, s) => (c && own(s) ? s.lvl * (Number(c.bonusPer) || 0) + g0(s).boots + (s.lvl >= MAX ? 5 : 0) : 0);
+// a character's power (1 to 4) multiplies everything it gives: bonus, hints, forgiven mistakes, time
+const pow = (c) => Math.max(1, Math.min(4, Math.round(Number(c && c.power) || 1)));
+const bonusPct = (c, s) => (c && own(s) ? pow(c) * (s.lvl * (Number(c.bonusPer) || 0) + g0(s).boots + (s.lvl >= MAX ? 5 : 0)) : 0);
 function per100(c, s) {
   if (!c || !own(s)) return 0;
   const base = Math.max(Number(c.hintBase) || 0, Math.floor(((Number(c.hintMax) || 0) * s.lvl) / MAX));
-  return base + Math.floor(g0(s).glass / 3) + (s.lvl >= MAX ? 1 : 0);
+  return pow(c) * (base + Math.floor(g0(s).glass / 3) + (s.lvl >= MAX ? 1 : 0));
 }
 // everything a worn character brings to one game of n questions
 function kit(c, s, n) {
@@ -45,9 +47,10 @@ function kit(c, s, n) {
   const sk = skillsOf(c, s);
   const gear = g0(s);
   const p = per100(c, s);
-  const hints = (p ? Math.max(1, Math.floor((p * n) / 100)) : 0) + (sk.includes('sharp') ? 1 : 0);
-  const shields = (gear.armor >= 2 ? Math.floor((gear.armor + 2) / 4) : 0) + (sk.includes('shield') ? 1 : 0);
-  return { hints, shields, hold: gear.watch * 3000 + (sk.includes('time') ? 30000 : 0), more: (gear.watch >= 5 ? 1 : 0) + (sk.includes('time') ? 1 : 0), superOn: s.lvl >= 15, skills: sk };
+  const P = pow(c);
+  const hints = (p ? Math.max(1, Math.floor((p * n) / 100)) : 0) + (sk.includes('sharp') ? P : 0);
+  const shields = P * ((gear.armor >= 2 ? Math.floor((gear.armor + 2) / 4) : 0) + (sk.includes('shield') ? 1 : 0));
+  return { hints, shields, hold: P * (gear.watch * 3000 + (sk.includes('time') ? 30000 : 0)), more: (gear.watch >= 5 ? 1 : 0) + (sk.includes('time') ? 1 : 0), superOn: s.lvl >= 15, skills: sk, power: P };
 }
 function clean(c) {
   const n = (x, lo, hi, d) => { const v = Number(x); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : d; };
@@ -57,7 +60,7 @@ function clean(c) {
     id: c.id, name: String(c.name || 'ক্যারেক্টার').slice(0, 40), rarity, gender: c.gender === 'f' ? 'f' : 'm', desc: String(c.desc || '').slice(0, 140),
     unlock: n(c.unlock, 0, 100000, UNLOCK[rarity]), cost: Array.from({ length: MAX - 1 }, (_, i) => n((c.cost || [])[i], 0, 100000, def[i])),
     looks: Array.from({ length: MAX }, (_, i) => String((c.looks || [])[i] || '').slice(0, 40)),
-    bonusPer: n(c.bonusPer, 0, 5, 1), hintMax: n(c.hintMax, 0, 6, 2), hintBase: n(c.hintBase, 0, 2, 0),
+    bonusPer: n(c.bonusPer, 0, 5, 1), hintMax: n(c.hintMax, 0, 6, 2), hintBase: n(c.hintBase, 0, 2, 0), power: n(c.power, 1, 4, 1),
     skill1: SKILLS.includes(c.skill1) ? c.skill1 : 'time', skill2: SKILLS.includes(c.skill2) ? c.skill2 : 'shield', published: c.published === true, order: n(c.order, 0, 999, 0),
   };
 }

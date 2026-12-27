@@ -67,4 +67,15 @@ t('weekly missions pay their star shards once', () => {
   C.count(g, 'room');
   assert.strictEqual(g.star, 3);
 });
+t('power 4: four times Pir — bonus, hints, forgiven mistakes and time', () => {
+  const pir = C.clean({ bonusPer: 1, hintMax: 4, skill1: 'time', skill2: 'sharp' });
+  const abs = C.clean({ bonusPer: 1, hintMax: 4, skill1: 'time', skill2: 'sharp', power: 4 });
+  const s = at(20, { armor: 6, boots: 2, glass: 3 });
+  assert.strictEqual(C.bonusPct(abs, s), 4 * C.bonusPct(pir, s));
+  assert.strictEqual(C.per100(abs, s), 4 * C.per100(pir, s));
+  const kp = C.kit(pir, s, 100); const ka = C.kit(abs, s, 100);
+  assert.strictEqual(ka.shields, 4 * kp.shields);
+  assert.strictEqual(ka.hold, 4 * kp.hold);
+  assert.ok(ka.hints >= 4 * kp.hints - 3);
+});
 console.log(`chars: ${n} passed`);
