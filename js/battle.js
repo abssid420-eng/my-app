@@ -14,6 +14,7 @@ import { dailyFive } from './daily.js';
 import { crest } from './game-art.js';
 import { initFx } from './fx.js';
 import { trophyRoom, rankUp } from './trophies.js';
+import { squad } from './squad.js';
 
 const REACT = ['ভালো খেলেছ 👏', 'আবার হবে? 🔁', 'দারুণ 🔥', 'কাছাকাছি ছিল 😅'];
 let run = 0; // a new screen stops the timers of the old one
@@ -42,6 +43,7 @@ export async function renderBattle(root, ctx, a, b) {
     return x.ok && here();
   };
   try {
+    if (a === 'squad') return await squad(root, ctx, b, here);
     if (a === 'gems') return await gemPage(root, ctx, here);
     if (a === 'trophies') return await trophyRoom(root, ctx, here);
     if (a === 'garden') return garden(root, ctx);

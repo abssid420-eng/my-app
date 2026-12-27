@@ -234,6 +234,11 @@ await t('direct money paid for the course buys it', () => assertSucceeds(setDoc(
 await seed();
 await t('anyone reads the app settings', () => assertSucceeds(getDoc(doc(guest(), 'config/app'))));
 await t('a student cannot change the settings', () => assertFails(setDoc(doc(student(), 'config/app'), { paywall: false })));
+await seed(true, async (db) => { await setDoc(doc(db, 'roomsPub/r1'), { code: '123456', status: 'lobby' }); await setDoc(doc(db, 'rooms/r1'), { qs: [{ ans: 1 }] }); });
+await t('a player sees a squad room', () => assertSucceeds(getDoc(doc(student(), 'roomsPub/r1'))));
+await t('a guest does not see a squad room', () => assertFails(getDoc(doc(guest(), 'roomsPub/r1'))));
+await t('nobody writes a squad room from the browser', () => assertFails(setDoc(doc(student(), 'roomsPub/r1'), { status: 'end' })));
+await t('the answers of a squad room stay closed', () => assertFails(getDoc(doc(student(), 'rooms/r1'))));
 await t('a student cannot make himself admin', () => assertFails(setDoc(doc(student(), 'admins/rafi'), { role: 'owner' })));
 await t('an app error can be reported', () => assertSucceeds(setDoc(doc(guest(), 'errors/e1'), { msg: 'x is not defined', at: 1 })));
 await t('an oversized error report is refused', () => assertFails(setDoc(doc(guest(), 'errors/e2'), { msg: 'x'.repeat(700), at: 1 })));

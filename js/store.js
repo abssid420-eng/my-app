@@ -714,6 +714,10 @@ async function firebaseStore() {
     watchSession(uid, cb) {
       return fsM.onSnapshot(doc(db, 'sessions', uid), (d) => cb(d.exists() ? d.data() : null), () => {});
     },
+    // a squad room as all its players see it (functions/room.js writes it)
+    watchRoom(id, cb) {
+      return fsM.onSnapshot(doc(db, 'roomsPub', id), (d) => cb(d.exists() ? d.data() : null), () => cb(undefined));
+    },
     // ----- notifications (to a student or a teacher) -----
     async notify(to, title, body, link) { if (!to) return; try { await setDoc(doc(collection(db, 'notes')), { to, title, body: body || '', link: link || '', read: false, at: now() }); } catch { /* a missed note must never stop the real work */ } },
     // the same note to many students at once (admin campaigns), 400 per write batch
