@@ -8,6 +8,7 @@ const xp = require('./xp');
 const { gemRules: gems } = require('./gems');
 const { dailyRules: dailyR } = require('./daily');
 const { trophyRules: trophy } = require('./trophies');
+const { roomRules: room } = require('./room');
 
 const TIERS = [['ব্রোঞ্জ', 0], ['সিলভার', 100], ['গোল্ড', 250], ['প্লাটিনাম', 450], ['ডায়মন্ড', 700], ['মাস্টার', 1000]];
 const WIN = 25;
@@ -228,6 +229,8 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
   };
   const player = (r) => ({ name, tier: tierOf(r.rp).name, ans: [], mark: Date.now() });
 
+  // the squad room (team against team): functions/room.js
+  if (/^room[A-Z]/.test(String(d.do || ''))) return room.handle(db, uid, d, { app, cfg, name, mayStudy, loadBank });
   if (d.do === 'daily') return dailyR.daily(db, uid, cfg, level, String(user.group || 'science').replace(/[^\w-]/g, ''), Array.isArray(d.picks) ? d.picks.slice(0, 5) : null);
   if (d.do === 'gems') return gems.summary(db, uid, cfg);
   if (d.do === 'buy') return gems.buy(db, uid, cfg, Number(d.taka));

@@ -199,4 +199,4 @@ async function look(db, uid) {
   return { frame: g.frame || '', title: (SHOP[g.title] || {}).name || '' };
 }
 
-exports.gemRules = { balanceOf, charge, refund, summary, buy, win, duelPrize, chest, shop, claim, look };
+exports.gemRules = { update, balanceOf, charge, refund, summary, buy, win, duelPrize, chest, shop, claim, look };
