@@ -2,6 +2,7 @@
 // straight through the gateway (10 gems = ৳1; the wallet's own money buys only a plan). They never turn back into money. gems/{uid} is closed to browsers.
 const { HttpsError } = require('firebase-functions/v2/https');
 const xp = require('./xp');
+const { charRules: chars } = require('./chars');
 
 const START = '2026-12-17'; // study before gems existed does not count
 const PACKS = [10, 20, 50, 100]; // taka
@@ -57,10 +58,14 @@ async function update(db, uid, cfg, change) {
   return db.runTransaction(async (t) => {
     const old = (await t.get(ref)).data();
     const g = old || { welcome: cfg.gemWelcome, days: {}, bought: 0, spent: 0, log: [] };
+    let studied = 0;
     for (const [d, x] of Object.entries(found)) {
       const had = g.days[d] || { mcq: 0, test: 0 };
       g.days[d] = { mcq: Math.max(had.mcq, x.mcq), test: Math.max(had.test, x.test) };
+      studied += g.days[d].mcq - had.mcq + g.days[d].test - had.test;
     }
+    // gems from study are XP for the character being worn
+    if (studied > 0 && old) chars.feed(g, studied);
     const out = change ? change(g) : true;
     t.set(ref, g);
     return { g, out };
@@ -85,8 +90,14 @@ async function charge(db, uid, cfg, what, solo) {
 }
 const refund = (db, uid, cfg, amount, what) => update(db, uid, cfg, (g) => { g.spent -= amount; note(g, amount, what); });
 
-// add prize gems, never past the day's limit
-function addWin(g, cfg, amount, what) {
+// the worn character's bonus, in percent (read before the change, which cannot wait for the catalog)
+async function pctOf(db, uid) {
+  const g = (await db.doc(`gems/${uid}`).get()).data();
+  const { c, s } = await chars.worn(db, g);
+  return chars.bonusPct(c, s);
+}
+// add prize gems, never past the day's limit (the character's bonus comes on top of it)
+function addWin(g, cfg, amount, what, pct = 0) {
   const day = xp.dayOf(Date.now());
   g.wins = g.wins || {};
   // the first win of a day pays double
@@ -97,6 +108,10 @@ function addWin(g, cfg, amount, what) {
     note(g, got, first ? `${what} (দিনের প্রথম, ২ গুণ)` : what);
     g.winCount = (g.winCount || 0) + 1;
     if (g.winCount % CHEST_EVERY === 0) g.chests = (g.chests || 0) + 1;
+    const extra = Math.round((got * pct) / 100);
+    if (extra) { g.spent -= extra; note(g, extra, `ক্যারেক্টার বোনাস ${pct}%`); }
+    chars.feed(g, got + extra + chars.count(g, 'win'));
+    return got + extra;
   }
   return got;
 }
@@ -134,10 +149,11 @@ async function shop(db, uid, cfg, id, kind) {
 // the prize for the solo game just paid for (the ticket is used up, won or not)
 async function win(db, uid, cfg) {
   if (!cfg.onGems) return { gems: 0 };
+  const pct = await pctOf(db, uid);
   const { out } = await update(db, uid, cfg, (g) => {
     const fresh = g.ticket && Date.now() - g.ticket < 30 * 60000;
     g.ticket = 0;
-    return fresh ? addWin(g, cfg, cfg.gemWinSolo, 'জেতার পুরস্কার') : 0;
+    return fresh ? addWin(g, cfg, cfg.gemWinSolo, 'জেতার পুরস্কার', pct) : 0;
   });
   const { g } = await update(db, uid, cfg);
   return { gems: out || 0, ...style(g) };
@@ -145,7 +161,8 @@ async function win(db, uid, cfg) {
 // the prize for a ranked 1v1 the server itself judged
 async function duelPrize(db, uid, cfg) {
   if (!cfg.onGems) return 0;
-  const { out } = await update(db, uid, cfg, (g) => addWin(g, cfg, cfg.gemWinDuel, '1v1 জেতার পুরস্কার'));
+  const pct = await pctOf(db, uid);
+  const { out } = await update(db, uid, cfg, (g) => addWin(g, cfg, cfg.gemWinDuel, '1v1 জেতার পুরস্কার', pct));
   return out || 0;
 }
 
@@ -196,7 +213,8 @@ async function claim(db, uid, cfg, id, amount, what) {
 // what others may see of a student's purchases
 async function look(db, uid) {
   const g = (await db.doc(`gems/${uid}`).get()).data() || {};
-  return { frame: g.frame || '', title: (SHOP[g.title] || {}).name || '' };
+  const s = g.equip && (g.chars || {})[g.equip];
+  return { frame: g.frame || '', title: (SHOP[g.title] || {}).name || '', ch: s && s.st ? { id: g.equip, st: s.st, awake: !!s.awake, lvl: s.lvl } : null };
 }
 
-exports.gemRules = { update, balanceOf, charge, refund, summary, buy, win, duelPrize, chest, shop, claim, look };
+exports.gemRules = { update, pctOf, balanceOf, charge, refund, summary, buy, win, duelPrize, chest, shop, claim, look };

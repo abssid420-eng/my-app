@@ -10,6 +10,7 @@
 const { HttpsError } = require('firebase-functions/v2/https');
 const xp = require('./xp');
 const { gemRules: gems } = require('./gems');
+const { charRules: chars } = require('./chars');
 
 const MAX_TEAM = 5;
 const HOLD = 60000; // a question kept this long without an answer goes back to the team
@@ -31,7 +32,7 @@ const short = (s, n = 140) => String(s || '').replace(/<[^>]*>/g, ' ').replace(/
 
 // questions a player holds too long go back to the team
 function release(room, now) {
-  for (const t of ['A', 'B']) for (const q of room.st[t]) if (q.s === 1 && now - q.hAt > HOLD) { q.s = 0; (q.sk = q.sk || []).includes(q.hBy) || q.sk.push(q.hBy); q.hBy = ''; }
+  for (const t of ['A', 'B']) for (const q of room.st[t]) if (q.s === 1 && now - q.hAt > (q.hold || HOLD)) { q.s = 0; (q.sk = q.sk || []).includes(q.hBy) || q.sk.push(q.hBy); q.hBy = ''; }
 }
 // the next question for one player: the one they hold, else a new one of their team's open ones
 function deal(room, uid, now, rnd = Math.random) {
@@ -45,7 +46,7 @@ function deal(room, uid, now, rnd = Math.random) {
   // all that is left was skipped by this player: a new round for them
   if (!fresh.length) { for (const [q] of open) q.sk = (q.sk || []).filter((x) => x !== uid); fresh = open; }
   const [q, i] = fresh[Math.floor(rnd() * fresh.length)];
-  q.s = 1; q.hBy = uid; q.hAt = now;
+  q.s = 1; q.hBy = uid; q.hAt = now; q.hold = HOLD + (p.skill === 'time' ? 30000 : 0); q.cut = [];
   return i;
 }
 function answer(room, uid, i, pick, now) {
@@ -53,10 +54,29 @@ function answer(room, uid, i, pick, now) {
   const q = room.st[p.team][i];
   if (!q || q.s !== 1 || q.hBy !== uid) return null;
   const ok = pick === room.qs[i].ans;
+  // the 'shield' skill: the first wrong answer of a game is forgiven — the question goes back to the team
+  if (!ok && p.skill === 'shield' && !p.shieldUsed) {
+    p.shieldUsed = true;
+    q.s = 0; q.hBy = ''; (q.sk = q.sk || []).includes(uid) || q.sk.push(uid);
+    p.run = 0;
+    return { ok: false, right: -1, shield: true, theirs: room.st[other(p.team)][i] };
+  }
   Object.assign(q, { s: 2, by: uid, ok, pick, at: now, hBy: '' });
   p.n = (p.n || 0) + 1;
   if (ok) { p.ok = (p.ok || 0) + 1; p.run = (p.run || 0) + 1; p.best = Math.max(p.best || 0, p.run); } else { p.bad = (p.bad || 0) + 1; p.run = 0; }
   return { ok, right: room.qs[i].ans, theirs: room.st[other(p.team)][i] };
+}
+function hint(room, uid, i, rnd = Math.random) {
+  const p = room.players[uid];
+  const q = room.st[p.team][i];
+  if (!q || q.s !== 1 || q.hBy !== uid || !(p.hints > 0)) return null;
+  q.cut = q.cut || [];
+  if (q.cut.length >= 2) return null;
+  const wrong = room.qs[i].opts.map((_, j) => j).filter((j) => j !== room.qs[i].ans && !q.cut.includes(j));
+  if (wrong.length <= 1) return null;
+  q.cut.push(wrong[Math.floor(rnd() * wrong.length)]);
+  p.hints -= 1;
+  return q.cut;
 }
 function skip(room, uid, i) {
   const p = room.players[uid];
@@ -96,7 +116,7 @@ function score(room) {
 function face(room) {
   const prog = {};
   for (const t of ['A', 'B']) prog[t] = { done: room.st ? room.st[t].filter((q) => q.s === 2).length : 0, ok: room.st ? room.st[t].filter((q) => q.s === 2 && q.ok).length : 0 };
-  const players = Object.fromEntries(Object.entries(room.players).map(([u, p]) => [u, { name: p.name, team: p.team, ready: !!p.ready, out: !!p.out, ok: p.ok || 0, n: p.n || 0, run: p.run || 0, frame: p.frame || '' }]));
+  const players = Object.fromEntries(Object.entries(room.players).map(([u, p]) => [u, { name: p.name, team: p.team, ready: !!p.ready, out: !!p.out, ok: p.ok || 0, n: p.n || 0, run: p.run || 0, frame: p.frame || '', ch: p.ch || null, skill: p.skill || '' }]));
   return {
     code: room.code, host: room.host, key: room.key, title: room.title, nq: room.nq, min: room.min, size: room.size,
     status: room.status, at: room.at, startAt: room.startAt || 0, endAt: room.endAt || 0, players, prog, feed: room.feed || [],
@@ -202,23 +222,30 @@ async function finish(db, id, ctx, force = false) {
   if (out !== true && !(room.status === 'end' && !room.paid)) return room;
   // the gems, each player once (g.rp remembers the rooms paid)
   const res = room.result;
+  const bonus = {};
   for (const [uid, p] of Object.entries(room.players)) {
     const n = res.gain[uid] || 0;
     const staff = (await db.doc(`admins/${uid}`).get()).exists;
     let first = true;
     if (ctx.cfg.onGems && !staff) {
+      const pct = await gems.pctOf(db, uid);
       const r = await gems.update(db, uid, ctx.cfg, (g) => {
         g.rp = g.rp || [];
         if (g.rp.includes(id)) { first = false; return false; }
         g.rp = [id, ...g.rp].slice(0, 30);
         if (n) { g.spent -= n; g.log = [{ at: Date.now(), amount: n, what: 'স্কোয়াড রুমের জেম' }, ...(g.log || [])].slice(0, 30); }
+        const won = Math.max(0, n - room.nq);
+        const extra = Math.round((won * pct) / 100);
+        if (extra) { g.spent -= extra; g.log = [{ at: Date.now(), amount: extra, what: `ক্যারেক্টার বোনাস ${pct}%` }, ...(g.log || [])].slice(0, 30); }
+        bonus[uid] = extra;
+        chars.feed(g, won + extra + chars.count(g, 'room') + (res.winner === p.team ? chars.count(g, 'win') : 0));
         return true;
       });
       first = r.out === true;
     }
     if (first && !staff) await addStats(db, uid, p.name, n - room.nq, res.winner === p.team).catch(() => {});
   }
-  await db.runTransaction(async (t) => { const s = (await t.get(ref(db, id))).data(); s.paid = true; await write(t, db, id, s); });
+  await db.runTransaction(async (t) => { const s = (await t.get(ref(db, id))).data(); s.paid = true; s.result.bonus = { ...(s.result.bonus || {}), ...bonus }; await write(t, db, id, s); });
   return (await ref(db, id).get()).data();
 }
 
@@ -232,8 +259,9 @@ function mine(room, uid) {
     if (i >= 0) {
       const q = room.qs[i];
       const th = room.st[other(p.team)][i];
-      out.q = { i, n: i + 1, stem: q.stem, opts: q.opts, stim: q.stim || '', tags: q.tags || '', left: Math.max(0, HOLD - (Date.now() - list[i].hAt)), rival: th.s === 2 ? (th.ok ? 'ok' : 'bad') : '' };
+      out.q = { i, n: i + 1, stem: q.stem, opts: q.opts, stim: q.stim || '', tags: q.tags || '', left: Math.max(0, (list[i].hold || HOLD) - (Date.now() - list[i].hAt)), rival: th.s === 2 ? (th.ok ? 'ok' : 'bad') : '', cut: list[i].cut || [] };
     }
+    out.hints = p.hints || 0;
     out.teamLeft = list.filter((q) => q.s !== 2).length;
   }
   if (room.status === 'end' && room.result) out.review = room.qs.map((q) => ({ stem: q.stem, opts: q.opts, ans: q.ans, expl: q.expl || '' }));
@@ -257,7 +285,7 @@ async function handle(db, uid, d, ctx) {
   if (d.do === 'roomNew') {
     const ref0 = db.collection('rooms').doc();
     const code = await newCode(db);
-    const p = { name, team: 'A', ready: true, at: now };
+    const p = { name, team: 'A', ready: true, at: now, ch: (await gems.look(db, uid)).ch };
     const room = { id: ref0.id, code, host: uid, key: '', title: '', nq: 20, min: 10, size: 5, status: 'lobby', at: now, players: { [uid]: p }, feed: [] };
     say(room, `🎮 ${name} রুম খুলেছে`);
     await db.runTransaction(async (t) => { await write(t, db, ref0.id, room); t.set(db.doc(`roomCodes/${code}`), { id: ref0.id, at: now }); });
@@ -272,12 +300,13 @@ async function handle(db, uid, d, ctx) {
       if (!c || now - c.at > STALE) bad('এই কোডের কোনো রুম নেই। কোডটা আবার দেখো।', 'not-found');
       rid = c.id;
     }
+    const ch = (await gems.look(db, uid)).ch;
     const { room } = await change(db, rid, (r) => {
       if (r.players[uid] && !r.players[uid].out) return false;
       if (r.status !== 'lobby') bad('খেলা শুরু হয়ে গেছে — এই রুমে আর ঢোকা যাবে না।');
       const n = { A: members(r, 'A').length, B: members(r, 'B').length };
       if (n.A >= r.size && n.B >= r.size) bad('রুম ভর্তি।');
-      r.players[uid] = { name, team: n.A <= n.B && n.A < r.size ? 'A' : 'B', ready: false, at: now };
+      r.players[uid] = { name, team: n.A <= n.B && n.A < r.size ? 'A' : 'B', ready: false, at: now, ch };
       say(r, `👋 ${name} যোগ দিয়েছে`);
       return true;
     });
@@ -382,6 +411,8 @@ async function handle(db, uid, d, ctx) {
       }
       taken.push(u);
     }
+    const kit = {};
+    for (const u of ids) { const g = (await db.doc(`gems/${u}`).get()).data(); const { c, s } = await chars.worn(db, g); kit[u] = { hints: chars.hintsFor(c, s, nq), skill: chars.skillOf(c, s) }; }
     const qs = shuffle(usable.slice()).slice(0, nq).map((q) => ({ id: q.id, stem: q.stem, opts: q.opts, ans: q.ans, expl: q.expl || '', stim: q.stim || '', tags: q.tags || '' }));
     const { room: r2 } = await change(db, id, (r) => {
       if (r.status !== 'lobby') return false;
@@ -389,11 +420,20 @@ async function handle(db, uid, d, ctx) {
       r.nq = nq;
       r.qs = qs;
       r.st = { A: qs.map(() => ({ s: 0 })), B: qs.map(() => ({ s: 0 })) };
+      for (const [u, k] of Object.entries(kit)) if (r.players[u]) Object.assign(r.players[u], k);
       r.startAt = now + COUNT;
       r.endAt = r.startAt + r.min * 60000;
       say(r, `🔥 খেলা শুরু! ${nq}টি প্রশ্ন, ${r.min} মিনিট`);
       return true;
     });
+    return mine({ ...r2, id }, uid);
+  }
+
+  if (d.do === 'roomHint') {
+    if (room.status !== 'play' || now >= room.endAt || now < room.startAt) return mine(room, uid);
+    let cut = null;
+    const { room: r2 } = await change(db, id, (r) => { cut = hint(r, uid, Number(d.i)); return cut ? true : false; });
+    if (!cut) bad('এই প্রশ্নে আর হিন্ট নেওয়া যাবে না।');
     return mine({ ...r2, id }, uid);
   }
 
@@ -413,7 +453,8 @@ async function handle(db, uid, d, ctx) {
           const p = r.players[uid];
           const n = i + 1;
           const rival = got.theirs.s === 2 && got.theirs.ok;
-          if (got.ok && p.run === 3) say(r, `🔥 ${p.name} টানা ৩টি ঠিক!`);
+          if (got.shield) say(r, `🛡️ ${p.name}-এর শিল্ড — ভুলটা মাফ, প্রশ্ন দলে ফিরল`);
+          else if (got.ok && p.run === 3) say(r, `🔥 ${p.name} টানা ৩টি ঠিক!`);
           else if (got.ok && p.run >= 5 && p.run % 5 === 0) say(r, `⚡ ${p.name} অপ্রতিরোধ্য — টানা ${p.run}টি!`);
           else if (got.ok && !r.firstOk) { r.firstOk = uid; say(r, `⚡ প্রথম সঠিক উত্তর: ${p.name} (${n} নং)`); }
           else if (got.ok && rival === false && r.st[other(p.team)][i].s === 2) say(r, `🎯 ${p.name} ${n} নং-এ পুরো জেম নিল — অন্য দল পারেনি`);
@@ -424,7 +465,7 @@ async function handle(db, uid, d, ctx) {
       return true;
     });
     const back = mine({ ...r2, id }, uid);
-    if (got) back.last = { ok: got.ok, right: got.right };
+    if (got) back.last = { ok: got.ok, right: got.right, shield: !!got.shield };
     if (finished(r2, 'A') && finished(r2, 'B')) return { ...mine(await finish(db, id, ctx), uid), last: back.last };
     return back;
   }
@@ -438,4 +479,4 @@ async function handle(db, uid, d, ctx) {
   return bad('ভুল অনুরোধ।', 'invalid-argument');
 }
 
-exports.roomRules = { handle, deal, answer, skip, score, release, finished, HOLD, SIZES, MINUTES };
+exports.roomRules = { handle, deal, answer, hint, skip, score, release, finished, HOLD, SIZES, MINUTES };

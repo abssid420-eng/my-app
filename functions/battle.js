@@ -9,6 +9,7 @@ const { gemRules: gems } = require('./gems');
 const { dailyRules: dailyR } = require('./daily');
 const { trophyRules: trophy } = require('./trophies');
 const { roomRules: room } = require('./room');
+const { charRules: chars } = require('./chars');
 
 const TIERS = [['ব্রোঞ্জ', 0], ['সিলভার', 100], ['গোল্ড', 250], ['প্লাটিনাম', 450], ['ডায়মন্ড', 700], ['মাস্টার', 1000]];
 const WIN = 25;
@@ -199,7 +200,7 @@ async function view(db, id, uid) {
   }
   const out = {
     id, kind: b.kind, key: b.key, title: b.title, sec: b.sec, n: b.qs.length,
-    me: { name: me.name, tier: me.tier, n: me.ans.length, score: total(me), marks: me.ans.map((x) => x.ok), fifty: !!me.fifty, more: me.more !== undefined },
+    me: { name: me.name, tier: me.tier, n: me.ans.length, score: total(me), marks: me.ans.map((x) => x.ok), fifty: !!me.fifty, more: me.more !== undefined && !(me.skill === 'time' && me.more2 === undefined), hints: me.hints || 0, cut: (me.cut || {})[me.ans.length] || [], skill: me.skill || '' },
     opp, done, result: me.settled || null,
   };
   if (!done && (o || b.kind === 'friend') && b.qs[me.ans.length]) out.q = face(b.qs[me.ans.length]);
@@ -228,8 +229,11 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     return b;
   };
   const player = (r) => ({ name, tier: tierOf(r.rp).name, ans: [], mark: Date.now() });
+  // what the worn character brings to a match: hints for its questions and a skill
+  const gear = async (n) => { const g = (await db.doc(`gems/${uid}`).get()).data(); const { c, s } = await chars.worn(db, g); return { hints: chars.hintsFor(c, s, n), skill: chars.skillOf(c, s) }; };
 
   // the squad room (team against team): functions/room.js
+  if (/^char[A-Z]/.test(String(d.do || ''))) return chars.act(db, uid, d, gems, cfg);
   if (/^room[A-Z]/.test(String(d.do || ''))) return room.handle(db, uid, d, { app, cfg, name, mayStudy, loadBank });
   if (d.do === 'daily') return dailyR.daily(db, uid, cfg, level, String(user.group || 'science').replace(/[^\w-]/g, ''), Array.isArray(d.picks) ? d.picks.slice(0, 5) : null);
   if (d.do === 'gems') return gems.summary(db, uid, cfg);
@@ -281,6 +285,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     if (!paid.ok) return { short: true, cost: paid.cost, balance: paid.balance };
     const r = await rank();
     if (r.open) await forfeit(db, r.open, uid, cfg).catch(() => {});
+    const kit = await gear(cfg.battleQ);
     // someone of the same level waiting on the same chapter: join them
     if (kind === 'quick') {
       const waiting = (await db.collection('battles').where('open', '==', `${level}|${key}`).limit(5).get()).docs;
@@ -289,7 +294,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
           const ref = db.doc(`battles/${w.id}`);
           const b = (await t.get(ref)).data();
           if (!b || !b.open || b.players[uid] || Date.now() - b.at > WAIT) return false;
-          b.players[uid] = player(r);
+          b.players[uid] = { ...player(r), ...kit };
           const host = b.players[b.by];
           host.mark = Date.now() + SHOW * 2;
           b.players[uid].mark = host.mark;
@@ -307,7 +312,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     if (usable.length < 5) bad('এই অধ্যায়ে ব্যাটলের মতো যথেষ্ট প্রশ্ন নেই।');
     const qs = shuffle(usable.slice()).slice(0, cfg.battleQ).map((q) => ({ id: q.id, stem: q.stem, opts: q.opts, ans: q.ans, expl: q.expl || '', stim: q.stim || '', tags: q.tags || '' }));
     const ref = db.collection('battles').doc();
-    await ref.set({ at: Date.now(), by: uid, key, level, kind, title: String(bank.meta.name || bank.meta.title || d.title || 'অধ্যায়').slice(0, 80), sec: cfg.battleSec, qs, open: kind === 'quick' ? `${level}|${key}` : '', players: { [uid]: { ...player(r), mark: Date.now() + SHOW * 2 } } });
+    await ref.set({ at: Date.now(), by: uid, key, level, kind, title: String(bank.meta.name || bank.meta.title || d.title || 'অধ্যায়').slice(0, 80), sec: cfg.battleSec, qs, open: kind === 'quick' ? `${level}|${key}` : '', players: { [uid]: { ...player(r), ...kit, mark: Date.now() + SHOW * 2 } } });
     await rankRef(db, uid).set({ ...(await rank()), name, level, open: kind === 'quick' ? ref.id : '' });
     return view(db, ref.id, uid);
   }
@@ -350,20 +355,21 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     if (!paid.ok) return { short: true, cost: paid.cost, balance: paid.balance };
     const r = await rank();
     if (r.open) await forfeit(db, r.open, uid, cfg).catch(() => {});
+    const kit = await gear(b.qs.length);
     await db.runTransaction(async (t) => {
       const ref = db.doc(`battles/${id}`);
       const x = (await t.get(ref)).data();
       if (Object.keys(x.players).length >= 2) bad('এই চ্যালেঞ্জে আগেই একজন যোগ দিয়েছে।');
       // a host who walked away half-way does not keep the match open for ever
       for (const p of Object.values(x.players)) while (p.ans.length < x.qs.length && Date.now() - p.mark > STALE && p.ans.length > 0) p.ans.push({ pick: -1, ok: false, ms: x.sec * 1000, pts: 0 });
-      x.players[uid] = { ...player(r), mark: Date.now() + SHOW * 2 };
+      x.players[uid] = { ...player(r), ...kit, mark: Date.now() + SHOW * 2 };
       t.update(ref, { players: x.players });
     });
     await rankRef(db, uid).set({ ...(await rank()), name, level, open: id });
     return view(db, id, uid);
   }
 
-  if (d.do === 'answer' || d.do === 'fifty' || d.do === 'more') {
+  if (d.do === 'answer' || d.do === 'fifty' || d.do === 'more' || d.do === 'hint') {
     const i = Number(d.i);
     const out = await db.runTransaction(async (t) => {
       const ref = db.doc(`battles/${id}`);
@@ -380,21 +386,39 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
         t.update(ref, { players: b.players });
         return { hide: wrong };
       }
+      // a character's hint: one wrong option away, two at most on a question
+      if (d.do === 'hint') {
+        me.cut = me.cut || {};
+        const cut = me.cut[i] || [];
+        if (!(me.hints > 0)) bad('হিন্ট শেষ।');
+        if (cut.length >= 2) bad('এক প্রশ্নে দুইটার বেশি হিন্ট নেওয়া যায় না।');
+        const wrong = q.opts.map((_, j) => j).filter((j) => j !== q.ans && !cut.includes(j));
+        if (wrong.length <= 1) bad('এই প্রশ্নে আর কাটার মতো অপশন নেই।');
+        cut.push(wrong[Math.floor(Math.random() * wrong.length)]);
+        me.cut[i] = cut;
+        me.hints -= 1;
+        t.update(ref, { players: b.players });
+        return { hide: cut, hints: me.hints };
+      }
       if (d.do === 'more') {
+        // the 'time' skill: a second +10 seconds in a match
+        if (me.more !== undefined && me.skill === 'time' && me.more2 === undefined && me.more !== i) { me.more2 = i; t.update(ref, { players: b.players }); return { ok: true }; }
         if (me.more !== undefined) bad('বাড়তি সময় একবারই।');
         me.more = i; // ten more seconds on this question; the speed bonus is not stretched
         t.update(ref, { players: b.players });
         return { ok: true };
       }
       const spent = Math.max(0, Date.now() - me.mark);
-      const late = spent > (b.sec + 5 + (me.more === i ? 10 : 0)) * 1000;
+      const late = spent > (b.sec + 5 + (me.more === i || me.more2 === i ? 10 : 0)) * 1000;
       const pick = !late && Number.isInteger(d.pick) && d.pick >= 0 && d.pick < q.opts.length ? d.pick : -1;
       const ms = Math.min(spent, b.sec * 1000);
       const ok = pick === q.ans;
       // two right ones just before make this a combo
       const combo = ok && i >= 2 && me.ans[i - 1].ok && me.ans[i - 2].ok ? 30 : 0;
       // "I am sure": a hundred more when right, a hundred less when wrong
-      const bet = d.sure === true && pick >= 0 ? (ok ? 100 : -100) : 0;
+      let bet = d.sure === true && pick >= 0 ? (ok ? 100 : -100) : 0;
+      // the 'shield' skill: the first lost bet of a match costs nothing
+      if (bet < 0 && me.skill === 'shield' && !me.shieldUsed) { bet = 0; me.shieldUsed = true; }
       const pts = Math.round(points(ok, ms, b.sec, i >= b.qs.length - 2)) + combo + bet;
       me.ans.push({ pick, ok, ms, pts });
       me.mark = Date.now() + SHOW;
