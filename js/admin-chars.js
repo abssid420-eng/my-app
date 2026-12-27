@@ -43,7 +43,7 @@ async function edit(v, S, c, isNew) {
       <label class="field"><span>ধরন</span><select id="cG"><option value="m" ${c.gender === 'f' ? '' : 'selected'}>ছেলে</option><option value="f" ${c.gender === 'f' ? 'selected' : ''}>মেয়ে</option></select></label></div>
     <label class="field"><span>ছোট পরিচয় (ঐচ্ছিক)</span><input id="cD" maxlength="140" value="${esc(c.desc || '')}"></label>
     <div class="form-row3">${num('cU', 'আনলকের দাম (জেম)', c.unlock, 0, 100000)}${num('cB', 'লেভেলপ্রতি বোনাস (%)', c.bonusPer, 0, 5)}${num('cH', 'সর্বোচ্চ হিন্ট (প্রতি ১০০ প্রশ্নে, লেভেল ২০-এ)', c.hintMax, 0, 6)}</div>
-    <div class="form-row3">${num('cHB', 'লেভেল ১ থেকেই হিন্ট', c.hintBase || 0, 0, 2)}<label class="field"><span>১ম ক্ষমতা (লেভেল ৫)</span><select id="cS1">${SKILL.map(([k, n]) => `<option value="${k}" ${c.skill1 === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="field"><span>২য় ক্ষমতা (লেভেল ১০)</span><select id="cS2">${SKILL.map(([k, n]) => `<option value="${k}" ${c.skill2 === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <div class="form-row">${num('cPw', 'শক্তির গুণ (১–৪) — সব সুবিধা এত গুণ: বোনাস, হিন্ট, ভুল মাফ, সময়', c.power || 1, 1, 4)}</div><div class="form-row3">${num('cHB', 'লেভেল ১ থেকেই হিন্ট', c.hintBase || 0, 0, 2)}<label class="field"><span>১ম ক্ষমতা (লেভেল ৫)</span><select id="cS1">${SKILL.map(([k, n]) => `<option value="${k}" ${c.skill1 === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="field"><span>২য় ক্ষমতা (লেভেল ১০)</span><select id="cS2">${SKILL.map(([k, n]) => `<option value="${k}" ${c.skill2 === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
     <h4>২০ লেভেল — ছবি, নাম, দাম</h4>
     <div class="ch-up">${Array.from({ length: 20 }, (_, i) => i + 1).map((l) => `<label class="ch-slot"><span>লেভেল ${toBn(l)}${l % 5 === 0 ? ' ★' : ''}</span><img id="cI${l}" alt=""><input type="file" accept="image/*" data-img="${l}" ${c.base ? 'disabled title="এই ক্যারেক্টারের ছবি সাইটের সাথে রাখা"' : ''}><input class="input" id="cL${l}" maxlength="40" placeholder="লুকের নাম" value="${esc((c.looks || [])[l - 1] || '')}"><small>${l === 1 ? 'আনলকের দামে' : `দাম <input class="ch-p" id="cC${l}" type="number" min="0" value="${(c.cost || [])[l - 2] ?? costs(c.rarity)[l - 2]}"> জেম`}</small></label>`).join('')}</div>
     <div class="form-row">${num('cO', 'তালিকায় ক্রম', c.order || 0, 0, 999)}<label class="field"><span>অবস্থা</span><select id="cPub"><option value="0" ${c.published ? '' : 'selected'}>লুকানো</option><option value="1" ${c.published ? 'selected' : ''}>চালু — ছাত্ররা দেখবে</option></select></label></div>
@@ -71,7 +71,7 @@ async function edit(v, S, c, isNew) {
       unlock: Math.max(0, Math.round(Number($('#cU', box).value) || 0)),
       cost: Array.from({ length: 19 }, (_, i) => Math.max(0, Math.round(Number($(`#cC${i + 2}`, box).value) || 0))),
       looks: Array.from({ length: 20 }, (_, i) => $(`#cL${i + 1}`, box).value.trim()),
-      bonusPer: Number($('#cB', box).value) || 0, hintMax: Number($('#cH', box).value) || 0, hintBase: Number($('#cHB', box).value) || 0,
+      bonusPer: Number($('#cB', box).value) || 0, hintMax: Number($('#cH', box).value) || 0, hintBase: Number($('#cHB', box).value) || 0, power: Math.max(1, Math.min(4, Number($('#cPw', box).value) || 1)),
       skill1: $('#cS1', box).value, skill2: $('#cS2', box).value, order: Number($('#cO', box).value) || 0, published: pub, updatedAt: Date.now(),
     };
     try {
