@@ -67,7 +67,8 @@ function html(D, rk, at = Date.now()) {
   const osP = D.orders.filter((o) => inP.has(bdOf(o.createdAt))).filter(live);
   const rev = (l) => l.reduce((a, o) => a + (o.total || 0), 0);
   const leads = D.leads.filter((l) => inW.has(bdOf(l.at)));
-  const leadN = Math.max(c.hmf_lead || 0, leads.length); const leadP = Math.max(prev.hmf_lead || 0, D.leads.filter((l) => inP.has(bdOf(l.at))).length);
+  // each number once (the counter hmf_lead counts every filling of the form, the same person again and again)
+  const leadN = leads.length; const leadP = D.leads.filter((l) => inP.has(bdOf(l.at))).length;
   const spendIn = (set) => Object.entries(D.spend).filter(([d]) => set.has(d)).reduce((s2, [, v]) => s2 + (+v || 0), 0);
   const spend = spendIn(inW); const spendP = spendIn(inP);
   const people = g(`${P}u_d`) ; const peopleNew = g(`${P}u_n`); const peopleBack = g(`${P}u_r`);
@@ -141,7 +142,8 @@ function html(D, rk, at = Date.now()) {
   { const n = g(`${P}lt_n`); const q = g(`${P}lt_q`); const avg = n ? g(`${P}lt_ms`) / n : 0;
     if (n >= 5 && avg > 4000) tips.push(['bad', `পাতা খুলতে গড়ে ${toBn((avg / 1000).toFixed(1))} সেকেন্ড লাগছে — ধীর। নিচে "পাতা খুলতে কত সময় লাগে" দেখুন, ধীর নেট বেশি কিনা।`]);
     if (n + q >= 10 && q / (n + q) > 0.15) tips.push(['bad', `${pcS(q, n + q)} মানুষ পাতা আসার আগেই চলে গেছে।`]); }
-  const lostLeads = leads.filter((l) => !D.orders.some((o) => o.phone === l.phone)).length;
+  // the same people the list below shows: not marked done, and no order from that number after the form
+  const lostLeads = leads.filter((l) => !l.done && !D.orders.some((o) => o.phone === l.phone && (o.createdAt || o.at || 0) >= (l.at || 0) - 3600e3)).length;
   if (lostLeads) tips.push(['ok', `${toBn(lostLeads)} জন নাম-নম্বর দিয়ে অর্ডার করেনি — নিচের "যারা নাম-নম্বর দিয়েছে" তালিকা থেকে আজই ফোন বা WhatsApp করুন, এরাই সবচেয়ে সহজ বিক্রি।`]);
   if (hours.some((x) => x)) tips.push(['ok', `সবচেয়ে বেশি মানুষ আসে ${hLabel(hBest)}-র দিকে — অ্যাডের বাজেট এই সময়ে বেশি রাখলে ভালো।`]);
   if (g(`${P}v_fbapp`) && pc(g(`${P}v_fbapp`), g(`${P}v_fbapp`) + g(`${P}v_web`)) > 60) tips.push(['info', `${pcS(g(`${P}v_fbapp`), g(`${P}v_fbapp`) + g(`${P}v_web`))} মানুষ Facebook-এর ভেতরের ব্রাউজারে পাতা খুলেছে — এরা লগইন ছাড়াই অর্ডার দিতে পারে, তাই ক্যাশ অন ডেলিভারি সবার আগে রাখা ঠিক আছে।`]);
