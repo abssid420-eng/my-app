@@ -47,8 +47,6 @@ export async function renderLandings(v, { S, builder }) {
         <div class="al-fun" id="alf_${o.id}"></div>
         <p class="small muted al-tip">অ্যাডে কোন অ্যাড থেকে কত লোক এল জানতে লিংকের শেষে <code>?utm_campaign=নাম</code> যোগ করুন, যেমন <code>${esc(o.link)}?utm_campaign=dec-hm</code></p>
       </div></div>`).join('')}</div>
-    <h3 class="al-h">নাম/নম্বর দিয়েছে, অর্ডার দেয়নি <small class="muted">— ফোন করুন, অথবা Facebook-এ এদের আবার অ্যাড দেখান</small></h3>
-    <div class="card al-leads" id="alLeads"><div class="spinner"></div></div>
     <h3 class="al-h">একটা বইয়ের ল্যান্ডিং পেজ</h3>
     <div id="alBuilder"><div class="spinner"></div></div>`;
   $$('[data-copy]', v).forEach((b) => b.onclick = () => copy(b.dataset.copy));
@@ -62,7 +60,6 @@ export async function renderLandings(v, { S, builder }) {
       const fe = $(`#alf_${o.id}`, v); if (fe && o.id === 'hm') { fe.innerHTML = funnelHtml(n); const cb = $('[data-rep]', fe); if (cb) cb.onclick = () => copyReport(o, n); }
     }).catch((e) => { const el = $(`#aln_${o.id}`, v); if (el) el.innerHTML = `<span class="small muted">হিসাব আনা যায়নি: ${esc(e.message)}</span>`; });
   }
-  drawLeads($('#alLeads', v), S);
   if (builder) builder($('#alBuilder', v)); else $('#alBuilder', v).innerHTML = '';
 }
 
