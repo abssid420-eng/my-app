@@ -77,7 +77,7 @@ let leadSt = 'all';
 const ST = [['', 'কল বাকি'], ['na', 'ফোন ধরেনি'], ['later', 'পরে কিনবে'], ['no', 'কিনবে না']];
 const stName = (x) => (ST.find(([k]) => k === (x || '')) || ST[0])[1];
 
-async function drawLeads(box, S) {
+export async function drawLeads(box, S) {
   if (!box) return;
   const [leads, guests, orders] = await Promise.all([
     S.list('leads').catch(() => []), S.list('guestOrders').catch(() => []), S.list('orders').catch(() => []),

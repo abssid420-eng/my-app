@@ -44,7 +44,9 @@ export async function renderHmReport(box, S) {
   let D;
   try { D = await load(S, LOAD / 2); } catch (e) { box.innerHTML = `<p class="small muted">রিপোর্ট আনা যায়নি: ${esc(e.message)}</p>`; return; }
   let at = Date.now();
-  const draw = () => { box.innerHTML = html(D, range, at); wire(box, S, D, draw); };
+  // the people who gave a name and number but did not order: the same list as the landing pages' (call, WhatsApp, note)
+  const leadsBox = () => { const el = $('#hrLeads', box); if (el) import('./admin-landings.js').then((m) => m.drawLeads(el, S)).catch(() => {}); };
+  const draw = () => { box.innerHTML = html(D, range, at); wire(box, S, D, draw); leadsBox(); };
   draw();
   const t = setInterval(async () => {
     if (!document.body.contains(box)) return clearInterval(t);
@@ -140,7 +142,7 @@ function html(D, rk, at = Date.now()) {
     if (n >= 5 && avg > 4000) tips.push(['bad', `পাতা খুলতে গড়ে ${toBn((avg / 1000).toFixed(1))} সেকেন্ড লাগছে — ধীর। নিচে "পাতা খুলতে কত সময় লাগে" দেখুন, ধীর নেট বেশি কিনা।`]);
     if (n + q >= 10 && q / (n + q) > 0.15) tips.push(['bad', `${pcS(q, n + q)} মানুষ পাতা আসার আগেই চলে গেছে।`]); }
   const lostLeads = leads.filter((l) => !D.orders.some((o) => o.phone === l.phone)).length;
-  if (lostLeads) tips.push(['ok', `${toBn(lostLeads)} জন নাম-নম্বর দিয়ে অর্ডার করেনি — নিচের তালিকা থেকে আজই ফোন বা WhatsApp করুন, এরাই সবচেয়ে সহজ বিক্রি।`]);
+  if (lostLeads) tips.push(['ok', `${toBn(lostLeads)} জন নাম-নম্বর দিয়ে অর্ডার করেনি — নিচের "যারা নাম-নম্বর দিয়েছে" তালিকা থেকে আজই ফোন বা WhatsApp করুন, এরাই সবচেয়ে সহজ বিক্রি।`]);
   if (hours.some((x) => x)) tips.push(['ok', `সবচেয়ে বেশি মানুষ আসে ${hLabel(hBest)}-র দিকে — অ্যাডের বাজেট এই সময়ে বেশি রাখলে ভালো।`]);
   if (g(`${P}v_fbapp`) && pc(g(`${P}v_fbapp`), g(`${P}v_fbapp`) + g(`${P}v_web`)) > 60) tips.push(['info', `${pcS(g(`${P}v_fbapp`), g(`${P}v_fbapp`) + g(`${P}v_web`))} মানুষ Facebook-এর ভেতরের ব্রাউজারে পাতা খুলেছে — এরা লগইন ছাড়াই অর্ডার দিতে পারে, তাই ক্যাশ অন ডেলিভারি সবার আগে রাখা ঠিক আছে।`]);
   if (spend && osL.length) tips.push([sales / spend >= 2 ? 'ok' : 'bad', `১ টাকা অ্যাড খরচে ${toBn((sales / spend).toFixed(1))} টাকা বিক্রি হয়েছে${sales / spend >= 2 ? ' — ভালো, বাজেট বাড়াতে পারেন।' : ' — খরচের তুলনায় বিক্রি কম; অ্যাড বা অডিয়েন্স বদলে দেখুন।'}`]);
@@ -178,6 +180,7 @@ function html(D, rk, at = Date.now()) {
         ${kpi('প্রতি নম্বরে খরচ', spend && leadN ? fmtTk(spend / leadN) : '—', 0, 0)}</div></div>
     </div>
     ${tips.length ? `<div class="hr-tips">${tips.map(([t, x]) => `<p class="hr-tip ${t}">${ic(t === 'bad' ? 'alert' : t === 'ok' ? 'check' : 'bulb')} ${x}</p>`).join('')}</div>` : ''}
+    ${sec(`${ic('phone')} যারা নাম-নম্বর দিয়েছে কিন্তু অর্ডার করেনি`, '— নাম, নম্বর, ঠিকানা, কী নিতে চেয়েছিল; ফোন বা WhatsApp করে কলের ফল রাখুন', '<div id="hrLeads"><div class="spinner"></div></div>')}
     ${sec('দিন ধরে', '— বেগুনি: ইউনিক মানুষ · হালকা: মোট ভিজিট · কমলা বিন্দু: অর্ডার (দাগের ওপর মাউস রাখলে বিস্তারিত)', `<svg class="hr-chart" viewBox="0 -4 ${W} ${H + 22}" preserveAspectRatio="none" role="img" aria-label="দিন ধরে মানুষ, ভিজিট আর অর্ডার">${bars}<g class="hr-ax">${ticks}</g></svg>`)}
     <div class="hr-2">
       ${sec('ধাপে ধাপে কোথায় থামছে', '', `<ol class="hr-funnel">${f.map(([t, n, tip], i) => `<li title="${esc(tip)}"><span>${t}</span><i><b style="width:${Math.max(2, (n / top) * 100)}%"></b></i><em>${toBn(n)}</em><small>${i ? `আগের ধাপের ${pcS(n, f[i - 1][1])}` : '১০০%'}</small></li>`).join('')}</ol>`)}
