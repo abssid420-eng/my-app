@@ -373,3 +373,76 @@ html[data-theme="dark"] .hr-verdict.bad { background: #3d1717; color: #ff9d9d; }
 .ch-p { width: 80px; }
 /* the lead inbox: nothing left to do */
 .al-clear { margin: 10px 2px; padding: 14px; border-radius: 12px; background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.35); font-weight: 600; }
+
+/* ===== the landing pages and the offer report, cleaner (admin only — the ad pages are not touched) ===== */
+.hr-card { padding: 22px; border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px rgba(16, 24, 40, .05); }
+.hr-card > .al-h { font-size: 1.15rem; letter-spacing: -.01em; }
+.hr { display: grid; gap: 18px; }
+/* the sticky menu of the report's parts */
+.hr-nav { position: sticky; top: 58px; z-index: 6; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: -6px -8px 0; padding: 6px 8px; border-radius: 14px;
+  background: color-mix(in srgb, var(--card) 88%, transparent); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); border: 1px solid var(--line); }
+.hr-nav::-webkit-scrollbar { display: none; }
+.hr-nav a { flex: none; padding: 7px 13px; border-radius: 10px; font-size: .84rem; font-weight: 700; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.hr-nav a:hover { color: var(--text); background: var(--bg); }
+.hr-sec[id], .hr-hero[id] { scroll-margin-top: 120px; }
+/* the top line: range as one segmented control, the copy buttons to the right */
+.hr-top { gap: 10px 12px; }
+.hr-top .pills.days { display: inline-flex; padding: 4px; gap: 2px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.hr-top .pills.days button { border: 0; background: transparent; padding: 7px 13px; border-radius: 9px; font-weight: 700; font-size: .84rem; color: var(--muted); box-shadow: none; }
+.hr-top .pills.days button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(16, 24, 40, .12); }
+.hr-top > .small.muted { font-size: .78rem; }
+/* the four big numbers */
+.hr-hero { gap: 14px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.hr-hk { border-radius: 18px; padding: 16px 18px 46px; border: 1px solid var(--line); background: var(--card); box-shadow: none; }
+.hr-hk::before { width: auto; height: auto; inset: 18px auto auto 18px; width: 8px; height: 8px; border-radius: 50%; }
+.hr-hk small { padding-left: 16px; letter-spacing: .01em; }
+.hr-hk b { font-size: 2rem; letter-spacing: -.02em; margin-top: 4px; }
+/* the three groups of small numbers */
+.hr-groups { gap: 14px; }
+.hr-grp { padding: 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.hr-grp h5 { font-size: .88rem; margin-bottom: 12px; }
+.hr-grp h5 .i { width: 28px; height: 28px; padding: 6px; border-radius: 9px; background: color-mix(in srgb, #6d5df6 12%, transparent); box-sizing: border-box; }
+.hr-kpi { border: 0; background: var(--bg); border-radius: 12px; padding: 11px 13px; }
+.hr-kpi b { font-size: 1.25rem; }
+/* advice */
+.hr-tip { border-radius: 14px; padding: 12px 14px; border: 1px solid transparent; }
+.hr-tip.ok { border-color: rgba(26, 127, 75, .18); } .hr-tip.bad { border-color: rgba(192, 57, 43, .18); }
+/* every section */
+.hr-sec { padding: 18px 20px; border-radius: 18px; }
+.hr-sec h4 { display: flex; flex-direction: column; gap: 3px; margin: 0 0 14px; font-size: 1.02rem; letter-spacing: -.01em; }
+.hr-sec h4 small { font-size: .78rem; line-height: 1.45; }
+.hr-sec h4 .i { width: 18px; height: 18px; vertical-align: -3px; color: #6d5df6; }
+.hr-2 { gap: 14px; }
+.hr-hb { margin: 7px 0; } .hr-hb i { height: 7px; background: var(--line); }
+.hr-funnel li i { height: 8px; background: var(--line); }
+.hr-tb th { text-transform: none; letter-spacing: .02em; padding: 8px 10px; background: var(--bg); border-bottom: 0; }
+.hr-tb th:first-child { border-radius: 10px 0 0 10px; } .hr-tb th:last-child { border-radius: 0 10px 10px 0; }
+.hr-tb td { padding: 10px; } .hr-tb tbody tr:hover td { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+/* the call list (inbox) */
+.hr-leads { border-color: color-mix(in srgb, #6d5df6 30%, var(--line)); }
+.al-lt { gap: 10px; margin-bottom: 14px; }
+.al-lt .seg.al-seg { padding: 4px; gap: 2px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.al-lt .seg.al-seg button { border-radius: 9px; padding: 7px 12px; font-size: .82rem; min-height: 0; }
+.al-rows { gap: 10px; }
+.al-row { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 14px; padding: 14px 16px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); transition: box-shadow .15s; }
+.al-row:hover { box-shadow: 0 6px 18px rgba(16, 24, 40, .07); }
+.al-av { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-style: normal; font-weight: 800; color: #6d5df6; background: color-mix(in srgb, #6d5df6 12%, transparent); }
+.al-who .chip { margin: 3px 0; }
+.al-call { grid-column: 2 / -1; display: flex; gap: 8px; align-items: center; padding-top: 10px; border-top: 1px dashed var(--line); }
+.al-call select, .al-call input { border-radius: 10px; }
+.al-call input { flex: 1; min-width: 0; }
+.al-clear { text-align: center; padding: 22px 16px; font-size: .95rem; }
+/* the offer card at the top */
+.al-card { gap: 20px; padding: 18px; border-radius: 22px; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px rgba(16, 24, 40, .05); }
+.al-img { border-radius: 14px; }
+.al-btns .btn { border-radius: 10px; }
+@media (max-width: 760px) {
+  .al-row { grid-template-columns: 40px minmax(0, 1fr); }
+  .al-what, .al-act { grid-column: 2 / -1; }
+  .al-act { justify-content: flex-start; }
+  .hr-nav { top: 52px; }
+  .hr-card { padding: 14px; }
+}
+html[data-theme="dark"] .hr-card, html[data-theme="dark"] .al-card { box-shadow: none; }
+html[data-theme="dark"] .al-row:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, .35); }
+html[data-theme="dark"] .hr-top .pills.days button.on { box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }

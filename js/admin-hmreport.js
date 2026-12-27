@@ -151,14 +151,21 @@ function html(D, rk, at = Date.now()) {
   if (spend && !osL.length) tips.push(['bad', `${fmtTk(spend)} খরচ হয়েছে কিন্তু এখনো অর্ডার আসেনি — কোন ধাপে মানুষ থেমে যাচ্ছে নিচের ধাপগুলোতে দেখুন।`]);
   if (!cRows.length) tips.push(['info', 'কোন ক্যাম্পেইন/অ্যাড থেকে কত মানুষ এল জানতে অ্যাডের লিংকে নিচের "URL parameters" বসান।']);
 
-  const sec = (title, sub, body, cls = '') => `<section class="hr-sec ${cls}"><h4>${title}${sub ? ` <small>${sub}</small>` : ''}</h4>${body}</section>`;
+  // a section; one with a short name also gets a place in the sticky menu at the top
+  const navs = [];
+  const sec = (title, sub, body, cls = '', nav = '') => {
+    const id = nav ? `hrs${navs.length}` : '';
+    if (nav) navs.push([id, nav]);
+    return `<section class="hr-sec ${cls}"${id ? ` id="${id}"` : ''}><h4>${title}${sub ? ` <small>${sub}</small>` : ''}</h4>${body}</section>`;
+  };
   const tbl = (head, rows) => `<div class="hr-tbw"><table class="hr-tb"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   const hbar = (label, n, max, extra = '') => `<div class="hr-hb"><span>${label}</span><i><b style="width:${Math.max(2, (n / Math.max(1, max)) * 100)}%"></b></i><em>${toBn(n)}${extra}</em></div>`;
 
-  return `<div class="hr">
+  const out = `<div class="hr">
+    <!--NAV-->
     <div class="hr-top"><div class="pills days">${RANGES.map(([k, n]) => `<button data-hr="${k}" class="${rk === k ? 'on' : ''}">${n}</button>`).join('')}</div>
       <span class="small muted">▲▼ = ${vsLabel} তুলনা · <span class="hr-live">● প্রতি মিনিটে নিজে আপডেট</span> · শেষ ${new Date(at).toLocaleTimeString('bn-BD', { hour: 'numeric', minute: '2-digit' })}</span><button class="btn small ghost" data-hrcopy>${ic('copy')} রিপোর্ট কপি</button><button class="btn small" data-hrai>${ic('sparkle')} Claude-এর বিশ্লেষণের জন্য কপি</button></div>
-    <div class="hr-hero">
+    <div class="hr-hero" id="hrsTop">
       ${hero('ইউনিক মানুষ', toBn(people), people, g(`${P}u_d`, prev), byDay.map((x) => x.p), '#6d5df6', 'একই ফোন/ব্রাউজার দিনে যতবারই খুলুক, ১ জন')}
       ${hero('অর্ডার', toBn(osL.length), osL.length, osP.length, byDay.map((x) => x.o), '#e4572e', 'বাতিল বাদে')}
       ${hero('বিক্রি', fmtTk(sales), sales, rev(osP), byDay.map((x) => x.r), '#1a7f4b', 'বাতিল বাদে')}
@@ -182,8 +189,8 @@ function html(D, rk, at = Date.now()) {
         ${kpi('প্রতি নম্বরে খরচ', spend && leadN ? fmtTk(spend / leadN) : '—', 0, 0)}</div></div>
     </div>
     ${tips.length ? `<div class="hr-tips">${tips.map(([t, x]) => `<p class="hr-tip ${t}">${ic(t === 'bad' ? 'alert' : t === 'ok' ? 'check' : 'bulb')} ${x}</p>`).join('')}</div>` : ''}
-    ${sec(`${ic('phone')} যারা নাম-নম্বর দিয়েছে কিন্তু অর্ডার করেনি`, '— নাম, নম্বর, ঠিকানা, কী নিতে চেয়েছিল; ফোন বা WhatsApp করে কলের ফল রাখুন', '<div id="hrLeads"><div class="spinner"></div></div>')}
-    ${sec('দিন ধরে', '— বেগুনি: ইউনিক মানুষ · হালকা: মোট ভিজিট · কমলা বিন্দু: অর্ডার (দাগের ওপর মাউস রাখলে বিস্তারিত)', `<svg class="hr-chart" viewBox="0 -4 ${W} ${H + 22}" preserveAspectRatio="none" role="img" aria-label="দিন ধরে মানুষ, ভিজিট আর অর্ডার">${bars}<g class="hr-ax">${ticks}</g></svg>`)}
+    ${sec(`${ic('phone')} যারা নাম-নম্বর দিয়েছে কিন্তু অর্ডার করেনি`, '— নাম, নম্বর, ঠিকানা, কী নিতে চেয়েছিল; ফোন বা WhatsApp করে কলের ফল রাখুন', '<div id="hrLeads"><div class="spinner"></div></div>', 'hr-leads', 'কল তালিকা')}
+    ${sec('দিন ধরে', '— বেগুনি: ইউনিক মানুষ · হালকা: মোট ভিজিট · কমলা বিন্দু: অর্ডার (দাগের ওপর মাউস রাখলে বিস্তারিত)', `<svg class="hr-chart" viewBox="0 -4 ${W} ${H + 22}" preserveAspectRatio="none" role="img" aria-label="দিন ধরে মানুষ, ভিজিট আর অর্ডার">${bars}<g class="hr-ax">${ticks}</g></svg>`, '', 'দিন ধরে')}
     <div class="hr-2">
       ${sec('ধাপে ধাপে কোথায় থামছে', '', `<ol class="hr-funnel">${f.map(([t, n, tip], i) => `<li title="${esc(tip)}"><span>${t}</span><i><b style="width:${Math.max(2, (n / top) * 100)}%"></b></i><em>${toBn(n)}</em><small>${i ? `আগের ধাপের ${pcS(n, f[i - 1][1])}` : '১০০%'}</small></li>`).join('')}</ol>`)}
       ${sec('ইউনিক মানুষ', '', `<div class="hr-uq"><div><b>${toBn(people)}</b><small>জন মানুষ</small></div><div><b>${perPerson ? toBn(perPerson.toFixed(1)) : '—'}</b><small>ভিজিট প্রতি জনে</small></div><div><b>${people ? `${toBn(ret)}%` : '—'}</b><small>আবার ফিরে এসেছে</small></div></div>
@@ -257,9 +264,24 @@ function html(D, rk, at = Date.now()) {
     ${sec('অ্যাডের খরচ লিখুন', '— শুধু আপনি দেখেন', `<div class="hr-spend"><label><span>তারিখ</span><input class="input" type="date" id="hrSD" value="${bdDay(0)}" max="${bdDay(0)}"></label><label><span>সেদিনের খরচ (৳)</span><input class="input" type="number" min="0" id="hrSA" placeholder="যেমন ৫০০"></label><button class="btn" data-hrsave>${ic('check')} রাখুন</button></div>
       ${Object.keys(D.spend).length ? `<div class="hr-spl">${Object.entries(D.spend).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 14).map(([d, v]) => `<span>${toBn(+d.slice(8))}/${toBn(+d.slice(5, 7))}: <b>${fmtTk(v)}</b></span>`).join('')}</div>` : ''}`)}
   </div>`;
+  // the other sections get their place in the menu by their titles
+  let html2 = out;
+  for (const [title, label] of [['ধাপে ধাপে কোথায় থামছে', 'ধাপ'], ['কোন ডিভাইসে', 'ডিভাইস'], ['কোন সময়ে আসে', 'সময়'], ['কোন অ্যাড থেকে এসেছে', 'অ্যাড'], ['কী বেছেছে', 'পছন্দ'], ['অর্ডারগুলো', 'অর্ডার'], ['Facebook Pixel-এ যা গেছে', 'Pixel'], ['অ্যাডের খরচ লিখুন', 'খরচ লিখুন']]) {
+    const at0 = html2.indexOf(`<section class="hr-sec "><h4>${title}`);
+    if (at0 < 0) continue;
+    const id = `hrs${navs.length}`;
+    navs.push([id, label]);
+    html2 = `${html2.slice(0, at0)}<section class="hr-sec " id="${id}"><h4>${title}${html2.slice(at0 + `<section class="hr-sec "><h4>${title}`.length)}`;
+  }
+  // keep the menu in page order
+  const order = (id) => html2.indexOf(`id="${id}"`);
+  const menu = [['hrsTop', 'সারসংক্ষেপ'], ...navs].sort((a, b) => order(a[0]) - order(b[0]));
+  return html2.replace('<!--NAV-->', `<nav class="hr-nav" aria-label="রিপোর্টের অংশ">${menu.map(([id, l]) => `<a href="#${id}" data-hrgo="${id}">${l}</a>`).join('')}</nav>`);
 }
 
 function wire(box, S, D, draw) {
+  // the menu scrolls inside the page (the admin uses the address's # for its own pages)
+  box.querySelectorAll('[data-hrgo]').forEach((a) => { a.onclick = (e) => { e.preventDefault(); const t = box.querySelector(`#${a.dataset.hrgo}`); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
   $$('[data-hr]', box).forEach((b) => b.onclick = () => { range = b.dataset.hr; draw(); });
   const pb = $('[data-hrparam]', box); if (pb) pb.onclick = async () => { try { await navigator.clipboard.writeText(PARAMS); toast('কপি হয়েছে — Ads Manager-এর URL parameters-এ বসান', 'ok'); } catch { prompt('কপি করুন', PARAMS); } };
   const sv = $('[data-hrsave]', box);
