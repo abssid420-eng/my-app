@@ -3414,3 +3414,7 @@ body.cp2-co-on { overflow: hidden; }
 @media (max-width: 420px) { .bnav button svg { padding: 4px 12px; } .bnav button span { font-size: 11.5px; } }
 @media (max-width: 340px) { .bnav button svg { padding: 4px 8px; } }
 .nx-steps .nx-two b { display: inline; font-size: inherit; }
+
+/* 2026-12-27 Learn has three tiles now (courses moved to their own menu button) */
+.hub-grid4.hub-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 620px) { .hub-grid4.hub-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hub-grid4.hub-3 > .hub:last-child { grid-column: 1 / -1; } }

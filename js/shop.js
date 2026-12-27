@@ -46,34 +46,30 @@ export async function renderLearn() {
   C.root.innerHTML = '<div class="spinner"></div>';
   const uid = C.user.uid;
   const safe = (p) => p.catch(() => []);
-  const [courses0, bookings, orders, tutors0, prods0] = await Promise.all([safe(C.S.listCached('courses', 'published', true)), safe(C.S.list('bookings', 'uid', uid)), safe(C.S.list('orders', 'uid', uid)), safe(C.S.list('tutors', 'active', true)), safe(C.S.listCached('products', 'published', true))]);
-  const courses = courses0.filter(visible).filter(levelOk).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  // courses are not here: they have their own button in the bottom menu (#/courses)
+  const [bookings, orders, tutors0, prods0] = await Promise.all([safe(C.S.list('bookings', 'uid', uid)), safe(C.S.list('orders', 'uid', uid)), safe(C.S.list('tutors', 'active', true)), safe(C.S.listCached('products', 'published', true))]);
   const tutors = tutors0.filter((t) => t.kind !== 'counsel').filter(visible).filter((t) => !t.levels || !t.levels.length || !C.profile.level || t.levels.includes(C.profile.level)).sort((a, b) => isOnline(b) - isOnline(a));
   const prods = prods0.filter(visible).filter(levelOk).sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || (b.createdAt || 0) - (a.createdAt || 0));
-  const mineCourses = courses.filter((c) => owns('course_' + c.id));
   const upcoming = bookings.filter((b) => ['confirmed', 'accepted'].includes(b.status) && (b.type === 'tuition' || b.date >= dk(Date.now()))).length;
   const openOrders = orders.filter((o) => !['delivered', 'cancelled'].includes(o.status)).length;
   const tile = (h, ic2, t, d, cls) => `<button class="hub ${cls}" data-go="${h}"><span class="hub-ico">${icon(ic2)}</span><b>${t}</b><span>${d}</span></button>`;
   const row = (title, more, html) => (html ? `<div class="section-h row-between"><h3>${title}</h3>${more ? `<button class="linkbtn" data-go="${more}">সব দেখো ${ic('next')}</button>` : ''}</div><div class="h-scroll">${html}</div>` : '');
   C.root.innerHTML = `
     <section class="learn-hero2"><div><span class="small">${esc(C.profile.level ? C.profile.level.toUpperCase() + ' শিক্ষার্থী' : 'শিক্ষার্থী')}</span><h2>আজ কী শিখবে, ${esc((C.profile.name || '').split(' ')[0] || 'বন্ধু')}?</h2>
-      <label class="hero-search">${ic('search')}<input id="lq" placeholder="কোর্স, বই বা শিক্ষক খোঁজো"></label></div></section>
+      <label class="hero-search">${ic('search')}<input id="lq" placeholder="বই বা শিক্ষক খোঁজো"></label></div></section>
     <div id="lqRes"></div>
-    <div class="hub-grid4">
+    <div class="hub-grid4 hub-3">
       ${tile('#/tutors', 'users', 'লাইভ শিক্ষক', `${toBn(tutors.length)} জন${tutors.some(isOnline) ? `  · <b class="on-count">${toBn(tutors.filter(isOnline).length)} অনলাইনে</b>` : ''}`, 'c1')}
-      ${tile('#/courses', 'video', 'কোর্স', `${toBn(courses.length)}টি কোর্স`, 'c2')}
       ${tile('#/shop', 'book', 'বই ও এক্সেসরিজ', `${toBn(prods.length)}টি পণ্য`, 'c3')}
       ${tile('#/events', 'flag', 'ক্যাম্পেইন', 'পরীক্ষা ও গিফট', 'c4')}
     </div>
-    ${upcoming || openOrders || mineCourses.length ? `<div class="mine-chips">${upcoming ? `<button data-go="#/classes">${ic('calendar')} ${toBn(upcoming)}টি ক্লাস সামনে</button>` : ''}${mineCourses.length ? `<button data-go="#/courses/mine">${ic('video')} আমার ${toBn(mineCourses.length)}টি কোর্স</button>` : ''}${openOrders ? `<button data-go="#/orders">${ic('truck')} ${toBn(openOrders)}টি অর্ডার পথে</button>` : ''}</div>` : ''}
-    ${upcoming || openOrders || mineCourses.length ? '<div class="mine-first"></div>' : ''}
-    ${row(`${ic('video')} জনপ্রিয় কোর্স`, '#/courses', courses.slice(0, 8).map(courseCard).join(''))}
+    ${upcoming || openOrders ? `<div class="mine-chips">${upcoming ? `<button data-go="#/classes">${ic('calendar')} ${toBn(upcoming)}টি ক্লাস সামনে</button>` : ''}${openOrders ? `<button data-go="#/orders">${ic('truck')} ${toBn(openOrders)}টি অর্ডার পথে</button>` : ''}</div>` : ''}
+    ${upcoming || openOrders ? '<div class="mine-first"></div>' : ''}
     ${row(`${ic('users')} লাইভ শিক্ষক`, '#/tutors', tutors.slice(0, 10).map(tutorMini).join(''))}
     ${row(`${ic('book')} বই ও এক্সেসরিজ`, '#/shop', prods.slice(0, 10).map(bookMini).join(''))}
     <div class="section-h mine-h"><h3>আমার</h3></div>
     <div class="mine-list">
       <button class="mine-row" data-go="#/classes">${ic('calendar')}<span class="grow">আমার লাইভ ক্লাস</span>${upcoming ? `<span class="chip ok">${toBn(upcoming)}টি সামনে</span>` : ''}${ic('next')}</button>
-      <button class="mine-row" data-go="#/courses/mine">${ic('video')}<span class="grow">আমার কোর্স</span>${mineCourses.length ? `<span class="chip">${toBn(mineCourses.length)}টি</span>` : ''}${ic('next')}</button>
       <button class="mine-row" data-go="#/orders">${ic('truck')}<span class="grow">আমার অর্ডার</span>${openOrders ? `<span class="chip warn">${toBn(openOrders)}টি চলছে</span>` : ''}${ic('next')}</button>
       <button class="mine-row" data-go="#/hall">${ic('trophy')}<span class="grow">সম্মাননা — বিজয়ীরা</span>${ic('next')}</button>
     </div>`;
@@ -89,7 +85,7 @@ export async function renderLearn() {
     const box = $('#lqRes');
     if (!q) { box.innerHTML = ''; return; }
     const has = (...xs) => xs.join(' ').toLowerCase().includes(q);
-    const rc = courses.filter((c) => has(c.title, c.teacher || '', c.subject || '')).slice(0, 6);
+    const rc = [];
     const rt = tutors.filter((t) => has(t.name || '', subjList(t).join(' '))).slice(0, 6);
     const rp = prods.filter((p) => has(p.title, p.author || '', p.subject || '')).slice(0, 6);
     box.innerHTML = rc.length + rt.length + rp.length ? `<div class="card search-res">${rc.length ? `<p class="small muted">কোর্স</p><div class="h-scroll">${rc.map(courseCard).join('')}</div>` : ''}${rt.length ? `<p class="small muted">শিক্ষক</p><div class="h-scroll">${rt.map(tutorMini).join('')}</div>` : ''}${rp.length ? `<p class="small muted">বই ও এক্সেসরিজ</p><div class="h-scroll">${rp.map(bookMini).join('')}</div>` : ''}</div>` : '<div class="card muted">কিছু মেলেনি।</div>';
