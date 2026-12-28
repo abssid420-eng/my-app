@@ -568,7 +568,7 @@ body.gaming { --sq-a: #3b82f6; --sq-b: #ef4444; --sq-hot: #ff9f1c; --sq-ink: #e8
 .wb-card .wb-foot { display: block; font-size: .8rem; color: #f4b9c5; margin-top: 4px; }
 .wb-card > i { font-style: normal; font-size: 1.4rem; color: #ff6b8a; }
 .wb-card.down { filter: saturate(.6); border-color: rgba(148,163,184,.5); }
-.wb-hp { position: relative; height: 22px; border-radius: 6px; background: #2a1420; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(244,63,94,.45); }
+.wb-hp { display: block; position: relative; height: 22px; border-radius: 6px; background: #2a1420; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(244,63,94,.45); }
 .wb-hp u { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #f43f5e, #fb7185 60%, #fbbf24); transition: width .6s ease; }
 .wb-hp b { position: relative; display: block; text-align: center; font-size: .78rem; line-height: 22px; font-weight: 900; letter-spacing: .08em; color: #fff; text-shadow: 0 1px 2px #000; }
 .wb-hp.sm { height: 8px; margin-top: 7px; border-radius: 99px; }
@@ -603,3 +603,5 @@ body.gaming { --sq-a: #3b82f6; --sq-b: #ef4444; --sq-hot: #ff9f1c; --sq-ink: #e8
 .hq-subj { margin: 6px 0 10px; font-size: .84rem; color: #cbd5ff; }
 .hq-subj b { color: #22d3ee; letter-spacing: .06em; margin-right: 6px; }
 .hq-boom-share { margin-top: 14px; }
+.hq-subj-n { display: inline-block; margin: 0 4px 4px 0; padding: 2px 8px; border-radius: 99px; background: rgba(34,211,238,.12); color: #a5f3fc; }
+.hq-subj small { display: block; color: #94a3d8; }

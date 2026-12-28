@@ -86,7 +86,7 @@ export async function charPage(root, ctx, here) {
           <h1 class="hq-name">${esc(c.name)}</h1>
           <p class="hq-look">${esc(look(L))}</p>
           ${c.desc ? `<p class="hq-desc">${esc(c.desc)}</p>` : ''}
-          ${(c.subj || []).length ? `<p class="hq-subj"><b>SUBJECT POWER +${toBn(20 * P)}%</b> ${c.subj.map((x) => esc(subjName(x))).join(' · ')} — এই বিষয়ের ১v১ আর স্কোয়াড রুমে জেতা জেমে বাড়তি</p>` : ''}
+          ${(c.subj || []).length ? `<p class="hq-subj"><b>SUBJECT POWER +${toBn(20 * P)}%</b> ${c.subj.map((x) => `<span class="hq-subj-n">${esc(subjName(x))}</span>`).join(' ')} <small>এই বিষয়ের ১v১ আর স্কোয়াড রুমে জেতা জেমে বাড়তি</small></p>` : ''}
           <div class="hq-stats">
             ${stat('GEM BONUS', owned ? c.bonus : c.bonusPer * P, `+${toBn(owned ? c.bonus : c.bonusPer * P)}%`, 100, 'খেলায় জেতা জেমে বাড়তি')}
             ${stat('HINTS', c.per100, `${toBn(c.per100)}/১০০`, 20, 'প্রতি ১০০ প্রশ্নে কতটা ভুল অপশন কাটা যাবে')}
