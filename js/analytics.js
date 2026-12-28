@@ -4,7 +4,7 @@
 // turns them into the funnel, sources, Pixel results and per-book numbers.
 // Each count is sent once per browser session (a reload does not count twice).
 let S = null;
-export const setAnalyticsStore = (store) => { S = store; };
+export const setAnalyticsStore = (store) => { S = store; flush(); };
 const day = () => new Date(Date.now() + 216e5).toISOString().slice(0, 10); // Bangladesh date
 const safe = (s) => String(s || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
 const staffSeen = () => localStorage.getItem('orbit_is_staff') === '1';
@@ -33,9 +33,11 @@ let queue = {};
 let timer = null;
 function flush() {
   timer = null;
+  if (!S || !S.bumpStats) return; // kept until the database is ready
   const q = queue; queue = {};
-  if (!S || !S.bumpStats || !Object.keys(q).length) return;
-  S.bumpStats(day(), q).catch(() => { /* not counted, no harm */ });
+  const ks = Object.keys(q);
+  // the database takes up to 12 keys at once
+  for (let i = 0; i < ks.length; i += 10) S.bumpStats(day(), Object.fromEntries(ks.slice(i, i + 10).map((k) => [k, q[k]]))).catch(() => { /* not counted, no harm */ });
 }
 // add n to each key (once per session unless always=true); sent together a moment later
 export function hit(keys, { n = 1, always = false } = {}) {

@@ -2,6 +2,7 @@
 // that keeps everything in this browser (IndexedDB + localStorage).
 import { firebaseConfig, APPCHECK_SITE_KEY, APPCHECK_HOSTS } from './config.js';
 import { defaultCurriculum } from './curriculum.js';
+import { normalizePhone } from './phone.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const PART_LIMIT = 700000; // characters of JSON per Firestore document (limit is 1 MiB)
@@ -37,13 +38,7 @@ function splitParts(questions) {
 }
 
 // Bangladeshi mobile number -> 01XXXXXXXXX, or null if it isn't one.
-export function normalizePhone(input) {
-  let p = String(input || '').replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/[\s\-()]/g, '');
-  if (p.startsWith('+')) p = p.slice(1);
-  if (p.startsWith('880')) p = p.slice(2);
-  else if (p.startsWith('88')) p = p.slice(2);
-  return /^01[3-9]\d{8}$/.test(p) ? p : null;
-}
+export { normalizePhone };
 export const looksLikePhone = (s) => /^[+০-৯0-9\s\-()]{10,}$/.test(String(s || '').trim());
 
 const PHONE_TAKEN = 'এই মোবাইল নম্বর অন্য একটি অ্যাকাউন্টে ব্যবহার হচ্ছে। অন্য নম্বর দাও, অথবা ওই অ্যাকাউন্টে লগইন করো।';

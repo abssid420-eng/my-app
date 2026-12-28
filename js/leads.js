@@ -1,7 +1,7 @@
 // Orders that were started but not finished: once a name and a right mobile number are on the order
 // form, they are kept (leads/{number}) so the shop can call. An order from that number clears it
 // from the list by itself.
-import { normalizePhone } from './store.js';
+import { normalizePhone } from './phone.js';
 
 // watch a form; get() gives { name, title, value, src }
 // more = { addr, dist }: the address and district fields, kept too so the call can confirm the order at once

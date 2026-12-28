@@ -9,10 +9,11 @@ import * as pixel from './pixel.js';
 import { courseCard, setCardCtx } from './course.js';
 export { courseCard };
 import { effective } from './coupon.js';
+import { setCtx, getCtx } from './shop-ctx.js';
 
 let C = null;
-export const setShopCtx = (ctx) => { C = ctx; setCardCtx(ctx); };
-export const shopCtx = () => C;
+export const setShopCtx = (ctx) => { C = ctx; setCtx(ctx); setCardCtx(ctx); };
+export const shopCtx = () => C || getCtx(); // the offer page on its own (/hm) sets only the shared one
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const DAY = 86400000;
 const dk = (t) => new Date(t + 216e5).toISOString().slice(0, 10);

@@ -5,10 +5,11 @@
 import { $, $$, esc, toBn, toast, ic, icon, once, smallImg, onlineBonus, modal } from './ui.js'; // eslint-disable-line
 import { isEn, followVersion } from './i18n.js';
 import { agreeHtml, agreed, bindAgree } from './agree.js';
-import { normalizePhone } from './store.js';
-import { shopCtx } from './shop.js';
+import { normalizePhone } from './phone.js';
+import { getCtx as shopCtx } from './shop-ctx.js';
 import { feeFor } from './coupon.js';
-import { placeGuestOrder, orderDone, goPay, openReader } from './bookshop.js';
+// the order code (and the shop it needs) comes after the page shows, so the ad's visitor sees the offer first
+const BS = () => import('./bookshop.js');
 import { watchLead, LEAD_NOTE } from './leads.js';
 import * as pixel from './pixel.js';
 import * as an from './analytics.js';
@@ -500,15 +501,16 @@ export async function renderHmOffer() {
       if (!f.phone) { an.hit('hmx_err_phone', { always: true }); return toast('সঠিক মোবাইল নম্বর দাও, যেমন 01712345678', 'bad'); }
       const items = lines.map((id) => ({ id, title: P[id].title, qty: 1, price: P[id].price }));
       const payment = payNow();
-      const done = await placeGuestOrder({ ...f, items, fee: total().fee, payment, ...(payment === 'advance' ? { trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), src: 'hm-offer' });
+      const bs = await BS();
+      const done = await bs.placeGuestOrder({ ...f, items, fee: total().fee, payment, ...(payment === 'advance' ? { trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), src: 'hm-offer' });
       if (!done) { an.hit('hmx_err_save', { always: true }); return; }
       an.landingGoal('hm', 'o', done.total);
       if (payment === 'advance') an.hit('hmx_paypage', { always: true });
       sessionStorage.removeItem('hm_offer');
       // online: straight to the payment page; the course opens as soon as the payment is confirmed
-      if (payment === 'advance' && await goPay('guestOrders', done.id)) return;
+      if (payment === 'advance' && await bs.goPay('guestOrders', done.id)) return;
       an.hit(['hmf_order', `hmf_order_${ch}`, `hmf_${payment === 'advance' ? 'online' : 'cod'}`]);
-      orderDone(done, X.root);
+      bs.orderDone(done, X.root);
     });
   };
   // the sample: a popup asks which of the four books (in either version), then the reader shows its first chapter
@@ -522,7 +524,7 @@ export async function renderHmOffer() {
       $('#dmList', md.el).innerHTML = DEMO_BOOKS.map(([b, bn, en]) => { const p = P[vid(b, dv)]; return `<button type="button" class="dm-book" data-b="${b}" ${p && p.previewCount ? '' : 'disabled'}>
         <span class="dm-cv" style="${cover(vid(b, dv)) ? `background-image:url('${esc(cover(vid(b, dv)))}')` : ''}"></span>
         <span><b>${dv === 'ev' ? en : bn}</b><small>${p && p.previewCount ? `${toBn(p.previewCount - (BLANK[vid(b, dv)] || 0))} পৃষ্ঠা দেখা যাবে` : 'ডেমো শিগগিরই'}</small></span>${ic('back')}</button>`; }).join('');
-      $$('.dm-book', md.el).forEach((x) => x.onclick = () => { const p = P[vid(x.dataset.b, dv)]; md.close(); an.hit('hm_demo', { always: true }); an.hit(`hmx_demo_${x.dataset.b.replace(/-/g, '_')}`); openReader(p); });
+      $$('.dm-book', md.el).forEach((x) => x.onclick = () => { const p = P[vid(x.dataset.b, dv)]; md.close(); an.hit('hm_demo', { always: true }); an.hit(`hmx_demo_${x.dataset.b.replace(/-/g, '_')}`); BS().then((b) => b.openReader(p)); });
     };
     $$('[data-dv]', md.el).forEach((b) => b.onclick = () => { dv = b.dataset.dv; list(); });
     list();

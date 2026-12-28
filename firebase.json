@@ -5,6 +5,8 @@
     "cleanUrls": false,
     "ignore": ["firebase.json", ".firebaserc", "**/.*", "_test/**", "firestore.rules", "functions/**", "tools/**", "**/*.md"],
     "rewrites": [
+      { "source": "/hm", "destination": "/hm.html" },
+      { "source": "/hm/", "destination": "/hm.html" },
       { "source": "/sitemap.xml", "function": { "functionId": "seo", "region": "asia-south1" } },
       { "source": "/start.json", "function": { "functionId": "seo", "region": "asia-south1" } },
       { "source": "/item/**", "function": { "functionId": "seo", "region": "asia-south1" } },
