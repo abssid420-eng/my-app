@@ -2,6 +2,7 @@
 // are, today's missions and the season); on a phone the same parts stack. Every number shown is the
 // student's own record.
 import { chAttr } from './chars.js';
+import { liveStreak, flame, shieldOn } from './streak.js';
 import { $, $$, esc, toBn, ic, progressBar, modal } from './ui.js';
 import { art, crest } from './game-art.js';
 import { dailyStrip } from './daily.js';
@@ -59,7 +60,11 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
   const row = (title, note, items, calm, cat) => `<section class="gz-sec" data-cat="${cat}"><h3>${title}<small>${note}</small></h3><div class="gz-grid">${items.filter(Boolean).map((x) => card(x, best, calm)).join('')}</div></section>`;
   const [first, second, third] = r.top;
   const step = (x, n) => (x ? `<div class="gz-step p${n} ${x.me ? 'me' : ''}"><i class="${x.frame ? `gz-ring-on ${esc(x.frame)}` : ''}"${chAttr(x.ch)}>${esc(x.name.slice(0, 1))}</i><b>${esc(x.name.split(' ')[0])}</b>${x.title ? `<em class="gm-title">${esc(x.title)}</em>` : ''}<small>${toBn(x.rp)}</small><span>${toBn(n)}</span></div>` : `<div class="gz-step p${n} empty"><i>?</i><b>সিট ফাঁকা</b><small>তুমি বসো!</small><span>${toBn(n)}</span></div>`);
-  const streak = (prog.streak || {}).n || 0;
+  const streak = liveStreak(prog);
+  const fl = flame(streak);
+  const wb = r.wboss;
+  const wbPct = wb && wb.hp ? Math.round((100 * Math.max(0, wb.hp - wb.hit)) / wb.hp) : 0;
+  const rv = r.rev;
 
   return `<div class="gz-layout">
   <aside class="gz-side">
@@ -68,7 +73,7 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
         <div class="grow"><b>${esc(String(me || '').split(' ')[0] || 'খেলোয়াড়')}</b><small>${(r.style || {}).title ? `<em class="gm-title">${esc(r.style.title)}</em> ` : ''}${esc(t.name)} · ${toBn(r.rp)} পয়েন্ট</small></div>
         ${r.gems === null || r.gems === undefined ? '' : `<a class="gz-gem" href="#/battle/gems" aria-label="জেম">${art('gem')}<b>${toBn(r.gems)}</b><em>+</em></a>`}</div>
       <div class="gz-next gz-tier">${crest(t.name)}<div class="grow">${progressBar(toNext)}<small>${t.next ? `${esc(t.nextName)} হতে আর ${toBn(t.next - r.rp)} পয়েন্ট` : 'সবচেয়ে ওপরের র‍্যাঙ্কে আছ'}</small></div></div>
-      <ul class="gz-stats"><li><b>${toBn(r.w)}</b><span>জয়</span></li><li><b>${toBn(r.streak)}</b><span>টানা জয়</span></li><li><b>${toBn(streak)}</b><span>দিনের স্ট্রিক</span></li></ul>
+      <ul class="gz-stats"><li><b>${toBn(r.w)}</b><span>জয়</span></li><li><b>${toBn(r.streak)}</b><span>টানা জয়</span></li><li class="gz-flame ${fl.cls}"><b>🔥 ${toBn(streak)}</b><span>দিনের স্ট্রিক${(prog.streak || {}).shield ? ` · 🛡️${toBn(prog.streak.shield)}` : ''}</span></li></ul>
       ${r.style ? `<a class="gz-chest ${r.style.chests ? 'ready' : ''}" href="#/battle/gems">${art('chest')}<span class="grow"><b>${r.style.chests ? `সিন্দুক খোলো! (${toBn(r.style.chests)}টি)` : 'জয়ের সিন্দুক'}</b><i><u style="width:${(r.style.wins3 / 3) * 100}%"></u></i></span><small>${toBn(r.style.wins3)}/৩ জয়</small></a>` : ''}
       <a class="gz-trophy ${r.prizes ? 'ready' : ''}" href="#/battle/trophies"><span>🏆</span><b class="grow">${r.prizes ? `${toBn(r.prizes)}টি পুরস্কার অপেক্ষায়!` : 'ট্রফি ও র‍্যাঙ্কের রাস্তা'}</b><i>→</i></a>
       <ul class="gz-week" aria-label="গত ৭ দিন">${week(prog)}</ul>
@@ -98,6 +103,9 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
     </section>
 
     <a class="sq-entry ch-entry" href="#/battle/chars"><span class="sq-entry-ic">🧑‍🚀</span><span class="grow"><small>NEW · HEROES</small><b>MY HERO — আমার ক্যারেক্টার</b><em>UNLOCK · LEVEL UP · GEAR · SKILLS — জেম বোনাস আর হিন্ট</em></span><i>→</i></a>
+    ${wb ? `<a class="wb-card ${wb.down ? 'down' : ''}" href="#/battle/wboss"><span class="wb-ic" aria-hidden="true">${wb.down ? '💀' : '👹'}</span><span class="grow"><small>WORLD BOSS · সবাই মিলে</small><b>${esc(wb.name)} <em>${esc(wb.bn)}</em></b><span class="wb-hp sm"><u style="width:${wbPct}%"></u></span><span class="wb-foot">${wb.down ? '💀 DEFEATED' : `HP ${toBn(Math.max(0, wb.hp - wb.hit))}/${toBn(wb.hp)}`} · তোমার আঘাত ${toBn(wb.mine)}${wb.canClaim || wb.lastClaim ? ' · 🎁 পুরস্কার নাও' : ''}</span></span><i>→</i></a>` : ''}
+    ${rv && !rv.played && (rv.waiting || (rv.run && rv.run.q)) ? `<a class="sq-entry rv-entry" href="#/battle/revenge"><span class="sq-entry-ic">⚔️</span><span class="grow"><small>REVENGE ROUND · আজকের</small><b>ভুল প্রশ্নের প্রতিশোধ</b><em>${toBn(Math.min(10, rv.waiting || rv.run.n))}টি প্রশ্ন অপেক্ষায় · ঠিক করলে ডাবল শার্ড + বসে আঘাত</em></span><i>→</i></a>` : ''}
+    ${shieldOn(prog) ? '<p class="gz-shield">🛡️ গতকাল খেলা/পড়া বাদ গেছে — STREAK SHIELD তোমার ধারা ধরে রেখেছে। আজ একটা প্রশ্ন করলেই ধারা চলবে।</p>' : ''}
     <a class="sq-entry" href="#/battle/squad"><span class="sq-entry-ic">🎮</span><span class="grow"><small>NEW · CUSTOM ROOM</small><b>SQUAD ROOM — দল বনাম দল</b><em>১–৫ জন বনাম ১–৫ জন · জেম জেতো · সারা দেশের লিডারবোর্ড</em></span><i>→</i></a>
 
     <nav class="gz-chips" aria-label="একা নাকি দুইজন"><button type="button" data-chip="all" class="on">সব খেলা</button><button type="button" data-chip="solo">👤 সোলো (একা)</button><button type="button" data-chip="duo">👥 ডুও (দুইজন)</button></nav>

@@ -35,6 +35,10 @@ const own = (s) => !!(s && s.lvl > 0);
 const skillsOf = (c, s) => (own(s) ? [s.lvl >= 5 ? c.skill1 : '', s.lvl >= 10 ? c.skill2 : ''].filter((k) => SKILLS.includes(k)) : []);
 // a character's power (1 to 4) multiplies everything it gives: bonus, hints, forgiven mistakes, time
 const pow = (c) => Math.max(1, Math.min(4, Math.round(Number(c && c.power) || 1)));
+// its subject: a game in one of the character's own subjects pays 20% more (× power); the subject is the
+// middle part of a chapter key (hsc_hmath1_c01 → hmath1)
+const subjOf = (key) => String(key || '').split('.')[0].split('_')[1] || '';
+const subjPct = (c, s, key) => (c && own(s) && key && (c.subj || []).includes(subjOf(key)) ? 20 * pow(c) : 0);
 const bonusPct = (c, s) => (c && own(s) ? pow(c) * (s.lvl * (Number(c.bonusPer) || 0) + g0(s).boots + (s.lvl >= MAX ? 5 : 0)) : 0);
 function per100(c, s) {
   if (!c || !own(s)) return 0;
@@ -61,6 +65,7 @@ function clean(c) {
     unlock: n(c.unlock, 0, 100000, UNLOCK[rarity]), cost: Array.from({ length: MAX - 1 }, (_, i) => n((c.cost || [])[i], 0, 100000, def[i])),
     looks: Array.from({ length: MAX }, (_, i) => String((c.looks || [])[i] || '').slice(0, 40)),
     bonusPer: n(c.bonusPer, 0, 5, 1), hintMax: n(c.hintMax, 0, 6, 2), hintBase: n(c.hintBase, 0, 2, 0), power: n(c.power, 1, 4, 1),
+    subj: (Array.isArray(c.subj) ? c.subj : []).map((x) => String(x)).filter((x) => /^[a-z0-9]{2,20}$/.test(x)).slice(0, 6),
     skill1: SKILLS.includes(c.skill1) ? c.skill1 : 'time', skill2: SKILLS.includes(c.skill2) ? c.skill2 : 'shield', published: c.published === true, order: n(c.order, 0, 999, 0),
   };
 }
@@ -178,4 +183,4 @@ async function act(db, uid, d, gems, cfg) {
   return view(g);
 }
 
-exports.charRules = { act, worn, list, kit, bonusPct, per100, skillsOf, clean, costs, gearCap, gearCost, study, shard, star, count, MISSIONS, MAX, GEAR };
+exports.charRules = { act, worn, list, kit, bonusPct, subjOf, subjPct, week, per100, skillsOf, clean, costs, gearCap, gearCost, study, shard, star, count, MISSIONS, MAX, GEAR };

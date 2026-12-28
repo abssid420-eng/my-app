@@ -10,6 +10,8 @@ const { dailyRules: dailyR } = require('./daily');
 const { trophyRules: trophy } = require('./trophies');
 const { roomRules: room } = require('./room');
 const { charRules: chars } = require('./chars');
+const { bossRules: boss } = require('./boss');
+const { revengeRules: revenge } = require('./revenge');
 
 const TIERS = [['ব্রোঞ্জ', 0], ['সিলভার', 100], ['গোল্ড', 250], ['প্লাটিনাম', 450], ['ডায়মন্ড', 700], ['মাস্টার', 1000]];
 const WIN = 25;
@@ -59,9 +61,16 @@ async function settle(db, id, uid, cfg) {
   if (done && done.comeback && cfg.onGems && !(await db.doc(`admins/${uid}`).get()).exists) await gems.refund(db, uid, cfg, cfg.gemCost, 'কামব্যাক — এন্ট্রি জেম ফেরত');
   // knowledge shards for the right answers (the characters' gear)
   if (done && done.right) await gems.update(db, uid, cfg, (g) => { chars.shard(g, done.right); return true; });
+  // the right answers hit the week's boss; the wrong ones come back tomorrow in the revenge round
+  const bt = done ? (await db.doc(`battles/${id}`).get()).data() : null;
+  const me = bt && bt.players[uid];
+  if (me) {
+    await boss.hit(db, uid, me.name, bt.level, done.right);
+    await revenge.record(db, uid, bt.qs.map((q, i) => (me.ans[i] && !me.ans[i].ok ? { k: bt.key, q: q.id } : null)).filter(Boolean));
+  }
   // a ranked win also pays gems
   if (done && done.res === 'w' && done.ranked) {
-    const got = await gems.duelPrize(db, uid, cfg);
+    const got = await gems.duelPrize(db, uid, cfg, bt ? bt.key : '');
     if (got) {
       done.gems = got;
       const ref = db.doc(`battles/${id}`);
@@ -237,6 +246,9 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
   // the squad room (team against team): functions/room.js
   if (/^char[A-Z]/.test(String(d.do || ''))) return chars.act(db, uid, d, gems, cfg);
   if (/^room[A-Z]/.test(String(d.do || ''))) return room.handle(db, uid, d, { app, cfg, name, mayStudy, loadBank });
+  if (d.do === 'bossView') return boss.view(db, uid, level, gems, cfg);
+  if (d.do === 'bossClaim') return boss.claim(db, uid, level, gems, cfg);
+  if (/^rev[A-Z]/.test(String(d.do || ''))) return revenge.handle(db, uid, d, { cfg, gems, loadBank, name, level });
   if (d.do === 'daily') return dailyR.daily(db, uid, cfg, level, String(user.group || 'science').replace(/[^\w-]/g, ''), Array.isArray(d.picks) ? d.picks.slice(0, 5) : null);
   if (d.do === 'gems') return gems.summary(db, uid, cfg);
   if (d.do === 'buy') return gems.buy(db, uid, cfg, Number(d.taka));
@@ -267,6 +279,8 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
       missions: MISSIONS.map(([k, label, need]) => ({ label, need, have: Math.min(need, mis[k] || 0), rp: MISSION_RP, got: mis.got.includes(k) })),
       top: await Promise.all(top.slice(0, 8).map(async (x) => ({ name: x.name, rp: x.rp, tier: tierOf(x.rp).name, me: x.uid === uid, ...(await gems.look(db, x.uid)) }))),
       prizes: gem.on ? trophy.waiting(await trophy.list(db, uid)) : 0,
+      wboss: await boss.view(db, uid, level, gems, cfg).then((x) => ({ ...x.cur, lastClaim: x.last.canClaim })).catch(() => null),
+      rev: await revenge.handle(db, uid, { do: 'revView' }, {}).catch(() => null),
       // how far to the place just above
       above: (() => { const i = top.findIndex((x) => x.uid === uid); return i > 0 ? top[i - 1].rp - top[i].rp + 1 : 0; })(),
       // -1: played this season but not among the best hundred

@@ -4,6 +4,15 @@
 // Game words stay in English on purpose (EPIC, LEGENDARY, LEVEL UP …): students know them from their games.
 import { $, $$, esc, toBn, toast } from './ui.js';
 import { sound } from './sound.js';
+import { defaultCurriculum } from './curriculum.js';
+import { liveStreak, flame } from './streak.js';
+
+// subject id → its name (both levels; the same id is the same subject)
+let SUBJ = null;
+export const subjName = (id) => {
+  if (!SUBJ) { SUBJ = {}; for (const lv of Object.values(defaultCurriculum().levels)) for (const s of lv.subjects) SUBJ[s.id] = SUBJ[s.id] || s.name; }
+  return SUBJ[id] || id;
+};
 
 // rarity as games call it; a character with power 4 is MYTHIC whatever its rarity
 const TIER = { common: ['EPIC', '#a855f7'], rare: ['LEGENDARY', '#f59e0b'], legend: ['MYTHIC', '#ef4444'] };
@@ -77,6 +86,7 @@ export async function charPage(root, ctx, here) {
           <h1 class="hq-name">${esc(c.name)}</h1>
           <p class="hq-look">${esc(look(L))}</p>
           ${c.desc ? `<p class="hq-desc">${esc(c.desc)}</p>` : ''}
+          ${(c.subj || []).length ? `<p class="hq-subj"><b>SUBJECT POWER +${toBn(20 * P)}%</b> ${c.subj.map((x) => esc(subjName(x))).join(' · ')} — এই বিষয়ের ১v১ আর স্কোয়াড রুমে জেতা জেমে বাড়তি</p>` : ''}
           <div class="hq-stats">
             ${stat('GEM BONUS', owned ? c.bonus : c.bonusPer * P, `+${toBn(owned ? c.bonus : c.bonusPer * P)}%`, 100, 'খেলায় জেতা জেমে বাড়তি')}
             ${stat('HINTS', c.per100, `${toBn(c.per100)}/১০০`, 20, 'প্রতি ১০০ প্রশ্নে কতটা ভুল অপশন কাটা যাবে')}
@@ -100,7 +110,7 @@ export async function charPage(root, ctx, here) {
       if (!(await load(d))) return;
       if (done) { toast(done, 'ok'); sound('win'); }
       draw();
-      if (big) celebrate(root, ctx, big);
+      if (big) celebrate(root, ctx, { ...big, share: () => { const now = (v.chars || []).find((x) => x.id === big.id); if (now) shareCard(ctx, now); } });
     };
     $$('[data-sel]', root).forEach((b) => { b.onclick = () => { sel = b.dataset.sel; draw(); }; });
     if ($('#chUnlock')) $('#chUnlock').onclick = () => run({ do: 'charUnlock', char: c.id }, `${c.name} তোমার!`, { title: 'UNLOCKED!', id: c.id, lvl: 1, sub: look(1) });
@@ -117,12 +127,14 @@ export async function charPage(root, ctx, here) {
 async function celebrate(root, ctx, x) {
   const el = document.createElement('div');
   el.className = 'hq-boom';
-  el.innerHTML = `<div class="hq-boom-in"><div class="hq-boom-img"${chAttr({ id: x.id, lvl: x.lvl })}></div><b>${esc(x.title)}</b><small>${esc(x.sub || '')}</small></div>`;
+  el.innerHTML = `<div class="hq-boom-in"><div class="hq-boom-img"${chAttr({ id: x.id, lvl: x.lvl })}></div><b>${esc(x.title)}</b><small>${esc(x.sub || '')}</small>
+    ${x.share ? '<button type="button" class="hq-btn hq-boom-share">📤 SHARE — বন্ধুদের দেখাও</button>' : ''}</div>`;
   document.body.appendChild(el);
   fillPics(ctx.S, el);
-  el.onclick = () => el.remove();
-  setTimeout(() => el.classList.add('out'), 1700);
-  setTimeout(() => el.remove(), 2200);
+  // a tap anywhere closes it; the share button shares first (a moment of pride is when people share)
+  el.onclick = (e) => { if (x.share && e.target.closest('.hq-boom-share')) x.share(); el.remove(); };
+  setTimeout(() => el.classList.add('out'), x.share ? 4200 : 1700);
+  setTimeout(() => el.remove(), x.share ? 4700 : 2200);
 }
 
 // a card of the character to keep or share
@@ -140,8 +152,10 @@ async function shareCard(ctx, c) {
   const line = (t, y, size, color = '#fff') => { g.font = `700 ${size}px ${font}`; g.fillStyle = color; g.textAlign = 'center'; g.fillText(t, 540, y, 940); };
   line(`${c.name} · LV.${c.lvl}`, 1030, 70);
   line(`${tier} · ${c.looks[c.lvl - 1] || ''} · BONUS +${c.bonus}% · HINTS ${c.per100}`, 1110, 38, rc);
-  line(`${ctx.name || ''} · Orbit Academy GAME ZONE`, 1190, 36, '#cbd5ff');
-  line('orbitacademyonline.com', 1270, 32, '#ff9f1c');
+  const days = liveStreak(ctx.prog);
+  line(`${ctx.name || ''}${days ? ` · 🔥 ${toBn(days)} দিনের ধারা${flame(days).name ? ` (${flame(days).name})` : ''}` : ''}`, 1190, 36, '#cbd5ff');
+  line('Orbit Academy GAME ZONE — পড়ো, খেলো, জেতো', 1232, 28, '#94a3d8');
+  line('orbitacademyonline.com', 1292, 30, '#ff9f1c');
   cv.toBlob(async (b) => {
     if (!b) return;
     const f = new File([b], 'orbit-character.png', { type: 'image/png' });

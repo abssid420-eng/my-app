@@ -91,10 +91,10 @@ async function charge(db, uid, cfg, what, solo) {
 const refund = (db, uid, cfg, amount, what) => update(db, uid, cfg, (g) => { g.spent -= amount; note(g, amount, what); });
 
 // the worn character's bonus, in percent (read before the change, which cannot wait for the catalog)
-async function pctOf(db, uid) {
+async function pctOf(db, uid, key = '') {
   const g = (await db.doc(`gems/${uid}`).get()).data();
   const { c, s } = await chars.worn(db, g);
-  return chars.bonusPct(c, s);
+  return chars.bonusPct(c, s) + chars.subjPct(c, s, key);
 }
 // add prize gems, never past the day's limit (the character's bonus comes on top of it)
 function addWin(g, cfg, amount, what, pct = 0) {
@@ -159,9 +159,9 @@ async function win(db, uid, cfg) {
   return { gems: out || 0, ...style(g) };
 }
 // the prize for a ranked 1v1 the server itself judged
-async function duelPrize(db, uid, cfg) {
+async function duelPrize(db, uid, cfg, key = '') {
   if (!cfg.onGems) return 0;
-  const pct = await pctOf(db, uid);
+  const pct = await pctOf(db, uid, key);
   const { out } = await update(db, uid, cfg, (g) => addWin(g, cfg, cfg.gemWinDuel, '1v1 জেতার পুরস্কার', pct));
   return out || 0;
 }

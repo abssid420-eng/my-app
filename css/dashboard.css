@@ -472,3 +472,8 @@ html[data-theme="dark"] .hr-top .pills.days button.on { box-shadow: 0 1px 3px rg
 .cxa-nums b { display: block; font-size: .98rem; color: #fff; } .cxa-nums small { font-size: .62rem; letter-spacing: .1em; color: #9aa5c7; font-weight: 800; }
 .cxa-body .btn { justify-self: start; }
 @media (max-width: 560px) { .cxa-card { grid-template-columns: 1fr; } .cxa-pics { max-width: 260px; } }
+
+/* admin: a character's own subjects (SUBJECT POWER) */
+.cxa-subj { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 14px; }
+.cxa-subj label { display: inline-flex; align-items: center; gap: 5px; font-size: .86rem; }
+.cxa-subj small { color: var(--muted, #64748b); }

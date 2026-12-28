@@ -3,6 +3,10 @@
 // be changed); the bonus a level gives, the hints, a base hint and two skills (levels 5 and 10).
 // The rules: functions/chars.js. A level's picture is kept in charArt/{id}_{level}.
 import { $, $$, esc, toBn, toast, ic, once, compressImage, confirmBox } from './ui.js';
+import { defaultCurriculum } from './curriculum.js';
+
+// every subject once (an id shared by both levels is one subject), for the character's own subjects
+const SUBJECTS = (() => { const m = new Map(); for (const [lv, L] of Object.entries(defaultCurriculum().levels)) for (const s of L.subjects) { const x = m.get(s.id) || { id: s.id, name: s.name, lv: [] }; x.lv.push(lv.toUpperCase()); m.set(s.id, x); } return [...m.values()]; })();
 
 // game words, as students know them (a power-4 character shows as MYTHIC to students)
 const RARITY = [['common', 'EPIC'], ['rare', 'LEGENDARY'], ['legend', 'MYTHIC']];
@@ -63,6 +67,8 @@ async function edit(v, S, c, isNew) {
     <label class="field"><span>ছোট পরিচয় (ঐচ্ছিক)</span><input id="cD" maxlength="140" value="${esc(c.desc || '')}"></label>
     <div class="form-row3">${num('cU', 'আনলকের দাম (জেম)', c.unlock, 0, 100000)}${num('cB', 'লেভেলপ্রতি বোনাস (%)', c.bonusPer, 0, 5)}${num('cH', 'সর্বোচ্চ হিন্ট (প্রতি ১০০ প্রশ্নে, লেভেল ২০-এ)', c.hintMax, 0, 6)}</div>
     <div class="form-row">${num('cPw', 'শক্তির গুণ (১–৪) — সব সুবিধা এত গুণ: বোনাস, হিন্ট, ভুল মাফ, সময়', c.power || 1, 1, 4)}</div><div class="form-row3">${num('cHB', 'লেভেল ১ থেকেই হিন্ট', c.hintBase || 0, 0, 2)}<label class="field"><span>১ম ক্ষমতা (লেভেল ৫)</span><select id="cS1">${SKILL.map(([k, n]) => `<option value="${k}" ${c.skill1 === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="field"><span>২য় ক্ষমতা (লেভেল ১০)</span><select id="cS2">${SKILL.map(([k, n]) => `<option value="${k}" ${c.skill2 === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <h4>SUBJECT POWER — নিজের বিষয় <small class="muted">(এই বিষয়ের ১v১ ও স্কোয়াড রুমে জেম বোনাস +২০% × শক্তির গুণ)</small></h4>
+    <div class="cxa-subj">${SUBJECTS.map((s) => `<label><input type="checkbox" data-subj="${esc(s.id)}" ${(c.subj || []).includes(s.id) ? 'checked' : ''}> ${esc(s.name)} <small>${s.lv.join('/')}</small></label>`).join('')}</div>
     <h4>২০ লেভেল — ছবি, নাম, দাম</h4>
     <div class="ch-up">${Array.from({ length: 20 }, (_, i) => i + 1).map((l) => `<label class="ch-slot"><span>লেভেল ${toBn(l)}${l % 5 === 0 ? ' ★' : ''}</span><img id="cI${l}" alt=""><input type="file" accept="image/*" data-img="${l}" ${c.base ? 'disabled title="এই ক্যারেক্টারের ছবি সাইটের সাথে রাখা"' : ''}><input class="input" id="cL${l}" maxlength="40" placeholder="লুকের নাম" value="${esc((c.looks || [])[l - 1] || '')}"><small>${l === 1 ? 'আনলকের দামে' : `দাম <input class="ch-p" id="cC${l}" type="number" min="0" value="${(c.cost || [])[l - 2] ?? costs(c.rarity)[l - 2]}"> জেম`}</small></label>`).join('')}</div>
     <div class="form-row">${num('cO', 'তালিকায় ক্রম', c.order || 0, 0, 999)}<label class="field"><span>অবস্থা</span><select id="cPub"><option value="0" ${c.published ? '' : 'selected'}>লুকানো</option><option value="1" ${c.published ? 'selected' : ''}>চালু — ছাত্ররা দেখবে</option></select></label></div>
@@ -91,6 +97,7 @@ async function edit(v, S, c, isNew) {
       cost: Array.from({ length: 19 }, (_, i) => Math.max(0, Math.round(Number($(`#cC${i + 2}`, box).value) || 0))),
       looks: Array.from({ length: 20 }, (_, i) => $(`#cL${i + 1}`, box).value.trim()),
       bonusPer: Number($('#cB', box).value) || 0, hintMax: Number($('#cH', box).value) || 0, hintBase: Number($('#cHB', box).value) || 0, power: Math.max(1, Math.min(4, Number($('#cPw', box).value) || 1)),
+      subj: $$('[data-subj]:checked', box).map((x) => x.dataset.subj).slice(0, 6),
       skill1: $('#cS1', box).value, skill2: $('#cS2', box).value, order: Number($('#cO', box).value) || 0, published: pub, updatedAt: Date.now(),
     };
     try {

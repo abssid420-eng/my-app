@@ -11,6 +11,8 @@ const { HttpsError } = require('firebase-functions/v2/https');
 const xp = require('./xp');
 const { gemRules: gems } = require('./gems');
 const { charRules: chars } = require('./chars');
+const { bossRules: boss } = require('./boss');
+const { revengeRules: revenge } = require('./revenge');
 
 const MAX_TEAM = 5;
 const HOLD = 60000; // a question kept this long without an answer goes back to the team
@@ -232,7 +234,7 @@ async function finish(db, id, ctx, force = false) {
     const staff = (await db.doc(`admins/${uid}`).get()).exists;
     let first = true;
     if (ctx.cfg.onGems && !staff) {
-      const pct = await gems.pctOf(db, uid);
+      const pct = await gems.pctOf(db, uid, room.key);
       const r = await gems.update(db, uid, ctx.cfg, (g) => {
         g.rp = g.rp || [];
         if (g.rp.includes(id)) { first = false; return false; }
@@ -251,6 +253,11 @@ async function finish(db, id, ctx, force = false) {
       first = r.out === true;
     }
     if (first && !staff) await addStats(db, uid, p.name, n - room.nq, res.winner === p.team).catch(() => {});
+    // the right answers hit the week's boss; this player's wrong ones come back tomorrow (revenge round)
+    if (first && !staff) {
+      await boss.hit(db, uid, p.name, String(room.key).split('_')[0], p.ok || 0);
+      await revenge.record(db, uid, (room.st[p.team] || []).map((q, i) => (q.s === 2 && q.by === uid && !q.ok && room.qs[i] ? { k: room.key, q: room.qs[i].id } : null)).filter(Boolean));
+    }
   }
   await db.runTransaction(async (t) => { const s = (await t.get(ref(db, id))).data(); s.paid = true; s.result.bonus = { ...(s.result.bonus || {}), ...bonus }; await write(t, db, id, s); });
   return (await ref(db, id).get()).data();

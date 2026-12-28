@@ -3423,3 +3423,12 @@ body.cp2-co-on { overflow: hidden; }
 .cp-cod .cp-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .85rem; margin-bottom: 10px; }
 .cp-cod .cp-or::before, .cp-cod .cp-or::after { content: ''; flex: 1; border-top: 1px solid var(--line, rgba(127,127,127,.25)); }
 .cp-cod .btn { margin-bottom: 6px; }
+
+/* the study streak's flame on the home page and the profile (streak.js): 7 days orange, 30 blue, 100 purple */
+#root .hello2 .hh-pill.fl-blue { background: #e0f2fe !important; color: #0369a1 !important; }
+#root .hello2 .hh-pill.fl-mythic { background: #f3e8ff !important; color: #7e22ce !important; }
+html[data-theme="dark"] #root .hello2 .hh-pill.fl-blue { background: #0c4a6e !important; color: #7dd3fc !important; }
+html[data-theme="dark"] #root .hello2 .hh-pill.fl-mythic { background: #3b0764 !important; color: #d8b4fe !important; }
+.pf-stats .pf-flame.fl-orange b { color: #fdba74; } .pf-stats .pf-flame.fl-blue b { color: #7dd3fc; } .pf-stats .pf-flame.fl-mythic b { color: #d8b4fe; }
+/* the wallet's balance at the top of the profile (the bottom bar has the game zone in its place) */
+.wallet-strip.pf-wallet { margin-bottom: 12px; }

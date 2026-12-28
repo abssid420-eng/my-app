@@ -8,6 +8,7 @@ import { APP_NAME, TRACKS, GROUPS, VERSIONS, tracksFor, trackExam, bankKey, spli
 const EXAM = (mode) => trackExam(mode, settings);
 import { chapterKey, findChapter } from './curriculum.js';
 import * as plus from './student-plus.js';
+import { liveStreak, stepStreak, flame, shieldOn } from './streak.js';
 import * as shop from './shop.js';
 import * as bookshop from './bookshop.js';
 import * as landing from './landing.js';
@@ -84,7 +85,7 @@ let plusReady = false;
 // what the shop module may see and do
 shop.setShopCtx({
   get S() { return S; }, get user() { return user; }, get cur() { return cur; }, get profile() { return profile || {}; }, get root() { return root; }, get settings() { return (user ? settings : guestSettings) || {}; }, get staff() { return !!user && staffUser; },
-  streak: () => (prog && (prog.streak.last === today() || isYesterday(prog.streak.last)) ? prog.streak.n : 0),
+  streak: () => liveStreak(prog),
   go: (h2) => go(h2), setTop: (ti, b) => setTop(ti, b), wallet: () => (user ? plus.walletInfo() : null), refreshWallet: () => plus.refresh(),
   // visitors browse freely; buying asks them to log in and brings them back here afterwards
   needLogin: (back, why) => { if (user) return false; askLogin(back, why); return true; },
@@ -529,10 +530,10 @@ function recordAnswer(key, q, picked, gapSec) {
   }
   const t = today();
   if (prog.streak.last !== t) {
-    const ys = new Date(Date.now() - 86400000 + 216e5).toISOString().slice(0, 10);
-    prog.streak.n = prog.streak.last === ys ? prog.streak.n + 1 : 1;
-    prog.streak.best = Math.max(prog.streak.best || 0, prog.streak.n);
-    prog.streak.last = t;
+    // the streak moves on (a Streak Shield saves it after one missed day: streak.js)
+    const st = stepStreak(prog);
+    if (st.saved) toast('🛡️ STREAK SHIELD — গতকাল বাদ গিয়েছিল, শিল্ড তোমার টানা দিনের ধারা বাঁচিয়েছে!', 'ok');
+    else if (st.shieldGot) toast(`🛡️ টানা ${toBn(prog.streak.n)} দিন — একটা STREAK SHIELD পেলে!`, 'ok');
   }
   prog.days[t] = (prog.days[t] || 0) + 1;
   // XP, the weekly exam and the leaderboard count only answers that were really tried
@@ -938,7 +939,8 @@ function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean).map(decodeURIComponent);
   if (!staffUser) an.page(parts);
   if (/^(shop|book|lp)$/.test(parts[0] || '')) trust.startBuyPopups(); else trust.stopBuyPopups();
-  setNav(parts[0] || '');
+  // the game zone shows the bar on its pages to look around, never while a game is played
+  setNav(parts[0] === 'battle' && parts[1] && !['chars', 'gems', 'trophies', 'card', 'wboss'].includes(parts[1]) ? 'play' : parts[0] || '');
   const resumeExam =JSON.parse(localStorage.getItem('mcqpro_exam_' + user.uid) || 'null');
   if (resumeExam && parts[0] !== 'exam') { go(`#/exam/${resumeExam.key}/${resumeExam.mode}`); return; }
   if (full.runningFull() && parts[0] !== 'fullx') { go('#/fullx'); return; }
@@ -1016,8 +1018,8 @@ function route() {
 }
 
 // ---------------- bottom navigation (phone-app style) ----------------
-const NAV_ITEMS = { home: ['home', 'হোম'], review: ['refresh', 'রিভিশন'], book: ['book', 'বই'], course: ['video', 'কোর্স'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
-const NAV_OF = { '': 'home', growth: 'home', ch: 'home', focus: 'home', group: 'home', s: 'home', c: 'home', full: 'home', tex: 'home', review: 'review', learn: 'profile', events: 'profile', ev: 'profile', hall: 'profile', courses: 'course', course: 'course', shop: 'book', book: 'book', cart: 'book', orders: 'profile', tutors: 'profile', tutor: 'profile', classes: 'profile', notifs: 'home', wallet: 'wallet', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
+const NAV_ITEMS = { home: ['home', 'হোম'], review: ['refresh', 'রিভিশন'], book: ['book', 'বই'], course: ['video', 'কোর্স'], game: ['game', 'গেম'], wallet: ['wallet', 'ওয়ালেট'], profile: ['user', 'আমি'] };
+const NAV_OF = { '': 'home', growth: 'home', ch: 'home', focus: 'home', group: 'home', s: 'home', c: 'home', full: 'home', tex: 'home', review: 'review', learn: 'profile', events: 'profile', ev: 'profile', hall: 'profile', courses: 'course', course: 'course', shop: 'book', book: 'book', cart: 'book', orders: 'profile', tutors: 'profile', tutor: 'profile', classes: 'profile', notifs: 'home', wallet: 'profile', battle: 'game', profile: 'profile', tickets: 'profile', whatsapp: 'profile' };
 function setNav(page) {
   const nav = $('#bnav');
   if (!nav) return;
@@ -1133,7 +1135,7 @@ function renderHome() {
   const acc = prog.tot.a ? Math.round((prog.tot.c / prog.tot.a) * 100) : 0;
   const todayN = prog.days[today()] || 0;
   const goal = profile.goal || 30;
-  const streak = prog.streak.last === today() || isYesterday(prog.streak.last) ? prog.streak.n : 0;
+  const streak = liveStreak(prog);
   const active = Object.entries(prog.locks).filter(([lk, key]) => lk.startsWith(level + '_') && lk.endsWith('.' + track + '.' + curVer()) && index[key] && !isPassed(key)).map(([, key]) => key);
   const weak = weakSpots(level, track);
 
@@ -1161,7 +1163,7 @@ function renderHome() {
       <div class="hh">
         <div class="hello-av">${avatarHtml(46)}</div>
         <div class="grow"><span class="hello-greet">${greet},</span><b class="hello-name">${esc((profile.name || '').split(' ')[0])} 👋</b></div>
-        ${streak ? `<span class="streak hh-pill" title="টানা ${toBn(streak)} দিন">${icon('fire')}<b>${toBn(streak)}</b> দিন</span>` : ''}
+        ${streak ? `<span class="streak hh-pill ${flame(streak).cls}" title="টানা ${toBn(streak)} দিন${shieldOn(prog) ? ' · শিল্ড ধারা বাঁচিয়ে রেখেছে' : ''}">${icon('fire')}<b>${toBn(streak)}</b> দিন</span>` : ''}
       </div>
       <div class="hb ${newbie ? 'hidden' : ''}">
         <div class="hb-goal">
@@ -2316,7 +2318,7 @@ function renderProfile() {
   const tests = allTests();
   const avgPct = tests.length ? Math.round(tests.reduce((a, x) => a + (x.s / x.n) * 100, 0) / tests.length) : 0;
   const acc = prog.tot.a ? Math.round((prog.tot.c / prog.tot.a) * 100) : 0;
-  const streakNow = prog.streak.last === today() || isYesterday(prog.streak.last) ? prog.streak.n : 0;
+  const streakNow = liveStreak(prog);
   const studyDays = Object.values(prog.days).filter((n) => n > 0).length;
   const track = curTrack();
   const subs = levelSubjects(profile.level, track);
@@ -2326,6 +2328,7 @@ function renderProfile() {
   const badges = BADGES.map((b) => ({ ...b, got: b.ok() }));
 
   root.innerHTML = `
+    ${plus.walletStripHtml().replace('class="wallet-strip"', 'class="wallet-strip pf-wallet"')}
     <div class="hero profile-hero">
       <div class="row" style="gap:16px;align-items:center;flex-wrap:nowrap">
         <div class="avatar-wrap">${avatarHtml(84)}</div>
@@ -2338,7 +2341,7 @@ function renderProfile() {
           </div>
         </div>
       </div>
-      <div class="pf-stats"><span><b>${toBn(streakNow)}</b>দিনের ধারা</span><span><b>${toBn(acc)}%</b>সঠিক</span><span><b>${toBn(summary().passed)}</b>অধ্যায় শেষ</span></div>
+      <div class="pf-stats"><span class="pf-flame ${flame(streakNow).cls}"><b>🔥 ${toBn(streakNow)}</b>দিনের ধারা${prog.streak.shield ? ` · 🛡️${toBn(prog.streak.shield)}` : ''}</span><span><b>${toBn(acc)}%</b>সঠিক</span><span><b>${toBn(summary().passed)}</b>অধ্যায় শেষ</span></div>
       <div class="row-end" style="margin-top:12px;gap:8px"><button class="btn small light" id="pReport">${ic('chart')} আমার পূর্ণ রিপোর্ট</button><button class="btn small ghost light" id="pedit">${ic('edit')} প্রোফাইল এডিট</button></div>
     </div>
 
@@ -2431,6 +2434,7 @@ function renderProfile() {
   study.bindCountdown(() => renderProfile());
   $('#pedit').onclick = editProfile;
   // the full report the admin sees of this student, the same for the student
+  if ($('#wStrip')) $('#wStrip').onclick = () => go('#/wallet');
   $('#pReport').onclick = async () => {
     const [{ studentReport }, w] = await Promise.all([import('./admin-student.js'), S.getWallet(user.uid).catch(() => null)]);
     const tk = (n) => `৳${toBn(Math.round(n || 0))}`;

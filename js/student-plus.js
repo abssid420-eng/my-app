@@ -189,7 +189,8 @@ export function showPlans(name = '', admission = false) {
   }));
   $('#toW', md.el).onclick = () => { md.close(); C.go('#/wallet'); };
 }
-// little strip for the home page
+// little strip for the home page (and the top of the profile)
+export const walletStripHtml = () => walletStrip();
 function walletStrip() {
   if (!wallet || wallet.unavailable) return '';
   const st = C.settings;
