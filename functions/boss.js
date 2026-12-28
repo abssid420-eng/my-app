@@ -6,6 +6,7 @@
 // Both are closed to browsers; the students read them through the battle function.
 const xp = require('./xp');
 const { charRules: chars } = require('./chars');
+const { leagueRules: league } = require('./league');
 
 const MIN_HP = 300;
 const NEED = 10;
@@ -52,6 +53,8 @@ async function hit(db, uid, name, level, n) {
       t.set(m, { n: mine, uid, at: Date.now() });
     });
   } catch (e) { /* not counted, no harm */ }
+  // the same right answers are the month's league points
+  await league.add(db, uid, name, L, n);
 }
 
 async function face(db, uid, w, L, g) {

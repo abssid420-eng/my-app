@@ -794,6 +794,10 @@ service cloud.firestore {
     match /roomsPub/{id} {
       allow read: if signedIn();
     }
+    // the month's champion for the home page (functions/league.js writes it)
+    match /leaguePub/{id} {
+      allow read: if signedIn();
+    }
     // game characters (functions/chars.js): the owner uploads them; who owns what lives in gems/{uid}
     match /characters/{id} {
       allow read: if isStaff() || (signedIn() && resource.data.published == true);

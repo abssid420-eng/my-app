@@ -3432,3 +3432,11 @@ html[data-theme="dark"] #root .hello2 .hh-pill.fl-mythic { background: #3b0764 !
 .pf-stats .pf-flame.fl-orange b { color: #fdba74; } .pf-stats .pf-flame.fl-blue b { color: #7dd3fc; } .pf-stats .pf-flame.fl-mythic b { color: #d8b4fe; }
 /* the wallet's balance at the top of the profile (the bottom bar has the game zone in its place) */
 .wallet-strip.pf-wallet { margin-bottom: 12px; }
+
+/* last month's league champion under the home greeting (app.js champLine) */
+.champ-line { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; text-decoration: none; color: #713f12; background: linear-gradient(90deg, #fef3c7, #fff7ed); border: 1px solid #fcd34d; }
+.champ-line > span:first-child { font-size: 1.4rem; }
+.champ-line small { display: block; font-size: .72rem; font-weight: 700; color: #a16207; } .champ-line b { color: #422006; }
+.champ-line em { font-style: normal; font-size: .8rem; font-weight: 700; color: #a16207; white-space: nowrap; }
+html[data-theme="dark"] .champ-line { color: #fde68a; background: linear-gradient(90deg, #422006, #1c1917); border-color: #a16207; }
+html[data-theme="dark"] .champ-line small, html[data-theme="dark"] .champ-line em { color: #fcd34d; } html[data-theme="dark"] .champ-line b { color: #fef3c7; }

@@ -3,6 +3,7 @@
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { getFirestore } = require('firebase-admin/firestore');
 const xp = require('./xp');
+const { morningRules: morning } = require('./morning');
 
 const DAY = 86400000;
 const BN = '০১২৩৪৫৬৭৮৯';
@@ -118,6 +119,9 @@ exports.dailyReminders = onSchedule({ schedule: 'every 1 hours from 08:00 to 22:
       });
     }
   }
+
+  // 8 AM: the owners' summary of yesterday (functions/morning.js)
+  if (hour === 8) await morning.forOwners(db, notes, now).catch(() => {});
 
   for (let i = 0; i < notes.length || i < marks.length; i += 200) {
     const b = db.batch();

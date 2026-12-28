@@ -9,6 +9,9 @@ const PACKS = [10, 20, 50, 100]; // taka
 const CHEST_EVERY = 3; // prize wins for one chest
 // looks only: nothing here makes a game easier
 const SHOP = {
+  // earned, never bought: the season pass's last step and the month's champion (functions/league.js)
+  t_season: { kind: 'title', name: 'SEASON HERO', price: 0, earned: true },
+  t_champ: { kind: 'title', name: 'MONTHLY CHAMPION', price: 0, earned: true },
   f_fire: { kind: 'frame', name: 'নিওন ফায়ার', price: 100 },
   f_gold: { kind: 'frame', name: 'গোল্ডেন', price: 200 },
   f_diamond: { kind: 'frame', name: 'ডায়মন্ড', price: 300 },
@@ -127,6 +130,7 @@ async function shop(db, uid, cfg, id, kind) {
   const { g, out } = await update(db, uid, cfg, (x) => {
     x.owned = x.owned || [];
     if (!id) { if (['frame', 'title', 'effect'].includes(kind)) x[kind] = ''; return 'ok'; }
+    if (!x.owned.includes(id) && item.earned) return 'earned';
     if (!x.owned.includes(id)) {
       if (balanceOf(x) < item.price) return 'short';
       x.spent += item.price;
@@ -137,6 +141,7 @@ async function shop(db, uid, cfg, id, kind) {
     return 'ok';
   });
   if (out === 'short') throw new HttpsError('failed-precondition', 'জেম কম আছে।');
+  if (out === 'earned') throw new HttpsError('failed-precondition', 'এটা কেনা যায় না — খেলে জিততে হয়।');
   return { balance: balanceOf(g), ...style(g) };
 }
 // the prize for the solo game just paid for (the ticket is used up, won or not)

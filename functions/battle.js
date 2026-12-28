@@ -12,6 +12,7 @@ const { roomRules: room } = require('./room');
 const { charRules: chars } = require('./chars');
 const { bossRules: boss } = require('./boss');
 const { revengeRules: revenge } = require('./revenge');
+const { leagueRules: league } = require('./league');
 
 const TIERS = [['ব্রোঞ্জ', 0], ['সিলভার', 100], ['গোল্ড', 250], ['প্লাটিনাম', 450], ['ডায়মন্ড', 700], ['মাস্টার', 1000]];
 const WIN = 25;
@@ -247,6 +248,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
   if (/^room[A-Z]/.test(String(d.do || ''))) return room.handle(db, uid, d, { app, cfg, name, mayStudy, loadBank });
   if (d.do === 'bossView') return boss.view(db, uid, level, gems, cfg);
   if (d.do === 'bossClaim') return boss.claim(db, uid, level, gems, cfg);
+  if (/^lg[A-Z]/.test(String(d.do || ''))) return league.act(db, uid, d, { gems, cfg, level });
   if (/^rev[A-Z]/.test(String(d.do || ''))) return revenge.handle(db, uid, d, { cfg, gems, loadBank, name, level });
   if (d.do === 'daily') return dailyR.daily(db, uid, cfg, level, String(user.group || 'science').replace(/[^\w-]/g, ''), Array.isArray(d.picks) ? d.picks.slice(0, 5) : null);
   if (d.do === 'gems') return gems.summary(db, uid, cfg);

@@ -17,6 +17,7 @@ import { trophyRoom, rankUp } from './trophies.js';
 import { squad } from './squad.js';
 import { charPage, fillPics } from './chars.js';
 import { wbossPage, revengePage } from './worldboss.js';
+import { leaguePage } from './league.js';
 
 const REACT = ['ভালো খেলেছ 👏', 'আবার হবে? 🔁', 'দারুণ 🔥', 'কাছাকাছি ছিল 😅'];
 let run = 0; // a new screen stops the timers of the old one
@@ -48,6 +49,7 @@ export async function renderBattle(root, ctx, a, b) {
     if (a === 'squad') return await squad(root, ctx, b, here);
     if (a === 'chars') return await charPage(root, ctx, here);
     if (a === 'wboss') return await wbossPage(root, ctx, here);
+    if (a === 'league') return await leaguePage(root, ctx, here);
     if (a === 'revenge') return await revengePage(root, ctx, here);
     if (a === 'gems') return await gemPage(root, ctx, here);
     if (a === 'trophies') return await trophyRoom(root, ctx, here);

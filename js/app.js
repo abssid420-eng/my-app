@@ -9,6 +9,7 @@ const EXAM = (mode) => trackExam(mode, settings);
 import { chapterKey, findChapter } from './curriculum.js';
 import * as plus from './student-plus.js';
 import { liveStreak, stepStreak, flame, shieldOn } from './streak.js';
+import { DISTRICTS } from './districts.js';
 import * as shop from './shop.js';
 import * as bookshop from './bookshop.js';
 import * as landing from './landing.js';
@@ -940,7 +941,7 @@ function route() {
   if (!staffUser) an.page(parts);
   if (/^(shop|book|lp)$/.test(parts[0] || '')) trust.startBuyPopups(); else trust.stopBuyPopups();
   // the game zone shows the bar on its pages to look around, never while a game is played
-  setNav(parts[0] === 'battle' && parts[1] && !['chars', 'gems', 'trophies', 'card', 'wboss'].includes(parts[1]) ? 'play' : parts[0] || '');
+  setNav(parts[0] === 'battle' && parts[1] && !['chars', 'gems', 'trophies', 'card', 'wboss', 'league'].includes(parts[1]) ? 'play' : parts[0] || '');
   const resumeExam =JSON.parse(localStorage.getItem('mcqpro_exam_' + user.uid) || 'null');
   if (resumeExam && parts[0] !== 'exam') { go(`#/exam/${resumeExam.key}/${resumeExam.mode}`); return; }
   if (full.runningFull() && parts[0] !== 'fullx') { go('#/fullx'); return; }
@@ -1124,6 +1125,19 @@ async function packBanner(level) {
 
 // one coloured part of the home page: a title that says what it is for, then its things
 const zone = (hue, ico, title, note, right, body) => `<section class="hz" style="--zc:${hue}"><header class="hz-h"><span class="hz-i">${icon(ico)}</span><span class="grow"><b>${title}</b><small>${note}</small></span>${right}</header>${body}</section>`;
+// last month's league champion, under the greeting (leaguePub/champ, written by functions/league.js)
+function champLine(level) {
+  if (!S.getOne) return;
+  S.getOne('leaguePub', 'champ').then((c) => {
+    const x = c && c[level === 'ssc' ? 'ssc' : 'hsc'];
+    const at = $('.hello2');
+    if (!x || !x.name || !at || $('#champLine')) return;
+    const a = document.createElement('a');
+    a.id = 'champLine'; a.className = 'champ-line'; a.href = '#/battle/league';
+    a.innerHTML = `<span>👑</span><span class="grow"><small>গত মাসের লিগ চ্যাম্পিয়ন</small><b>${esc(x.name)}</b></span><em>${toBn(x.n)} পয়েন্ট${x.dist ? ` · ${esc(x.dist)}` : ''}</em>`;
+    at.after(a);
+  }).catch(() => {});
+}
 function renderHome() {
   $('#topnav').classList.add('hidden');
   setTop(APP_NAME, false);
@@ -1215,6 +1229,7 @@ function renderHome() {
     ${newbie ? '' : '<div id="pushSlot"></div><div id="instSlot"></div>'}`;
   bindTrackBar(() => renderHome());
   packBanner(level);
+  champLine(level);
   import('./home-pick.js').then(async (hp) => {
     const slot = $('#pickSlot'); if (!slot) return;
     slot.innerHTML = hp.pickBarHtml(profile);
@@ -2466,6 +2481,9 @@ function editProfile() {
       <p class="muted small" style="margin-top:4px">ছোট করে সেভ হবে</p></div></div>
     <label class="field"><span>নাম</span><input id="pn" value="${esc(profile.name || '')}" maxlength="60"></label>
     <label class="field"><span>প্রতিদিনের লক্ষ্য (কয়টি MCQ)</span><input id="pg" type="number" min="5" max="500" value="${esc(profile.goal || 30)}"></label>
+    <div class="form-row"><label class="field"><span>জেলা</span><select id="pdist"><option value="">— বেছে নাও —</option>${DISTRICTS.map((d) => `<option ${profile.district === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></label>
+      <label class="field"><span>কলেজ / স্কুল</span><input id="pcol" maxlength="60" placeholder="যেমন: ঢাকা কলেজ" value="${esc(profile.college || '')}"></label></div>
+    <p class="muted small">গেমের জেলা আর কলেজের লিডারবোর্ডে এগুলো দেখায়।</p>
     <div class="row-end"><button class="btn" id="psave">সেভ</button></div>`);
   let photo = profile.photo || '';
   $('#avPick', m.el).onclick = () => {
@@ -2488,7 +2506,9 @@ function editProfile() {
     profile.name = name;
     profile.goal = Math.min(500, Math.max(5, parseInt($('#pg', m.el).value, 10) || 30));
     profile.photo = photo;
-    await S.saveProfile(user.uid, { name: profile.name, goal: profile.goal, photo: profile.photo });
+    profile.district = $('#pdist', m.el).value;
+    profile.college = $('#pcol', m.el).value.trim().slice(0, 60);
+    await S.saveProfile(user.uid, { name: profile.name, goal: profile.goal, photo: profile.photo, district: profile.district, college: profile.college });
     m.close();
     toast('প্রোফাইল সেভ হয়েছে', 'ok');
     renderProfile();
