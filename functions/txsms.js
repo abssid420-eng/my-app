@@ -54,8 +54,25 @@ const orderSms = async (e) => {
   const how = !course ? '' : o.payment === 'advance' ? ' Your video course opens as soon as the payment is done.' : ' Your video course opens when the books are delivered.';
   await send(db, o.phone, `Orbit Academy: Your order${code} is received. Total Tk ${taka(o.total)}.${how} We will call you soon.`, 'order', o.name);
 };
-exports.smsOrder = onDocumentCreated(opts('orders/{id}'), orderSms);
-exports.smsGuestOrder = onDocumentCreated(opts('guestOrders/{id}'), orderSms);
+// the owner hears of every new order at once: a note in the app (free) and, when a number is saved
+// (admin → SMS card; ledgerCfg/orderAlert, owner only), a short SMS: just "New order".
+const OWNER_SMS = 'New order';
+async function tellOwner(db, o) {
+  const admins = (await db.collection('admins').get()).docs.filter((d) => d.data().role !== 'teacher').map((d) => d.id);
+  const b = db.batch();
+  for (const to of admins) b.set(db.collection('notes').doc(), { to, title: '🛒 নতুন অর্ডার', body: `${String(o.name || '').slice(0, 40)} · ${o.phone || ''} · ৳${taka(o.total)}`, link: 'admin.html', read: false, at: Date.now() });
+  if (admins.length) await b.commit();
+  const a = (await db.doc('ledgerCfg/orderAlert').get()).data();
+  if (!a || !a.on) return;
+  for (const p of (a.phones || []).slice(0, 3)) await send(db, p, OWNER_SMS, 'owner', '', { always: true, perNumber: 100 });
+}
+const onNew = async (e) => {
+  const o = e.data && e.data.data();
+  await orderSms(e).catch((er) => console.error('order sms', er));
+  if (o) await tellOwner(getFirestore(), o).catch((er) => console.error('owner alert', er));
+};
+exports.smsOrder = onDocumentCreated(opts('orders/{id}'), onNew);
+exports.smsGuestOrder = onDocumentCreated(opts('guestOrders/{id}'), onNew);
 
 // Every Friday evening: a short report of the week to each guardian number a student has given.
 // Off until the owner ticks it (config/app.guardianSms), because every message costs money.
