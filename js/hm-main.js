@@ -37,6 +37,8 @@ function start() {
 
   const offer = import('./hm-offer.js');
   const draw = () => offer.then((m) => m.renderHmOffer()).catch(() => {});
+  // the Pixel starts from the offer file's copy of its id (the first file to arrive, preloaded by the page)
+  fetch('hm/offer.json', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d && d.px) pixel.initPixel(d.px.id, { am: !!d.px.am, now: true }); }).catch(() => {});
   // the Pixel's id and the shop's settings (online payment on or off), from the small file the CDN keeps
   const settled = fetch('/start.json', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((d) => {
     settings = (d && d.settings) || {};

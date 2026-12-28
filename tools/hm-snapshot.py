@@ -37,5 +37,11 @@ try:
 except Exception:
     tx = {}
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'hm', 'offer.json')
-json.dump({'at': int(time.time() * 1000), 'prods': sorted(prods, key=lambda p: p['id']), 'tx': tx}, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+# the Pixel's id, so the page can start the Pixel before the bigger start.json arrives
+try:
+    st = get('https://orbitacademyonline.com/start.json').get('settings', {})
+    px = {'id': str(st.get('metaPixel') or ''), 'am': bool(st.get('pxAM'))} if st.get('metaPixel') else None
+except Exception as e:
+    print('no pixel id', e); px = None
+json.dump({'at': int(time.time() * 1000), 'prods': sorted(prods, key=lambda p: p['id']), 'tx': tx, **({'px': px} if px else {})}, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print('products', len(prods), 'texts', len(tx), '->', os.path.normpath(out))
