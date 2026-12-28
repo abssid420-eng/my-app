@@ -406,7 +406,7 @@ export async function renderHmOffer() {
           <button class="btn block big" id="hGo">${ic('check')} অর্ডার কনফার্ম করো</button>
           <p class="small muted hmo-leadnote">${LEAD_NOTE}</p></div>
       </section>
-      ${lines.length ? `<div class="hmo-bar"><span><small>${isEn() ? `${lines.length} item${lines.length > 1 ? 's' : ''} · Total` : `${toBn(lines.length)}টি আইটেম · মোট`}</small><b id="hBarT">${tk(sub)}</b></span><button type="button" class="btn" id="hBar">অর্ডার করো ${ic('next')}</button></div>` : ''}
+      <div class="hmo-bar two"><button type="button" class="hmo-bb hmo-bar-demo" id="hBarDemo">📖 ${isEn() ? 'See demo' : 'ডেমো দেখুন'}</button><button type="button" class="hmo-bb go" id="hBar"><span>${isEn() ? 'Order now' : 'অর্ডার করুন'}${lines.length ? ` · <b id="hBarT">${tk(sub)}</b>` : ''}</span>${ic('next')}</button></div>
     </div>`;
 
     const payNow = () => (online && st.pay === 'advance' ? 'advance' : 'cod');
@@ -478,7 +478,8 @@ export async function renderHmOffer() {
       if (grp === 'combo') ($('.hmo-ad-tab') || $('#hmoSum')).scrollIntoView({ behavior: 'smooth', block: 'center' });
       else if (grp === 'course') $('#hmoSum').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    if ($('#hBar')) $('#hBar').onclick = () => (an.hit('hmx_bar'), 0) || ($('.hmo-form') || $('#hmoSum')).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if ($('#hBar')) $('#hBar').onclick = () => { an.hit('hmx_bar'); const f = $('.hmo-form') || $('#hmoSum'); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    if ($('#hBarDemo')) $('#hBarDemo').onclick = () => { an.hit('hmx_bar_demo'); const d = $('#hDemo'); if (!d) return; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); d.classList.remove('hmo-flash'); void d.offsetWidth; d.classList.add('hmo-flash'); };
     if (!$('#hGo')) return;
     if (!window.__hmFormSeen && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { window.__hmFormSeen = 1; an.hit('hmf_form'); io.disconnect(); } }); io.observe($('.hmo-form')); }
     const keep = () => { st.f = { n: $('#hn').value, p: $('#hp').value, d: $('#hd').value, a: $('#ha').value }; save(); };
