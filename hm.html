@@ -2,7 +2,7 @@
 <html lang="bn" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-zXF6BnIYnGpfShXYC0z5FVfulZLj3EziO1uhpiL2Pzc=' https://www.gstatic.com https://apis.google.com https://connect.facebook.net https://cdnjs.cloudflare.com https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self' https://www.facebook.com">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-zXF6BnIYnGpfShXYC0z5FVfulZLj3EziO1uhpiL2Pzc=' 'sha256-ENynmIa1KLFUlmPmPSZ7PXHDw2HI/fXAwho7mznwzEg=' https://www.gstatic.com https://apis.google.com https://connect.facebook.net https://cdnjs.cloudflare.com https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self' https://www.facebook.com">
 <!-- the ad's offer page on its own: its own code and the styles of its screen only (js/hm-main.js loads the rest
      after it shows); every path is from the site's root, also at /hm/ -->
 <base href="/">
@@ -249,6 +249,7 @@
   0% { transform: scale(0.6); opacity: 0; }
 }</style>
 <script src="js/domain.js" defer></script>
+<script>/* Meta Pixel base code: its file starts loading at once; js/pixel.js adds the id and the events (they wait in the queue) */!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version="2.0";n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,"script","https://connect.facebook.net/en_US/fbevents.js");</script>
 <style>
 /* the bottom bar (demo · order) is on screen from the first moment, before the full styles arrive */
 #root > .hmo { animation-fill-mode: backwards; }
