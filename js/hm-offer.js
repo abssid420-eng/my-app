@@ -275,9 +275,6 @@ export async function renderHmOffer() {
         <h3>${n} পত্র — কোনটা নেবে?</h3>
         ${PICK.map(([k, t, s]) => opt(`${p}:${k}`, st[p] === k, t, s, price(vid(BOOK[p][k], v)), k === 'both' ? mrpOf(vid(BOOK[p].both, v)) : 0, k === 'both' ? 'সবচেয়ে জনপ্রিয়' : '', [...(k !== 'sol' ? [['m', `${n} পত্র · মূল বই`]] : []), ...(k !== 'main' ? [['s', `${n} পত্র · সমাধান বই`]] : [])])).join('')}
         ${st[p] !== 'none' ? `<button type="button" class="linkbtn small" data-clear="${p}">${ic('trash')} ${n} পত্রের বই বাদ দাও</button>` : ''}
-        ${tabAddon([
-          { k: p, on: st[p === 'p1' ? 'c1' : 'c2'] && !st[p === 'p1' ? 'c2' : 'c1'], t: `${n} পত্রের ভিডিও কোর্স`, s: `${toBn(nVids(p))}টি ভিডিও${st[p] !== 'none' ? ' · এই পত্রের বইয়ের সাথে বিশেষ দাম' : ''}`, now: st[p] !== 'none' ? price(WITH[p]) : price(COURSE[p]), was: price(COURSE[p]) },
-          { k: 'both', on: st.c1 && st.c2, t: 'দুই পত্রের ভিডিও কোর্স', s: `${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও · ১ম ও ২য় পত্র`, now: courseCost({ ...st, c1: true, c2: true }), was: price(COURSE.both) }])}
       </div>`;
     const INC_MAINS = [['m', '১ম পত্র · মূল বই'], ['m', '২য় পত্র · মূল বই']];
     const INC_ALL = [['m', '১ম পত্র · মূল বই'], ['s', '১ম পত্র · সমাধান বই'], ['m', '২য় পত্র · মূল বই'], ['s', '২য় পত্র · সমাধান বই']];
@@ -363,10 +360,6 @@ export async function renderHmOffer() {
           ${opt('combo:mains', st.p1 === 'main' && st.p2 === 'main', 'দুই পত্রের মূল বই', 'শুধু মূল বই — সমাধান বই নেই', price(vid(MAINS, v)), mrpOf(vid(MAINS, v)), '', INC_MAINS)}
           ${opt('combo:books', isAll && !st.c1 && !st.c2, 'দুই পত্রের মূল বই + সমাধান বই', 'মোট ৪টি বই', price(vid(ALL_SET, v)), mrpOf(vid(ALL_SET, v)), '', INC_ALL)}
           ${opt('combo:all', isAll && st.c1 && st.c2, '৪টি বই + দুই পত্রের ভিডিও কোর্স', `সব একসাথে · ${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও`, price(vid(ALL_SET, v)) + price(WITH.both), mrpOf(vid(ALL_SET, v)) + price(COURSE.both), 'সবচেয়ে ভালো', [...INC_ALL, ['v', 'দুই পত্রের ভিডিও কোর্স']])}
-          ${tabAddon([
-            { k: 'p1', on: st.c1 && !st.c2, t: '১ম পত্রের ভিডিও কোর্স', s: `${toBn(nVids('p1'))}টি ভিডিও · প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া, পরীক্ষাসহ`, now: courseCost({ ...st, c1: true, c2: false }), was: price(COURSE.p1) },
-            { k: 'p2', on: st.c2 && !st.c1, t: '২য় পত্রের ভিডিও কোর্স', s: `${toBn(nVids('p2'))}টি ভিডিও · প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া, পরীক্ষাসহ`, now: courseCost({ ...st, c1: false, c2: true }), was: price(COURSE.p2) },
-            { k: 'both', on: st.c1 && st.c2, t: 'দুই পত্রের ভিডিও কোর্স', s: `${toBn(nVids('p1') + nVids('p2'))}টি ভিডিও · ১ম ও ২য় পত্র`, now: courseCost({ ...st, c1: true, c2: true }), was: price(COURSE.both) }])}
         </div>` : ''}
         ${st.tab === 'p1' ? partTab('p1', '১ম') : ''}
         ${st.tab === 'p2' ? partTab('p2', '২য়') : ''}
@@ -475,10 +468,9 @@ export async function renderHmOffer() {
       else if (grp === 'course') Object.assign(st, { c1: k === 'p1' || k === 'both', c2: k === 'p2' || k === 'both' });
       else st[grp] = st[grp] === k ? 'none' : k;
       draw();
-      if (grp === 'combo') ($('.hmo-ad-tab') || $('#hmoSum')).scrollIntoView({ behavior: 'smooth', block: 'center' });
-      else if (grp === 'course') $('#hmoSum').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (grp === 'combo' || grp === 'course') ($('.hmo-form') || $('#hmoSum')).scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
-    if ($('#hBar')) $('#hBar').onclick = () => { an.hit('hmx_bar'); const f = $('.hmo-form') || $('#hmoSum'); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    if ($('#hBar')) $('#hBar').onclick = () => { an.hit('hmx_bar'); const f = lines.length ? ($('.hmo-form') || $('#hmoSum')) : $('#hmoPick'); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     if ($('#hBarDemo')) $('#hBarDemo').onclick = () => { an.hit('hmx_bar_demo'); pickDemo(); };
     if (!$('#hGo')) return;
     if (!window.__hmFormSeen && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { window.__hmFormSeen = 1; an.hit('hmf_form'); io.disconnect(); } }); io.observe($('.hmo-form')); }
