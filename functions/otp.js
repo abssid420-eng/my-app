@@ -95,7 +95,8 @@ exports.sendOtp = onCall(OPTS, async (req) => {
   });
   const body = new URLSearchParams({ api_key: k.apiKey, type: 'text', number: `88${phone}`, senderid: k.senderId, message: String((req.data.signup ? k.msgSignup : k.msgReset) || DEFAULT_MSG.reset).split('{code}').join(code) });
   const out = await fetch(`${API}/smsapi`, { method: 'POST', body }).then((r) => r.json()).catch(() => ({}));
-  await logSms(db, phone, req.data.signup ? 'signup' : 'reset', Number(out.response_code) === 202);
+  // the log keeps the message with its code hidden
+  await logSms(db, phone, req.data.signup ? 'signup' : 'reset', Number(out.response_code) === 202, '', String((req.data.signup ? k.msgSignup : k.msgReset) || DEFAULT_MSG.reset).split('{code}').join('••••'));
   if (Number(out.response_code) !== 202) {
     console.error('SMS failed', out.response_code, out.error_message);
     throw new HttpsError('unavailable', 'কোড পাঠানো গেল না। একটু পরে চেষ্টা করো।');

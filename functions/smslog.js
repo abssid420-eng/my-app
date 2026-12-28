@@ -3,9 +3,10 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getFirestore } = require('firebase-admin/firestore');
 
-// purpose: signup | reset | pending | added | course | order. The code or text is never stored.
-async function logSms(db, phone, purpose, ok, name = '') {
-  try { await db.collection('smsLog').add({ phone, purpose, ok: !!ok, name: String(name).slice(0, 60), at: Date.now() }); } catch (e) { console.error('smsLog', e); }
+// purpose: signup | reset | pending | added | course | order | shipped | delivered | paid | owner | guardian.
+// text: what the message said (an OTP code is never stored: the sender passes it already masked as ••••).
+async function logSms(db, phone, purpose, ok, name = '', text = '') {
+  try { await db.collection('smsLog').add({ phone, purpose, ok: !!ok, name: String(name).slice(0, 60), text: String(text || '').slice(0, 320), at: Date.now() }); } catch (e) { console.error('smsLog', e); }
 }
 
 const report = onCall({ region: 'asia-south1', maxInstances: 1 }, async (req) => {

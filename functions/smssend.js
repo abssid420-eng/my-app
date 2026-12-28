@@ -25,7 +25,7 @@ async function send(db, rawPhone, message, purpose, name, opt = {}) {
   const out = await fetch('https://bulksmsbd.net/api/smsapi', { method: 'POST', body }).then((r) => r.json()).catch(() => ({}));
   const ok = Number(out.response_code) === 202;
   if (!ok) console.error('SMS failed', out.response_code, out.error_message);
-  await logSms(db, phone, purpose, ok, name);
+  await logSms(db, phone, purpose, ok, name, message);
 }
 
 module.exports = { send };
