@@ -6,7 +6,8 @@ import { isEn } from './i18n.js';
 const link = (id, name) => `<a href="/#/page/${id}" target="_blank" rel="noopener">${name}</a>`;
 
 // in English the sentence's order differs, so it is written whole (the page translator would not reorder it)
-export const agreeHtml = () => `<label class="agree"><input type="checkbox" class="agree-cb">
+// pre = ticked from the start (cash on delivery only: no gateway is involved there)
+export const agreeHtml = (pre) => `<label class="agree"><input type="checkbox" class="agree-cb"${pre ? ' checked' : ''}>
   ${isEn() ? `<span data-notr>I accept the ${link('terms', 'Terms')}, ${link('privacy', 'Privacy')} and ${link('refund', 'Refund Policy')}</span>`
     : `<span>${link('terms', 'শর্তাবলি')}, ${link('privacy', 'প্রাইভেসি')} ও ${link('refund', 'রিফান্ড পলিসি')} মেনে নিচ্ছি</span>`}</label>`;
 
