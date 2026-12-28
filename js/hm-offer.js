@@ -479,7 +479,7 @@ export async function renderHmOffer() {
       else if (grp === 'course') $('#hmoSum').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     if ($('#hBar')) $('#hBar').onclick = () => { an.hit('hmx_bar'); const f = $('.hmo-form') || $('#hmoSum'); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-    if ($('#hBarDemo')) $('#hBarDemo').onclick = () => { an.hit('hmx_bar_demo'); const d = $('#hDemo'); if (!d) return; d.scrollIntoView({ behavior: 'smooth', block: 'center' }); d.classList.remove('hmo-flash'); void d.offsetWidth; d.classList.add('hmo-flash'); };
+    if ($('#hBarDemo')) $('#hBarDemo').onclick = () => { an.hit('hmx_bar_demo'); pickDemo(); };
     if (!$('#hGo')) return;
     if (!window.__hmFormSeen && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { window.__hmFormSeen = 1; an.hit('hmf_form'); io.disconnect(); } }); io.observe($('.hmo-form')); }
     const keep = () => { st.f = { n: $('#hn').value, p: $('#hp').value, d: $('#hd').value, a: $('#ha').value }; save(); };
