@@ -60,23 +60,44 @@ async function edit(v, S, c, isNew) {
   const pad = (n) => String(n).padStart(2, '0');
   const src = async (l) => (c.base ? `${c.base}lv${pad(l)}.webp` : ((await S.getOne('charArt', `${c.id}_${l}`).catch(() => null)) || {}).img || '');
   const num = (id, label, val, min, max) => `<label class="field"><span>${label}</span><input id="${id}" type="number" min="${min}" max="${max}" value="${val}"></label>`;
-  box.innerHTML = `<div class="card"><h3 style="margin-top:0">${isNew ? 'নতুন ক্যারেক্টার' : `এডিট: ${esc(c.name)}`}</h3>
-    <div class="form-row3"><label class="field"><span>নাম</span><input id="cN" maxlength="40" value="${esc(c.name)}"></label>
-      <label class="field"><span>TIER (বিরলতা)</span><select id="cR">${RARITY.map(([k, n]) => `<option value="${k}" ${c.rarity === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <label class="field"><span>ধরন</span><select id="cG"><option value="m" ${c.gender === 'f' ? '' : 'selected'}>ছেলে</option><option value="f" ${c.gender === 'f' ? 'selected' : ''}>মেয়ে</option></select></label></div>
-    <label class="field"><span>ছোট পরিচয় (ঐচ্ছিক)</span><input id="cD" maxlength="140" value="${esc(c.desc || '')}"></label>
-    <div class="form-row3">${num('cU', 'আনলকের দাম (জেম)', c.unlock, 0, 100000)}${num('cB', 'লেভেলপ্রতি বোনাস (%)', c.bonusPer, 0, 5)}${num('cH', 'সর্বোচ্চ হিন্ট (প্রতি ১০০ প্রশ্নে, লেভেল ২০-এ)', c.hintMax, 0, 6)}</div>
-    <div class="form-row">${num('cPw', 'শক্তির গুণ (১–৪) — সব সুবিধা এত গুণ: বোনাস, হিন্ট, ভুল মাফ, সময়', c.power || 1, 1, 4)}</div><div class="form-row3">${num('cHB', 'লেভেল ১ থেকেই হিন্ট', c.hintBase || 0, 0, 2)}<label class="field"><span>১ম ক্ষমতা (লেভেল ৫)</span><select id="cS1">${SKILL.map(([k, n]) => `<option value="${k}" ${c.skill1 === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="field"><span>২য় ক্ষমতা (লেভেল ১০)</span><select id="cS2">${SKILL.map(([k, n]) => `<option value="${k}" ${c.skill2 === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
-    <h4>SUBJECT POWER — নিজের বিষয় <small class="muted">(এই বিষয়ের ১v১ ও স্কোয়াড রুমে জেম বোনাস +২০% × শক্তির গুণ)</small></h4>
-    <div class="cxa-subj">${SUBJECTS.map((s) => `<label><input type="checkbox" data-subj="${esc(s.id)}" ${(c.subj || []).includes(s.id) ? 'checked' : ''}> ${esc(s.name)} <small>${s.lv.join('/')}</small></label>`).join('')}</div>
-    <h4>২০ লেভেল — ছবি, নাম, দাম</h4>
-    <div class="ch-up">${Array.from({ length: 20 }, (_, i) => i + 1).map((l) => `<label class="ch-slot"><span>লেভেল ${toBn(l)}${l % 5 === 0 ? ' ★' : ''}</span><img id="cI${l}" alt=""><input type="file" accept="image/*" data-img="${l}" ${c.base ? 'disabled title="এই ক্যারেক্টারের ছবি সাইটের সাথে রাখা"' : ''}><input class="input" id="cL${l}" maxlength="40" placeholder="লুকের নাম" value="${esc((c.looks || [])[l - 1] || '')}"><small>${l === 1 ? 'আনলকের দামে' : `দাম <input class="ch-p" id="cC${l}" type="number" min="0" value="${(c.cost || [])[l - 2] ?? costs(c.rarity)[l - 2]}"> জেম`}</small></label>`).join('')}</div>
-    <div class="form-row">${num('cO', 'তালিকায় ক্রম', c.order || 0, 0, 999)}<label class="field"><span>অবস্থা</span><select id="cPub"><option value="0" ${c.published ? '' : 'selected'}>লুকানো</option><option value="1" ${c.published ? 'selected' : ''}>চালু — ছাত্ররা দেখবে</option></select></label></div>
-    <div class="row-end">${isNew ? '' : '<button class="btn small ghost" id="cDel">লুকিয়ে ফেলুন</button>'}<button class="btn" id="cSave">সেভ</button></div></div>`;
+  // a tile: a big number with what it does under it
+  const tile = (id, label, val, min, max, help) => `<label class="cxe-tile"><span>${label}</span><input id="${id}" type="number" min="${min}" max="${max}" value="${val}"><small>${help}</small></label>`;
+  // the subjects as pills: those of both levels, then SSC, then HSC
+  const pill = (x) => `<label class="cxe-pill"><input type="checkbox" data-subj="${esc(x.id)}" ${(c.subj || []).includes(x.id) ? 'checked' : ''}><span>${esc(x.name)}</span></label>`;
+  const group = (title, list) => (list.length ? `<div class="cxe-sg"><b>${title}</b><div>${list.map(pill).join('')}</div></div>` : '');
+  const both = SUBJECTS.filter((x) => x.lv.length > 1);
+  const ssc = SUBJECTS.filter((x) => x.lv.length === 1 && x.lv[0] === 'SSC');
+  const hsc = SUBJECTS.filter((x) => x.lv.length === 1 && x.lv[0] === 'HSC');
+  const tierOf = (k) => (RARITY.find(([x]) => x === k) || [k, k])[1];
+  box.innerHTML = `<div class="card cxe">
+    <div class="cxe-head"><div><small>CHARACTER EDITOR</small><h3>${isNew ? 'নতুন ক্যারেক্টার' : esc(c.name)}</h3></div>
+      <span class="cxe-tier ${esc(c.rarity || 'rare')}" id="cTierTag">${esc(tierOf(c.rarity))}</span>
+      <span class="cxe-state ${c.published ? 'on' : ''}">${c.published ? '● LIVE' : '○ লুকানো'}</span></div>
+    <section class="cxe-sec"><h4><em>০১</em> পরিচয়</h4>
+      <div class="form-row3"><label class="field"><span>নাম</span><input id="cN" maxlength="40" value="${esc(c.name)}"></label>
+        <label class="field"><span>TIER (বিরলতা)</span><select id="cR">${RARITY.map(([k, n]) => `<option value="${k}" ${c.rarity === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        <label class="field"><span>ধরন</span><select id="cG"><option value="m" ${c.gender === 'f' ? '' : 'selected'}>ছেলে</option><option value="f" ${c.gender === 'f' ? 'selected' : ''}>মেয়ে</option></select></label></div>
+      <label class="field"><span>ছোট পরিচয় (ঐচ্ছিক)</span><input id="cD" maxlength="140" value="${esc(c.desc || '')}"></label></section>
+    <section class="cxe-sec"><h4><em>০২</em> দাম ও সুবিধা <small>TIER বদলালে এগুলো সেই মানে বসে যায়, তারপর হাতে বদলানো যায়</small></h4>
+      <div class="cxe-tiles">${tile('cU', 'আনলকের দাম', c.unlock, 0, 100000, 'জেম · প্রথমবার খুলতে')}${tile('cB', 'লেভেলপ্রতি বোনাস', c.bonusPer, 0, 5, '% · প্রতি লেভেলে জেতা জেমে')}${tile('cH', 'সর্বোচ্চ হিন্ট', c.hintMax, 0, 6, 'প্রতি ১০০ প্রশ্নে, লেভেল ২০-এ')}${tile('cHB', 'শুরুর হিন্ট', c.hintBase || 0, 0, 2, 'লেভেল ১ থেকেই')}${tile('cPw', 'শক্তির গুণ', c.power || 1, 1, 4, '১–৪ · সব সুবিধা এত গুণ')}</div></section>
+    <section class="cxe-sec"><h4><em>০৩</em> ক্ষমতা</h4>
+      <div class="form-row"><label class="field"><span>১ম ক্ষমতা · লেভেল ৫</span><select id="cS1">${SKILL.map(([k, n]) => `<option value="${k}" ${c.skill1 === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="field"><span>২য় ক্ষমতা · লেভেল ১০</span><select id="cS2">${SKILL.map(([k, n]) => `<option value="${k}" ${c.skill2 === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div></section>
+    <section class="cxe-sec"><h4><em>০৪</em> SUBJECT POWER — নিজের বিষয় <small>এই বিষয়ের ১v১ ও স্কোয়াড রুমে জেম বোনাস +২০% × শক্তির গুণ · সর্বোচ্চ ৬টি</small><span class="cxe-count" id="cSubjN"></span></h4>
+      <div class="cxa-subj">${group('SSC ও HSC দুই স্তরেই', both)}${group('SSC', ssc)}${group('HSC', hsc)}</div></section>
+    <section class="cxe-sec"><h4><em>০৫</em> ২০ লেভেল — ছবি, নাম, দাম <small>★ = মাইলফলক লেভেল</small></h4>
+    <div class="ch-up">${Array.from({ length: 20 }, (_, i) => i + 1).map((l) => `<label class="ch-slot"><span>লেভেল ${toBn(l)}${l % 5 === 0 ? ' ★' : ''}</span><img id="cI${l}" alt=""><input type="file" accept="image/*" data-img="${l}" ${c.base ? 'disabled title="এই ক্যারেক্টারের ছবি সাইটের সাথে রাখা"' : ''}><input class="input" id="cL${l}" maxlength="40" placeholder="লুকের নাম" value="${esc((c.looks || [])[l - 1] || '')}"><small>${l === 1 ? 'আনলকের দামে' : `দাম <input class="ch-p" id="cC${l}" type="number" min="0" value="${(c.cost || [])[l - 2] ?? costs(c.rarity)[l - 2]}"> জেম`}</small></label>`).join('')}</div></section>
+    <section class="cxe-sec"><h4><em>০৬</em> অবস্থা</h4>
+      <div class="form-row">${num('cO', 'তালিকায় ক্রম', c.order || 0, 0, 999)}<label class="field"><span>অবস্থা</span><select id="cPub"><option value="0" ${c.published ? '' : 'selected'}>লুকানো</option><option value="1" ${c.published ? 'selected' : ''}>চালু — ছাত্ররা দেখবে</option></select></label></div></section>
+    <div class="cxe-bar">${isNew ? '' : '<button class="btn small ghost" id="cDel">লুকিয়ে ফেলুন</button>'}<span class="grow"></span><button class="btn" id="cSave">সেভ</button></div></div>`;
+  // the number of subjects chosen, kept up to date (at most 6 are kept)
+  const subjN = () => { const n = $$('[data-subj]:checked', box).length; $('#cSubjN', box).textContent = n ? `${toBn(n)}টি বাছা${n > 6 ? ' — প্রথম ৬টি থাকবে' : ''}` : ''; };
+  $$('[data-subj]', box).forEach((x) => { x.onchange = subjN; });
+  subjN();
   for (let l = 1; l <= 20; l += 1) src(l).then((s) => { if (s) $(`#cI${l}`, box).src = s; });
   $('#cR', box).onchange = () => {
     const r = $('#cR', box).value;
     const p = PRESET[r];
+    $('#cTierTag', box).textContent = tierOf(r); $('#cTierTag', box).className = `cxe-tier ${r}`;
     $('#cU', box).value = p.unlock; $('#cB', box).value = p.bonusPer; $('#cH', box).value = p.hintMax; $('#cHB', box).value = p.hintBase; $('#cS1', box).value = p.skill1; $('#cS2', box).value = p.skill2;
     costs(r).forEach((x, i) => { $(`#cC${i + 2}`, box).value = x; });
   };
