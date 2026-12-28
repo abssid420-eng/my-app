@@ -1,7 +1,7 @@
 /* The game zone's front page and the calm games. Colours sit on the dark game background (body.gaming). */
 body.gaming { --bg: #080c17; --card: #11182b; --line: #222b45; }
 body.gaming { background: radial-gradient(900px 420px at 50% -120px, #1b2150 0%, transparent 70%) no-repeat, #080c17; }
-body.gaming #root:has(.gz-layout) { max-width: 1180px; }
+body.gaming #root:has(.gz-layout), body.gaming #root:has(.sq-room), body.gaming #root:has(.sq-hub), body.gaming #root:has(.sq-end), body.gaming #root:has(.sq-play) { max-width: 1180px; }
 .gz-layout { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
 .gz-side, .gz-main { display: contents; }
 .gz-hero { order: 1; } .gz-pick { order: 2; } .gz-duel { order: 3; } .gz-main > .gz-sec, .gz-main > p { order: 4; } .gz-mis { order: 5; } .gz-season { order: 6; } .gz-log { order: 7; }
