@@ -774,3 +774,6 @@ body.gaming #root:has(.lg-page) { max-width: 1000px; }
 .lg-rv.on { border-color: rgba(239,68,68,.7); color: #fca5a5; }
 .lg-entry { background: linear-gradient(100deg, rgba(250,204,21,.2), rgba(255,159,28,.1) 60%, rgba(59,130,246,.12)); border-color: rgba(250,204,21,.5); }
 @media (max-width: 520px) { .lg-row .lg-rv { padding: 4px 6px; } .lg-me b { font-size: 1.2rem; } }
+.lg-page > * { min-width: 0; }
+.lg-pass { overflow: hidden; }
+.lg-steps { max-width: 100%; }
