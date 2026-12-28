@@ -19,6 +19,15 @@ export async function initStore() {
 export const store = () => impl;
 
 // ---------------- shared helpers ----------------
+// Bangladeshi books write cosec, not csc (LaTeX \\csc prints "csc"). Every saved chapter gets cosec:
+// letters c-s-c in MathML (not "s cos"), a whole <mi>csc</mi>, or the plain word csc. CsCl stays.
+export function cosecFix(t) {
+  if (typeof t !== 'string' || !/c(<[^>]+>)*s(<[^>]+>)*c/.test(t)) return t;
+  let s = t.replace(/<mi([^>]*)>c<\/mi><mi([^>]*)>s<\/mi><mi([^>]*)>c<\/mi>(?!<mi[^>]*>o<\/mi>)/g, (m, a, b, c) => `<mi${a}>c</mi><mi${a}>o</mi><mi${b}>s</mi><mi${b}>e</mi><mi${c}>c</mi>`);
+  s = s.replace(/<mi([^>]*)>csc<\/mi>/g, (m, a) => `<mi${a}>cosec</mi>`);
+  return s.replace(/(^|>)([^<]*)/g, (m, g, txt) => g + txt.replace(/\\csc(?![A-Za-z])/g, '\\operatorname{cosec}').replace(/(?<![A-Za-z\\])csc(?![A-Za-z])/g, 'cosec'));
+}
+const cosecQ = (q) => { const x = { ...q }; for (const f of ['stim', 'stem', 'expl', 'topic']) x[f] = cosecFix(x[f]); if (Array.isArray(x.opts)) x.opts = x.opts.map(cosecFix); for (const f of Object.keys(x)) if (x[f] === undefined && !(f in q)) delete x[f]; return x; };
 function splitParts(questions) {
   const parts = [];
   let cur = [];
@@ -420,6 +429,7 @@ async function firebaseStore() {
       return all;
     },
     async saveChapter(key, info, questions) {
+      questions = questions.map(cosecQ);
       const parts = splitParts(questions);
       const old = await getDoc(doc(db, 'chapters', key));
       const oldParts = old.exists() ? old.data().parts || 0 : 0;
