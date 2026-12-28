@@ -36,10 +36,8 @@ const week = (prog) => {
   }).join('');
 };
 
-const card = (x, best, calm) => `<button type="button" class="gz-card ${calm ? 'calm' : ''} ${x.wide ? 'wide' : ''}" ${x.go ? `data-go="${x.go}"` : `data-solo="${x.solo}"`} style="--c:${x.c}">
-  <span class="gz-top"><span class="gz-ic">${art(x.art)}</span><em>সোলো · ${x.tag}</em></span>
-  <b>${x.name}</b><small>${x.note}</small>
-  <span class="gz-foot"><span>${(x.solo && best[x.solo]) || 'খেলা শুরু করো'}</span><i>→</i></span></button>`;
+const card = (x, best) => `<button type="button" class="gz-g" ${x.go ? `data-go="${x.go}"` : `data-solo="${x.solo}"`} style="--c:${x.c}">
+  <span class="gz-ic">${art(x.art)}</span><span class="gz-g-t"><b>${x.name}</b><small>${x.note}</small>${x.solo && best[x.solo] ? `<em class="gz-best">${best[x.solo]}</em>` : ''}</span></button>`;
 
 const AGAIN = { boss: ['বস ফাইট', 'boss', '#f43f5e'], survival: ['সারভাইভাল', 'shield', '#8b5cf6'], rapid: ['র‍্যাপিড ফায়ার', 'bolt', '#f59e0b'], penalty: ['পেনাল্টি শুটআউট', 'ball', '#10b981'], ladder: ['ল্যাডার', 'ladder', '#06b6d4'], vault: ['ভল্ট', 'chest', '#fb923c'], match: ['জোড়া মিলাও', 'cards', '#f472b6'], truefalse: ['সত্যি না ধোঁকা', 'ask', '#fbbf24'], levels: ['লেভেল ম্যাপ', 'map', '#818cf8'], map: ['বোর্ড ম্যাপ', 'star', '#a5b4fc'], hunt: ['ভুল শিকার', 'ghost', '#c084fc'] };
 
@@ -57,7 +55,28 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
   const toNext = t.next ? Math.min(100, ((r.rp - t.floor) / (t.next - t.floor)) * 100) : 100;
   const best = records(prog);
   const price = r.gems === null || r.gems === undefined || !r.gemCost ? 'ফ্রি' : `💎 ${toBn(r.gemCost)}`;
-  const row = (title, note, items, calm, cat) => `<section class="gz-sec" data-cat="${cat}"><h3>${title}<small>${note}</small></h3><div class="gz-grid">${items.filter(Boolean).map((x) => card(x, best, calm)).join('')}</div></section>`;
+  const GROUPS = [
+    ['hot', '⚡ চ্যালেঞ্জ', [
+      { solo: 'boss', art: 'boss', name: 'বস ফাইট', note: '৩টা লাইফ, ১০টা প্রশ্ন', c: '#f43f5e' },
+      { solo: 'survival', art: 'shield', name: 'সারভাইভাল', note: 'এক ভুলেই আউট', c: '#8b5cf6' },
+      { solo: 'rapid', art: 'bolt', name: 'র‍্যাপিড ফায়ার', note: '৬০ সেকেন্ডের ঝড়', c: '#f59e0b' },
+      { solo: 'penalty', art: 'ball', name: 'পেনাল্টি শুটআউট', note: '৫টা শট, ৮ সেকেন্ড', c: '#10b981' },
+      { solo: 'ladder', art: 'ladder', name: 'ল্যাডার', note: '১০ ধাপে চূড়ায়', c: '#06b6d4' },
+      { solo: 'vault', art: 'chest', name: 'ভল্ট', note: 'থামবে, নাকি ঝুঁকি?', c: '#fb923c' },
+    ]],
+    ['calm', '🌿 শান্ত', [
+      { solo: 'match', art: 'cards', name: 'জোড়া মিলাও', note: 'প্রশ্ন আর উত্তর', c: '#f472b6' },
+      { solo: 'truefalse', art: 'ask', name: 'সত্যি না ধোঁকা', note: 'ডানে বা বামে টানো', c: '#fbbf24' },
+      { solo: 'hunt', art: 'ghost', name: 'ভুল শিকার', note: 'নিজের ভুলগুলো শোধরাও', c: '#c084fc' },
+      { go: '#/battle/garden', art: 'flower', name: 'আমার বাগান', note: 'পড়লে ফুল ফোটে', c: '#2dd4bf' },
+      { solo: 'levels', art: 'map', name: 'লেভেল ম্যাপ', note: 'ধাপে ধাপে এগোও', c: '#818cf8' },
+      { solo: 'map', art: 'star', name: 'বোর্ড ম্যাপ', note: 'সাল ধরে ৩ তারা', c: '#a5b4fc' },
+    ]],
+    ['own', '⭐ নিজের', [
+      { go: '#/battle/card', art: 'badge', name: 'আমার কার্ড', note: 'রেটিং ও শেয়ার', c: '#60a5fa' },
+      labs ? { go: '#/battle/lab', art: 'flask', name: 'সাবজেক্ট গেম', note: `${toBn(labs)}টি খেলা`, c: '#22d3ee' } : null,
+    ]],
+  ];
   const [first, second, third] = r.top;
   const step = (x, n) => (x ? `<div class="gz-step p${n} ${x.me ? 'me' : ''}"><i class="${x.frame ? `gz-ring-on ${esc(x.frame)}` : ''}"${chAttr(x.ch)}>${esc(x.name.slice(0, 1))}</i><b>${esc(x.name.split(' ')[0])}</b>${x.title ? `<em class="gm-title">${esc(x.title)}</em>` : ''}<small>${toBn(x.rp)}</small><span>${toBn(n)}</span></div>` : `<div class="gz-step p${n} empty"><i>?</i><b>সিট ফাঁকা</b><small>তুমি বসো!</small><span>${toBn(n)}</span></div>`);
   const streak = liveStreak(prog);
@@ -65,6 +84,7 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
   const wb = r.wboss;
   const wbPct = wb && wb.hp ? Math.round((100 * Math.max(0, wb.hp - wb.hit)) / wb.hp) : 0;
   const rv = r.rev;
+  const rvOn = !!(rv && !rv.played && (rv.waiting || (rv.run && rv.run.q)));
 
   return `<div class="gz-layout">
   <aside class="gz-side">
@@ -93,45 +113,29 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
     <button type="button" class="gz-pick ${current ? '' : 'need'}" id="btPick"><span class="gz-pick-ic">${ic('book')}</span>
       <span class="grow"><small>কোন অধ্যায়ে খেলবে</small><b>${current ? `${esc(current.subject)} — ${esc(current.name)}` : 'অধ্যায় বেছে নাও'}</b></span><em>বদলাও</em></button>
 
+    <section class="gz-modes ${rvOn ? 'n3' : 'n2'}">
     <section class="gz-duel">
       <span class="gz-mode">👥 ডুও · দুইজন</span>
       <div class="gz-duel-art">${art('vs')}</div>
       <h2>বন্ধুর সাথে 1v1</h2>
       <p>একই প্রশ্ন, একই সময়। তাড়াতাড়ি ঠিক দিলে বেশি পয়েন্ট।</p>
       <div class="gz-duel-btns"><button type="button" id="btQuick">⚡ কুইক ম্যাচ</button><button type="button" class="line" id="btFriend">${ic('users')} বন্ধুকে ডাকো</button></div>
-      <small><i></i>${r.left ? `আজ আরও ${toBn(r.left)}টি ম্যাচে র‍্যাঙ্ক বাড়বে` : 'আজকের র‍্যাঙ্ক ম্যাচ শেষ'} · প্রতি ম্যাচ ${price}</small>
+      <small><i></i>${r.left ? `আজ আরও ${toBn(r.left)}টি ম্যাচে জয়ের বোনাস` : 'আজকের জয়ের বোনাস শেষ'}</small>
     </section>
-
-    <a class="sq-entry ch-entry" href="#/battle/chars"><span class="sq-entry-ic">🧑‍🚀</span><span class="grow"><small>NEW · HEROES</small><b>MY HERO — আমার ক্যারেক্টার</b><em>UNLOCK · LEVEL UP · GEAR · SKILLS — জেম বোনাস আর হিন্ট</em></span><i>→</i></a>
-    ${wb ? `<a class="wb-card ${wb.down ? 'down' : ''}" href="#/battle/wboss"><span class="wb-ic" aria-hidden="true">${wb.down ? '💀' : '👹'}</span><span class="grow"><small>WORLD BOSS · সবাই মিলে</small><b>${esc(wb.name)} <em>${esc(wb.bn)}</em></b><span class="wb-hp sm"><u style="width:${wbPct}%"></u></span><span class="wb-foot">${wb.down ? '💀 DEFEATED' : `HP ${toBn(Math.max(0, wb.hp - wb.hit))}/${toBn(wb.hp)}`} · তোমার আঘাত ${toBn(wb.mine)}${wb.canClaim || wb.lastClaim ? ' · 🎁 পুরস্কার নাও' : ''}</span></span><i>→</i></a>` : ''}
-    ${rv && !rv.played && (rv.waiting || (rv.run && rv.run.q)) ? `<a class="sq-entry rv-entry" href="#/battle/revenge"><span class="sq-entry-ic">⚔️</span><span class="grow"><small>REVENGE ROUND · আজকের</small><b>ভুল প্রশ্নের প্রতিশোধ</b><em>${toBn(Math.min(10, rv.waiting || rv.run.n))}টি প্রশ্ন অপেক্ষায় · ঠিক করলে ডাবল শার্ড + বসে আঘাত</em></span><i>→</i></a>` : ''}
+    <a class="gz-tile big" href="#/battle/squad" style="--c:#38bdf8"><span class="gz-tile-ic">🎮</span><small>CUSTOM ROOM</small><b>SQUAD ROOM</b><em>দল বনাম দল · ১–৫ জন করে</em><i>→</i></a>
+    ${wb ? `<a class="gz-tile big boss ${wb.down ? 'down' : ''}" href="#/battle/wboss" style="--c:#f43f5e"><span class="gz-tile-ic">${wb.down ? '💀' : '👹'}</span><small>WORLD BOSS · সবাই মিলে</small><b>${esc(wb.name)}</b><span class="wb-hp sm"><u style="width:${wbPct}%"></u></span><em>${wb.down ? '💀 DEFEATED' : `HP ${toBn(Math.max(0, wb.hp - wb.hit))}/${toBn(wb.hp)}`}${wb.canClaim || wb.lastClaim ? ' · 🎁 পুরস্কার নাও' : ` · তোমার আঘাত ${toBn(wb.mine)}`}</em><i>→</i></a>` : '<a class="gz-tile big boss" href="#/battle/wboss" style="--c:#f43f5e"><span class="gz-tile-ic">👹</span><small>WORLD BOSS · সবাই মিলে</small><b>WORLD BOSS</b><em>সবাই মিলে এক বসকে হারাও</em><i>→</i></a>'}
+    <a class="gz-tile" href="#/battle/league" style="--c:#fbbf24"><span class="gz-tile-ic">🏆</span><small>MONTHLY LEAGUE</small><b>LEAGUE</b><em>দেশ · জেলা · কলেজ · SEASON PASS</em><i>→</i></a>
+    <a class="gz-tile" href="#/battle/chars" style="--c:#a78bfa"><span class="gz-tile-ic">🧑‍🚀</span><small>HEROES</small><b>MY HERO</b><em>ক্যারেক্টার · লেভেল · গিয়ার</em><i>→</i></a>
+    ${rvOn ? `<a class="gz-tile hot" href="#/battle/revenge" style="--c:#fb7185"><span class="gz-tile-ic">⚔️</span><small>REVENGE ROUND</small><b>ভুলের প্রতিশোধ</b><em>${toBn(Math.min(10, rv.waiting || rv.run.n))}টি প্রশ্ন অপেক্ষায়</em><i>→</i></a>` : ''}
+    </section>
     ${shieldOn(prog) ? '<p class="gz-shield">🛡️ গতকাল খেলা/পড়া বাদ গেছে — STREAK SHIELD তোমার ধারা ধরে রেখেছে। আজ একটা প্রশ্ন করলেই ধারা চলবে।</p>' : ''}
-    <a class="sq-entry lg-entry" href="#/battle/league"><span class="sq-entry-ic">🏆</span><span class="grow"><small>MONTHLY LEAGUE · SEASON PASS</small><b>LEAGUE — দেশ · জেলা · কলেজ</b><em>সব খেলার RP · ৩০ ধাপের পুরস্কার · RIVAL · মাসের চ্যাম্পিয়ন</em></span><i>→</i></a>
-    <a class="sq-entry" href="#/battle/squad"><span class="sq-entry-ic">🎮</span><span class="grow"><small>NEW · CUSTOM ROOM</small><b>SQUAD ROOM — দল বনাম দল</b><em>১–৫ জন বনাম ১–৫ জন · জেম জেতো · সারা দেশের লিডারবোর্ড</em></span><i>→</i></a>
-
-    <nav class="gz-chips" aria-label="একা নাকি দুইজন"><button type="button" data-chip="all" class="on">সব খেলা</button><button type="button" data-chip="solo">👤 সোলো (একা)</button><button type="button" data-chip="duo">👥 ডুও (দুইজন)</button></nav>
     ${dailyStrip(r.daily)}
     ${recent ? `<button type="button" class="gz-again" data-solo="${recent.solo}"><span class="gz-ic" style="--c:${recent.c}">${art(recent.art)}</span><span class="grow"><small>শেষ খেলেছ</small><b>${recent.name}</b></span><em>আবার খেলো ▶</em></button>` : ''}
-    ${row('সোলো চ্যালেঞ্জ', 'তুমি একা', [
-    { solo: 'boss', art: 'boss', name: 'বস ফাইট', note: '৩টা লাইফ, ১০টা প্রশ্ন', tag: price, c: '#f43f5e' },
-    { solo: 'survival', art: 'shield', name: 'সারভাইভাল', note: 'এক ভুলেই আউট', tag: price, c: '#8b5cf6' },
-    { solo: 'rapid', art: 'bolt', name: 'র‍্যাপিড ফায়ার', note: '৬০ সেকেন্ডের ঝড়', tag: price, c: '#f59e0b' },
-    { solo: 'penalty', art: 'ball', name: 'পেনাল্টি শুটআউট', note: '৫টা শট, ৮ সেকেন্ড', tag: price, c: '#10b981' },
-    { solo: 'ladder', art: 'ladder', name: 'ল্যাডার', note: '১০ ধাপে চূড়ায়', tag: price, c: '#06b6d4' },
-    { solo: 'vault', art: 'chest', name: 'ভল্ট', note: 'থামবে, নাকি ঝুঁকি?', tag: price, c: '#fb923c' },
-  ], false, 'hot')}
-    ${row('সোলো · শান্ত খেলা', 'একা, তাড়া নেই', [
-    { solo: 'match', art: 'cards', name: 'জোড়া মিলাও', note: 'প্রশ্ন আর উত্তর', tag: price, c: '#f472b6' },
-    { solo: 'truefalse', art: 'ask', name: 'সত্যি না ধোঁকা', note: 'ডানে বা বামে টানো', tag: price, c: '#fbbf24' },
-    { solo: 'hunt', art: 'ghost', name: 'ভুল শিকার', note: 'নিজের ভুলগুলো শোধরাও', tag: 'ফ্রি', c: '#c084fc' },
-    { go: '#/battle/garden', art: 'flower', name: 'আমার বাগান', note: 'পড়লে ফুল ফোটে', tag: 'ফ্রি', c: '#2dd4bf' },
-    { solo: 'levels', art: 'map', name: 'লেভেল ম্যাপ', note: 'ধাপে ধাপে এগোও', tag: price, c: '#818cf8' },
-    { solo: 'map', art: 'star', name: 'বোর্ড ম্যাপ', note: 'সাল ধরে ৩ তারা', tag: price, c: '#a5b4fc' },
-  ], true, 'calm')}
-    ${row('সোলো · তোমার নিজের', 'নিজেকে ছাড়িয়ে যাও', [
-    { go: '#/battle/card', art: 'badge', name: 'আমার কার্ড', note: 'রেটিং ও শেয়ার', tag: 'ফ্রি', c: '#60a5fa', wide: true },
-    labs ? { go: '#/battle/lab', art: 'flask', name: 'সাবজেক্ট গেম', note: `${toBn(labs)}টি খেলা`, tag: price, c: '#22d3ee', wide: true } : null,
-  ], false, 'own')}
+    <section class="gz-solo">
+      <div class="gz-solo-h"><h3>একা খেলো <small>${price === 'ফ্রি' ? 'সব খেলা ফ্রি' : `প্রতি খেলা ${price}`}</small></h3>
+        <nav class="gz-tabs" aria-label="একা খেলার ধরন">${GROUPS.map(([k, label], i) => `<button type="button" data-tab="${k}" class="${i ? '' : 'on'}">${label}</button>`).join('')}</nav></div>
+      ${GROUPS.map(([k, , items], i) => `<div class="gz-gg" data-grp="${k}" ${i ? 'hidden' : ''}>${items.filter(Boolean).map((x) => card(x, best)).join('')}</div>`).join('')}
+    </section>
     <p class="muted small center"><button type="button" class="linkbtn small" id="btSound">${sound ? '🔊 সাউন্ড চালু' : '🔇 সাউন্ড বন্ধ'}</button></p>
   </div></div>`;
 }

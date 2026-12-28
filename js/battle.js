@@ -87,11 +87,10 @@ async function lobby(root, ctx, here) {
   const current = playable.find((c) => c.key === last) || playable.filter((c) => ctx.access(c.key)).sort((x, y) => y.solved - x.solved)[0] || null;
   root.innerHTML = lobbyHtml({ r, me: ctx.name, prog: ctx.prog, labs: labs.length, sound: soundOn(), current, lastGame: localStorage.getItem('orbit_battle_last') });
   fillPics(ctx.S, root);
-  $$('[data-chip]').forEach((x) => { x.onclick = () => {
-    $$('[data-chip]').forEach((y) => y.classList.toggle('on', y === x));
-    const pick = x.dataset.chip;
-    $$('.gz-sec[data-cat], .gz-again').forEach((el) => { el.hidden = pick === 'duo'; });
-    $('.gz-duel').hidden = pick === 'solo';
+  // the solo games' tabs: challenge, calm, own
+  $$('.gz-tabs [data-tab]').forEach((x) => { x.onclick = () => {
+    $$('.gz-tabs [data-tab]').forEach((y) => y.classList.toggle('on', y === x));
+    $$('[data-grp]').forEach((g) => { g.hidden = g.dataset.grp !== x.dataset.tab; });
   }; });
   const choose = () => pickChapter(playable.map((c) => { const f = formOf(ctx.prog.ch[c.key]); return { ...c, locked: !ctx.access(c.key), mark: f ? `<span class="fa ${f.cls}">${f.mark}</span>` : '' }; }), $('#btCh').value, (c) => {
     localStorage.setItem('orbit_battle_ch', c.key);
