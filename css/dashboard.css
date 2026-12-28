@@ -614,3 +614,6 @@ html[data-theme="dark"] .cxe-count { color: #a5f3fc; background: #164e63; }
   .od-icons { justify-content: space-between; }
   .od-icons .od-ib { flex: 1; height: 40px; }
 }
+.od-ib[href*="wa.me"] { color: #16a34a; }
+.od-cw { display: grid; gap: 2px; min-width: 0; } .od-cw b { font-size: 15px; } .od-cw span { font-size: 13.5px; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .od-tools, .od-tabs { scrollbar-width: none; } .od-tools::-webkit-scrollbar, .od-tabs::-webkit-scrollbar { display: none; } }
