@@ -105,7 +105,6 @@ function score(room) {
     const okA = a.s === 2 && a.ok; const okB = b.s === 2 && b.ok;
     const give = {};
     if (okA && okB) { give[a.by] = size.A; give[b.by] = (give[b.by] || 0) + size.B; } else if (okA) give[a.by] = all; else if (okB) give[b.by] = all;
-    else for (const u of ids) give[u] = 1;
     for (const [u, n] of Object.entries(give)) gain[u] += n;
     const side = (x) => (x.s === 2 ? { by: x.by, ok: !!x.ok, pick: x.pick } : null);
     return { A: side(a), B: side(b), give };
@@ -115,7 +114,7 @@ function score(room) {
   for (const u of ids) tg[room.players[u].team] += gain[u];
   const winner = ok.A > ok.B ? 'A' : ok.B > ok.A ? 'B' : tg.A > tg.B ? 'A' : tg.B > tg.A ? 'B' : 'draw';
   const mvp = ids.slice().sort((x, y) => gain[y] - gain[x] || (room.players[y].ok || 0) - (room.players[x].ok || 0))[0] || '';
-  return { rows, gain, ok, gems: tg, winner, mvp, stake: room.nq };
+  return { rows, gain, ok, gems: tg, winner, mvp, stake: 0 };
 }
 
 // ---------- the public face of a room ----------
@@ -161,9 +160,8 @@ async function newCode(db) {
 // enough gems and the chapter open: what "ready" needs
 async function canPlay(db, ctx, uid, room) {
   if (!(await ctx.mayStudy(db, ctx.app, uid, room.key))) return 'এই অধ্যায়টি তোমার খোলা নেই — আগে অধ্যায়টি খোলো বা প্ল্যান নাও।';
-  if (!ctx.cfg.onGems || (await db.doc(`admins/${uid}`).get()).exists) return '';
-  const s = await gems.summary(db, uid, ctx.cfg);
-  return s.balance >= room.nq ? '' : `এই রুমে খেলতে ${room.nq}টি জেম লাগবে, তোমার আছে ${s.balance}টি।`;
+  // no gems are needed: the prizes are Orbit's
+  return '';
 }
 
 // the stake of one player for one room, taken once (g.rs remembers it)
@@ -240,7 +238,7 @@ async function finish(db, id, ctx, force = false) {
         if (g.rp.includes(id)) { first = false; return false; }
         g.rp = [id, ...g.rp].slice(0, 30);
         if (n) { g.spent -= n; g.log = [{ at: Date.now(), amount: n, what: 'স্কোয়াড রুমের জেম' }, ...(g.log || [])].slice(0, 30); }
-        const won = Math.max(0, n - room.nq);
+        const won = n;
         const extra = Math.round((won * pct) / 100) + (p.supGems || 0);
         if (extra) { g.spent -= extra; g.log = [{ at: Date.now(), amount: extra, what: `ক্যারেক্টার বোনাস ${pct}%${p.supGems ? ' + সুপার মোড' : ''}` }, ...(g.log || [])].slice(0, 30); }
         bonus[uid] = extra;
@@ -252,7 +250,7 @@ async function finish(db, id, ctx, force = false) {
       });
       first = r.out === true;
     }
-    if (first && !staff) await addStats(db, uid, p.name, n - room.nq, res.winner === p.team).catch(() => {});
+    if (first && !staff) await addStats(db, uid, p.name, n, res.winner === p.team).catch(() => {});
     // the right answers hit the week's boss; this player's wrong ones come back tomorrow (revenge round)
     if (first && !staff) {
       await boss.hit(db, uid, p.name, String(room.key).split('_')[0], p.ok || 0);
@@ -414,9 +412,9 @@ async function handle(db, uid, d, ctx) {
     const usable = bank ? bank.all.filter((q) => q.opts && q.opts.length >= 2 && Number.isInteger(q.ans) && q.ans >= 0 && q.ans < q.opts.length) : [];
     if (usable.length < 5) bad('এই অধ্যায়ে খেলার মতো যথেষ্ট প্রশ্ন নেই।');
     const nq = Math.min(room.nq, usable.length);
-    // host first, then the rest: everyone's stake, or nobody's
+    // nobody pays to play: the pool is Orbit's (stake() and unstake() stay for rooms started before)
     const taken = [];
-    for (const u of [room.host, ...ids.filter((x) => x !== room.host)]) {
+    for (const u of []) {
       const ok = await stake(db, u, ctx.cfg, id, nq);
       if (!ok) {
         for (const x of taken) await unstake(db, x, ctx.cfg, id);

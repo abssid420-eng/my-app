@@ -58,7 +58,6 @@ async function topOf(db, level) {
 async function settle(db, id, uid, cfg) {
   const done = await judge(db, id, uid, cfg);
   // a comeback gives the entry back
-  if (done && done.comeback && cfg.onGems && !(await db.doc(`admins/${uid}`).get()).exists) await gems.refund(db, uid, cfg, cfg.gemCost, 'কামব্যাক — এন্ট্রি জেম ফেরত');
   // knowledge shards for the right answers (the characters' gear)
   if (done && done.right) await gems.update(db, uid, cfg, (g) => { chars.shard(g, done.right); return true; });
   // the right answers hit the week's boss; the wrong ones come back tomorrow in the revenge round
@@ -357,7 +356,6 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     const now = (await db.doc(`battles/${id}`).get()).data();
     const first = !now.refunded;
     await db.doc(`battles/${id}`).update({ refunded: true, open: '' }); // nobody joins an abandoned wait
-    if (first && cfg.onGems && !(await db.doc(`admins/${uid}`).get()).exists) await gems.refund(db, uid, cfg, cfg.gemCost, 'প্রতিপক্ষ পাওয়া যায়নি — ফেরত');
     return { ...v, noOne: true };
   }
 

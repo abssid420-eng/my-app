@@ -56,7 +56,7 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
   const t = r.tier;
   const toNext = t.next ? Math.min(100, ((r.rp - t.floor) / (t.next - t.floor)) * 100) : 100;
   const best = records(prog);
-  const price = r.gems === null || r.gems === undefined ? 'ফ্রি' : `💎 ${toBn(r.gemCost)}`;
+  const price = r.gems === null || r.gems === undefined || !r.gemCost ? 'ফ্রি' : `💎 ${toBn(r.gemCost)}`;
   const row = (title, note, items, calm, cat) => `<section class="gz-sec" data-cat="${cat}"><h3>${title}<small>${note}</small></h3><div class="gz-grid">${items.filter(Boolean).map((x) => card(x, best, calm)).join('')}</div></section>`;
   const [first, second, third] = r.top;
   const step = (x, n) => (x ? `<div class="gz-step p${n} ${x.me ? 'me' : ''}"><i class="${x.frame ? `gz-ring-on ${esc(x.frame)}` : ''}"${chAttr(x.ch)}>${esc(x.name.slice(0, 1))}</i><b>${esc(x.name.split(' ')[0])}</b>${x.title ? `<em class="gm-title">${esc(x.title)}</em>` : ''}<small>${toBn(x.rp)}</small><span>${toBn(n)}</span></div>` : `<div class="gz-step p${n} empty"><i>?</i><b>সিট ফাঁকা</b><small>তুমি বসো!</small><span>${toBn(n)}</span></div>`);

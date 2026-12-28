@@ -44,7 +44,7 @@ async function hub(root, ctx, here) {
         <li>রুমের মালিক অধ্যায়, প্রশ্নের সংখ্যা আর সময় ঠিক করবে। সবাই রেডি হলে শুরু।</li>
         <li>দলের প্রশ্ন এলোমেলো করে একজন একজন করে আসে। কেউ উত্তর দিলে দলের আর কারো কাছে যাবে না; না পারলে স্কিপ করো — দলের অন্য কেউ ধরবে।</li>
         <li>সব শেষ হলে স্কিপ করা প্রশ্ন আবার আসবে। ঘড়ি শেষ হওয়ার আগে যত পারো ঠিক করো।</li>
-        <li>💎 প্রতি প্রশ্নে প্রত্যেকে ১ জেম দেয়। দুই দলই পারলে যে যার দলের অংশ পায়; এক দল পারলে সেই উত্তরদাতা পুরো জেম নেয়; কেউ না পারলে সবাই জেম ফেরত পায়।</li></ol></section>
+        <li>🎁 কারো জেম কাটে না — প্রতি প্রশ্নে প্রত্যেক খেলোয়াড়ের জন্য ১টা করে জেম পুরস্কার দেয় Orbit। দুই দলই পারলে যে যার দলের অংশ পায়; এক দল পারলে সেই উত্তরদাতা পুরো জেম নেয়; কেউ না পারলে কেউ পায় না।</li></ol></section>
       <section class="gz-panel sq-board"><div class="sq-top-h"><h3>🇧🇩 BANGLADESH TOP</h3><div class="sq-tabs"><button type="button" data-all="0" class="${all ? '' : 'on'}">THIS MONTH</button><button type="button" data-all="1" class="${all ? 'on' : ''}">ALL TIME</button></div></div>
         <p class="small muted">স্কোয়াড রুমে যত জেম জিতেছে, দেওয়া জেম বাদ দিয়ে।</p>
         ${list.length ? list.map((x, i) => `<div class="bt-row sq-row ${x.me ? 'me' : ''}"><em>${i < 3 ? ['🥇', '🥈', '🥉'][i] : toBn(i + 1)}</em><i class="sq-av"${chAttr(x.ch)}>${av(x.name)}</i><span class="grow">${esc(x.name)}${x.me ? ' (তুমি)' : ''}${x.title ? ` <em class="gm-title">${esc(x.title)}</em>` : ''}<small>${toBn(x.wins)} জয় · ${toBn(x.played)} খেলা</small></span><b>💎 ${toBn(x.net)}</b></div>`).join('') : '<p class="muted center">এখনো কেউ তালিকায় ওঠেনি — প্রথম জন তুমিই হও!</p>'}
@@ -136,9 +136,10 @@ async function room(root, ctx, id, here0, first) {
     const team = (t) => ids.filter((u) => pub.players[u].team === t);
     const slot = (t) => {
       const list = team(t);
-      return `<div class="sq-team ${t}"><h3><span>${TEAM[t]}</span><small>${toBn(list.length)}/${toBn(pub.size)}</small></h3>
-        ${list.map((u) => { const x = pub.players[u]; return `<div class="sq-slot ${x.ready ? 'ready' : ''} ${u === uid ? 'me' : ''}"><i${chAttr(x.ch)}>${av(x.name)}</i><span class="grow"><b>${esc(x.name)}</b><small>${u === pub.host ? '👑 রুমের মালিক' : x.ready ? '✅ রেডি' : '⏳ অপেক্ষা'}</small></span>${host && u !== uid ? `<button type="button" class="sq-kick" data-kick="${esc(u)}" aria-label="বের করো">✕</button>` : ''}</div>`; }).join('')}
-        ${Array.from({ length: Math.max(0, pub.size - list.length) }, () => `<div class="sq-slot empty"><i>+</i><span class="grow"><small>খালি</small></span></div>`).join('')}
+      const dots = Array.from({ length: pub.size }, (_, i) => `<i class="${i < list.length ? 'on' : ''}"></i>`).join('');
+      return `<div class="sq-team ${t}"><h3><em class="sq-emb">${t === 'A' ? '🛡️' : '⚔️'}</em><span>${TEAM[t]}</span><small>${toBn(list.length)}/${toBn(pub.size)}</small></h3><div class="sq-dots">${dots}</div>
+        ${list.map((u, k) => { const x = pub.players[u]; return `<div class="sq-slot ${x.ready ? 'ready' : ''} ${u === uid ? 'me' : ''}"><span class="sq-no">${toBn(k + 1)}</span><i${chAttr(x.ch)}>${av(x.name)}</i><span class="grow"><b>${esc(x.name)}${u === uid ? ' <em class="sq-you">YOU</em>' : ''}</b><small>${u === pub.host ? '👑 রুমের মালিক' : x.ready ? '✅ রেডি' : '⏳ অপেক্ষা'}</small></span><span class="sq-st">${u === pub.host ? 'HOST' : x.ready ? 'READY' : 'WAITING'}</span>${host && u !== uid ? `<button type="button" class="sq-kick" data-kick="${esc(u)}" aria-label="বের করো">✕</button>` : ''}</div>`; }).join('')}
+        ${Array.from({ length: Math.max(0, pub.size - list.length) }, (_, k) => `<div class="sq-slot empty"><span class="sq-no">${toBn(list.length + k + 1)}</span><i>+</i><span class="grow"><b>OPEN SLOT</b><small>খালি</small></span></div>`).join('')}
         ${p.team !== t && list.length < pub.size ? `<button type="button" class="sq-btn line" data-team="${t}">এই দলে যাও</button>` : ''}</div>`;
     };
     const ready = ids.every((u) => pub.players[u].ready) && team('A').length && team('B').length && pub.key;
@@ -146,7 +147,8 @@ async function room(root, ctx, id, here0, first) {
     const chip = (name, list, cur, unit) => `<div class="sq-chips" data-set="${name}">${list.map((n) => `<button type="button" data-v="${n}" class="${n === cur ? 'on' : ''}" ${host ? '' : 'disabled'}>${toBn(n)}${unit}</button>`).join('')}</div>`;
     root.innerHTML = `<div class="sq-room">
       <header class="sq-head"><span class="sq-tag">🎮 কাস্টম রুম</span>
-        <div class="sq-code"><small>রুম কোড</small><b>${toBn(pub.code)}</b></div><div class="sq-code-b"><button type="button" class="sq-btn line" id="sqCopy">${ic('copy')} কোড কপি</button><button type="button" class="sq-btn line" id="sqShare">${ic('send')} লিংক পাঠাও</button></div><button type="button" class="sq-x" id="sqLeave">বেরিয়ে যাও</button></header>
+        <div class="sq-code"><small>রুম কোড</small><b>${toBn(pub.code)}</b></div>
+        <div class="sq-meta"><span>${toBn(pub.nq)}টি প্রশ্ন</span><span>${toBn(pub.min)} মিনিট</span><span><b>${toBn(pub.size)}v${toBn(pub.size)}</b></span>${pub.key ? `<span class="sq-meta-ch">${esc(pub.title)}</span>` : ''}</div><div class="sq-code-b"><button type="button" class="sq-btn line" id="sqCopy">${ic('copy')} কোড কপি</button><button type="button" class="sq-btn line" id="sqShare">${ic('send')} লিংক পাঠাও</button></div><button type="button" class="sq-x" id="sqLeave">বেরিয়ে যাও</button></header>
       <div class="sq-arena">${slot('A')}<div class="sq-mid"><div class="sq-vs"><b>VS</b></div>
         <div class="sq-pool"><small>PRIZE POOL</small><b>💎 ${toBn(pub.nq * ids.length)}</b></div>
       <section class="gz-panel sq-set"><h3>সেটিং ${host ? '' : '<small>(রুমের মালিক ঠিক করবে)</small>'}</h3>
@@ -154,7 +156,8 @@ async function room(root, ctx, id, here0, first) {
         <label class="sq-lab">প্রশ্নের সংখ্যা</label>${chip('nq', SIZES, pub.nq, 'টি')}
         <label class="sq-lab">সময়</label>${chip('min', MINUTES, pub.min, ' মিনিট')}
         <label class="sq-lab">প্রতি দলে সর্বোচ্চ</label>${chip('size', [1, 2, 3, 4, 5], pub.size, ' জন')}
-        <p class="sq-stake">💎 প্রত্যেকে দেবে <b>${toBn(pub.nq)}টি জেম</b> · মোট পুরস্কার <b>${toBn(pub.nq * ids.length)}টি জেম</b></p></section></div>${slot('B')}</div>
+        <p class="sq-stake">🎁 কারো জেম কাটবে না · পুরস্কারের ${toBn(pub.nq * ids.length)}টি জেম দেবে Orbit</p></section></div>${slot('B')}</div>
+      <ul class="sq-check"><li class="${pub.key ? 'ok' : ''}">অধ্যায় বাছা</li><li class="${team('A').length && team('B').length ? 'ok' : ''}">দুই দলেই খেলোয়াড়</li><li class="${ids.every((u) => pub.players[u].ready) ? 'ok' : ''}">সবাই রেডি</li></ul>
       <div class="sq-go">${host ? `<button type="button" class="sq-btn hot big" id="sqStart" ${ready ? '' : 'disabled'}>🔥 START MATCH</button><small>${ready ? 'সবাই রেডি!' : !pub.key ? 'আগে অধ্যায় বেছে নাও' : !team('A').length || !team('B').length ? 'দুই দলেই কমপক্ষে একজন লাগবে' : 'সবাই রেডি হলে শুরু করা যাবে'}</small>` : `<button type="button" class="sq-btn ${p.ready ? 'line' : 'hot'} big" id="sqReady">${p.ready ? 'CANCEL READY' : '✅ READY'}</button>`}</div>
       ${feedHtml()}</div>`;
     fillPics(ctx.S, root);
@@ -287,7 +290,7 @@ async function room(root, ctx, id, here0, first) {
       <section class="sq-boo"><small>${esc(pub.title)}</small><h1>${r.winner === 'draw' ? '🤝 ড্র!' : won ? '🏆 বুইয়াহ!' : '🔥 পরের বার!'}</h1>
         <p>${r.winner === 'draw' ? 'দুই দল সমান' : `${TEAM[r.winner]} জিতেছে`}</p>
         <div class="sq-score"><span class="A"><b>${toBn(r.ok.A)}</b>${TEAM.A}</span><em>ঠিক উত্তর</em><span class="B"><b>${toBn(r.ok.B)}</b>${TEAM.B}</span></div>
-        <div class="sq-mine"><b>💎 ${gain ? `+${toBn(gain)}` : '০'}</b><small>দিয়েছিলে ${toBn(r.stake)} · ${net >= 0 ? `লাভ ${toBn(net)}` : `ক্ষতি ${toBn(-net)}`}${pub.paid ? '' : ' · জেম যোগ হচ্ছে…'}</small></div>
+        <div class="sq-mine"><b>💎 ${gain ? `+${toBn(gain)}` : '০'}</b><small>${r.stake ? `দিয়েছিলে ${toBn(r.stake)} · ${net >= 0 ? `লাভ ${toBn(net)}` : `ক্ষতি ${toBn(-net)}`}` : 'Orbit-এর পুরস্কার — কোনো জেম কাটেনি'}${pub.paid ? '' : ' · জেম যোগ হচ্ছে…'}</small></div>
         ${r.mvp ? `<p class="sq-mvp">⭐ MVP: <b>${name(r.mvp)}</b> · 💎 ${toBn(r.gain[r.mvp] || 0)}</p>` : ''}</section>
       <section class="gz-panel"><h3>খেলোয়াড়দের হিসাব</h3><div class="sr-scroll"><table class="tbl sq-tbl"><thead><tr><th>নাম</th><th>দল</th><th>ঠিক</th><th>উত্তর</th><th>জেম</th></tr></thead><tbody>
         ${people.map(([u, x]) => `<tr class="${u === uid ? 'me' : ''}"><td>${esc(x.name)}${x.out ? ' <small>(ছেড়ে গেছে)</small>' : ''}</td><td><span class="sq-dot ${x.team}"></span>${TEAM[x.team]}</td><td>${toBn(x.ok)}</td><td>${toBn(x.n)}</td><td>💎 ${toBn(r.gain[u] || 0)}</td></tr>`).join('')}</tbody></table></div></section>

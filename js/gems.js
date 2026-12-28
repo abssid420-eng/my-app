@@ -19,7 +19,7 @@ export async function gemPage(root, ctx, here) {
   await ctx.flush();
   const g = await ctx.S.battle({ do: 'gems' });
   if (!here()) return;
-  root.innerHTML = `<section class="bt-rank"><span class="bt-badge">💎</span><div class="grow"><b>${toBn(g.balance)} অরবিট জেম</b><small>${g.on ? `প্রতিটা খেলায় ${toBn(g.cost)} জেম` : 'এখন সব খেলা ফ্রি'}</small></div></section>
+  root.innerHTML = `<section class="bt-rank"><span class="bt-badge">💎</span><div class="grow"><b>${toBn(g.balance)} অরবিট জেম</b><small>${g.on && g.cost ? `প্রতিটা খেলায় ${toBn(g.cost)} জেম` : 'সব খেলা ফ্রি — জিতলে জেম দেয় Orbit'}</small></div></section>
     <div class="card"><h3>📚 পড়ে আয় করো</h3>
       <p class="small">প্রতিটা প্র্যাকটিস MCQ = <b>${toBn(g.perMcq)} জেম</b> · প্রতিটা মডেল টেস্ট = আরও <b>${toBn(g.perTest)} জেম</b></p>
       <p class="small muted">আজ পেয়েছ ${toBn(g.today.mcq)}/${toBn(g.cap)} (প্র্যাকটিস) + ${toBn(g.today.test)} (টেস্ট)। আন্দাজে দ্রুত চাপলে বা খেলার ভেতরের উত্তরে জেম আসে না।</p>

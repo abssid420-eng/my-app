@@ -679,3 +679,42 @@ body.gaming { --sq-a: #3b82f6; --sq-b: #ef4444; --sq-hot: #ff9f1c; --sq-ink: #e8
 .hq-boom-share { margin-top: 14px; }
 .hq-subj-n { display: inline-block; margin: 0 4px 4px 0; padding: 2px 8px; border-radius: 99px; background: rgba(34,211,238,.12); color: #a5f3fc; }
 .hq-subj small { display: block; color: #94a3d8; }
+
+/* ---------- squad room lobby, round two: badges, slot numbers, header summary, start checklist ---------- */
+.sq-arena { position: relative; }
+.sq-arena::before { content: ''; position: absolute; inset: -20px 10% auto; height: 340px; z-index: -1; pointer-events: none;
+  background: radial-gradient(40% 60% at 30% 40%, rgba(59,130,246,.22), transparent 70%), radial-gradient(40% 60% at 70% 40%, rgba(239,68,68,.2), transparent 70%); filter: blur(10px); }
+.sq-team h3 { align-items: center; gap: 8px; }
+.sq-team h3 span { flex: 1; }
+.sq-emb { font-style: normal; width: 30px; height: 30px; display: grid; place-items: center; font-size: 1rem; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: linear-gradient(160deg, #60a5fa, #1d4ed8); }
+.sq-team.B .sq-emb { background: linear-gradient(160deg, #f87171, #b91c1c); }
+.sq-dots { display: flex; gap: 4px; margin: -2px 0 4px; }
+.sq-dots i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); }
+.sq-team.A .sq-dots i.on { background: #60a5fa; box-shadow: 0 0 8px rgba(96,165,250,.8); }
+.sq-team.B .sq-dots i.on { background: #f87171; box-shadow: 0 0 8px rgba(248,113,113,.8); }
+.sq-slot { padding: 10px 12px 10px 8px; }
+.sq-no { width: 18px; flex: none; text-align: center; font-size: .78rem; font-weight: 900; font-style: italic; color: var(--sq-dim); }
+.sq-slot:not(.empty) i { width: 46px; height: 46px; border-radius: 10px; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); box-shadow: none !important; }
+.sq-team.A .sq-slot:not(.empty) i { outline: 2px solid rgba(96,165,250,.9); outline-offset: -2px; }
+.sq-team.B .sq-slot:not(.empty) i { outline: 2px solid rgba(248,113,113,.9); outline-offset: -2px; }
+.sq-you { font-style: normal; font-size: .62rem; font-weight: 900; letter-spacing: .1em; padding: 1px 6px; border-radius: 4px; background: var(--sq-hot); color: #1a1205; vertical-align: 2px; }
+.sq-st { flex: none; font-size: .64rem; font-weight: 900; letter-spacing: .14em; padding: 4px 8px; border-radius: 6px; color: var(--sq-dim); background: rgba(255,255,255,.06); }
+.sq-slot.ready .sq-st { color: #052e16; background: #4ade80; box-shadow: 0 0 12px rgba(74,222,128,.55); }
+.sq-slot .sq-st:empty { display: none; }
+.sq-slot.empty b { font-size: .72rem; letter-spacing: .14em; color: #5b6a9c; }
+.sq-slot.empty small { display: none; }
+.sq-head { row-gap: 10px; }
+.sq-meta { flex-basis: 100%; order: 5; display: flex; flex-wrap: wrap; gap: 6px; }
+.sq-meta span { padding: 4px 10px; border-radius: 6px; font-size: .8rem; color: #cbd5ff; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); }
+.sq-meta b { color: #fff; }
+.sq-meta .sq-meta-ch { color: #ffcf8a; border-color: rgba(255,159,28,.35); background: rgba(255,159,28,.08); }
+/* the settings as joined segments */
+.sq-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 0; border: 1.5px solid #2a3555; border-radius: 9px; overflow: hidden; }
+.sq-chips button { border: 0; border-radius: 0; border-right: 1px solid #2a3555; padding: 8px 4px; }
+.sq-chips button:last-child { border-right: 0; }
+.sq-chips button.on { box-shadow: inset 0 -3px 0 #b45309; }
+.sq-check { list-style: none; margin: 0 auto; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 640px; }
+.sq-check li { padding: 6px 12px 6px 30px; position: relative; border-radius: 99px; font-size: .84rem; font-weight: 700; color: var(--sq-dim); background: rgba(255,255,255,.05); border: 1px solid #263356; }
+.sq-check li::before { content: '○'; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); }
+.sq-check li.ok { color: #bbf7d0; border-color: rgba(74,222,128,.5); background: rgba(74,222,128,.1); }
+.sq-check li.ok::before { content: '✓'; color: #4ade80; font-weight: 900; }

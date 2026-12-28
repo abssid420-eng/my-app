@@ -75,18 +75,11 @@ async function update(db, uid, cfg, change) {
 const note = (g, amount, what) => { g.log = [{ at: Date.now(), amount, what }, ...(g.log || [])].slice(0, 30); };
 
 // take the price of one game; says how much is missing when there is not enough
+// Playing never costs gems (the owner's rule, 2026-12-28): no game takes gems from a student; every prize
+// is Orbit's own. A solo game still gets its ticket here, so its prize can be asked for once.
 async function charge(db, uid, cfg, what, solo) {
-  const cost = cfg.onGems ? cfg.gemCost : 0;
-  if (!cost || (await staff(db, uid))) return { ok: true, cost: 0 };
-  const { g, out } = await update(db, uid, cfg, (x) => {
-    if (balanceOf(x) < cost) return false;
-    x.spent += cost;
-    // one prize can be asked for each solo game paid for
-    if (solo) x.ticket = Date.now();
-    note(x, -cost, what);
-    return true;
-  });
-  return { ok: out, cost, balance: balanceOf(g) };
+  if (solo && cfg.onGems && !(await staff(db, uid))) await update(db, uid, cfg, (x) => { x.ticket = Date.now(); return true; });
+  return { ok: true, cost: 0 };
 }
 const refund = (db, uid, cfg, amount, what) => update(db, uid, cfg, (g) => { g.spent -= amount; note(g, amount, what); });
 
@@ -170,7 +163,7 @@ async function summary(db, uid, cfg) {
   const { g } = await update(db, uid, cfg);
   const today = g.days[xp.dayOf(Date.now())] || { mcq: 0, test: 0 };
   const w = (await db.doc(`wallets/${uid}`).get()).data() || {};
-  return { ...style(g), shop: Object.entries(SHOP).map(([id, x]) => ({ id, ...x })), on: !!cfg.onGems, winToday: (g.wins || {})[xp.dayOf(Date.now())] || 0, winCap: cfg.gemWinCap, winSolo: cfg.gemWinSolo, winDuel: cfg.gemWinDuel, balance: balanceOf(g), today, cap: cfg.gemDayCap, perMcq: cfg.gemPerMcq, perTest: cfg.gemPerTest, cost: cfg.gemCost, perTaka: cfg.gemPerTaka, packs: PACKS.map((taka) => ({ taka, gems: taka * cfg.gemPerTaka })), wallet: (w.balance || 0) + (w.bonus || 0), log: g.log || [] };
+  return { ...style(g), shop: Object.entries(SHOP).map(([id, x]) => ({ id, ...x })), on: !!cfg.onGems, winToday: (g.wins || {})[xp.dayOf(Date.now())] || 0, winCap: cfg.gemWinCap, winSolo: cfg.gemWinSolo, winDuel: cfg.gemWinDuel, balance: balanceOf(g), today, cap: cfg.gemDayCap, perMcq: cfg.gemPerMcq, perTest: cfg.gemPerTest, cost: 0, perTaka: cfg.gemPerTaka, packs: PACKS.map((taka) => ({ taka, gems: taka * cfg.gemPerTaka })), wallet: (w.balance || 0) + (w.bonus || 0), log: g.log || [] };
 }
 
 // gems for money just paid through the gateway for them

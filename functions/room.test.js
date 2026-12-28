@@ -51,16 +51,18 @@ t('only the holder can answer, and only once', () => {
 });
 t('gems: the owner\'s example, 4 against 4 with 100 questions', () => {
   const r = make(100, ['a1', 'a2', 'a3', 'a4'], ['b1', 'b2', 'b3', 'b4']);
-  // question 1: both teams right → 4 + 4; question 2: only B right → all 8 to B; question 3: nobody → 1 each back
+  // the pool is Orbit's, 1 gem a player a question (nobody pays to play, 2026-12-28)
+  // question 1: both teams right → 4 + 4; question 2: only B right → all 8 to B; question 3: nobody → nobody gets it
   Object.assign(r.st.A[0], { s: 2, by: 'a1', ok: true }); Object.assign(r.st.B[0], { s: 2, by: 'b2', ok: true });
   Object.assign(r.st.A[1], { s: 2, by: 'a1', ok: false }); Object.assign(r.st.B[1], { s: 2, by: 'b3', ok: true });
   const sc = R.score(r);
   assert.deepStrictEqual(sc.rows[0].give, { a1: 4, b2: 4 });
   assert.deepStrictEqual(sc.rows[1].give, { b3: 8 });
-  assert.strictEqual(Object.values(sc.rows[2].give).reduce((a, x) => a + x, 0), 8);
-  // every gem put in comes out to someone
+  assert.strictEqual(Object.values(sc.rows[2].give).reduce((a, x) => a + x, 0), 0);
+  // only the right answers pay: 8 + 8 here, and no stake is taken from anyone
   const all = Object.values(sc.gain).reduce((a, x) => a + x, 0);
-  assert.strictEqual(all, 100 * 8);
+  assert.strictEqual(all, 16);
+  assert.strictEqual(sc.stake, 0);
 });
 t('gems: uneven teams, 2 against 3', () => {
   const r = make(1, ['a1', 'a2'], ['b1', 'b2', 'b3']);
