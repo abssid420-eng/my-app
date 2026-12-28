@@ -76,7 +76,9 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
       { go: '#/battle/card', art: 'badge', name: 'আমার কার্ড', note: 'রেটিং ও শেয়ার', c: '#60a5fa' },
       labs ? { go: '#/battle/lab', art: 'flask', name: 'সাবজেক্ট গেম', note: `${toBn(labs)}টি খেলা`, c: '#22d3ee' } : null,
     ]],
-  ];
+  ].map(([k, l, items]) => [k, l, items.filter(Boolean)]);
+  // a tab with one game alone looks empty: its game goes to the calm ones
+  if (GROUPS[2][2].length < 2) { GROUPS[1][2].push(...GROUPS[2][2]); GROUPS.pop(); }
   const [first, second, third] = r.top;
   const step = (x, n) => (x ? `<div class="gz-step p${n} ${x.me ? 'me' : ''}"><i class="${x.frame ? `gz-ring-on ${esc(x.frame)}` : ''}"${chAttr(x.ch)}>${esc(x.name.slice(0, 1))}</i><b>${esc(x.name.split(' ')[0])}</b>${x.title ? `<em class="gm-title">${esc(x.title)}</em>` : ''}<small>${toBn(x.rp)}</small><span>${toBn(n)}</span></div>` : `<div class="gz-step p${n} empty"><i>?</i><b>সিট ফাঁকা</b><small>তুমি বসো!</small><span>${toBn(n)}</span></div>`);
   const streak = liveStreak(prog);
@@ -125,7 +127,7 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
     <a class="gz-tile big" href="#/battle/squad" style="--c:#38bdf8"><span class="gz-tile-ic">🎮</span><small>CUSTOM ROOM</small><b>SQUAD ROOM</b><em>দল বনাম দল · ১–৫ জন করে</em><i>→</i></a>
     ${wb ? `<a class="gz-tile big boss ${wb.down ? 'down' : ''}" href="#/battle/wboss" style="--c:#f43f5e"><span class="gz-tile-ic">${wb.down ? '💀' : '👹'}</span><small>WORLD BOSS · সবাই মিলে</small><b>${esc(wb.name)}</b><span class="wb-hp sm"><u style="width:${wbPct}%"></u></span><em>${wb.down ? '💀 DEFEATED' : `HP ${toBn(Math.max(0, wb.hp - wb.hit))}/${toBn(wb.hp)}`}${wb.canClaim || wb.lastClaim ? ' · 🎁 পুরস্কার নাও' : ` · তোমার আঘাত ${toBn(wb.mine)}`}</em><i>→</i></a>` : '<a class="gz-tile big boss" href="#/battle/wboss" style="--c:#f43f5e"><span class="gz-tile-ic">👹</span><small>WORLD BOSS · সবাই মিলে</small><b>WORLD BOSS</b><em>সবাই মিলে এক বসকে হারাও</em><i>→</i></a>'}
     <a class="gz-tile" href="#/battle/league" style="--c:#fbbf24"><span class="gz-tile-ic">🏆</span><small>MONTHLY LEAGUE</small><b>LEAGUE</b><em>দেশ · জেলা · কলেজ · SEASON PASS</em><i>→</i></a>
-    <a class="gz-tile" href="#/battle/chars" style="--c:#a78bfa"><span class="gz-tile-ic">🧑‍🚀</span><small>HEROES</small><b>MY HERO</b><em>ক্যারেক্টার · লেভেল · গিয়ার</em><i>→</i></a>
+    <a class="gz-tile" href="#/battle/chars" style="--c:#a78bfa"><span class="gz-tile-ic">🦸</span><small>HEROES</small><b>MY HERO</b><em>ক্যারেক্টার · লেভেল · গিয়ার</em><i>→</i></a>
     ${rvOn ? `<a class="gz-tile hot" href="#/battle/revenge" style="--c:#fb7185"><span class="gz-tile-ic">⚔️</span><small>REVENGE ROUND</small><b>ভুলের প্রতিশোধ</b><em>${toBn(Math.min(10, rv.waiting || rv.run.n))}টি প্রশ্ন অপেক্ষায়</em><i>→</i></a>` : ''}
     </section>
     ${shieldOn(prog) ? '<p class="gz-shield">🛡️ গতকাল খেলা/পড়া বাদ গেছে — STREAK SHIELD তোমার ধারা ধরে রেখেছে। আজ একটা প্রশ্ন করলেই ধারা চলবে।</p>' : ''}
