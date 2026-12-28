@@ -12,6 +12,7 @@ const xp = require('./xp');
 const { gemRules: gems } = require('./gems');
 const { charRules: chars } = require('./chars');
 const { bossRules: boss } = require('./boss');
+const { leagueRules: league } = require('./league');
 const { revengeRules: revenge } = require('./revenge');
 
 const MAX_TEAM = 5;
@@ -254,6 +255,7 @@ async function finish(db, id, ctx, force = false) {
     // the right answers hit the week's boss; this player's wrong ones come back tomorrow (revenge round)
     if (first && !staff) {
       await boss.hit(db, uid, p.name, String(room.key).split('_')[0], p.ok || 0);
+      await league.add(db, uid, p.name, String(room.key).split('_')[0], league.RP.right * (p.ok || 0) + (res.winner === p.team ? league.RP.squadWin : 0));
       await revenge.record(db, uid, (room.st[p.team] || []).map((q, i) => (q.s === 2 && q.by === uid && !q.ok && room.qs[i] ? { k: room.key, q: room.qs[i].id } : null)).filter(Boolean));
     }
   }

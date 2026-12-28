@@ -22,8 +22,11 @@ t('one college typed two ways is one college', () => {
   const x = c[G.ckey('Dhaka College')];
   assert.strictEqual(x.n, 15); assert.strictEqual(x.players, 2); assert.strictEqual(x.name, 'Dhaka College');
 });
-t('season pass: a step every 15 points, 30 steps, prizes grow', () => {
-  assert.strictEqual(G.reached(14), 0); assert.strictEqual(G.reached(15), 1); assert.strictEqual(G.reached(10000), 30);
+t('one RP: right 2, win 10, draw 4, squad win 10, mission 10; losing takes nothing', () => {
+  assert.deepStrictEqual(G.RP, { right: 2, win: 10, draw: 4, squadWin: 10, mission: 10 });
+});
+t('season pass: a step every 40 RP, 30 steps, prizes grow', () => {
+  assert.strictEqual(G.reached(39), 0); assert.strictEqual(G.reached(40), 1); assert.strictEqual(G.reached(10000), 30);
   assert.deepStrictEqual(G.prize(1), { shard: 10, star: 0, gems: 0 });
   assert.strictEqual(G.prize(5).star, 1);
   assert.strictEqual(G.prize(30).title, true);

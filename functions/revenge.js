@@ -7,6 +7,7 @@ const { HttpsError } = require('firebase-functions/v2/https');
 const xp = require('./xp');
 const { charRules: chars } = require('./chars');
 const { bossRules: boss } = require('./boss');
+const { leagueRules: league } = require('./league');
 
 const KEEP = 40;
 const ROUND = 10;
@@ -92,6 +93,7 @@ async function handle(db, uid, d, ctx) {
     if (back.right) {
       await ctx.gems.update(db, uid, ctx.cfg, (g) => { chars.shard(g, SHARDS); return true; });
       await boss.hit(db, uid, ctx.name, ctx.level, 1);
+      await league.add(db, uid, ctx.name, ctx.level, league.RP.right);
     }
     const now = show((await ref(db, uid).get()).data() || {}, today);
     return { ...now, last: { right: back.right, ans: back.ans, expl: back.expl }, shards: SHARDS };

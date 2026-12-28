@@ -14,16 +14,17 @@ const { bossRules: boss } = require('./boss');
 const { revengeRules: revenge } = require('./revenge');
 const { leagueRules: league } = require('./league');
 
-const TIERS = [['ব্রোঞ্জ', 0], ['সিলভার', 100], ['গোল্ড', 250], ['প্লাটিনাম', 450], ['ডায়মন্ড', 700], ['মাস্টার', 1000]];
-const WIN = 25;
-const DRAW = 10;
+// tiers by this month's RP (functions/league.js gives the RP of every game)
+const TIERS = [['ব্রোঞ্জ', 0], ['সিলভার', 200], ['গোল্ড', 600], ['প্লাটিনাম', 1500], ['ডায়মন্ড', 3000], ['মাস্টার', 5000]];
+const WIN = league.RP.win;
+const DRAW = league.RP.draw;
 const LOSS = 8;
 const PAIR_MAX = 3; // ranked matches against the same student in one day
 const WAIT = 12000; // how long a quick match waits for a real opponent
 const STALE = 5 * 60000; // a match left half-way is closed after this (so leaving is not a way out of losing)
 const SHOW = 1500; // the time the right answer stays on screen, not charged to the next question
 const MISSIONS = [['play', 'দুইটা ম্যাচ খেলো', 2], ['win', 'একটা ম্যাচ জেতো', 1], ['right', '১৫টা সঠিক উত্তর দাও', 15]];
-const MISSION_RP = 15;
+const MISSION_RP = league.RP.mission;
 
 const bad = (msg, code = 'failed-precondition') => { throw new HttpsError(code, msg); };
 const tierOf = (rp) => {
@@ -66,6 +67,11 @@ async function settle(db, id, uid, cfg) {
   const me = bt && bt.players[uid];
   if (me) {
     await boss.hit(db, uid, me.name, bt.level, done.right);
+    // the month's RP: the right answers, the win or draw, the missions (losing takes nothing)
+    done.rp = league.RP.right * done.right + (done.delta || 0) + (done.bonus || 0);
+    done.rpNow = await league.add(db, uid, me.name, bt.level, done.rp);
+    const bref = db.doc(`battles/${id}`);
+    await db.runTransaction(async (t) => { const b = (await t.get(bref)).data(); b.players[uid].settled.rp = done.rp; t.update(bref, { players: b.players }); }).catch(() => {});
     await revenge.record(db, uid, bt.qs.map((q, i) => (me.ans[i] && !me.ans[i].ok ? { k: bt.key, q: q.id } : null)).filter(Boolean));
   }
   // a ranked win also pays gems
@@ -103,14 +109,11 @@ async function judge(db, id, uid, cfg) {
     const ranked = r.ranked < cfg.battleRanked && (r.vs[otherId] || 0) < PAIR_MAX;
     let delta = 0;
     if (ranked) {
-      delta = res === 'w' ? WIN : res === 'd' ? DRAW : -LOSS;
-      // never back down a tier
-      delta = Math.max(delta, tierOf(r.rp).floor - r.rp);
+      delta = res === 'w' ? WIN : res === 'd' ? DRAW : 0;
       r.ranked += 1;
       r.vs[otherId] = (r.vs[otherId] || 0) + 1;
     }
-    let shield = false;
-    if (ranked && res === 'l' && r.shieldDay !== today) { delta = 0; r.shieldDay = today; shield = true; }
+    const shield = false;
     const comeback = ranked && res === 'w' && Date.now() - (r.lostAt || 0) < 30 * 60000;
     if (ranked) r.lostAt = res === 'l' ? Date.now() : 0;
     if (comeback) r.cb = (r.cb || 0) + 1;
@@ -231,7 +234,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
   const user = (await db.doc(`users/${uid}`).get()).data() || {};
   const level = user.level === 'ssc' ? 'ssc' : 'hsc';
   const name = String(user.name || 'ছাত্র').trim().split(/\s+/).slice(0, 2).join(' ').slice(0, 30);
-  const rank = async () => (await rankRef(db, uid).get()).data() || blank(uid, level, name);
+  const rank = async () => ({ ...((await rankRef(db, uid).get()).data() || blank(uid, level, name)), lrp: await league.rpOf(db, uid) });
   const id = String(d.id || '');
   if (id && !/^[\w-]{6,40}$/.test(id)) bad('ম্যাচটি পাওয়া যায়নি।', 'invalid-argument');
   const mine = async () => {
@@ -239,7 +242,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     if (!b) bad('ম্যাচটি পাওয়া যায়নি।', 'not-found');
     return b;
   };
-  const player = (r) => ({ name, tier: tierOf(r.rp).name, ans: [], mark: Date.now() });
+  const player = (r) => ({ name, tier: tierOf(r.lrp || 0).name, ans: [], mark: Date.now() });
   // what the worn character brings to a match: hints for its questions and a skill
   const gear = async (n) => { const g = (await db.doc(`gems/${uid}`).get()).data(); const { c, s } = await chars.worn(db, g); const k = chars.kit(c, s, n); return { hints: k.hints, shields: k.shields, extraMore: k.more, superOn: k.superOn }; };
 
@@ -269,13 +272,14 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     const now = await rank();
     const today = xp.dayOf(Date.now());
     const mis = now.day === today ? now.mis : { play: 0, win: 0, right: 0, got: [] };
-    const top = await topOf(db, level);
+    const top = (await league.top(db, level)).map((x) => ({ uid: x.uid, name: x.name, rp: x.n }));
+    const rp = now.lrp;
     const gem = await gems.summary(db, uid, cfg);
     return {
       gems: gem.on ? gem.balance : null, gemCost: gem.cost,
       daily: await dailyR.today(db, uid),
       style: gem.on ? { frame: gem.frame, title: gem.title, wins3: gem.wins3, chests: gem.chests } : null,
-      season: season(), rp: now.rp, tier: tierOf(now.rp), w: now.w, l: now.l, d: now.d, streak: now.streak, best: now.best, perfect: now.perfect, played: now.played,
+      season: season(), rp, tier: tierOf(rp), w: now.w, l: now.l, d: now.d, streak: now.streak, best: now.best, perfect: now.perfect, played: now.played,
       left: Math.max(0, cfg.battleRanked - (now.day === today ? now.ranked : 0)), log: now.log || [],
       missions: MISSIONS.map(([k, label, need]) => ({ label, need, have: Math.min(need, mis[k] || 0), rp: MISSION_RP, got: mis.got.includes(k) })),
       top: await Promise.all(top.slice(0, 8).map(async (x) => ({ name: x.name, rp: x.rp, tier: tierOf(x.rp).name, me: x.uid === uid, ...(await gems.look(db, x.uid)) }))),
@@ -285,7 +289,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
       // how far to the place just above
       above: (() => { const i = top.findIndex((x) => x.uid === uid); return i > 0 ? top[i - 1].rp - top[i].rp + 1 : 0; })(),
       // -1: played this season but not among the best hundred
-      myPlace: top.findIndex((x) => x.uid === uid) + 1 || (now.played > 0 ? -1 : 0),
+      myPlace: top.findIndex((x) => x.uid === uid) + 1 || (rp > 0 ? -1 : 0),
       speed: now.an ? Math.round(100 * Math.max(0, 1 - now.ms / now.an / ((now.sec || 20) * 1000))) : null,
       clutch: now.cn ? Math.round((100 * now.cr) / now.cn) : null,
     };
@@ -344,7 +348,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
       const byId = new Map(bank ? bank.all.map((q) => [q.id, q]) : []);
       const good = shuffle(runs.filter((x) => x.qs.every((q) => byId.has(q))))[0];
       if (good) {
-        const tier = tierOf(((await rankRef(db, good.uid).get()).data() || {}).rp || 0).name;
+        const tier = tierOf(await league.rpOf(db, good.uid)).name;
         await db.doc(`battles/${id}`).update({
           open: '', sec: good.sec,
           qs: good.qs.map((q) => { const x = byId.get(q); return { id: x.id, stem: x.stem, opts: x.opts, ans: x.ans, expl: x.expl || '', stim: x.stim || '', tags: x.tags || '' }; }),

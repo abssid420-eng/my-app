@@ -1,5 +1,6 @@
-// The monthly LEAGUE: every right answer in a 1v1, a squad room or a revenge round is one point (the same
-// hook as the world boss). From the month's points come: the country's board, a board for each district,
+// The monthly LEAGUE and the one RANK POINT (RP) of the game: every right answer in a 1v1, a squad room or a
+// revenge round is 2 RP; a ranked 1v1 win 10, a draw 4; a squad win 10; each daily mission 10 (RP below).
+// Losing takes nothing away. RP starts again on the 1st of every month. From the month's points come: the country's board, a board for each district,
 // the colleges' board (the points of their students together), the SEASON PASS (30 steps, a prize for
 // each) and RIVALS (a student follows another and is told when that one gets ahead). The month's best
 // three are its champions; the champion's name is shown on the app's home (leaguePub/champ, read by all
@@ -15,7 +16,8 @@ const TOP = 100;
 const DIST_TOP = 50;
 const COL_KEEP = 300;
 const STEPS = 30;
-const PER_STEP = 15; // right answers a step (450 a month for the whole pass)
+const PER_STEP = 40; // RP a step (1200 a month for the whole pass)
+const RP = { right: 2, win: 10, draw: 4, squadWin: 10, mission: 10 };
 const CHAMP = [200, 100, 50]; // gems for the month's first, second and third
 const bad = (msg, code = 'failed-precondition') => { throw new HttpsError(code, msg); };
 const month = (t = Date.now()) => xp.dayOf(t).slice(0, 7);
@@ -48,7 +50,7 @@ function addCol(cols, ck, name, n, fresh) {
 // ---------- the points ----------
 async function add(db, uid, name, level, n) {
   n = Math.max(0, Math.round(Number(n) || 0));
-  if (!n) return;
+  if (!n) return 0;
   const m = month();
   const L = lv(level);
   try {
@@ -74,8 +76,12 @@ async function add(db, uid, name, level, n) {
       t.set(cRef, { cols: addCol((e.data() || {}).cols, ck, col, n, fresh), at: Date.now() });
     });
     await rivalNews(db, uid, row0(name), m, was, now);
-  } catch (e) { /* not counted, no harm */ }
+    return now;
+  } catch (e) { return 0; /* not counted, no harm */ }
 }
+// this month's RP of one student, and the month's best of a class (the battle's home and tiers)
+const rpOf = async (db, uid) => ((await db.doc(`lg/${month()}_${uid}`).get()).data() || {}).n || 0;
+const top = async (db, level) => ((await db.doc(`lgTop/${month()}_${lv(level)}`).get()).data() || {}).list || [];
 const row0 = (name) => String(name || 'ছাত্র').split(' ').slice(0, 2).join(' ').slice(0, 30);
 
 // those who follow this student as a rival hear about it once a day when they are passed
@@ -89,7 +95,7 @@ async function rivalNews(db, uid, name, m, was, now) {
     const r = (await flag.get()).data() || {};
     if (r.r !== uid || r.toldDay === day) continue;
     await flag.set({ ...r, toldDay: day }, { merge: true });
-    await db.collection('notes').doc().set({ to: f, title: `⚔️ ${name} তোমাকে পেছনে ফেলেছে!`, body: `এই মাসের লিগে ${name}-এর ${now} পয়েন্ট, তোমার ${theirs}। খেলে আবার এগিয়ে যাও!`, link: '#/battle/league', at: Date.now(), read: false });
+    await db.collection('notes').doc().set({ to: f, title: `⚔️ ${name} তোমাকে পেছনে ফেলেছে!`, body: `এই মাসের লিগে ${name}-এর ${now} RP, তোমার ${theirs}। খেলে আবার এগিয়ে যাও!`, link: '#/battle/league', at: Date.now(), read: false });
   }
 }
 
@@ -158,7 +164,7 @@ async function act(db, uid, d, ctx) {
     const n = ((await db.doc(`lg/${m}_${uid}`).get()).data() || {}).n || 0;
     const k = Math.round(Number(d.step) || 0);
     if (k < 1 || k > STEPS) bad('ভুল ধাপ।', 'invalid-argument');
-    if (reached(n) < k) bad(`এই ধাপের জন্য এ মাসে ${k * PER_STEP}টি সঠিক উত্তর লাগবে।`);
+    if (reached(n) < k) bad(`এই ধাপের জন্য এ মাসে ${k * PER_STEP} RP লাগবে।`);
     const p = prize(k);
     const { out } = await gems.update(db, uid, cfg, (g) => {
       if (!g.pass || g.pass.m !== m) g.pass = { m, got: [] };
@@ -193,4 +199,4 @@ async function act(db, uid, d, ctx) {
   return bad('ভুল অনুরোধ।', 'invalid-argument');
 }
 
-exports.leagueRules = { add, act, view, prize, reached, put, addCol, ckey, dkey, month, before, STEPS, PER_STEP, CHAMP };
+exports.leagueRules = { add, rpOf, top, RP, act, view, prize, reached, put, addCol, ckey, dkey, month, before, STEPS, PER_STEP, CHAMP };

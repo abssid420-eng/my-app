@@ -299,12 +299,11 @@ async function result(root, ctx, v, here) {
       <div class="bt-gap"><span>তুমি</span><i><u style="width:${Math.min(100, (v.me.score / Math.max(1, o.score)) * 100)}%"></u></i><b>${toBn(v.me.score)}</b></div>
       <div class="bt-gap them"><span>${esc(o.name.split(' ')[0])}</span><i><u style="width:100%"></u></i><b>${toBn(o.score)}</b></div></div>
       ${missed.length ? `<div class="card bt-turn"><h3>ম্যাচ ঘোরানো ভুল</h3>${missed.slice(-2).map((q) => `<details><summary>${q.stem}</summary><p><b class="ok-text">ঠিক উত্তর:</b> ${q.opts[q.ans]}</p>${q.expl ? `<p class="small">${q.expl}</p>` : ''}</details>`).join('')}</div>` : ''}` : '';
-  const gain = v.result ? v.result.delta + v.result.bonus : 0;
+  const gain = v.result ? (v.result.rp ?? v.result.delta + v.result.bonus) : 0;
   root.innerHTML = `<section class="bt-end ${res}" ${v.result && v.result.gems ? `data-gems="${v.result.gems}"` : ''}><div class="bt-big">${head[0]}</div><h2>${head[1]}</h2>
       ${res ? `<span class="bt-grade g-${grade[0]}">${grade}</span>` : ''}
-      ${v.result && v.result.comeback ? '<span class="bt-mvp">🔥 কামব্যাক চ্যাম্পিয়ন — এন্ট্রি জেম ফেরত</span>' : ''}
-      ${v.result && v.result.shield ? '<span class="bt-mvp">🛡️ আজকের প্রথম হার: র‍্যাঙ্ক পয়েন্ট কাটেনি</span>' : ''}
-      ${v.result ? `<p>${gain > 0 ? `+${toBn(gain)}` : gain < 0 ? `−${toBn(-gain)}` : '০'} র‍্যাঙ্ক পয়েন্ট${v.result.bonus ? ' (মিশন সহ)' : ''}${!v.result.ranked ? ' · আজকের র‍্যাঙ্ক সীমা শেষ' : ''}</p>${v.result.gems ? `<p class="fx-won">+${toBn(v.result.gems)} জেম জিতেছ 💎</p>` : ''}` : `<p>${o ? `${esc(o.name)} এখনো খেলছে।` : 'বন্ধুকে লিংক পাঠাও। সে খেললে ফল আর নোটিফিকেশন পাবে।'}</p>`}</section>
+      ${v.result && v.result.comeback ? '<span class="bt-mvp">🔥 কামব্যাক চ্যাম্পিয়ন!</span>' : ''}
+      ${v.result ? `<p>${gain > 0 ? `+${toBn(gain)}` : gain < 0 ? `−${toBn(-gain)}` : '০'} RP <span class="small">(সঠিক উত্তর${v.result.delta ? (res === 'w' ? ' + জয়' : ' + ড্র') : ''}${v.result.bonus ? ' + মিশন' : ''})</span>${!v.result.ranked ? ' · আজ জয়ের বোনাসের সীমা শেষ' : ''}</p>${v.result.gems ? `<p class="fx-won">+${toBn(v.result.gems)} জেম জিতেছ 💎</p>` : ''}` : `<p>${o ? `${esc(o.name)} এখনো খেলছে।` : 'বন্ধুকে লিংক পাঠাও। সে খেললে ফল আর নোটিফিকেশন পাবে।'}</p>`}</section>
     ${near}
     <div class="card">${bars(v, (v.n + 1) * 230)}<p class="small muted">${esc(v.title)} · সঠিক ${toBn(right)}/${toBn(v.n)}</p>
       ${o && o.react !== null && o.react !== undefined ? `<p class="bt-said"><b>${esc(o.name)}:</b> ${REACT[o.react]}</p>` : ''}

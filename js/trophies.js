@@ -12,8 +12,8 @@ export async function trophyRoom(root, ctx, here) {
 
 function draw(root, ctx, x, here) {
   const take = (t) => (t.taken ? '<em class="tr-got">✔ নেওয়া হয়েছে</em>' : t.done && t.gems ? `<button type="button" class="btn small" data-claim="${t.id}">নাও 💎 ${toBn(t.gems)}</button>` : t.gems ? `<em>💎 ${toBn(t.gems)}</em>` : '<em>শুরু</em>');
-  root.innerHTML = `<div class="card"><h3>🏅 র‍্যাঙ্কের রাস্তা</h3><p class="small muted">তোমার পয়েন্ট ${toBn(x.rp)}। প্রতিটা র‍্যাঙ্কে প্রথমবার উঠলে একবার পুরস্কার।</p>
-      ${x.ranks.map((t) => `<div class="tr-rank ${t.done ? 'done' : ''}">${crest(t.name)}<span class="grow"><b>${esc(t.name)}</b><small>${toBn(t.at)} পয়েন্ট থেকে</small></span>${take(t)}</div>`).join('')}</div>
+  root.innerHTML = `<div class="card"><h3>🏅 র‍্যাঙ্কের রাস্তা</h3><p class="small muted">তোমার সেরা মাসের RP ${toBn(x.rp)}। কোনো মাসে একটা র‍্যাঙ্কে প্রথমবার উঠলে একবার পুরস্কার।</p>
+      ${x.ranks.map((t) => `<div class="tr-rank ${t.done ? 'done' : ''}">${crest(t.name)}<span class="grow"><b>${esc(t.name)}</b><small>${toBn(t.at)} RP থেকে</small></span>${take(t)}</div>`).join('')}</div>
     <div class="card"><h3>🏆 ট্রফি</h3>${x.trophies.map((t) => `<div class="tr-row ${t.done ? 'done' : ''}"><span class="tr-cup">🏆</span><span class="grow"><b>${esc(t.name)}</b><small>${esc(t.how)}${t.need > 1 ? ` · ${toBn(t.have)}/${toBn(t.need)}` : ''}</small>${progressBar((t.have / t.need) * 100, t.done ? 'ok' : '')}</span>${take(t)}</div>`).join('')}</div>
     <a class="btn ghost block" href="#/battle">ফিরে যাও</a>`;
   $$('[data-claim]').forEach((b) => {

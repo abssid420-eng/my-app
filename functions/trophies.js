@@ -13,7 +13,8 @@ const TROPHIES = [
   ['fix50', '৫০টা ভুল শোধরানো', 'আগে ভুল করা ৫০টা প্রশ্ন পরে ঠিক করো', 30],
 ];
 // rank points are the battle's own (functions/battle.js)
-const RANKS = [['ব্রোঞ্জ', 0, 0], ['সিলভার', 100, 25], ['গোল্ড', 250, 50], ['প্লাটিনাম', 450, 75], ['ডায়মন্ড', 700, 100], ['মাস্টার', 1000, 150]];
+// the same tiers as functions/battle.js, reached by a month's RP (functions/league.js)
+const RANKS = [['ব্রোঞ্জ', 0, 0], ['সিলভার', 200, 25], ['গোল্ড', 600, 50], ['প্লাটিনাম', 1500, 75], ['ডায়মন্ড', 3000, 100], ['মাস্টার', 5000, 150]];
 
 async function progressOf(db, uid) {
   const seasons = (await db.collection('ranks').where('uid', '==', uid).limit(60).get()).docs.map((x) => x.data());
@@ -25,7 +26,8 @@ async function progressOf(db, uid) {
   return {
     have: { first: all('w'), sweep: all('perfect'), streak5: top('best'), comeback: all('cb'), study7: Math.max((prog.streak || {}).best || 0, (prog.streak || {}).n || 0), fix50: fixed },
     need: { first: 1, sweep: 1, streak5: 5, comeback: 1, study7: 7, fix50: 50 },
-    rp: top('rp'),
+    // the best month's RP so far
+    rp: Math.max(0, ...(await db.collection('lg').where('uid', '==', uid).limit(60).get()).docs.map((x) => x.data().n || 0)),
   };
 }
 
