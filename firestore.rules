@@ -757,6 +757,8 @@ service cloud.firestore {
     // blocked phone numbers (fake orders) and the team's notes about a customer
     match /blocked/{phone} { allow read, write: if can('shop'); }
     match /custnotes/{phone} { allow read, write: if can('shop'); }
+    // a phone's courier record from BD Courier, kept 7 days (owner and order packers)
+    match /fraudCheck/{phone} { allow read, write: if can('shop') || can('pack'); }
     // a parent's view: anyone with the private link code reads the summary; only that student writes it
     match /parents/{code} {
       allow get: if true;
