@@ -1,4 +1,4 @@
-// The free Friday exam, one paper for each student: made from the MCQ that student practised for it,
+// The free Friday exam, one paper for each student: made from the chapters that student practised for it,
 // for those who practised more than 100. The count runs Saturday to Thursday; for someone who sat the
 // last exam it starts again right after that exam. The owner only says whether the exam is held on a
 // Friday. The answers never leave the server until the student has handed in.
@@ -37,11 +37,15 @@ async function progressOf(db, uid) {
 // the numbers the owner can change (config/app.exam): questions = minutes = size
 const settings = async (db) => rewards.config((((await db.doc('config/app').get()).data()) || {}).exam);
 
+// The paper comes from the chapters the student practised this week, in the same share as the practice,
+// but the questions are drawn from the whole chapter: a phone that reports only a few questions whose
+// answers it has noted cannot choose its own paper.
 async function makePaper(db, map, size) {
-  const picks = shuffle(Object.entries(map).flatMap(([key, ids]) => ids.map((id) => ({ key, id }))));
+  const slots = shuffle(Object.entries(map).flatMap(([key, ids]) => ids.map(() => key)));
   const banks = new Map();
   const out = [];
-  for (const { key, id } of picks) {
+  const used = new Set();
+  for (const key of slots) {
     if (out.length >= size) break;
     if (!banks.has(key)) {
       const meta = (await db.doc(`chapters/${key}`).get()).data();
@@ -50,10 +54,12 @@ async function makePaper(db, map, size) {
         const p = (await db.doc(`chapters/${key}/parts/${i}`).get()).data();
         if (p && p.json) all.push(...JSON.parse(p.json));
       }
-      banks.set(key, new Map(all.map((q) => [q.id, q])));
+      banks.set(key, shuffle(all.filter((q) => !q.stim && Array.isArray(q.opts) && q.opts[q.ans] != null)));
     }
-    const q = banks.get(key).get(id);
-    if (q && !q.stim && Array.isArray(q.opts) && q.opts[q.ans] != null) out.push({ id: q.id, stem: q.stem, opts: q.opts, ans: q.ans });
+    const q = banks.get(key).find((x) => !used.has(`${key}|${x.id}`));
+    if (!q) continue;
+    used.add(`${key}|${q.id}`);
+    out.push({ id: q.id, stem: q.stem, opts: q.opts, ans: q.ans });
   }
   return out;
 }

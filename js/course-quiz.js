@@ -142,7 +142,8 @@ export async function renderQuiz(el, env) {
         const first = !best;
         if (!pg.quiz[l.id] || s > pg.quiz[l.id].s) pg.quiz[l.id] = { s, n: full, at: Date.now() };
         if (s / full >= (env.c.hmBook ? 0.8 : 0.4) && !pg.done[l.id]) env.markDone(true); else env.saveProg(pg, true);
-        if (first) await C.S.setOne('courseBoard', `${env.c.id}_${l.id}_${C.user.uid}`, { cid: env.c.id, lid: l.id, uid: C.user.uid, name: env.myName(), s, n: full, secs, at: Date.now() }, false).catch(() => {});
+        // the merit list's marks are worked out on the server from the picks (functions/cquiz.js)
+        if (first) await C.S.battle({ do: 'cqBoard', cid: env.c.id, lid: l.id, picks: st.pick, secs, name: env.myName() }).catch(() => {});
         const rows = (await C.S.list('courseBoard', 'cid', env.c.id).catch(() => [])).filter((r) => r.lid === l.id).sort((a, b) => b.s - a.s || a.secs - b.secs);
         const me = rows.findIndex((r) => r.uid === C.user.uid);
         rank = { rows, me, avg: rows.length ? rows.reduce((a, r) => a + r.s, 0) / rows.length : 0 };

@@ -493,16 +493,17 @@ export async function renderEventExam(id) {
   if (!e || myResults[id]) return C.go(`#/ev/${id}`);
   if (phase(e) !== 'live' || !(wallet.joined || {})[id]) { toast('এখন এই পরীক্ষা দেওয়া যাবে না', 'bad'); return C.go(`#/ev/${id}`); }
   let all;
-  try { all = await C.S.getEventQuestions(id); } catch (er) { C.root.innerHTML = `<div class="card">প্রশ্ন আনা যায়নি: ${esc(er.message)}</div>`; return; }
+  // the server picks the paper, keeps the clock and gives the questions without their answers (functions/event.js)
+  let run;
+  try { run = await C.S.battle({ do: 'evStart', id }); } catch (er) { C.root.innerHTML = `<div class="card">প্রশ্ন আনা যায়নি: ${esc(er.message)}</div>`; return; }
+  all = run.qs || [];
   if (!all.length) { C.root.innerHTML = '<div class="card">প্রশ্ন এখনো দেওয়া হয়নি।</div>'; return; }
   let state = JSON.parse(localStorage.getItem(evKey(id)) || 'null');
-  if (!state) {
-    const n = Math.min(e.count || all.length, all.length);
-    const pick = e.shuffle === false ? all.slice(0, n) : spreadTopics(pickGrouped(all, n));
-    // time: the exam length, but never past the campaign's end
-    state = { qids: pick.map((q) => q.id), perms: pick.map(optionOrder), picks: Array(pick.length).fill(-1), start: Date.now(), end: Math.min(Date.now() + (e.minutes || 25) * 60000, e.endAt) };
-    localStorage.setItem(evKey(id), JSON.stringify(state));
+  if (!state || (state.qids || []).join() !== all.map((q) => q.id).join()) {
+    state = { qids: all.map((q) => q.id), perms: all.map((q) => (run.shuffle ? optionOrder(q) : [0, 1, 2, 3])), picks: Array(all.length).fill(-1) };
   }
+  state.start = run.start; state.end = run.end; // the server's clock
+  localStorage.setItem(evKey(id), JSON.stringify(state));
   const byId = new Map(all.map((q) => [q.id, q]));
   const qs = state.qids.map((q) => byId.get(q)).filter(Boolean).map((q, i) => permuteOpts(q, (state.perms || [])[i]));
   C.setTop(e.title, false);
@@ -546,10 +547,9 @@ export async function renderEventExam(id) {
     clearInterval(timer);
     if (guard) guard.stop();
     C.setLeave(null);
-    const score = qs.reduce((a, q, i) => a + (state.picks[i] === q.ans ? 1 : 0), 0);
-    const ms = Math.min(Date.now(), state.end) - state.start;
     try {
-      await C.S.submitEventResult(id, C.user.uid, { name: C.profile.name || '', score, total: qs.length, ms, picks: state.picks.map((p, i) => (qs[i] && qs[i].perm && p >= 0 ? qs[i].perm[p] : p)), qids: state.qids });
+      // the server marks it (the picks go back in each question's own option order)
+      await C.S.battle({ do: 'evSubmit', id, picks: state.picks.map((p, i) => (qs[i] && qs[i].perm && p >= 0 ? qs[i].perm[p] : p)), out: state.out || 0 });
       localStorage.removeItem(evKey(id));
       countExam();
       toast('জমা হয়েছে ', 'ok');
@@ -559,13 +559,12 @@ export async function renderEventExam(id) {
   $('#submit').onclick = () => submit(false);
 }
 async function reviewEventExam(e) {
-  const r = myResults[e.id];
-  let all = [];
-  try { all = await C.S.getEventQuestions(e.id); } catch { return toast('প্রশ্ন আনা যায়নি', 'bad'); }
-  const byId = new Map(all.map((q) => [q.id, q]));
-  const qs = (r.qids || []).map((x) => byId.get(x)).filter(Boolean);
+  // the answers open once the exam is over for everyone
+  let x;
+  try { x = await C.S.battle({ do: 'evReview', id: e.id }); } catch (er) { return toast(er.message, 'bad'); }
+  const qs = x.qs || [];
   const lay = stimLayout(qs);
-  modal(`<h2>${esc(e.title)} — উত্তর</h2>${qs.map((q, i) => questionHtml(q, { number: i + 1, picked: r.picks[i], reveal: true, showExpl: true, ...lay[i] })).join('')}`, { wide: true });
+  modal(`<h2>${esc(e.title)} — উত্তর</h2>${qs.map((q, i) => questionHtml(q, { number: i + 1, picked: (x.picks || [])[i] ?? -1, reveal: true, showExpl: true, ...lay[i] })).join('')}`, { wide: true });
 }
 
 // ---------------- "আমাদের সাফল্য" on the profile ----------------

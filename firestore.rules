@@ -326,21 +326,16 @@ service cloud.firestore {
     match /events/{id} {
       allow read: if isStaff() || (signedIn() && resource.data.published == true);
       allow write: if can('campaigns');
-      // the special exam's own questions: only for students who joined, once it has started
+      // the special exam's own questions (with answers): staff only; students get the paper without
+      // answers from the server, and the answers after the exam (functions/event.js)
       match /parts/{p} {
-        allow read: if isStaff() || (signedIn() && evStarted(id) && joinedEv(id));
+        allow read: if isStaff();
         allow write: if can('campaigns');
       }
     }
+    // a special exam's result: written only by the server, which marks the paper (functions/event.js)
     match /eventResults/{rid} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
-        && rid == request.resource.data.ev + '_' + request.auth.uid
-        && request.resource.data.keys().hasOnly(['name', 'score', 'total', 'ms', 'picks', 'qids', 'ev', 'uid', 'at'])
-        && request.resource.data.score is number && request.resource.data.total is number
-        && request.resource.data.name is string && request.resource.data.name.size() <= 80
-        && request.resource.data.score <= request.resource.data.total
-        && evOpen(request.resource.data.ev) && joinedEv(request.resource.data.ev);
       allow update, delete: if can('campaigns');
     }
     match /claims/{cid} {
@@ -413,18 +408,20 @@ service cloud.firestore {
       allow create: if isStaff() && request.resource.data.tid == request.auth.uid;
       allow update, delete: if isOwner() || (isStaff() && resource.data.tid == request.auth.uid);
     }
+    // a student reads the questions (with answers) only after handing in, and only if the teacher shows
+    // answers or has checked the script; while answering, the server gives them without answers (functions/texam.js)
     match /texamQs/{id} {
-      allow read: if isStaff() || (signedIn() && request.auth.uid in get(/databases/$(database)/documents/texams/$(id)).data.to);
+      allow read: if isStaff() || (signedIn() && request.auth.uid in get(/databases/$(database)/documents/texams/$(id)).data.to
+        && exists(/databases/$(database)/documents/tsubs/$(id + '_' + request.auth.uid))
+        && (get(/databases/$(database)/documents/texams/$(id)).data.get('showAns', true) != false
+          || get(/databases/$(database)/documents/tsubs/$(id + '_' + request.auth.uid)).data.status == 'checked'));
       allow write: if isOwner() || (isStaff() && get(/databases/$(database)/documents/texams/$(id)).data.tid == request.auth.uid)
         || (isStaff() && !exists(/databases/$(database)/documents/texams/$(id)));
     }
-    // a student's answers: sent once; then only the teacher adds marks for the written part
+    // a student's answers: written once by the server, which marks the MCQ (functions/texam.js);
+    // then only the teacher adds marks for the written part
     match /tsubs/{id} {
       allow read: if isOwner() || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.tid == request.auth.uid));
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
-        && id == request.resource.data.eid + '_' + request.auth.uid
-        && request.auth.uid in get(/databases/$(database)/documents/texams/$(request.resource.data.eid)).data.to
-        && request.resource.data.tid == get(/databases/$(database)/documents/texams/$(request.resource.data.eid)).data.tid;
       allow update: if isOwner() || (isStaff() && resource.data.tid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['cqMarks', 'cqComment', 'cqTotal', 'status', 'checkedAt', 'updatedAt']));
       // photos of the student's answer script for the written part
@@ -496,10 +493,9 @@ service cloud.firestore {
       allow delete: if can('courses');
     }
     // merit list: only the first attempt of each quiz is kept
+    // a course quiz's merit list: written only by the server, which marks the picks (functions/cquiz.js)
     match /courseBoard/{id} {
       allow read: if can('courses') || enrolled(resource.data.cid);
-      allow create: if ownNew() && id == request.resource.data.cid + '_' + request.resource.data.lid + '_' + request.auth.uid
-        && request.resource.data.s is number && request.resource.data.s >= 0 && request.resource.data.s <= request.resource.data.n;
       allow delete: if can('courses');
     }
     match /courseReviews/{id} {

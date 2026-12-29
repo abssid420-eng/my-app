@@ -63,14 +63,14 @@ export async function renderTex(id) {
     ${late ? '<div class="card bad-text">শেষ তারিখ পার হয়ে গেছে — এই পরীক্ষা আর দেওয়া যাবে না।</div>' : `<button class="btn block big" id="texStart">${ic('check')} পরীক্ষা শুরু করো</button>`}`;
   if ($('#texStart')) $('#texStart').onclick = async () => {
     if (!(await confirmBox(`<b>${esc(e.title)}</b><br>সময় ${toBn(e.minutes)} মিনিট। শুরু করলে সময় চলতে থাকবে, আর একবারই দেওয়া যাবে। প্রস্তুত?`, 'শুরু করো', 'পরে'))) return;
-    const qd = await C.S.getOne('texamQs', id).catch(() => null);
-    if (!qd) return toast('প্রশ্ন আনা যায়নি', 'bad');
+    let qd = null;
+    try { qd = await C.S.battle({ do: 'texStart', id }); } catch (er) { return toast(er.message, 'bad'); }
     const mcq = qd.mcq || [];
     // own order and option order for each student, same-topic questions not side by side
     const order = e.shuffle ? spreadTopics(mcq.map((q, i) => ({ ...q, _i: i }))).map((q) => q._i) : mcq.map((_, i) => i);
     const perms = order.map((i) => (e.shuffle ? optionOrder(mcq[i]) : [0, 1, 2, 3]));
     photos = {};
-    localStorage.setItem(stKey(), JSON.stringify({ eid: id, order, perms, picks: Array(order.length).fill(-1), start: Date.now(), end: Date.now() + e.minutes * 60000 }));
+    localStorage.setItem(stKey(), JSON.stringify({ eid: id, order, perms, picks: Array(order.length).fill(-1), start: qd.start, end: qd.end }));
     C.go('#/texx/' + id);
   };
 }
@@ -81,8 +81,9 @@ export async function renderTexRun(id) {
   if (!state || state.eid !== id) return C.go('#/tex/' + id);
   C.setTop('শিক্ষকের পরীক্ষা', false);
   C.root.innerHTML = '<div class="spinner"></div>';
-  const [e, qd] = await Promise.all([C.S.getOne('texams', id), C.S.getOne('texamQs', id)]);
-  if (!e || !qd) { C.root.innerHTML = '<div class="card">প্রশ্ন আনা যায়নি।</div>'; return; }
+  const [e, qd] = await Promise.all([C.S.getOne('texams', id), C.S.battle({ do: 'texStart', id }).catch((er) => ({ err: er.message }))]);
+  if (!e || !qd || qd.err) { C.root.innerHTML = `<div class="card">প্রশ্ন আনা যায়নি।${qd && qd.err ? ` ${esc(qd.err)}` : ''}</div>`; return; }
+  state.end = qd.end; state.start = qd.start; // the server's clock
   const mcq = qd.mcq || [];
   const cq = qd.cq || [];
   const qs = state.order.map((i, j) => permuteOpts(mcq[i], state.perms[j]));
@@ -166,13 +167,11 @@ async function sendAnswers(e, mcq, cq, state) {
   // answers back in the teacher's order and option order
   const picks = Array(mcq.length).fill(-1);
   state.order.forEach((orig, j) => { const p = state.picks[j]; if (p >= 0) picks[orig] = state.perms[j][p]; });
-  const score = mcq.reduce((a, q, i) => a + (picks[i] === q.ans ? 1 : 0), 0);
   const sid = subIdOf(e.id);
   let nPages = 0;
   for (const [i, list] of Object.entries(photos)) for (const [n, img] of list.entries()) { await C.S.setOne(`tsubs/${sid}/pages`, `${i}_${n}`, { cq: +i, n, img }); nPages++; }
   const p = C.profile;
-  await C.S.setOne('tsubs', sid, { eid: e.id, tid: e.tid, uid: C.user.uid, sname: p.name || '', sphone: p.phone || '', ssid: p.sid || '', picks, score, total: mcq.length,
-    durS: Math.round((Math.min(Date.now(), state.end) - state.start) / 1000), at: Date.now(), nPages, status: cq.length ? 'submitted' : 'done' }, false);
+  const { score } = await C.S.battle({ do: 'texSubmit', id: e.id, picks, out: state.out || 0 });
   C.S.notify(e.tid, `পরীক্ষা জমা: ${p.name || 'ছাত্র'}`.slice(0, 120), `${e.title} · MCQ ${score}/${mcq.length}${cq.length ? ` · ${nPages}টি খাতার ছবি — দেখে নম্বর দিন` : ''}`, '#/sub/' + sid);
   localStorage.removeItem(stKey());
   photos = {};

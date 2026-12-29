@@ -9,6 +9,9 @@ const { gemRules: gems } = require('./gems');
 const { dailyRules: dailyR } = require('./daily');
 const { trophyRules: trophy } = require('./trophies');
 const { roomRules: room } = require('./room');
+const { texamRules: texam } = require('./texam');
+const { eventRules: evx } = require('./event');
+const { cquizRules: cquiz } = require('./cquiz');
 const { charRules: chars } = require('./chars');
 const { bossRules: boss } = require('./boss');
 const { revengeRules: revenge } = require('./revenge');
@@ -228,6 +231,10 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
   if (!uid) bad('আগে লগইন করো।', 'unauthenticated');
   const db = getFirestore();
   const d = req.data || {};
+  // a teacher's exam (functions/texam.js): not a game, so not closed when the games are
+  if (/^tex[A-Z]/.test(String(d.do || ''))) return texam.handle(db, uid, d);
+  if (/^ev[A-Z]/.test(String(d.do || ''))) return evx.handle(db, uid, d); // a special exam (functions/event.js)
+  if (d.do === 'cqBoard') return cquiz.board(db, uid, d); // a course quiz's merit list (functions/cquiz.js)
   const app = (await db.doc('config/app').get()).data() || {};
   const cfg = xp.config(app.xp);
   if (!cfg.onBattle) bad('ব্যাটল এখন বন্ধ আছে।');

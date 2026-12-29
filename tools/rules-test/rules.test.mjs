@@ -317,6 +317,24 @@ await t('the gift book cannot come first', () => assertFails(setDoc(doc(guest(),
 await t('two of a gift book are refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/gc4'), codGift({ items: [{ id: 'crs-hm1', title: 'Course', qty: 1, price: 2999 }, { id: 'gift-hm1-bv', title: 'Gift', qty: 2, price: 0 }] }))));
 await t('the course alone still pays the delivery', () => assertFails(setDoc(doc(guest(), 'guestOrders/gc5'), codGift({ items: [{ id: 'crs-hm1', title: 'Course', qty: 1, price: 2999 }] }))));
 
+// ---- exams marked on the server: no browser writes a mark, answers hidden while answering ----
+await seed(false, async (db) => {
+  await setDoc(doc(db, 'texams/ex1'), { tid: 'teach', to: ['rafi', 'nusrat'], showAns: true, minutes: 30 });
+  await setDoc(doc(db, 'texamQs/ex1'), { mcq: [{ stem: 'q', opts: ['a', 'b'], ans: 1 }], cq: [] });
+  await setDoc(doc(db, 'tsubs/ex1_nusrat'), { eid: 'ex1', tid: 'teach', uid: 'nusrat', score: 1, total: 1, status: 'done' });
+  await setDoc(doc(db, 'events/ev1'), { published: true, startAt: 0, endAt: Date.now() + DAY, parts: 1 });
+  await setDoc(doc(db, 'events/ev1/parts/0'), { json: '[]' });
+  await setDoc(doc(db, 'wallets/rafi'), { joined: { ev1: 1 }, paid: {} });
+});
+await t('a student cannot read a teacher exam\'s answers before handing in', () => assertFails(getDoc(doc(student(), 'texamQs/ex1'))));
+await t('after handing in, the answers open (teacher shows them)', () => assertSucceeds(getDoc(doc(other(), 'texamQs/ex1'))));
+await t('a student cannot write their own teacher-exam marks', () => assertFails(setDoc(doc(student(), 'tsubs/ex1_rafi'), { eid: 'ex1', tid: 'teach', uid: 'rafi', score: 1, total: 1 })));
+await t('a photo of the written script may still be added', () => assertSucceeds(setDoc(doc(student(), 'tsubs/ex1_rafi/pages/0_0'), { cq: 0, n: 0, img: 'x' })));
+await t('a joined student cannot read a special exam\'s answers', () => assertFails(getDoc(doc(student(), 'events/ev1/parts/0'))));
+await t('a student cannot write their own special-exam result', () => assertFails(setDoc(doc(student(), 'eventResults/ev1_rafi'), { name: 'R', score: 1, total: 1, ms: 1, ev: 'ev1', uid: 'rafi', at: 1 })));
+await t('a student cannot write their own course merit-list mark', () => assertFails(setDoc(doc(student(), 'courseBoard/c1_l1_rafi'), { cid: 'c1', lid: 'l1', uid: 'rafi', s: 10, n: 10, secs: 5 })));
+await t('owner still reads a special exam\'s questions', () => assertSucceeds(getDoc(doc(owner(), 'events/ev1/parts/0'))));
+
 await env.cleanup();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
