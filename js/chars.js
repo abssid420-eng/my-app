@@ -59,7 +59,14 @@ const stat = (icon, label, val, shown, max, hint) => `<div class="hq-stat" title
 // - with 8 turn pictures (img/characters/<id>/turn/tN/a000…a315.webp, N = look tier) the finger turns the hero all the way round, front and back
 // - without them the hero leans in 3D after the finger
 const ANG = ['000', '045', '090', '135', '180', '225', '270', '315'];
-const turnOf = (base, L) => (base ? ANG.map((a) => `${base}turn/t${Math.min(4, Math.ceil(L / 5))}/a${a}.webp`) : null);
+// the 360° turn of the level on screen, in the clothes of that level: its own set turn/lvNN/, or for the
+// levels 5, 10, 15 and 20 the set made first for them (turn/t1..t4/). A level without its own set keeps
+// its own picture and leans, so a turn never shows clothes from another level.
+const turnSets = (base, L) => {
+  if (!base) return [];
+  const own = ANG.map((a) => `${base}turn/lv${String(L).padStart(2, '0')}/a${a}.webp`);
+  return L % 5 === 0 ? [own, ANG.map((a) => `${base}turn/t${L / 5}/a${a}.webp`)] : [own];
+};
 const okImg = (u) => new Promise((r) => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = u; });
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 function lean(art) {
@@ -72,8 +79,11 @@ function lean(art) {
 }
 export async function stage(S, art, c, L) {
   if (!art) return;
-  const urls = turnOf(((await catalog(S))[c.id] || {}).base, L);
-  if (!urls || !(await okImg(urls[0])) || !(await Promise.all(urls.slice(1).map(okImg))).every(Boolean)) { if (art.isConnected) lean(art); return; }
+  let urls = null;
+  for (const set of turnSets(((await catalog(S))[c.id] || {}).base, L)) {
+    if ((await okImg(set[0])) && (await Promise.all(set.slice(1).map(okImg))).every(Boolean)) { urls = set; break; }
+  }
+  if (!urls) { if (art.isConnected) lean(art); return; }
   if (!art.isConnected) return;
   art.classList.add('spin');
   const box = document.createElement('div');
