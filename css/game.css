@@ -686,7 +686,7 @@ body.gaming .hq-name { font-weight: 800; letter-spacing: 0; }
   clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
 .hq-stat em { font-style: normal; font-size: 1.3rem; line-height: 1; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--rc) 60%, transparent)); }
 .hq-stat b { font-size: 1.08rem; font-weight: 900; font-variant-numeric: tabular-nums; }
-.hq-stat span { font-size: .56rem; font-weight: 900; letter-spacing: .12em; color: var(--sq-dim); }
+.hq-stat span { font-size: .56rem; font-weight: 900; letter-spacing: .1em; color: var(--sq-dim); white-space: nowrap; }
 .hq-stat i { width: 100%; height: 4px; margin-top: 3px; background: #1a2340; overflow: hidden; border-radius: 2px; }
 .hq-stat u { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 60%, #fff), var(--rc)); box-shadow: 0 0 10px var(--rc); }
 .hq-track { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); margin: 8px 0 2px; padding-top: 2px; }
@@ -734,7 +734,7 @@ body.gaming .hq-name { font-weight: 800; letter-spacing: 0; }
 .hq-boom b { font-size: clamp(2rem, 8vw, 3.4rem); font-weight: 900; letter-spacing: .08em; color: #ffb341; text-shadow: 0 0 30px rgba(255,159,28,.8); }
 .hq-boom small { color: #fff; font-weight: 800; letter-spacing: .06em; }
 @keyframes cxIn { from { opacity: 0; } } @keyframes cxPop { from { transform: scale(.6); opacity: 0; } }
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .hq-hero { grid-template-columns: 1fr; gap: 16px; padding: 16px 14px 18px; }
   .hq-art { max-width: 310px; width: 100%; margin: 6px auto 0; }
   .hq-info { text-align: center; justify-items: center; }
