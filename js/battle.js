@@ -26,7 +26,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const badge = (t) => `<span class="bt-tier">${crest(t)} ${esc(t || '')}</span>`;
 
 // the whole section wears the game look; it comes off on leaving
-const dress = () => document.body.classList.toggle('gaming', location.hash.startsWith('#/battle'));
+// game fonts, fetched only when the game zone opens: Chakra Petch (English game words) + Baloo Da 2 (Bangla)
+const gameFonts = () => {
+  if (document.getElementById('gzFonts')) return;
+  const l = document.createElement('link');
+  l.id = 'gzFonts'; l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;700;800&family=Chakra+Petch:wght@500;600;700&display=swap';
+  document.head.append(l);
+};
+const dress = () => { const on = location.hash.startsWith('#/battle'); document.body.classList.toggle('gaming', on); if (on) gameFonts(); };
 window.addEventListener('hashchange', dress);
 
 let lastCtx = null;

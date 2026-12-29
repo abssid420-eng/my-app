@@ -53,7 +53,44 @@ export function fillPics(S, root) {
 export const chAttr = (ch) => (ch && ch.lvl > 0 ? ` data-ch="${esc(ch.id)}|${ch.lvl}"` : '');
 
 // a stat as a bar, like a game's character screen
-const stat = (label, val, shown, max, hint) => `<div class="hq-stat" title="${esc(hint)}"><span>${label}</span><i><u style="width:${Math.max(3, Math.min(100, (val / max) * 100))}%"></u></i><b>${shown}</b></div>`;
+const stat = (icon, label, val, shown, max, hint) => `<div class="hq-stat" title="${esc(hint)}"><em>${icon}</em><b>${shown}</b><span>${label}</span><i><u style="width:${Math.max(3, Math.min(100, (val / max) * 100))}%"></u></i></div>`;
+
+// the hero on the stage, like a game's character screen:
+// - with 8 turn pictures (img/characters/<id>/turn/tN/a000…a315.webp, N = look tier) the finger turns the hero all the way round, front and back
+// - without them the hero leans in 3D after the finger
+const ANG = ['000', '045', '090', '135', '180', '225', '270', '315'];
+const turnOf = (base, L) => (base ? ANG.map((a) => `${base}turn/t${Math.min(4, Math.ceil(L / 5))}/a${a}.webp`) : null);
+const okImg = (u) => new Promise((r) => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = u; });
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function lean(art) {
+  if (still()) return;
+  art.classList.add('tilt');
+  const set = (x, y) => { art.style.setProperty('--ry', `${(x * 34).toFixed(1)}deg`); art.style.setProperty('--rx', `${(-y * 12).toFixed(1)}deg`); art.style.setProperty('--gx', `${(50 + x * 90).toFixed(0)}%`); };
+  const move = (e) => { const r = art.getBoundingClientRect(); set(Math.max(-.5, Math.min(.5, (e.clientX - r.left) / r.width - .5)), Math.max(-.5, Math.min(.5, (e.clientY - r.top) / r.height - .5))); };
+  art.addEventListener('pointermove', move);
+  ['pointerleave', 'pointerup', 'pointercancel'].forEach((ev) => art.addEventListener(ev, () => set(0, 0)));
+}
+export async function stage(S, art, c, L) {
+  if (!art) return;
+  const urls = turnOf(((await catalog(S))[c.id] || {}).base, L);
+  if (!urls || !(await okImg(urls[0])) || !(await Promise.all(urls.slice(1).map(okImg))).every(Boolean)) { if (art.isConnected) lean(art); return; }
+  if (!art.isConnected) return;
+  art.classList.add('spin');
+  const box = document.createElement('div');
+  box.className = 'hq-spin';
+  box.innerHTML = `<img alt="${esc(c.name)}" draggable="false" src="${urls[0]}"><button type="button" class="hq-turn l" data-turn="-1" aria-label="বাঁয়ে ঘোরাও">⟲</button><button type="button" class="hq-turn r" data-turn="1" aria-label="ডানে ঘোরাও">⟳</button><span class="hq-hint">◀ টেনে ৩৬০° ঘোরাও ▶</span>`;
+  art.querySelector('.hq-img').after(box);
+  const im = box.querySelector('img');
+  let f = 0, auto = 0, sx = 0, sf = 0, down = false;
+  const show = (n) => { f = ((n % 8) + 8) % 8; im.src = urls[f]; };
+  const stop = () => { if (auto) { clearInterval(auto); auto = 0; } };
+  // one slow turn when the hero comes on, then it waits for the finger
+  if (!still()) auto = setInterval(() => { show(f + 1); if (!f || !art.isConnected) stop(); }, 280);
+  box.querySelectorAll('[data-turn]').forEach((b) => { b.onclick = () => { stop(); show(f + Number(b.dataset.turn)); }; });
+  art.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; stop(); down = true; sx = e.clientX; sf = f; art.classList.add('held'); try { art.setPointerCapture(e.pointerId); } catch {} });
+  art.addEventListener('pointermove', (e) => { if (down) show(sf + Math.round((e.clientX - sx) / 26)); });
+  ['pointerup', 'pointercancel'].forEach((ev) => art.addEventListener(ev, () => { down = false; art.classList.remove('held'); }));
+}
 
 export async function charPage(root, ctx, here) {
   let v;
@@ -76,6 +113,7 @@ export async function charPage(root, ctx, here) {
       <div class="hq-wallet"><span>💎 <b>${toBn(v.balance)}</b><small>GEMS</small></span><span>🔷 <b>${toBn(v.shard)}</b><small>SHARDS</small></span><span>⭐ <b>${toBn(v.star)}</b><small>STAR SHARDS</small></span></div>
       ${v.chars.length > 1 ? `<div class="hq-roster">${v.chars.map((x) => { const [t, col] = tierOf(x); return `<button type="button" class="${x.id === c.id ? 'on' : ''} ${x.lvl ? '' : 'locked'}" data-sel="${esc(x.id)}" style="--rc:${col}"><i${chAttr({ id: x.id, lvl: Math.max(1, x.lvl) })}></i><span>${esc(x.name)}</span><small>${t} · ${x.lvl ? `LV.${toBn(x.lvl)}` : '🔒'}</small></button>`; }).join('')}</div>` : ''}
       <section class="hq-hero">
+        <div class="hq-bg" aria-hidden="true"><b>${tier}</b><b>${tier}</b></div>
         <div class="hq-art ${c.lvl >= 20 ? 'awake' : ''} ${owned ? '' : 'locked'}">
           <div class="hq-glow"></div><div class="hq-img"${chAttr({ id: c.id, lvl: L })}></div>
           <span class="hq-tier">${tier}</span><span class="hq-lv"><small>LV</small>${toBn(L)}</span>
@@ -88,10 +126,10 @@ export async function charPage(root, ctx, here) {
           ${c.desc ? `<p class="hq-desc">${esc(c.desc)}</p>` : ''}
           ${(c.subj || []).length ? `<p class="hq-subj"><b>SUBJECT POWER +${toBn(20 * P)}%</b> ${c.subj.map((x) => `<span class="hq-subj-n">${esc(subjName(x))}</span>`).join(' ')} <small>এই বিষয়ের ১v১ আর স্কোয়াড রুমে জেতা জেমে বাড়তি</small></p>` : ''}
           <div class="hq-stats">
-            ${stat('GEM BONUS', owned ? c.bonus : c.bonusPer * P, `+${toBn(owned ? c.bonus : c.bonusPer * P)}%`, 100, 'খেলায় জেতা জেমে বাড়তি')}
-            ${stat('HINTS', c.per100, `${toBn(c.per100)}/১০০`, 20, 'প্রতি ১০০ প্রশ্নে কতটা ভুল অপশন কাটা যাবে')}
-            ${stat('SHIELDS', k.shields, toBn(k.shields), 12, 'প্রতি খেলায় কতটা ভুল মাফ')}
-            ${stat('POWER', P, `x${toBn(P)}`, 4, 'সব সুবিধা কত গুণ')}
+            ${stat('💎', 'GEM BONUS', owned ? c.bonus : c.bonusPer * P, `+${toBn(owned ? c.bonus : c.bonusPer * P)}%`, 100, 'খেলায় জেতা জেমে বাড়তি')}
+            ${stat('💡', 'HINTS', c.per100, `${toBn(c.per100)}/১০০`, 20, 'প্রতি ১০০ প্রশ্নে কতটা ভুল অপশন কাটা যাবে')}
+            ${stat('🛡️', 'SHIELDS', k.shields, toBn(k.shields), 12, 'প্রতি খেলায় কতটা ভুল মাফ')}
+            ${stat('⚡', 'POWER', P, `x${toBn(P)}`, 4, 'সব সুবিধা কত গুণ')}
           </div>
           <div class="hq-track">${MILES.map(([m, t]) => `<span class="${c.lvl >= m ? 'got' : ''}"><i>${toBn(m)}</i><small>${t}</small></span>`).join('')}<u style="width:${Math.min(100, ((L - 1) / 19) * 100)}%"></u></div>
           <div class="hq-btns">${!owned ? `<button type="button" class="hq-btn" id="chUnlock">UNLOCK <em>💎 ${toBn(c.unlock)}</em></button>`
@@ -106,6 +144,10 @@ export async function charPage(root, ctx, here) {
       <section class="gz-panel hq-sec"><h3>WEEKLY MISSIONS</h3>${v.missions.map((m) => `<div class="bt-mis ${m.done ? 'got' : ''}"><span class="grow"><b>${m.done ? '✅ ' : ''}${esc(m.label)}</b><i class="ch-bar"><u style="width:${(m.have / m.goal) * 100}%"></u></i></span><em>${toBn(m.have)}/${toBn(m.goal)}<br>+${toBn(m.star)} ⭐</em></div>`).join('')}</section>
       <a class="btn ghost block" href="#/battle">← গেম জোন</a></div>`;
     fillPics(ctx.S, root);
+    stage(ctx.S, root.querySelector('.hq-art'), c, L);
+    // the road strip (phones) opens at the level the hero is on now
+    const now = root.querySelector('.ch-step.now');
+    if (now && now.parentElement.scrollWidth > now.parentElement.clientWidth) now.parentElement.scrollLeft = now.offsetLeft - now.parentElement.offsetLeft - 12;
     const run = async (d, done, big) => {
       if (!(await load(d))) return;
       if (done) { toast(done, 'ok'); sound('win'); }
