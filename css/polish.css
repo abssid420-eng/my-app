@@ -3448,3 +3448,6 @@ html[data-theme="dark"] #root .hello2 .hh-pill.fl-mythic { background: #3b0764 !
 .champ-line em { font-style: normal; font-size: .8rem; font-weight: 700; color: #a16207; white-space: nowrap; }
 html[data-theme="dark"] .champ-line { color: #fde68a; background: linear-gradient(90deg, #422006, #1c1917); border-color: #a16207; }
 html[data-theme="dark"] .champ-line small, html[data-theme="dark"] .champ-line em { color: #fcd34d; } html[data-theme="dark"] .champ-line b { color: #fef3c7; }
+/* staff filling an order for a caller (hm-offer ?lead=) */
+.hmo-staff { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fff7e6; border: 1.5px dashed #f59e0b; color: #5a3a00; font-size: .9rem; line-height: 1.5; }
+[data-theme="dark"] .hmo-staff { background: #2a1f08; color: #ffd89a; }

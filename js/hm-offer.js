@@ -474,6 +474,25 @@ export async function renderHmOffer() {
     if (!$('#hGo')) return;
     if (!window.__hmFormSeen && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { window.__hmFormSeen = 1; an.hit('hmf_form'); io.disconnect(); } }); io.observe($('.hmo-form')); }
     const keep = () => { st.f = { n: $('#hn').value, p: $('#hp').value, d: $('#hd').value, a: $('#ha').value }; save(); };
+    // staff, from the admin's "left a number" list (?lead=01…): the caller said yes on the phone, so the form fills
+    // with what they typed; staff pick the package and order. The order is marked confirmed and the number leaves the list
+    const leadQ = (location.search + location.hash).match(/[?&]lead=(01[3-9]\d{8})\b/);
+    if (leadQ && X.S && !window.__hmLeadFill) {
+      window.__hmLeadFill = 1;
+      // the staff sign-in comes back a moment after the page opens: try a few times
+      const getLead = (n) => X.S.getOne('leads', leadQ[1]).catch((e) => { if (n > 0) return new Promise((r) => setTimeout(r, 1200)).then(() => getLead(n - 1)); throw e; });
+      getLead(6).then((l) => {
+        if (!l || !$('#hn')) return;
+        window.__hmStaffLead = l.phone;
+        $('#hn').value = l.name || ''; $('#hp').value = l.phone || ''; $('#hd').value = l.dist || $('#hd').value; $('#ha').value = l.addr || $('#ha').value;
+        keep();
+        const tip = document.createElement('p');
+        tip.className = 'hmo-staff';
+        tip.innerHTML = `📞 <b>ফোনে নিশ্চিত হওয়া অর্ডার:</b> ${esc(l.name || '')} · ${esc(l.phone)}${l.title ? `<br><small>যা দেখছিল: ${esc(l.title)}</small>` : ''}<br><small>উপরে প্যাকেজ বেছে, ঠিকানা মিলিয়ে "অর্ডার করুন" চাপুন। অর্ডার "নিশ্চিত" হয়ে অ্যাডমিনের অর্ডারের পাতায় যাবে, সেখান থেকে Steadfast-এ পাঠাবেন।</small>`;
+        $('.hmo-form').prepend(tip);
+        $('#hmoPick').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }).catch(() => toast('এই নম্বরের তথ্য খোলা গেল না — অ্যাডমিন হিসেবে লগইন আছেন তো?', 'bad'));
+    }
     ['#hn', '#hp', '#hd', '#ha'].forEach((q) => $(q).addEventListener('input', keep));
     // a name and a right number without an order: kept for a call, and the visitor is told to Facebook
     // (InitiateCheckout with the hashed number when advanced matching is on) so an ad can find them again
@@ -496,6 +515,14 @@ export async function renderHmOffer() {
       const bs = await BS();
       const done = await bs.placeGuestOrder({ ...f, items, fee: total().fee, payment, ...(payment === 'advance' ? { trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), src: 'hm-offer' });
       if (!done) { an.hit('hmx_err_save', { always: true }); return; }
+      if (window.__hmStaffLead && window.__hmStaffLead === f.phone) {
+        await Promise.all([
+          X.S.setOne('guestOrders', done.id, { confirmed: true, confirmedBy: 'ফোনে (নম্বর দেওয়া তালিকা থেকে)', confirmedAt: Date.now() }).catch(() => {}),
+          X.S.setOne('leads', f.phone, { done: true }).catch(() => {}),
+        ]);
+        window.__hmStaffLead = '';
+        toast('অর্ডার হয়েছে, নিশ্চিত করা আছে — এখন অ্যাডমিন → অর্ডার থেকে Steadfast-এ পাঠান', 'ok');
+      }
       an.landingGoal('hm', 'o', done.total);
       if (payment === 'advance') an.hit('hmx_paypage', { always: true });
       sessionStorage.removeItem('hm_offer');
