@@ -2105,7 +2105,7 @@ html[data-theme="dark"] .hmo-off { background: #052e16; color: #86efac; }
 .hmo-six figcaption mark { display: inline; padding: 2px 6px; border-radius: 6px; background: #ffd66b; color: #17142a; font-weight: 800; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 @media (max-width: 360px) { .hmo-six-row { grid-template-columns: minmax(0, 1.35fr) 30px minmax(0, 1fr); } .hmo-join { width: 30px; } .hmo-spines .sp b { font-size: 11.5px; padding: 0 7px; } }
 
-/* 1 book = 6 books */
+/* 6 books = 1 book */
 .hmo-six-hd { text-align: center; margin: 2px 0 14px; }
 .hmo-six-hd b { display: block; font-size: clamp(26px, 8vw, 38px); line-height: 1.15; color: #fff; font-weight: 800; letter-spacing: -.01em; }
 .hmo-six-hd b i { font-style: normal; color: #ffd66b; margin: 0 4px; } .hmo-six-hd b em { font-style: normal; color: #ffd66b; }

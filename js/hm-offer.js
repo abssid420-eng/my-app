@@ -312,7 +312,7 @@ export async function renderHmOffer() {
       <section class="hmo-why" data-notr>
         <h2>${E('whyH', W.h)}</h2>
         <figure class="hmo-six" aria-label="${isEn() ? 'Six books in one' : 'ছয়টি বই এক বইয়ে'}">
-          <div class="hmo-six-hd"><b>${E('sixH', isEn() ? '1 book <i>=</i> <em>6 books</em>' : '১টি বই <i>=</i> <em>৬টি বই</em>')}</b><small>${E('sixS', isEn() ? 'Reading this one book means reading all six' : 'এই একটি বই পড়া মানেই ছয়টি বই পড়া')}</small></div>
+          <div class="hmo-six-hd"><b>${E('sixH', isEn() ? '6 books <i>=</i> <em>1 book</em>' : '৬টি বই <i>=</i> <em>১টি বই</em>')}</b><small>${E('sixS', isEn() ? 'Reading this one book means reading all six' : 'এই একটি বই পড়া মানেই ছয়টি বই পড়া')}</small></div>
           <div class="hmo-six-key"><span><i class="k-c"></i>${isEn() ? 'Common sums (90%)' : 'কমন অঙ্ক (৯০%)'}</span><span><i class="k-u"></i>${isEn() ? 'Each book\'s own (10%)' : 'প্রতিটা বইয়ের নিজস্ব (১০%)'}</span></div>
           <div class="hmo-six-row">
             <div class="hmo-spines">${SIX[isEn() ? 'ev' : 'bv'].map((n, i) => `<span class="sp s${i}" style="--d:${i * 80}ms"><b>${n}</b><i class="u"></i></span>`).join('')}</div>
