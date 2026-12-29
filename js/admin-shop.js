@@ -345,6 +345,11 @@ export async function renderShopAdmin(v) {
   const calls = confirmOn ? open.filter(needsCall).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)) : [];
   const toSend = open.filter((o) => !o.cid && !(confirmOn && needsCall(o)));
   const onWay = open.filter((o) => o.cid);
+  // people who typed a name and number on the offer page but never pressed order: called like an order,
+  // and once they agree the offer page makes the real order (already confirmed) for the courier list
+  const lastOrd = {}; for (const o of list) { const k = pkey(o.phone); if ((o.createdAt || 0) > (lastOrd[k] || 0)) lastOrd[k] = o.createdAt || 0; }
+  const leads = packOnly ? [] : (await S().list('leads').catch(() => [])).filter((l) => !l.done && l.st !== 'no' && Date.now() - (l.at || 0) < 60 * 864e5 && (lastOrd[pkey(l.phone)] || 0) < (l.at || 0) - 3600e3).sort((a, b) => (b.at || 0) - (a.at || 0));
+  const LST = { na: 'ফোন ধরেনি', later: 'পরে কিনবে' };
   // does the buyer of each running order have an account? (decides: days by themselves, or a code)
   const prodList = await S().list('products').catch(() => []);
   const hasAcc = new Set();
@@ -367,7 +372,7 @@ export async function renderShopAdmin(v) {
   const fcSpot = (o) => `<span class="fc" data-fc="${pkey(o.phone)}" data-fcn="${esc(o.name)}" data-fcp="${esc(o.phone)}"></span>`;
   sv.innerHTML = `
     <div class="od-kpis">
-      <div class="od-kpi ${calls.length ? 'hot' : ''}"><span>📞</span><b>${toBn(calls.length)}</b><small>ফোনে নিশ্চিত বাকি</small></div>
+      <div class="od-kpi ${calls.length ? 'hot' : ''}"><span>📞</span><b>${toBn(calls.length)}</b><small>ফোনে নিশ্চিত বাকি${leads.length ? ` · আরও ${toBn(leads.length)} জন অর্ডার দেয়নি` : ''}</small></div>
       <div class="od-kpi ${toSend.length ? 'go' : ''}"><span>📦</span><b>${toBn(toSend.length)}</b><small>কুরিয়ারে পাঠানো বাকি</small></div>
       <div class="od-kpi"><span>🚚</span><b>${toBn(onWay.length)}</b><small>পথে আছে</small></div>
       <div class="od-kpi"><span>🛒</span><b>${toBn(todays.length)}</b><small>আজকের অর্ডার · ${fmtTk(todays.reduce((a, o) => a + (o.total || 0), 0))}</small></div>
@@ -376,6 +381,11 @@ export async function renderShopAdmin(v) {
       ${calls.length ? `<p class="od-hint">ক্যাশ অন ডেলিভারির নতুন অর্ডার — ফোন করে নিশ্চিত হলে "নিশ্চিত" চাপুন; তবেই কুরিয়ারে পাঠানো যাবে। ৩ বার না ধরলে বাতিল বিবেচনা করুন।</p>${calls.map((o) => `<div class="od-call"><i class="od-av">${initial(o.name)}</i>
         <div class="od-who"><b>${esc(o.name)}</b><span><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> ${fcSpot(o)} · ${esc(o.district || '')}</span><small>${esc(o.title || '')} · <b>${fmtTk(o.total)}</b> · ${fmtDate(o.createdAt)}${o.calls ? ` · <span class="bad-text">📵 ${toBn(o.calls)} বার ধরেনি</span>` : ''}</small></div>
         <div class="od-acts"><a class="od-ib" href="tel:${esc(o.phone)}" title="ফোন">📞</a><a class="od-ib" target="_blank" rel="noopener" title="WhatsApp" href="https://wa.me/88${esc(String(o.phone).replace(/^\+?88/, ''))}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। আপনার অর্ডার "${o.title}" (মোট ${o.total} টাকা, ক্যাশ অন ডেলিভারি) নিশ্চিত করতে চাইছি — ঠিক থাকলে "হ্যাঁ" লিখুন।`)}">🟢</a><button class="btn small ok" data-cf="${esc(o.id)}">${ic('check')} নিশ্চিত</button><button class="btn small ghost" data-nc="${esc(o.id)}">ধরেনি</button><button class="od-ib bad" data-cx="${esc(o.id)}" title="বাতিল">✕</button></div></div>`).join('')}` : '<p class="od-hint" style="margin:0">ফোনে নিশ্চিত করা বন্ধ — নতুন অর্ডার সরাসরি কুরিয়ারে পাঠানো যাবে।</p>'}</section>` : ''}
+    ${leads.length ? `<section class="od-panel od-calls od-leads"><div class="od-ph"><h3>📝 নম্বর দিয়েছে, অর্ডার দেয়নি <em>${toBn(leads.length)}</em></h3></div>
+      <p class="od-hint">অফার পাতার ফর্মে নাম-নম্বর লিখেছে কিন্তু অর্ডার চাপেনি। ফোন করুন; রাজি হলে <b>অর্ডার বানান</b> চাপুন — অফার পাতা তার নাম, নম্বর আর ঠিকানা বসিয়ে খুলবে। প্যাকেজ বেছে অর্ডার দিলে সেটা "নিশ্চিত" হয়ে এই পাতার কুরিয়ারের তালিকায় চলে আসবে, সাধারণ অর্ডারের মতোই Steadfast-এ পাঠাবেন।</p>
+      ${leads.map((l) => `<div class="od-call"><i class="od-av">${initial(l.name)}</i>
+        <div class="od-who"><b>${esc(l.name || '—')}</b><span><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a> ${fcSpot(l)}${l.dist ? ` · ${esc(l.dist)}` : ''}</span><small>${esc(l.title || '')}${l.value ? ` · <b>${fmtTk(l.value)}</b>` : ''} · ${fmtDate(l.at)}${LST[l.st] ? ` · <span class="bad-text">${LST[l.st]}</span>` : ''}</small>${l.addr ? `<small>📍 ${esc(l.addr)}</small>` : ''}</div>
+        <div class="od-acts"><a class="od-ib" href="tel:${esc(l.phone)}" title="ফোন">📞</a><a class="od-ib" target="_blank" rel="noopener" title="WhatsApp" href="https://wa.me/88${esc(l.phone)}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। আপনি "${l.title || 'আমাদের বই'}" নিতে চেয়েছিলেন — অর্ডারটা কি করে দেব?`)}">🟢</a>${(l.src || '') === 'hm-offer' ? `<a class="btn small ok" target="_blank" rel="noopener" data-lo="1" href="/hm?lead=${esc(l.phone)}">📦 অর্ডার বানান</a>` : ''}<button class="btn small ghost" data-lna="${esc(l.phone)}">ধরেনি</button><button class="od-ib bad" data-lx="${esc(l.phone)}" title="কিনবে না — তালিকা থেকে সরান">✕</button></div></div>`).join('')}</section>` : ''}
     <section class="od-panel od-courier">
       <div class="od-cr"><span class="od-cr-n">${ic('send')} <b>Steadfast</b> ${sf ? '<span class="chip ok">যুক্ত</span>' : '<span class="chip warn">যুক্ত নয়</span>'}</span>
         <span class="od-cr-a">${sf && toSend.length ? `<button class="btn small" id="sfAll">${ic('send')} সব নতুন (${toBn(toSend.length)}) পাঠান</button>` : ''}${(sf || rx) && onWay.length ? `<button class="btn small ghost" id="sfSync">${ic('refresh')} অবস্থা আনুন (${toBn(onWay.length)})</button>` : ''}<button class="btn small ghost" id="sfSet">${ic('sliders')} ${sf ? 'সেটিংস' : 'যুক্ত করুন'}</button></span>
@@ -460,6 +470,13 @@ export async function renderShopAdmin(v) {
   fraud.fill(S(), sf, sv);
   if ($('#cfOn', sv)) $('#cfOn', sv).onchange = async (e) => { await S().saveAppSettings({ codConfirm: e.target.checked }); toast('সেভ হয়েছে', 'ok'); renderShopAdmin(v); };
   const byId = (id) => list.find((x) => x.id === id);
+  // back from the offer page after making the order: the page draws itself again with the new order
+  $('[data-lo]', sv).forEach((a) => a.addEventListener('click', () => {
+    const back = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', back); if (sv.isConnected) renderShopAdmin(v); };
+    setTimeout(() => document.addEventListener('visibilitychange', back), 500);
+  }));
+  $('[data-lna]', sv).forEach((b) => b.onclick = once(b, async () => { await S().setOne('leads', b.dataset.lna, { st: 'na', stAt: Date.now() }); toast('লেখা হলো — পরে আবার চেষ্টা করুন', 'ok'); renderShopAdmin(v); }));
+  $('[data-lx]', sv).forEach((b) => b.onclick = once(b, async () => { if (!(await confirmBox('কিনবে না? নামটা তালিকা থেকে সরে যাবে।', 'সরান'))) return; await S().setOne('leads', b.dataset.lx, { st: 'no', stAt: Date.now(), done: true }); toast('সরানো হলো', 'ok'); renderShopAdmin(v); }));
   $$('[data-cf]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.cf); await S().setOne(o._col || 'orders', o.id, { confirmed: true, confirmedBy: C.adminName(), confirmedAt: Date.now() }); toast('নিশ্চিত — এখন কুরিয়ারে পাঠাতে পারেন', 'ok'); renderShopAdmin(v); }));
   $$('[data-nc]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.nc); await S().setOne(o._col || 'orders', o.id, { calls: (o.calls || 0) + 1, lastCall: Date.now() }); toast('লেখা হলো — পরে আবার চেষ্টা করুন', 'ok'); renderShopAdmin(v); }));
   $$('[data-cx]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.cx); const r = await askCancel(o); if (!r) return; await cancelOrder(o, r.reason, r.note); toast('বাতিল হয়েছে', 'ok'); renderShopAdmin(v); }));
