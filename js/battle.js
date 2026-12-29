@@ -52,6 +52,13 @@ export async function renderBattle(root, ctx, a, b) {
     await ctx.flush();
     const x = await ctx.S.battle({ do: 'pay', what });
     if (!x.ok && here()) shortScreen(root, ctx, x);
+    // a paid solo game: leaving it (another app, Google Lens, a screenshot) keeps the game going
+    // but loses its gem prize (js/fx.js asks for the prize only when this game stayed clean)
+    if (x.ok && here()) {
+      if (window.__soloWatch) window.__soloWatch.stop();
+      window.__soloAway = false;
+      window.__soloWatch = watchAway({ root, tail: 'তাই এই খেলার জেম পুরস্কার বাতিল হলো।', onAway: () => { window.__soloAway = true; window.__soloWatch.stop(); } });
+    }
     return x.ok && here();
   };
   try {

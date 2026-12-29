@@ -145,8 +145,8 @@ export function guardRun({ root, key, submit }) {
 }
 
 // a live game: leaving (or a screenshot key) costs the question on screen; `onAway` gives it up
-export function watchAway({ root, onAway }) {
-  return watch({ root, onAway: (k) => { toast(`⚠️ ${WHY[k] === WHY.reload ? WHY.hide : WHY[k]} তাই এই প্রশ্নটা বাতিল হলো।`, 'bad'); onAway(k); } });
+export function watchAway({ root, onAway, tail = 'তাই এই প্রশ্নটা বাতিল হলো।' }) {
+  return watch({ root, onAway: (k) => { toast(`⚠️ ${WHY[k] === WHY.reload ? WHY.hide : WHY[k]} ${tail}`, 'bad'); onAway(k); } });
 }
 
 // full screen keeps the status bar and other apps out of sight (Android, computer; an iPhone has none)

@@ -170,7 +170,9 @@ export function initFx(root, ctx) {
     }
     if (end.dataset.gems) { gemRain(Number(end.dataset.gems)); return; }
     // a solo game that was paid for: ask the server for the prize (once, and only up to the day's limit)
+    if (window.__soloWatch) { window.__soloWatch.stop(); window.__soloWatch = null; }
     if (!won || /#\/battle\/[a-z0-9]{8,}$/i.test(location.hash)) return;
+    if (window.__soloAway) { window.__soloAway = false; return; } // left the game while playing: no prize
     const out = await ctx().S.battle({ do: 'win' }).catch(() => null);
     if (out && out.gems && inGame()) {
       gemRain(out.gems);
