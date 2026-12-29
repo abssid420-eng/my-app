@@ -469,6 +469,8 @@ export async function renderHmOffer() {
     });
     if ($('#hBar')) $('#hBar').onclick = () => { an.hit('hmx_bar'); const f = lines.length ? ($('.hmo-form') || $('#hmoSum')) : $('#hmoPick'); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     if ($('#hBarDemo')) $('#hBarDemo').onclick = () => { an.hit('hmx_bar_demo'); pickDemo(); };
+    // a link with ?demo=1 (the ad's comment) opens the demo list as soon as the demo books have loaded
+    if (!window.__hmDemoAuto && /[?&]demo=1\b/.test(location.search + location.hash)) { window.__hmDemoAuto = 1; let n = 0; const go = () => { if (DEMO_BOOKS.some(([b]) => (P[vid(b, st.ver)] || {}).previewCount) || ++n > 25) { an.hit('hmx_link_demo'); pickDemo(); } else setTimeout(go, 300); }; setTimeout(go, 300); }
     if (!$('#hGo')) return;
     if (!window.__hmFormSeen && 'IntersectionObserver' in window) { const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { window.__hmFormSeen = 1; an.hit('hmf_form'); io.disconnect(); } }); io.observe($('.hmo-form')); }
     const keep = () => { st.f = { n: $('#hn').value, p: $('#hp').value, d: $('#hd').value, a: $('#ha').value }; save(); };
