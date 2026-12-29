@@ -2,6 +2,7 @@
 // (yesterday's wrong answers from 1v1 and squad rooms, once a day). The server keeps both:
 // functions/boss.js and functions/revenge.js, reached through the battle function.
 import { $, $$, esc, toBn, toast, questionHtml } from './ui.js';
+import { watchAway } from './exam-guard.js';
 
 const left = (ms) => { const h = Math.max(0, Math.floor((ms - Date.now()) / 3600000)); return h >= 24 ? `${toBn(Math.floor(h / 24))} দিন ${toBn(h % 24)} ঘণ্টা` : `${toBn(h)} ঘণ্টা`; };
 
@@ -61,9 +62,12 @@ export async function revengePage(root, ctx, here) {
     right = r.right;
     root.innerHTML = `<div class="rv-page"><div class="rv-bar"><span>REVENGE ${toBn(r.i + 1)}/${toBn(r.n)}</span><span>✅ ${toBn(r.right)}</span></div>
       <div class="card rv-q" id="rvQ">${questionHtml(r.q, { number: r.i + 1 })}</div></div>`;
-    $$('[data-opt]', root).forEach((b) => { b.onclick = async () => {
+    const w = watchAway({ root, onAway: () => { const fake = { dataset: { opt: '-1' } }; answer.call(fake); } });
+    async function answer() {
+      w.stop();
+      if (!here()) return;
       $$('[data-opt]', root).forEach((x) => { x.disabled = true; });
-      const pick = Number(b.dataset.opt);
+      const pick = Number(this.dataset.opt);
       try {
         const x = await ctx.S.battle({ do: 'revAnswer', i: r.i, pick });
         if (!here()) return;
@@ -74,7 +78,8 @@ export async function revengePage(root, ctx, here) {
         v = x;
         $('#rvNext').onclick = play;
       } catch (e) { toast(e.message, 'bad'); }
-    }; });
+    }
+    $$('[data-opt]', root).forEach((b) => { b.onclick = answer; });
   };
   const done = () => {
     const r = v.run || { n: 0, right };

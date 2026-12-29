@@ -5,6 +5,7 @@ const xp = require('./xp');
 const { charRules: chars } = require('./chars');
 
 const START = '2026-12-17'; // study before gems existed does not count
+const TEST_DAY = 5; // model tests that pay gems in one day
 const PACKS = [10, 20, 50, 100]; // taka
 const CHEST_EVERY = 3; // prize wins for one chest
 // looks only: nothing here makes a game easier
@@ -36,18 +37,22 @@ async function earn(db, uid, cfg) {
   const prog = raw.json ? JSON.parse(raw.json) : raw;
   const tries = (((await db.doc(`examLog/${uid}`).get()).data()) || {}).tries || [];
   const found = {};
+  const today = xp.dayOf(Date.now());
+  const yest = xp.dayOf(Date.now() - 86400000);
   for (const [d, n] of Object.entries(prog.good || {})) {
-    if (d < START) continue;
+    if (d < START || (d !== today && d !== yest) || !Number.isFinite(n)) continue;
     // answers given inside games do not count, or a game would pay for the next one
     const real = Math.max(0, n - ((prog.gm || {})[d] || 0));
     found[d] = { mcq: Math.min(cfg.gemDayCap, real * cfg.gemPerMcq), test: 0 };
   }
   const seen = new Set();
+  const perDay = {};
   for (const t of tries) {
     const d = xp.dayOf(t.at);
-    const k = `${d}|${t.key}|${t.mode}`;
-    if (d < START || seen.has(k) || !(t.n >= 10) || t.score / t.n < 0.3) continue;
-    seen.add(k); // the same test again on the same day gives nothing more
+    const k = `${d}|${t.key}`;
+    if (d < START || seen.has(k) || !((t.u ?? t.n) >= 10) || t.score / t.n < 0.3 || (perDay[d] || 0) >= TEST_DAY) continue;
+    seen.add(k); // the same chapter's test again on the same day gives nothing more
+    perDay[d] = (perDay[d] || 0) + 1;
     found[d] = found[d] || { mcq: 0, test: 0 };
     found[d].test += cfg.gemPerTest;
   }

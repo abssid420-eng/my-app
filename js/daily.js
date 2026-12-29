@@ -1,6 +1,7 @@
 // ডেইলি ৫: everyone's same five, once a day, with a score card to send to friends.
 import { $, $$, esc, toBn, toast, questionHtml } from './ui.js';
 import { sound } from './sound.js';
+import { watchAway } from './exam-guard.js';
 
 const squares = (marks) => `<div class="dy-sq">${marks.map((m) => `<i class="${m ? 'ok' : 'no'}"></i>`).join('')}</div>`;
 
@@ -17,7 +18,8 @@ export async function dailyFive(root, ctx, here) {
       const pick = await new Promise((done) => {
         root.innerHTML = `<div class="bt-game"><div class="bt-head"><b>ডেইলি ৫ · ${toBn(i + 1)}/${toBn(v.qs.length)}</b></div><div id="btQ">${questionHtml(v.qs[i])}</div></div>`;
         window.scrollTo(0, 0);
-        $$('#btQ .opt').forEach((b) => { b.onclick = () => { $$('#btQ .opt').forEach((x) => { x.disabled = true; }); b.classList.add('picked'); setTimeout(() => done(Number(b.dataset.opt)), 250); }; });
+        const w = watchAway({ root, onAway: () => { w.stop(); $$('#btQ .opt').forEach((x) => { x.disabled = true; }); done(-1); } });
+        $$('#btQ .opt').forEach((b) => { b.onclick = () => { w.stop(); $$('#btQ .opt').forEach((x) => { x.disabled = true; }); b.classList.add('picked'); setTimeout(() => done(Number(b.dataset.opt)), 250); }; });
       });
       if (!here()) return;
       picks.push(pick);

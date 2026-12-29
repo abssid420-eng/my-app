@@ -7,6 +7,7 @@ import { qText, qOpt, qExpl, qKey, loadKatex, hasTex } from './course-extra.js';
 import { ring } from './course-room.js';
 import { countAnswer, countExam } from './student-plus.js';
 import { hooks, asBankQ } from './hooks.js';
+import { guardRun } from './exam-guard.js';
 
 const LBL = 'কখগঘ';
 const mmss = (s) => `${toBn(Math.floor(s / 60))}:${toBn(String(Math.floor(s % 60)).padStart(2, '0'))}`;
@@ -56,7 +57,8 @@ export async function renderQuiz(el, env) {
     if (!st.pick) st.pick = qs.map(() => -1);
     let over = false; let timerId = null; const shown = new Set();
     const persist = () => { if (exam && !over) localStorage.setItem(saveKey, JSON.stringify({ pick: st.pick, flag: [...st.flag], cur: st.cur, t0: st.t0, end: st.end })); };
-    const stopAll = () => { clearTimeout(timerId); document.removeEventListener('keydown', onKey); document.body.classList.remove('qz-on'); };
+    let guard = null;
+    const stopAll = () => { if (guard) guard.stop(); clearTimeout(timerId); document.removeEventListener('keydown', onKey); document.body.classList.remove('qz-on'); };
 
     const bar = () => $('.topbar');
     const draw = () => {
@@ -122,7 +124,7 @@ export async function renderQuiz(el, env) {
         const left = idx.filter((i) => st.pick[i] < 0).length;
         if (left && !(await confirmBox(`${toBn(left)}টি প্রশ্ন বাকি। তবুও ${exam ? 'জমা' : 'শেষ'} করবে?`, exam ? 'জমা দাও' : 'শেষ করো', 'না'))) return;
       }
-      over = true; stopAll(); localStorage.removeItem(saveKey);
+      over = true; stopAll(); if (guard) guard.done(); localStorage.removeItem(saveKey);
       const pick = idx.map((i) => st.pick[i]); const list = idx.map((i) => qs[i]);
       const right = list.filter((q, i) => pick[i] === q.a).length;
       const wrong = pick.filter((p, i) => p >= 0 && p !== list[i].a).length;
@@ -179,6 +181,7 @@ export async function renderQuiz(el, env) {
     // resumed exams keep the clock they started with; a late one is handed in at once
     if (late) { over = false; submit(true); return; }
     draw();
+    if (exam) guard = guardRun({ root: el, key: `qz_${l.id}_${st.t0}`, submit: () => submit(true) });
     clock();
   }
 }

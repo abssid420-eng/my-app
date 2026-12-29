@@ -428,7 +428,8 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
         t.update(ref, { players: b.players });
         return { ok: true };
       }
-      const spent = Math.max(0, Date.now() - me.mark);
+      const early = Date.now() < me.mark - 400;
+      const spent = early ? b.sec * 1000 : Math.max(0, Date.now() - me.mark);
       const late = spent > (b.sec + 5 + (me.more === i || me.more2 === i ? 10 : 0)) * 1000;
       const pick = !late && Number.isInteger(d.pick) && d.pick >= 0 && d.pick < q.opts.length ? d.pick : -1;
       const ms = Math.min(spent, b.sec * 1000);

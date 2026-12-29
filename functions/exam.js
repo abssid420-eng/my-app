@@ -57,7 +57,7 @@ exports.verifyExam = onCall({ region: 'asia-south1', maxInstances: 3 }, async (r
   const ref = db.doc(`examLog/${uid}`);
   await db.runTransaction(async (t) => {
     const tries = (((await t.get(ref)).data()) || {}).tries || [];
-    t.set(ref, { tries: [{ key, mode: String(d.mode || '').slice(0, 20), score, n, at: Date.now() }, ...tries].slice(0, KEEP) });
+    t.set(ref, { tries: [{ key, mode: String(d.mode || '').slice(0, 20), score, n, u: seen.size, at: Date.now() }, ...tries].slice(0, KEEP) });
   });
   return { score, n };
 });

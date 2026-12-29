@@ -5,6 +5,7 @@ import { $, $$, esc, toBn, toast, ic, questionHtml } from './ui.js';
 import { pickChapter } from './game-lobby.js';
 import { sound } from './sound.js';
 import { fillPics, chAttr } from './chars.js';
+import { watchAway } from './exam-guard.js';
 
 const TEAM = { A: 'BLUE TEAM', B: 'RED TEAM' };
 const SIZES = [10, 20, 30, 50, 100];
@@ -240,7 +241,7 @@ async function room(root, ctx, id, here0, first) {
     $('#sqQuit').onclick = async () => { if (!window.confirm('খেলা ছেড়ে দেবে? দেওয়া জেম ফেরত আসবে না।')) return; await act({ do: 'roomLeave' }); stop(); ctx.go('#/battle/squad'); };
     const holdEnd = q ? Date.now() + q.left : 0;
     tick = setInterval(() => {
-      if (!here() || !$('#sqClock')) { clearInterval(tick); return; }
+      if (!here() || !$('#sqClock')) { clearInterval(tick); if (window.__sqAway) window.__sqAway.stop(); return; }
       const left = pub.endAt - Date.now();
       $('#sqClock').textContent = clock(left);
       $('#sqClock').classList.toggle('low', left < 30000);
@@ -252,9 +253,12 @@ async function room(root, ctx, id, here0, first) {
     if (!q) { const t2 = setInterval(() => { if (!here() || shown !== key) { clearInterval(t2); return; } act({ do: 'roomNext' }); }, 4000); }
     if (!q) return;
     let sent = false;
+    // leaving the room's screen gives the question in hand back (skipped), so a look-up gains nothing
+    const w = watchAway({ root, onAway: async () => { w.stop(); if (sent) return; sent = true; await act({ do: 'roomSkip', i: q.i }); } });
     $$('#sqQ .opt').forEach((x) => { x.onclick = async () => {
       if (sent) return;
       sent = true;
+      w.stop();
       const pick = Number(x.dataset.opt);
       $$('#sqQ .opt').forEach((y) => { y.disabled = true; });
       x.classList.add('picked');
@@ -268,7 +272,8 @@ async function room(root, ctx, id, here0, first) {
         got(v); shown = ''; paint();
       } catch (e) { toast(e.message, 'bad'); sent = false; $$('#sqQ .opt').forEach((y) => { y.disabled = false; }); }
     }; });
-    $('#sqSkip').onclick = async () => { if (sent) return; sent = true; await act({ do: 'roomSkip', i: q.i }); };
+    window.__sqAway = w;
+    $('#sqSkip').onclick = async () => { if (sent) return; sent = true; w.stop(); await act({ do: 'roomSkip', i: q.i }); };
   }
 
   // ---- the end: booyah, gems and the full report ----

@@ -1,6 +1,7 @@
 // The free weekly exam (server: functions/weekly.js): start, answer against the clock, see the merit list.
 import { $, $$, esc, toBn, toast, confirmBox, once, ic, icon, fmtDate, fmtTime, questionHtml } from './ui.js';
 import { shareWeek } from './extras.js';
+import { guardRun, full } from './exam-guard.js';
 
 const day = (week) => fmtDate(new Date(`${week}T09:00:00`).getTime());
 const mins = (s) => `${toBn(Math.floor(s / 60))} মি. ${toBn(s % 60)} সে.`;
@@ -66,6 +67,7 @@ export async function renderWeekly(root, { S, level, save, prog }) {
     ${open && (eligible || r.started) ? `<button type="button" class="btn block big" id="wkGo">${ic('play')} ${r.started ? 'পরীক্ষায় ফিরে যাও' : 'পরীক্ষা শুরু করো'}</button>` : eligible ? '' : '<a class="btn block big" href="#/">প্র্যাকটিস করো</a>'}`;
   const go = $('#wkGo');
   if (go) go.onclick = once(go, async () => {
+    full();
     try { const s = await S.weekly({ level, do: 'start' }); if (s.done) show(s); else exam(root, { S, level, s, show }); } catch (e) { toast(e.message, 'bad'); }
   });
 }
@@ -86,20 +88,23 @@ function exam(root, { S, level, s, show }) {
   });
   let sent = false;
   let timer = 0;
+  let guard = null;
   const send = async () => {
     if (sent) return;
     sent = true;
     clearInterval(timer);
+    if (guard) guard.done();
     try { show(await S.weekly({ level, do: 'submit', picks: picks.map((p, i) => (p >= 0 ? s.questions[i].opts[p] : null)) })); } catch (e) { sent = false; toast(e.message, 'bad'); }
   };
   const tick = () => {
     const el = $('#wkT');
-    if (!el) { clearInterval(timer); return; } // left the page: the start time is kept on the server
+    if (!el) { clearInterval(timer); if (guard) guard.stop(); return; } // left the page: the start time is kept on the server
     const left = Math.max(0, (s.end - Date.now()) / 1000);
     el.textContent = fmtTime(left);
     el.classList.toggle('low', left < 60);
     if (!left) send();
   };
+  guard = guardRun({ root, key: `wk_${level}_${s.end}`, submit: () => send() });
   timer = setInterval(tick, 500);
   tick();
   $('#wkEnd').onclick = async () => { const open = picks.filter((p) => p < 0).length; if (await confirmBox(open ? `${toBn(open)}টি বাকি আছে। তবুও জমা দেবে?` : 'উত্তর জমা দেবে?', 'জমা দাও', 'না')) send(); };

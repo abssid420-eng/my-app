@@ -229,7 +229,7 @@ async function finish(db, id, ctx, force = false) {
   const res = room.result;
   const bonus = {};
   for (const [uid, p] of Object.entries(room.players)) {
-    const n = res.gain[uid] || 0;
+    const n0 = res.gain[uid] || 0;
     const staff = (await db.doc(`admins/${uid}`).get()).exists;
     let first = true;
     if (ctx.cfg.onGems && !staff) {
@@ -238,6 +238,11 @@ async function finish(db, id, ctx, force = false) {
         g.rp = g.rp || [];
         if (g.rp.includes(id)) { first = false; return false; }
         g.rp = [id, ...g.rp].slice(0, 30);
+        const today = xp.dayOf(Date.now());
+        if (!g.roomDay || g.roomDay.d !== today) g.roomDay = { d: today, n: 0 };
+        const cap = Number(ctx.cfg.gemRoomCap) > 0 ? Number(ctx.cfg.gemRoomCap) : 60;
+        const n = Math.max(0, Math.min(n0, cap - g.roomDay.n)); // worked out inside, so a retried step is not cut twice
+        g.roomDay.n += n;
         if (n) { g.spent -= n; g.log = [{ at: Date.now(), amount: n, what: 'স্কোয়াড রুমের জেম' }, ...(g.log || [])].slice(0, 30); }
         const won = n;
         const extra = Math.round((won * pct) / 100) + (p.supGems || 0);
@@ -251,7 +256,7 @@ async function finish(db, id, ctx, force = false) {
       });
       first = r.out === true;
     }
-    if (first && !staff) await addStats(db, uid, p.name, n, res.winner === p.team).catch(() => {});
+    if (first && !staff) await addStats(db, uid, p.name, n0, res.winner === p.team).catch(() => {});
     // the right answers hit the week's boss; this player's wrong ones come back tomorrow (revenge round)
     if (first && !staff) {
       await boss.hit(db, uid, p.name, String(room.key).split('_')[0], p.ok || 0);

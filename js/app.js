@@ -69,6 +69,7 @@ import {
 import { hooks } from './hooks.js';
 import { followVersion as langFollow } from './i18n.js';
 import { initOpens, ensureOpen, setOpenCap, todayLeft } from './opens.js';
+import { guardExam, full as examFull, OUT_LIMIT, setMark } from './exam-guard.js';
 
 initTheme();
 const root = $('#root');
@@ -301,6 +302,7 @@ if (/^#\/hm(\?|$)/.test(location.hash)) import('./hm-offer.js').then((m) => m.re
     }
     pixel.initPixel(settings && settings.metaPixel, { am: !!(settings && settings.pxAM) });
     pixel.setUser({ phone: profile.phone, name: profile.name, uid: u.uid });
+    setMark(`${profile.name || ''} · ${profile.phone || (String(u.email || '').endsWith(PHONE_DOMAIN) ? u.email.split('@')[0] : String(u.uid).slice(0, 8))}`); // the faint name on tests and games
     trust.setTrust(S, settings);
     // logged out or switched account while this was loading: the newer login takes over
     if (!user || user.uid !== u.uid || !profile) return;
@@ -2028,8 +2030,9 @@ async function startExam(key, mode) {
   const lock = lockedBy(key);
   if (lock) return toast('আগে চলমান অধ্যায়টি শেষ করো', 'bad');
   const m = EXAM(mode);
-  const ok = await confirmBox(`<b>${m.name}</b><br>${toBn(m.questions)}টি প্রশ্ন, সময় ${toBn(m.minutes)} মিনিট।<br>শুরু করলে সময় চলতে থাকবে। প্রস্তুত?`, 'শুরু করো', 'পরে');
+  const ok = await confirmBox(`<b>${m.name}</b><br>${toBn(m.questions)}টি প্রশ্ন, সময় ${toBn(m.minutes)} মিনিট।<br>শুরু করলে সময় চলতে থাকবে।<div class="eg-rules"><b>টেস্টের নিয়ম</b><span>📵 টেস্ট চলার সময় অন্য অ্যাপ, ট্যাব বা হোম স্ক্রিনে গেলে প্রথমবার সতর্কবার্তা, দ্বিতীয়বার টেস্ট নিজে থেকে জমা হবে।</span><span>🔄 পাতা বন্ধ বা রিলোড করলেও বাইরে যাওয়া ধরা হবে; সময় থামবে না।</span><span>🔍 Google Lens, Circle to Search বা অন্য কোনো সার্চ চালু করলেও বাইরে যাওয়া ধরা হবে।</span><span>📸 স্ক্রিনশট, কপি আর প্রিন্ট বন্ধ; পাতায় তোমার নাম-নম্বর থাকে।</span></div>প্রস্তুত?`, 'শুরু করো', 'পরে');
   if (!ok) return;
+  examFull();
   let all;
   try { all = await getQs(key); } catch (e) { return toast('প্রশ্ন আনা যায়নি: ' + e.message, 'bad'); }
   if (!all.length) return toast('এই অধ্যায়ে প্রশ্ন নেই', 'bad');
@@ -2089,6 +2092,8 @@ async function renderExam(key, mode) {
 
   let timer = null;
   const tick = () => {
+    if (state.seen && Date.now() < state.seen - 5000) { state.end -= state.seen - Date.now(); persist(); }
+    state.seen = Date.now();
     const left = (state.end - Date.now()) / 1000;
     const el = $('#tm');
     if (!el) { clearInterval(timer); return; }
@@ -2106,6 +2111,7 @@ async function renderExam(key, mode) {
   };
 
   let submitted = false;
+  let guard = null;
   const submit = async (auto = false) => {
     if (submitted) return;
     if (!auto) {
@@ -2115,11 +2121,13 @@ async function renderExam(key, mode) {
     }
     submitted = true;
     clearInterval(timer);
+    if (guard) guard.stop();
     leaveGuard = null;
     finishExam(key, mode, qs, state);
   };
   $('#submit').onclick = () => submit(false);
-  leaveGuard = () => clearInterval(timer);
+  guard = guardExam({ root, state, persist, submit: (a) => submit(a) });
+  leaveGuard = () => { clearInterval(timer); guard.stop(); };
   timer = setInterval(tick, 500);
   tick();
 }
@@ -2146,7 +2154,7 @@ function finishExam(key, mode, qs, state) {
   e.n++;
   e.last = score;
   e.best = Math.max(e.best, score);
-  e.hist = [{ s: score, n: qs.length, at: Date.now(), d: Math.round(dur / 1000) }, ...(e.hist || [])].slice(0, 30);
+  e.hist = [{ s: score, n: qs.length, at: Date.now(), d: Math.round(dur / 1000), ...(state.out ? { o: state.out } : {}) }, ...(e.hist || [])].slice(0, 30);
   prog.tot.t++;
   // the server works the marks out again from the question bank; the guardian report uses those
   if (S.verifyExam) S.verifyExam({ key, mode, answers: qs.map((q, i) => ({ id: q.id, pick: state.picks[i] >= 0 ? q.opts[state.picks[i]] : null })) }).catch(() => {});
@@ -2205,6 +2213,7 @@ function renderResult(key, mode, qs, state, score, { wasPassed, passedNow, dur }
   root.innerHTML = `
     <div class="card" style="text-align:center">
       <div class="score-ring" style="background:conic-gradient(${color} ${pct}%, var(--line) 0)"><div class="in"><div><b>${toBn(score)}</b><div class="muted small">/${toBn(qs.length)}</div></div></div></div>
+      ${state.out ? `<div class="eg-note">⚠️ টেস্ট চলার সময় ${toBn(state.out)} বার বাইরে গিয়েছিলে${state.forced ? ` — ${toBn(OUT_LIMIT)} বার হওয়ায় টেস্ট নিজে থেকে জমা হয়েছে` : ''}। পরের বার পুরো সময় পাতায় থেকো।</div>` : ''}
       <div class="result-msg">${msg}</div>
       <div class="stats">
         <div class="stat"><b style="color:var(--ok)">${toBn(score)}</b><span>সঠিক</span></div>

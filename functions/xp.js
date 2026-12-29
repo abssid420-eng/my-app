@@ -74,6 +74,7 @@ const DEFAULTS = {
   gemWinSolo: 3, // prize for winning a game played alone (less than it costs)
   gemWinDuel: 8, // prize for winning a ranked 1v1
   gemWinCap: 30, // most prize gems in a day
+  gemRoomCap: 60, // most squad-room gems in a day (Orbit gives them; no one stakes)
   battleQ: 10, // questions in a match
   battleSec: 20, // seconds for each
   battleRanked: 10, // matches a day that move the rank

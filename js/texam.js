@@ -2,6 +2,7 @@
 // part answered on paper (photos of the answer script are sent), and the result — MCQ at once,
 // the written part after the teacher marks it.
 import { celebrateOnce } from './celebrate.js';
+import { guardExam } from './exam-guard.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, questionHtml, ic, icon, fmtTime, fmtDate, compressImage, savingText, stimLayout, spreadTopics, optionOrder, permuteOpts } from './ui.js';
 
 let C = null; // { S, user, profile, root, go, setTop, setLeave }
@@ -128,6 +129,7 @@ export async function renderTexRun(id) {
   });
   let timer = null;
   let sent = false;
+  let guard = null;
   const submit = async (auto) => {
     if (sent) return;
     if (!auto) {
@@ -138,6 +140,7 @@ export async function renderTexRun(id) {
     }
     sent = true;
     clearInterval(timer);
+    if (guard) guard.stop();
     C.setLeave(null);
     $('#submit').disabled = true;
     $('#submit').innerHTML = 'জমা হচ্ছে…';
@@ -154,7 +157,8 @@ export async function renderTexRun(id) {
   };
   timer = setInterval(tick, 500);
   tick();
-  C.setLeave(() => clearInterval(timer));
+  guard = guardExam({ root: C.root, state, persist, submit: (a) => submit(a) });
+  C.setLeave(() => { clearInterval(timer); guard.stop(); });
   $('#submit').onclick = () => submit(false);
 }
 

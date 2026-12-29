@@ -18,6 +18,7 @@ import { squad } from './squad.js';
 import { charPage, fillPics } from './chars.js';
 import { wbossPage, revengePage } from './worldboss.js';
 import { leaguePage } from './league.js';
+import { watchAway } from './exam-guard.js';
 
 const REACT = ['ভালো খেলেছ 👏', 'আবার হবে? 🔁', 'দারুণ 🔥', 'কাছাকাছি ছিল 😅'];
 let run = 0; // a new screen stops the timers of the old one
@@ -220,10 +221,12 @@ async function question(root, ctx, v, here) {
   const began = Date.now();
   let sent = false;
   let timer = 0;
+  let away = null;
   const answer = async (pick) => {
     if (sent) return;
     sent = true;
     clearInterval(timer);
+    if (away) away.stop();
     $$('#btQ .opt').forEach((b) => { b.disabled = true; if (Number(b.dataset.opt) === pick) b.classList.add('picked'); });
     let out;
     try { out = await ctx.S.battle({ do: 'answer', id: v.id, i, pick, sure: $('#btSure').checked }); } catch (e) {
@@ -272,8 +275,9 @@ async function question(root, ctx, v, here) {
     $('#btMore').disabled = true;
     try { await ctx.S.battle({ do: 'more', id: v.id, i }); limit += 10; v.me.more = true; } catch (e) { toast(e.message, 'bad'); }
   };
+  away = watchAway({ root, onAway: () => answer(-1) });
   timer = setInterval(() => {
-    if (!here() || !$('#btTime')) { clearInterval(timer); return; }
+    if (!here() || !$('#btTime')) { clearInterval(timer); away.stop(); return; }
     const left = limit - (Date.now() - began) / 1000;
     $('#btTime').style.width = `${Math.max(0, Math.min(100, (left / v.sec) * 100))}%`;
     $('#btTime').classList.toggle('low', left < 6);

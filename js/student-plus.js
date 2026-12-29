@@ -9,6 +9,7 @@ import { $, $$, esc, toBn, toast, modal, confirmBox, fmtTime, fmtDate, questionH
 import { payDirect, finishDirect, canPayDirect } from './directpay.js';
 import { agreeHtml, agreed, bindAgree } from './agree.js';
 import { showReceipt } from './invoice.js';
+import { guardExam } from './exam-guard.js';
 
 let C = null; // context from app.js (getters)
 let wallet = null;
@@ -532,7 +533,9 @@ export async function renderEventExam(id) {
     el.classList.toggle('low', left < 60);
     if (left <= 0) { clearInterval(timer); submit(true); }
   }, 500);
-  C.setLeave(() => clearInterval(timer));
+  let guard = null;
+  C.setLeave(() => { clearInterval(timer); if (guard) guard.stop(); });
+  guard = guardExam({ root: C.root, state, persist, submit: (a) => setTimeout(() => submit(a)) });
   const submit = async (auto) => {
     if (done) return;
     if (!auto) {
@@ -541,6 +544,7 @@ export async function renderEventExam(id) {
     }
     done = true;
     clearInterval(timer);
+    if (guard) guard.stop();
     C.setLeave(null);
     const score = qs.reduce((a, q, i) => a + (state.picks[i] === q.ans ? 1 : 0), 0);
     const ms = Math.min(Date.now(), state.end) - state.start;
