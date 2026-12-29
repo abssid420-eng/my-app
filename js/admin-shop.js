@@ -6,6 +6,7 @@ import { redxSettings, redxSend, redxStatus, rxConfig, RX_NAME } from './redx.js
 import { WEEK, DURS, durName, hhmm, subjList, tutorProfileHtml, bindTutorProfile } from './shop.js';
 import * as books from './admin-books.js';
 import * as fraud from './fraud.js';
+import { feeFor } from './coupon.js';
 
 let C = null; // { S, user, role, adminName, cur }
 export const setShopAdminCtx = (ctx) => { C = ctx; };
@@ -350,6 +351,18 @@ export async function renderShopAdmin(v) {
   const lastOrd = {}; for (const o of list) { const k = pkey(o.phone); if ((o.createdAt || 0) > (lastOrd[k] || 0)) lastOrd[k] = o.createdAt || 0; }
   const leads = packOnly ? [] : (await S().list('leads').catch(() => [])).filter((l) => !l.done && l.st !== 'no' && Date.now() - (l.at || 0) < 60 * 864e5 && (lastOrd[pkey(l.phone)] || 0) < (l.at || 0) - 3600e3).sort((a, b) => (b.at || 0) - (a.at || 0));
   const LST = { na: 'ফোন ধরেনি', later: 'পরে কিনবে' };
+  const effP = (x) => (x.salePrice > 0 && (x.saleFrom || 0) <= Date.now() && Date.now() < (x.saleUntil || 0) ? x.salePrice : x.price);
+  const leadItems = (l) => {
+    let rest = String(l.title || ''); const items = [];
+    for (const x of prodList.filter((q) => q.published && !q.demo && q.title).sort((a, b) => b.title.length - a.title.length)) {
+      if (!rest.includes(x.title)) continue;
+      rest = rest.replace(x.title, ''); items.push({ id: x.id, title: x.title, qty: 1, price: effP(x) });
+    }
+    if (!items.length || items.length > 4 || rest.replace(/[\s,]/g, '')) return null;
+    items.sort((a, b) => (/^gift-/.test(a.id) ? 1 : 0) - (/^gift-/.test(b.id) ? 1 : 0)); // a gift comes after its course
+    return items;
+  };
+  const appCfg = await S().getAppSettings().catch(() => ({}));
   // does the buyer of each running order have an account? (decides: days by themselves, or a code)
   const prodList = await S().list('products').catch(() => []);
   const hasAcc = new Set();
@@ -382,10 +395,10 @@ export async function renderShopAdmin(v) {
         <div class="od-who"><b>${esc(o.name)}</b><span><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> ${fcSpot(o)} · ${esc(o.district || '')}</span><small>${esc(o.title || '')} · <b>${fmtTk(o.total)}</b> · ${fmtDate(o.createdAt)}${o.calls ? ` · <span class="bad-text">📵 ${toBn(o.calls)} বার ধরেনি</span>` : ''}</small></div>
         <div class="od-acts"><a class="od-ib" href="tel:${esc(o.phone)}" title="ফোন">📞</a><a class="od-ib" target="_blank" rel="noopener" title="WhatsApp" href="https://wa.me/88${esc(String(o.phone).replace(/^\+?88/, ''))}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। আপনার অর্ডার "${o.title}" (মোট ${o.total} টাকা, ক্যাশ অন ডেলিভারি) নিশ্চিত করতে চাইছি — ঠিক থাকলে "হ্যাঁ" লিখুন।`)}">🟢</a><button class="btn small ok" data-cf="${esc(o.id)}">${ic('check')} নিশ্চিত</button><button class="btn small ghost" data-nc="${esc(o.id)}">ধরেনি</button><button class="od-ib bad" data-cx="${esc(o.id)}" title="বাতিল">✕</button></div></div>`).join('')}` : '<p class="od-hint" style="margin:0">ফোনে নিশ্চিত করা বন্ধ — নতুন অর্ডার সরাসরি কুরিয়ারে পাঠানো যাবে।</p>'}</section>` : ''}
     ${leads.length ? `<section class="od-panel od-calls od-leads"><div class="od-ph"><h3>📝 নম্বর দিয়েছে, অর্ডার দেয়নি <em>${toBn(leads.length)}</em></h3></div>
-      <p class="od-hint">অফার পাতার ফর্মে নাম-নম্বর লিখেছে কিন্তু অর্ডার চাপেনি। ফোন করুন; রাজি হলে <b>অর্ডার বানান</b> চাপুন — অফার পাতা তার নাম, নম্বর আর ঠিকানা বসিয়ে খুলবে। প্যাকেজ বেছে অর্ডার দিলে সেটা "নিশ্চিত" হয়ে এই পাতার কুরিয়ারের তালিকায় চলে আসবে, সাধারণ অর্ডারের মতোই Steadfast-এ পাঠাবেন।</p>
+      <p class="od-hint">অফার পাতার ফর্মে নাম-নম্বর লিখেছে কিন্তু অর্ডার চাপেনি। ফোন করুন; রাজি হলে <b>কুরিয়ারে পাঠান</b> চাপুন — ঠিকানা আর দাম একবার দেখে নিলেই অর্ডার তৈরি হয়ে সরাসরি Steadfast-এ চলে যাবে।</p>
       ${leads.map((l) => `<div class="od-call"><i class="od-av">${initial(l.name)}</i>
         <div class="od-who"><b>${esc(l.name || '—')}</b><span><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a> ${fcSpot(l)}${l.dist ? ` · ${esc(l.dist)}` : ''}</span><small>${esc(l.title || '')}${l.value ? ` · <b>${fmtTk(l.value)}</b>` : ''} · ${fmtDate(l.at)}${LST[l.st] ? ` · <span class="bad-text">${LST[l.st]}</span>` : ''}</small>${l.addr ? `<small>📍 ${esc(l.addr)}</small>` : ''}</div>
-        <div class="od-acts"><a class="od-ib" href="tel:${esc(l.phone)}" title="ফোন">📞</a><a class="od-ib" target="_blank" rel="noopener" title="WhatsApp" href="https://wa.me/88${esc(l.phone)}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। আপনি "${l.title || 'আমাদের বই'}" নিতে চেয়েছিলেন — অর্ডারটা কি করে দেব?`)}">🟢</a>${(l.src || '') === 'hm-offer' ? `<a class="btn small ok" target="_blank" rel="noopener" data-lo="1" href="/hm?lead=${esc(l.phone)}">📦 অর্ডার বানান</a>` : ''}<button class="btn small ghost" data-lna="${esc(l.phone)}">ধরেনি</button><button class="od-ib bad" data-lx="${esc(l.phone)}" title="কিনবে না — তালিকা থেকে সরান">✕</button></div></div>`).join('')}</section>` : ''}
+        <div class="od-acts"><a class="od-ib" href="tel:${esc(l.phone)}" title="ফোন">📞</a><a class="od-ib" target="_blank" rel="noopener" title="WhatsApp" href="https://wa.me/88${esc(l.phone)}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। আপনি "${l.title || 'আমাদের বই'}" নিতে চেয়েছিলেন — অর্ডারটা কি করে দেব?`)}">🟢</a>${sf && leadItems(l) ? `<button class="btn small ok" data-lsf="${esc(l.phone)}">${ic('send')} কুরিয়ারে পাঠান</button>` : (l.src || '') === 'hm-offer' ? `<a class="btn small ok" target="_blank" rel="noopener" data-lo="1" href="/hm?lead=${esc(l.phone)}">📦 অর্ডার বানান</a>` : ''}<button class="btn small ghost" data-lna="${esc(l.phone)}">ধরেনি</button><button class="od-ib bad" data-lx="${esc(l.phone)}" title="কিনবে না — তালিকা থেকে সরান">✕</button></div></div>`).join('')}</section>` : ''}
     <section class="od-panel od-courier">
       <div class="od-cr"><span class="od-cr-n">${ic('send')} <b>Steadfast</b> ${sf ? '<span class="chip ok">যুক্ত</span>' : '<span class="chip warn">যুক্ত নয়</span>'}</span>
         <span class="od-cr-a">${sf && toSend.length ? `<button class="btn small" id="sfAll">${ic('send')} সব নতুন (${toBn(toSend.length)}) পাঠান</button>` : ''}${(sf || rx) && onWay.length ? `<button class="btn small ghost" id="sfSync">${ic('refresh')} অবস্থা আনুন (${toBn(onWay.length)})</button>` : ''}<button class="btn small ghost" id="sfSet">${ic('sliders')} ${sf ? 'সেটিংস' : 'যুক্ত করুন'}</button></span>
@@ -471,12 +484,51 @@ export async function renderShopAdmin(v) {
   if ($('#cfOn', sv)) $('#cfOn', sv).onchange = async (e) => { await S().saveAppSettings({ codConfirm: e.target.checked }); toast('সেভ হয়েছে', 'ok'); renderShopAdmin(v); };
   const byId = (id) => list.find((x) => x.id === id);
   // back from the offer page after making the order: the page draws itself again with the new order
-  $('[data-lo]', sv).forEach((a) => a.addEventListener('click', () => {
+  $$('[data-lo]', sv).forEach((a) => a.addEventListener('click', () => {
     const back = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', back); if (sv.isConnected) renderShopAdmin(v); };
     setTimeout(() => document.addEventListener('visibilitychange', back), 500);
   }));
-  $('[data-lna]', sv).forEach((b) => b.onclick = once(b, async () => { await S().setOne('leads', b.dataset.lna, { st: 'na', stAt: Date.now() }); toast('লেখা হলো — পরে আবার চেষ্টা করুন', 'ok'); renderShopAdmin(v); }));
-  $('[data-lx]', sv).forEach((b) => b.onclick = once(b, async () => { if (!(await confirmBox('কিনবে না? নামটা তালিকা থেকে সরে যাবে।', 'সরান'))) return; await S().setOne('leads', b.dataset.lx, { st: 'no', stAt: Date.now(), done: true }); toast('সরানো হলো', 'ok'); renderShopAdmin(v); }));
+  // agreed on the phone: the order is made from what they picked (prices checked by the database), marked
+  // confirmed, and handed to Steadfast in one go
+  $$('[data-lsf]', sv).forEach((b) => b.onclick = () => {
+    const l = leads.find((x) => x.phone === b.dataset.lsf); const items = leadItems(l);
+    if (!l || !items) return;
+    const sub = items.reduce((a, x) => a + x.price, 0);
+    const feeOf = (dist) => (items[1] && /^gift-/.test(items[1].id) ? 0 : feeFor(sub, appCfg, 'cod', dist));
+    const md = modal(`<h2>🚚 Steadfast-এ পাঠান</h2>
+      <p class="small muted">ফোনে যা বলেছে মিলিয়ে নিন; দরকার হলে ঠিক করুন।</p>
+      <label class="field"><span>নাম</span><input class="input" id="lfN" maxlength="80" value="${esc(l.name || '')}"></label>
+      <label class="field"><span>মোবাইল</span><input class="input" value="${esc(l.phone)}" disabled></label>
+      <label class="field"><span>জেলা</span><input class="input" id="lfD" maxlength="60" value="${esc(l.dist || '')}"></label>
+      <label class="field"><span>পূর্ণ ঠিকানা</span><textarea class="input" id="lfA" rows="3" maxlength="300">${esc(l.addr || '')}</textarea></label>
+      <div class="txrow"><span>${items.map((x) => esc(x.title)).join('<br>')}</span><b>${fmtTk(sub)}</b></div>
+      <div class="txrow"><span>ডেলিভারি চার্জ</span><b id="lfF"></b></div>
+      <div class="txrow"><span><b>ক্যাশ অন ডেলিভারি — মোট</b></span><b id="lfT"></b></div>
+      <div class="row-between" style="margin-top:12px"><button class="btn ghost" id="lfX">থাক</button><button class="btn ok" id="lfGo">${ic('send')} অর্ডার করে Steadfast-এ পাঠান</button></div>`);
+    const showT = () => { const f = feeOf($('#lfD', md.el).value.trim()); $('#lfF', md.el).textContent = f ? fmtTk(f) : 'ফ্রি'; $('#lfT', md.el).textContent = fmtTk(sub + f); };
+    showT(); $('#lfD', md.el).oninput = showT;
+    $('#lfX', md.el).onclick = () => md.close();
+    $('#lfGo', md.el).onclick = once($('#lfGo', md.el), async () => {
+      const name = $('#lfN', md.el).value.trim(); const district = $('#lfD', md.el).value.trim(); const address = $('#lfA', md.el).value.trim();
+      if (!name || !district || address.length < 8) return toast('নাম, জেলা আর পূর্ণ ঠিকানা দিন', 'bad');
+      const fee = feeOf(district);
+      const title = items.length > 1 ? `${items[0].title} + আরও ${toBn(items.length - 1)}টি` : items[0].title;
+      const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const code = 'OA' + Array.from(crypto.getRandomValues(new Uint8Array(7)), (x) => A[x % A.length]).join('');
+      const id = S().newId('guestOrders');
+      const data = { name, phone: l.phone, district, address, items, title, qty: items.length, subtotal: sub, delivery: fee, total: sub + fee, payment: 'cod', status: 'new', guest: true, src: String(l.src || 'hm-offer').slice(0, 40), code, ch: 'call' };
+      try {
+        await S().createWithLocks({ create: [{ col: 'guestOrders', id, data }, { col: 'track', id: code, data: { title, status: 'new', p2: l.phone.slice(-2), total: sub + fee } }] });
+      } catch (e) { return toast('অর্ডার তৈরি হলো না: ' + e.message, 'bad'); }
+      await S().setOne('guestOrders', id, { confirmed: true, confirmedBy: C.adminName(), confirmedAt: Date.now() });
+      await S().setOne('leads', l.phone, { done: true, stAt: Date.now() }).catch(() => {});
+      try { await sendToSteadfast(sf, { ...data, id, _col: 'guestOrders' }); toast(`অর্ডার ${code} তৈরি হয়ে Steadfast-এ চলে গেছে`, 'ok'); }
+      catch (e) { toast(`অর্ডার ${code} তৈরি হয়েছে, কিন্তু Steadfast-এ যায়নি: ${e.message} — নিচের অর্ডারের তালিকা থেকে আবার পাঠান`, 'bad'); }
+      md.close(); renderShopAdmin(v);
+    });
+  });
+  $$('[data-lna]', sv).forEach((b) => b.onclick = once(b, async () => { await S().setOne('leads', b.dataset.lna, { st: 'na', stAt: Date.now() }); toast('লেখা হলো — পরে আবার চেষ্টা করুন', 'ok'); renderShopAdmin(v); }));
+  $$('[data-lx]', sv).forEach((b) => b.onclick = once(b, async () => { if (!(await confirmBox('কিনবে না? নামটা তালিকা থেকে সরে যাবে।', 'সরান'))) return; await S().setOne('leads', b.dataset.lx, { st: 'no', stAt: Date.now(), done: true }); toast('সরানো হলো', 'ok'); renderShopAdmin(v); }));
   $$('[data-cf]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.cf); await S().setOne(o._col || 'orders', o.id, { confirmed: true, confirmedBy: C.adminName(), confirmedAt: Date.now() }); toast('নিশ্চিত — এখন কুরিয়ারে পাঠাতে পারেন', 'ok'); renderShopAdmin(v); }));
   $$('[data-nc]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.nc); await S().setOne(o._col || 'orders', o.id, { calls: (o.calls || 0) + 1, lastCall: Date.now() }); toast('লেখা হলো — পরে আবার চেষ্টা করুন', 'ok'); renderShopAdmin(v); }));
   $$('[data-cx]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.cx); const r = await askCancel(o); if (!r) return; await cancelOrder(o, r.reason, r.note); toast('বাতিল হয়েছে', 'ok'); renderShopAdmin(v); }));
