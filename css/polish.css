@@ -3088,6 +3088,7 @@ body.cp2-co-on { overflow: hidden; }
 #root .tm-row .tm-card { flex: 0 0 min(82%, 320px); scroll-snap-align: start; margin: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; }
 #root .tm-row .tm-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg, #6d5df6, #ffd66b); }
 #root .tm-row .tm-card blockquote { flex: 1; font-size: .94rem; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+#root .hmo .tm-row .tm-card blockquote { display: block; overflow: visible; }
 #root .tm-row .tm-card figcaption { border-top: 1px dashed var(--line); padding-top: 12px; }
 #root .tm-hint { margin: 2px 0 0; font-size: .8rem; color: var(--muted); text-align: center; }
 
@@ -3409,17 +3410,8 @@ body.cp2-co-on { overflow: hidden; }
 [data-theme="dark"] .hmo .hmo-rc .hmo-free, [data-theme="dark"] .hmo .hmo-rc-bn { color: #5fd99a; }
 [data-theme="dark"] .hmo .hmo-rc > div.big b { color: #a99cff; }
 
-/* 2026-12-27 offer page first screen: the starting price and an order button under the covers */
-#root .hmo-cta { margin: 2px 0 0; padding: 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 214, 107, .45); }
-#root .hmo-cta-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-#root .hmo-cta-row small { display: block; color: rgba(255, 255, 255, .75); font-size: 12.5px; }
-#root .hmo-cta-row b { display: block; font-family: 'Baloo Da 2', 'Anek Bangla', sans-serif; font-size: 28px; line-height: 1.1; color: #ffd66b; }
-#root .hmo-cta-row span { font-size: 12.5px; line-height: 1.6; color: rgba(255, 255, 255, .85); text-align: right; }
-#root .hmo-cta-go { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; border: 0; border-radius: 999px; padding: 13px 16px; font: 800 18px 'Baloo Da 2', 'Anek Bangla', sans-serif; background: #ffd66b; color: #17142a; cursor: pointer; }
-#root .hmo-cta-go svg { width: 18px; height: 18px; }
-#root .hmo-cta-go:active { transform: translateY(1px); }
+/* offer page: the package list stops below the top bar when scrolled to */
 #root #hmoPick { scroll-margin-top: 70px; }
-@media (min-width: 720px) { #root .hmo-hero .hmo-cta { grid-column: 1; } }
 
 /* 2026-12-27 order done: the two ways the video course comes */
 .nx-two { display: grid; gap: 6px; margin-top: 4px; }
