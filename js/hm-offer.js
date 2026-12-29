@@ -484,7 +484,7 @@ export async function renderHmOffer() {
       getLead(6).then((l) => {
         if (!l || !$('#hn')) return;
         window.__hmStaffLead = l.phone;
-        $('#hn').value = l.name || ''; $('#hp').value = l.phone || ''; $('#hd').value = l.dist || $('#hd').value; $('#ha').value = l.addr || $('#ha').value;
+        $('#hn').value = l.name || ''; $('#hp').value = l.phone || ''; $('#hd').value = l.dist || ''; $('#ha').value = l.addr || '';
         keep();
         const tip = document.createElement('p');
         tip.className = 'hmo-staff';
