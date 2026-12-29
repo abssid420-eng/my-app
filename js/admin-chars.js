@@ -4,6 +4,7 @@
 // The rules: functions/chars.js. A level's picture is kept in charArt/{id}_{level}.
 import { $, $$, esc, toBn, toast, ic, once, compressImage, confirmBox } from './ui.js';
 import { defaultCurriculum } from './curriculum.js';
+import { CHAR_PACK } from './char-pack.js';
 
 // every subject once (an id shared by both levels is one subject), for the character's own subjects
 const SUBJECTS = (() => { const m = new Map(); for (const [lv, L] of Object.entries(defaultCurriculum().levels)) for (const s of L.subjects) { const x = m.get(s.id) || { id: s.id, name: s.name, lv: [] }; x.lv.push(lv.toUpperCase()); m.set(s.id, x); } return [...m.values()]; })();
@@ -29,6 +30,7 @@ const DEF = { name: '', rarity: 'rare', gender: 'm', desc: '', ...PRESET.rare, c
 export async function renderChars(v, { S }) {
   v.innerHTML = '<div class="spinner"></div>';
   const list = (await S.list('characters').catch(() => [])).sort((a, b) => (a.order || 0) - (b.order || 0));
+  const pack = CHAR_PACK.filter((p) => !list.some((x) => x.id === p.id)); // finished characters not added yet
   const total = (c) => (c.unlock || 0) + (c.cost || []).reduce((a, x) => a + x, 0);
   const card = (c) => `<article class="cxa-card ${c.published ? '' : 'off'}" style="--rc:${tierCol(c)}">
       <div class="cxa-pics"><div data-pic="${esc(c.id)}|1"${picUrl(c, 1) ? ` style="background-image:url('${picUrl(c, 1)}')"` : ''}><span>LV.1</span></div><em>→</em><div data-pic="${esc(c.id)}|20"${picUrl(c, 20) ? ` style="background-image:url('${picUrl(c, 20)}')"` : ''}><span>LV.20</span></div></div>
@@ -41,6 +43,9 @@ export async function renderChars(v, { S }) {
     <p class="small"><b>দাম:</b> LEGENDARY ক্যারেক্টার ৫০০ জেমে UNLOCK, বাকি ১৯ লেভেলে মোট ৪,৯৬০ — দিনে ৬০টা MCQ করা ছাত্রের প্রায় ৩ মাস। EPIC ৬০%, MYTHIC দেড় গুণ (POWER x4 দিলে সবসময় MYTHIC দেখায়)। TIER বাছলে দাম নিজে বসে যায়।</p>
     <p class="small muted">ছবি: ৩:৪ মাপের (যেমন ৮৬৪×১১৫২) পুরো শরীরের ছবি, অন্ধকার বা স্বচ্ছ ব্যাকগ্রাউন্ড। ছেলে আর মেয়ে দুই ধরনের ক্যারেক্টার রাখুন।</p>
     <button class="btn" id="chNew">${ic('plus')} নতুন ক্যারেক্টার</button></div>
+    ${pack.length ? `<div class="card"><h3 style="margin-top:0">তৈরি ক্যারেক্টার (${toBn(pack.length)}টি)</h3>
+      <p class="small">২০ লেভেলের ছবি, নাম ও দামসহ তৈরি। "যোগ করুন" চাপলে লুকানো অবস্থায় তালিকায় আসে; পরে এডিট থেকে চালু করবেন। এগুলো আসল মানুষের চেহারা, তাই তাঁর অনুমতি নিয়ে তবেই চালু করুন।</p>
+      <div class="cxa-pack">${pack.map((p) => `<div><img loading="lazy" src="img/characters/${p.id}/lv20.webp" alt=""><b>${esc(p.name)}</b><small>${esc(p.desc)} · ${tierName(p)}</small><button class="btn small" data-pack="${p.id}">যোগ করুন</button></div>`).join('')}</div></div>` : ''}
     <div id="chList" class="cxa-list">${list.length ? list.map(card).join('') : '<div class="card muted">এখনো কোনো ক্যারেক্টার নেই।</div>'}</div>
     <div id="chEd"></div>`;
   // an uploaded character's first and last look (pictures kept in charArt)
@@ -51,6 +56,15 @@ export async function renderChars(v, { S }) {
     if (x && x.img) el.style.backgroundImage = `url('${x.img}')`;
   });
   $('#chNew', v).onclick = () => edit(v, S, { ...DEF, id: S.newId('characters') }, true);
+  $$('[data-pack]', v).forEach((b) => { b.onclick = once(b, async () => {
+    const p = CHAR_PACK.find((x) => x.id === b.dataset.pack);
+    const { id, ...d } = p;
+    try {
+      await S.setOne('characters', id, { ...DEF, ...PRESET[p.rarity], cost: costs(p.rarity), ...d, base: `img/characters/${id}/`, published: false, updatedAt: Date.now() }, false);
+      toast(`${p.name} যোগ হয়েছে (লুকানো)`, 'ok');
+      renderChars(v, { S });
+    } catch (e) { toast(e.message, 'bad'); }
+  }); });
   $$('[data-ed]', v).forEach((b) => { b.onclick = () => edit(v, S, { ...DEF, ...list.find((x) => x.id === b.dataset.ed) }, false); });
 }
 

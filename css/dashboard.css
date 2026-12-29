@@ -450,6 +450,10 @@ html[data-theme="dark"] .hr-top .pills.days button.on { box-shadow: 0 1px 3px rg
 .hr-sec h4 { display: block; } .hr-sec h4 small { display: block; margin-top: 3px; }
 
 /* admin: game characters as a game's roster (js/admin-chars.js) */
+.cxa-pack { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.cxa-pack > div { display: flex; flex-direction: column; gap: 4px; }
+.cxa-pack img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; background: #141d35; }
+.cxa-pack .btn { margin-top: auto; }
 .cxa-list { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); margin: 16px 0; }
 .cxa-card { display: grid; grid-template-columns: 210px 1fr; gap: 18px; padding: 16px; border-radius: 20px; color: #e8ecff; position: relative; overflow: hidden;
   background: radial-gradient(400px 220px at 0% 0%, color-mix(in srgb, var(--rc) 28%, transparent), transparent 70%), repeating-linear-gradient(135deg, rgba(255,255,255,.03) 0 2px, transparent 2px 14px), #0d1428;
