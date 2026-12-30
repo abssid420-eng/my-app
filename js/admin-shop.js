@@ -343,7 +343,8 @@ export async function renderShopAdmin(v) {
   const sf = cour && cour.sfKey && cour.sfSecret ? cour : null;
   const rx = rxConfig(cour);
   confirmOn = (await S().getAppSettings().catch(() => ({}))).codConfirm !== false;
-  const calls = confirmOn ? open.filter(needsCall).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)) : [];
+  // the newest order first: a fresh buyer still remembers ordering and picks up the phone
+  const calls = confirmOn ? open.filter(needsCall).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) : [];
   const toSend = open.filter((o) => !o.cid && !(confirmOn && needsCall(o)));
   const onWay = open.filter((o) => o.cid);
   // people who typed a name and number on the offer page but never pressed order: called like an order,
@@ -499,7 +500,7 @@ export async function renderShopAdmin(v) {
       <p class="small muted">ফোনে যা বলেছে মিলিয়ে নিন; দরকার হলে ঠিক করুন।</p>
       <label class="field"><span>নাম</span><input class="input" id="lfN" maxlength="80" value="${esc(l.name || '')}"></label>
       <label class="field"><span>মোবাইল</span><input class="input" value="${esc(l.phone)}" disabled></label>
-      <label class="field"><span>জেলা</span><input class="input" id="lfD" maxlength="60" value="${esc(l.dist || '')}"></label>
+      <label class="field"><span>জেলা (না দিলেও চলবে)</span><input class="input" id="lfD" maxlength="60" value="${esc(l.dist || '')}"></label>
       <label class="field"><span>পূর্ণ ঠিকানা</span><textarea class="input" id="lfA" rows="3" maxlength="300">${esc(l.addr || '')}</textarea></label>
       <div class="txrow"><span>${items.map((x) => esc(x.title)).join('<br>')}</span><b>${fmtTk(sub)}</b></div>
       <div class="txrow"><span>ডেলিভারি চার্জ</span><b id="lfF"></b></div>
@@ -510,7 +511,8 @@ export async function renderShopAdmin(v) {
     $('#lfX', md.el).onclick = () => md.close();
     $('#lfGo', md.el).onclick = once($('#lfGo', md.el), async () => {
       const name = $('#lfN', md.el).value.trim(); const district = $('#lfD', md.el).value.trim(); const address = $('#lfA', md.el).value.trim();
-      if (!name || !district || address.length < 8) return toast('নাম, জেলা আর পূর্ণ ঠিকানা দিন', 'bad');
+      // the district may be left out, as on the offer page's own form
+      if (!name || address.length < 8) return toast('নাম আর পূর্ণ ঠিকানা দিন', 'bad');
       const fee = feeOf(district);
       const title = items.length > 1 ? `${items[0].title} + আরও ${toBn(items.length - 1)}টি` : items[0].title;
       const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
