@@ -441,10 +441,10 @@ export async function goPay(col, id) {
 // ---------------- cash on delivery without an account ----------------
 // Used by the cart for visitors and by the product landing pages (Facebook ads). The database
 // checks every price, the delivery charge and the total, so a changed page cannot order cheaper.
-export async function placeGuestOrder({ name, phone, district, address, items, fee, src = '', coupon = '', discount: cd = 0, payment = 'cod', trx = '', payFrom = '', single = false, combo = 0, preorder = false }) {
+export async function placeGuestOrder({ name, phone, district, address, items, fee, src = '', coupon = '', discount: cd = 0, payment = 'cod', trx = '', payFrom = '', single = false, combo = 0, preorder = false, distOptional = false }) {
   const discount = cd || combo;
   const pct = Number((C().settings || {}).onlineBonusPct ?? 2) || 0;
-  if (!name || name.length > 80 || !phone || !district || address.length < 8 || address.length > 300) { toast('নাম, সঠিক মোবাইল নম্বর, জেলা ও পূর্ণ ঠিকানা দিন', 'bad'); return null; }
+  if (!name || name.length > 80 || !phone || (!district && !distOptional) || address.length < 8 || address.length > 300) { toast(distOptional ? 'নাম, সঠিক মোবাইল নম্বর ও পূর্ণ ঠিকানা দিন' : 'নাম, সঠিক মোবাইল নম্বর, জেলা ও পূর্ণ ঠিকানা দিন', 'bad'); return null; }
   localStorage.setItem('orbit_addr', JSON.stringify({ name, phone, district, address }));
   const sub = items.reduce((a, x) => a + x.price * x.qty, 0);
   const onlineOff = payment === 'advance' && payFrom === 'SSLCommerz' && pct > 0 ? Math.floor((sub + fee - discount) * pct / 100) : 0;

@@ -257,7 +257,7 @@ async function shipOrder(o, create) {
 const sendToSteadfast = (k, o) => shipOrder(o, async (fresh, phone, cod) => {
   const j = await sfCall(k, '/create_order', {
     invoice: fresh.id, recipient_name: String(fresh.name || '').slice(0, 100), recipient_phone: phone,
-    recipient_address: `${fresh.address || ''}, ${fresh.district || ''}`.slice(0, 250), cod_amount: cod, note: `${fresh.title} × ${fresh.qty}`.slice(0, 200),
+    recipient_address: [fresh.address, fresh.district].filter(Boolean).join(', ').slice(0, 250), cod_amount: cod, note: `${fresh.title} × ${fresh.qty}`.slice(0, 200),
   });
   const c = j.consignment || {};
   if (!c.consignment_id) throw new Error(j.message || 'Steadfast কনসাইনমেন্ট দেয়নি');

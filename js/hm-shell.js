@@ -6,13 +6,11 @@
     var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = '/js/hm-offer.js'; document.head.appendChild(l);
     // the offer's products and texts, asked for now (hm-offer.js draws from them at once)
     if (!localStorage.getItem('hm_snap')) window.__hmSnap = fetch('/hm/offer.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-    var f = document.createElement('link'); f.id = 'hmFonts'; f.rel = 'stylesheet'; f.href = 'https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=Tiro+Bangla:ital@0;1&display=swap'; document.head.appendChild(f);
     var v = /"ver":"e[nv]"/.test(sessionStorage.getItem('hm_offer') || '') ? 'ev' : 'bv';
-    var ck = '<svg class="i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-    var cv = ['hm1', 'hm1-sol', 'hm2', 'hm2-sol'].map(function (b, i) { return '<span class="hmo-cv c' + i + '" style="background-image:url(\'/bookprev/' + b + '-' + v + '/cover-s.jpg\')"></span>'; }).join('');
-    document.getElementById('root').innerHTML = '<div class="hmo hm-shell"><section class="hmo-hero"><div class="hmo-copy"><span class="hmo-kick">HSC উচ্চতর গণিত · ১ম ও ২য় পত্র</span>'
-      + '<h1>উচ্চতর গণিত <mark>কম্বাইন্ড বুক</mark></h1><p>মূল বই আর সমাধান বই — সাথে বইয়ের প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া ভিডিও কোর্স। যেটা দরকার সেটাই নাও।</p>'
-      + '<ul class="hmo-pts"><li>' + ck + ' ক্যাশ অন ডেলিভারি — বই হাতে পেয়ে টাকা</li><li>' + ck + ' সারাদেশে হোম ডেলিভারি</li><li>' + ck + ' একসাথে নিলে ৭০০ টাকা পর্যন্ত কম</li></ul></div>'
-      + '<div class="hmo-books" aria-hidden="true">' + cv + '</div></section><div class="hm-sk" aria-label="লোড হচ্ছে"><i></i><i></i><i></i></div></div>';
+    var on = function (k) { return v === k ? ' class="on"' : ''; };
+    document.getElementById('root').innerHTML = '<div class="hmo hm-shell"><section class="hmg"><div class="hmg-top"><div class="hmg-ver"><button type="button"' + on('bv') + '>বাংলা ভার্সন</button><button type="button"' + on('ev') + '>English Version</button></div>'
+      + '<p class="hmg-vs">দুই ভার্সনেই আছে, তোমারটা বেছে নাও</p><p class="hmg-hook"><i>HSC উচ্চতর গণিতের</i><b>তুমি পড়ো একটা বই।</b><em>বাকি <mark>৫টা</mark> কে পড়বে?</em></p>'
+      + '<img class="hmg-im" src="/img/hm/stage-' + v + '.webp" width="780" height="867" alt="" fetchpriority="high"><p class="hmg-ln">ছয় বইয়ের সব অঙ্ক, <em>এই এক বইয়ে।</em></p><h1 class="hmg-nm"><span>উচ্চতর গণিত</span> <mark>কম্বাইন্ড বুক</mark></h1></div></section>'
+      + '<div class="hm-sk" aria-label="লোড হচ্ছে"><i></i><i></i><i></i></div></div>';
   } catch (e) { /* the app draws the page itself */ }
 })();
