@@ -24,8 +24,18 @@ async function send(db, rawPhone, message, purpose, name, opt = {}) {
   const body = new URLSearchParams({ api_key: k.apiKey, type: 'text', number: `88${phone}`, senderid: k.senderId, message });
   const out = await fetch('https://bulksmsbd.net/api/smsapi', { method: 'POST', body }).then((r) => r.json()).catch(() => ({}));
   const ok = Number(out.response_code) === 202;
-  if (!ok) console.error('SMS failed', out.response_code, out.error_message);
-  await logSms(db, phone, purpose, ok, name, message);
+  if (!ok) {
+    console.error('SMS failed', out.response_code, out.error_message);
+    // a refused message does not count against our own daily limits
+    await db.runTransaction(async (t) => {
+      const d = (await t.get(ref)).data() || { n: 0, to: {} };
+      const to = { ...(d.to || {}) };
+      to[phone] = Math.max(0, (to[phone] || 0) - 1);
+      t.set(ref, { n: Math.max(0, (d.n || 0) - 1), to });
+    }).catch(() => {});
+  }
+  await logSms(db, phone, purpose, ok, name, message, ok ? {} : { code: String(out.response_code || 'net'), err: String(out.error_message || 'no answer').slice(0, 120) });
+  return ok;
 }
 
 module.exports = { send };
