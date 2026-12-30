@@ -205,6 +205,8 @@ export async function renderHmOffer() {
   };
   const HB_C = ['#ff9f1c', '#19c3ae', '#ff5252', '#45b8ff', '#e879f9', '#3ddc74'];
   const HB_I = ['M4 5.5C7 4 10 4.2 12 6c2-1.8 5-2 8-.5V19c-3-1.5-6-1.3-8 .5-2-1.8-5-2-8-.5zM12 6v13.5', 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1L3.2 9.4l6.1-.8z', 'M2 9.5L12 5l10 4.5L12 14zM6.5 11.8V16c3 2.4 8 2.4 11 0v-4.2M22 9.5V15', 'M12 3l7.5 3v5.5c0 4.6-3.2 7.8-7.5 9.5-4.3-1.7-7.5-4.9-7.5-9.5V6zM8.300 12l2.600 2.600 4.900-5.200'];
+  // the owner wants the course called "ভিডিও কোর্স" on this page, whatever the product is named in the shop
+  const lineName = (id) => String(P[id] ? P[id].title : id).replace('Basic to Admission Master Course', 'ভিডিও কোর্স');
   // the two courses together: videos, chapter exams (20 chapters), model tests, board papers (49 a paper)
   const CRS_N = [nVids('p1') + nVids('p2'), HM_OUTLINE.p1.length + HM_OUTLINE.p2.length, 20, 98];
   function bannerHtml() {
@@ -323,7 +325,7 @@ export async function renderHmOffer() {
 
       <section class="hmo-step" id="hmoSum">
         <h2><i>২</i> ${E('st3', 'তোমার অর্ডার')}</h2>
-        ${lines.length ? `<div class="card hmo-lines hmo-rcpt">${lines.map((id) => isGift(id) ? `<div class="hmo-gl"><span>${ic('gift')} ${esc(P[id].title)}</span><b><s>${tk(mrpOf(id))}</s> ${isEn() ? 'FREE' : 'ফ্রি'}</b></div>` : `<div><span>${esc(P[id] ? P[id].title : id)}</span><b>${tk(price(id))}</b></div>`).join('')}<div class="hmo-tot hmo-rc" id="hmoTot"></div></div>`
+        ${lines.length ? `<div class="card hmo-lines hmo-rcpt">${lines.map((id) => isGift(id) ? `<div class="hmo-gl"><span>${ic('gift')} ${esc(lineName(id))}</span><b><s>${tk(mrpOf(id))}</s> ${isEn() ? 'FREE' : 'ফ্রি'}</b></div>` : `<div><span>${esc(lineName(id))}</span><b>${tk(price(id))}</b></div>`).join('')}<div class="hmo-tot hmo-rc" id="hmoTot"></div></div>`
           : '<div class="card empty-state">উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও — তারপর নিচে অর্ডার করো।</div>'}
         ${lines.some((id) => id.startsWith('crs-') || id.startsWith('cpl-')) ? `<p class="hmo-note">${ic('sparkle')} কোর্স খুলবে অর্ডারের মোবাইল নম্বরের অ্যাকাউন্টে — অনলাইনে পেমেন্ট করলে সাথে সাথে, ক্যাশ অন ডেলিভারিতে বই পৌঁছানোর পর; খুললেই SMS যাবে। অ্যাকাউন্ট না থাকলে এই নম্বর দিয়ে খুলে নিও, তখনই কোর্স খুলে যাবে।</p>` : ''}
         <div class="hmo-ret">
