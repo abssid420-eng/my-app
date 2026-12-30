@@ -3,9 +3,8 @@
   "hosting": {
     "public": ".",
     "cleanUrls": false,
-    "ignore": ["firebase.json", ".firebaserc", "**/.*", "_test/**", "firestore.rules", "functions/**", "tools/**", "**/*.md"],
+    "ignore": ["firebase.json", ".firebaserc", ".git/**", ".github/**", ".gitignore", ".firebase/**", ".claude/**", "**/.DS_Store", "_test/**", "firestore.rules", "functions/**", "tools/**", "**/*.md"],
     "rewrites": [
-      { "source": "/.well-known/assetlinks.json", "destination": "/well-known/assetlinks.json" },
       { "source": "/hm", "destination": "/hm.html" },
       { "source": "/hm/", "destination": "/hm.html" },
       { "source": "/sitemap.xml", "function": { "functionId": "seo", "region": "asia-south1" } },
