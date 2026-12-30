@@ -4,6 +4,7 @@
 // Every number shown is real (from the database or the app's settings) — nothing is made up.
 import { $, $$, esc, toBn, ic, icon, smallImg } from './ui.js';
 import { ORG, waLink } from './config.js';
+import { inApp } from './playapp.js';
 
 // sample questions written for this page (correct facts, with explanations)
 const SAMPLES = [
@@ -180,7 +181,7 @@ export async function renderLanding(ctx) {
       ['বাংলা না English ভার্সন?', 'দুটোই আছে। শুরুতে নিজের ভার্সন বেছে নাও — প্রশ্ন সেই ভার্সনে আসবে।'],
       ['লাইভ শিক্ষকের ক্লাস কীভাবে হয়?', 'বিষয় দিয়ে শিক্ষক খুঁজে পছন্দের ফাঁকা সময়ে বুক করো। ক্লাস হয় Google Meet বা Zoom-এ। শিক্ষক না নিলে বা বাতিল করলে টাকা ফেরত আসে।'],
       ['বই কতদিনে পাব?', 'অর্ডারের পর কুরিয়ারে পাঠানো হয়; ট্র্যাকিং লিংক অ্যাপে দেখা যায়, আর প্রতিটি ধাপে নোটিফিকেশন আসে।'],
-    ].map(([q, a], i) => `<details ${i === 0 ? 'open' : ''}><summary>${esc(q)}<i>${ic('plus')}</i></summary><p>${esc(a)}</p></details>`).join('')}</div>
+    ].filter(([q]) => !(inApp() && /টাকা কীভাবে দেব/.test(q))).map(([q, a], i) => `<details ${i === 0 ? 'open' : ''}><summary>${esc(q)}<i>${ic('plus')}</i></summary><p>${esc(a)}</p></details>`).join('')}</div>
   </section>
 
   <section class="lp-final reveal"><h2>আজই শুরু করো — প্রথম ${toBn(free)}টি অধ্যায় ফ্রি</h2><p>প্রতিদিন একটু করে, নিয়ম করে। ফল আসবেই।</p>
