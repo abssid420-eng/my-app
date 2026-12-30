@@ -503,6 +503,14 @@ export async function renderHmOffer() {
     // a choice changed after the number was typed: the kept entry shows the new choice
     if ($('#hp').value && $('#hn').value && lines.length) $('#hp').dispatchEvent(new Event('blur'));
     bindAgree(document);
+    // typing the name, number or address: the phone keyboard lifts the page, and the bottom bar would sit
+    // on the box being filled (Facebook's own browser most of all), so it steps aside while a box is in use
+    if (!window.__hmTypeWatch) {
+      window.__hmTypeWatch = 1;
+      const box = (t) => t && t.matches && t.matches('input:not([type=checkbox]):not([type=radio]), textarea, select');
+      document.addEventListener('focusin', (e) => { if (box(e.target)) document.body.classList.add('hm-typing'); });
+      document.addEventListener('focusout', () => setTimeout(() => { if (!box(document.activeElement)) document.body.classList.remove('hm-typing'); }, 120));
+    }
     $('#hGo').onclick = once($('#hGo'), async () => {
       an.hit('hmx_try', { always: true });
       if (!lines.length) { an.hit('hmx_err_empty', { always: true }); $('#hmoSum').scrollIntoView({ behavior: 'smooth', block: 'start' }); return toast('আগে উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও', 'bad'); }

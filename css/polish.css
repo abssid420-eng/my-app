@@ -3470,3 +3470,4 @@ body.eg-hide #root { filter: blur(22px); }
 .eg-note { margin: 10px auto 4px; max-width: 460px; padding: 9px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--text); border: 1px solid var(--warn); font-size: .9rem; }
 body.exam-on #root img { pointer-events: none; -webkit-user-drag: none; } /* no long-press "search image" (Google Lens) on a figure */
 button.cd-chip { min-height: 30px; } /* the exam-date chip is a tap target: at least 30px tall on a phone */
+body.hm-typing .hmo-bar, body.hm-typing .to-top { display: none; } /* /hm: the bottom bar steps aside while a form box is being filled */
