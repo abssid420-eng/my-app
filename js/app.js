@@ -2354,6 +2354,14 @@ async function profileVerify() {
 function renderProfile() {
   setTop('আমার প্রোফাইল', true);
   setTimeout(() => profileVerify().catch(() => {}), 0);
+  setTimeout(() => {
+    const b = $('#pfDel');
+    if (b) b.onclick = async () => {
+      if (!(await confirmBox('অ্যাকাউন্ট মুছে ফেলতে চাও? WhatsApp-এ অনুরোধের মেসেজ তৈরি হবে, পাঠালেই আমরা মুছে দেব (৩০ দিনের মধ্যে)।', 'হ্যাঁ, অনুরোধ করব'))) return;
+      const ph = profile.phone || (String((user && user.email) || '').endsWith(PHONE_DOMAIN) ? user.email.split('@')[0] : '');
+      window.open(`https://wa.me/88${ORG.whatsapp}?text=${encodeURIComponent(`আমার Orbit Academy অ্যাকাউন্ট মুছে দিন। আইডি: ${studentId()}${ph ? `, নম্বর: ${ph}` : ''}`)}`, '_blank', 'noopener');
+    };
+  }, 0);
   const tests = allTests();
   const avgPct = tests.length ? Math.round(tests.reduce((a, x) => a + (x.s / x.n) * 100, 0) / tests.length) : 0;
   const acc = prog.tot.a ? Math.round((prog.tot.c / prog.tot.a) * 100) : 0;
@@ -2397,6 +2405,7 @@ function renderProfile() {
       <button class="mine-row" data-q="#/classes">${ic('calendar')}<span class="grow">আমার লাইভ ক্লাস</span>${ic('next')}</button>
       <button class="mine-row" data-q="#/events">${ic('flag')}<span class="grow">ক্যাম্পেইন — পরীক্ষা ও গিফট</span>${ic('next')}</button>
       <button class="mine-row" data-q="#/orders">${ic('truck')}<span class="grow">আমার অর্ডার</span>${ic('next')}</button>
+      <button class="mine-row" id="pfDel">${ic('trash')}<span class="grow">অ্যাকাউন্ট মুছে ফেলার অনুরোধ</span>${ic('next')}</button>
     </div>
     <div class="seg"><button data-ps="prog" class="${profTab === 'prog' ? 'on' : ''}">${ic('chart')} প্রোগ্রেস</button><button data-ps="win" class="${profTab === 'win' ? 'on' : ''}">${ic('award')} অর্জন</button><button data-ps="acc" class="${profTab === 'acc' ? 'on' : ''}">${ic('sliders')} অ্যাকাউন্ট</button></div>
 

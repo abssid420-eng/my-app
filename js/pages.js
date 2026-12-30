@@ -195,6 +195,21 @@ Founder & CEO, Orbit Academy
 নিজের তথ্য দেখা, ঠিক করা বা অ্যাকাউন্ট মুছে ফেলার জন্য জানাও — ফোন ও WhatsApp: {ফোন}, ইমেইল: {ইমেইল}।
 
 সর্বশেষ আপডেট: ২৩ ডিসেম্বর ২০২৬`],
+  delete: ['অ্যাকাউন্ট মুছে ফেলা (Delete Account)', `Orbit Academy-র অ্যাপ বা ওয়েবসাইটের অ্যাকাউন্ট মুছে ফেলতে চাইলে নিচের যেকোনো একভাবে জানাও।
+
+## কীভাবে অনুরোধ করবে
+- অ্যাপ বা ওয়েবসাইটে: "আমি" (প্রোফাইল) → "অ্যাকাউন্ট মুছে ফেলার অনুরোধ" চাপো। তোমার আইডি সহ WhatsApp মেসেজ তৈরি হয়ে যাবে, পাঠিয়ে দাও।
+- WhatsApp বা ফোন: {হোয়াটসঅ্যাপ} — অ্যাকাউন্টের মোবাইল নম্বর জানাও।
+- ইমেইল: {ইমেইল}
+
+## কী মুছে যাবে
+নাম, মোবাইল নম্বর, ইমেইল, পড়ার প্রোগ্রেস, পরীক্ষার ফল, গেমের তথ্য আর ওয়ালেট। অনুরোধ পাওয়ার পর ৩০ দিনের মধ্যে মুছে ফেলা হয়, আর হয়ে গেলে জানিয়ে দেওয়া হয়।
+
+## কী রাখা হতে পারে
+আইন ও হিসাবের প্রয়োজনে কেনাকাটা ও পেমেন্টের রসিদ (অর্ডার নম্বর, টাকার পরিমাণ, তারিখ)। এগুলো আর কোনো কাজে ব্যবহার হয় না।
+
+## মনে রাখো
+অ্যাকাউন্ট মুছে গেলে কেনা কোর্স, প্ল্যান আর ওয়ালেটের টাকা আর ফেরত আনা যায় না।`],
   faq: ['সাধারণ প্রশ্ন', `## অ্যাকাউন্ট কীভাবে খুলব?
 "নতুন অ্যাকাউন্ট" চেপে নাম, মোবাইল নম্বর ও পাসওয়ার্ড দাও, তারপর SMS-এর কোড বসাও।
 
@@ -209,7 +224,7 @@ Founder & CEO, Orbit Academy
 };
 export const PAGE_IDS = Object.keys(DRAFT);
 // About Us starts with the founder's photo (icons/founder.jpg, served with the site)
-export const draftOf = (id) => ({ title: DRAFT[id][0], body: DRAFT[id][1], images: id === 'about' ? ['https://orbitacademyonline.com/icons/founder.jpg'] : [], published: false });
+export const draftOf = (id) => ({ title: DRAFT[id][0], body: DRAFT[id][1], images: id === 'about' ? ['https://orbitacademyonline.com/icons/founder.jpg'] : [], published: id === 'delete' });
 export const titleOf = (id) => (DRAFT[id] || [id])[0];
 export const hasBlanks = (text) => /\[[^\]]{1,60}\]/.test(String(text || ''));
 
