@@ -1,8 +1,15 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "com.orbitacademy.app",
-    "sha256_cert_fingerprints": ["44:32:B6:6C:B9:0F:EA:6D:0D:22:0C:E8:24:9A:00:45:76:6D:95:AC:3F:9A:BF:C8:AC:E6:B5:49:D1:E7:07:24"]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.orbitacademy.app",
+      "sha256_cert_fingerprints": [
+        "44:32:B6:6C:B9:0F:EA:6D:0D:22:0C:E8:24:9A:00:45:76:6D:95:AC:3F:9A:BF:C8:AC:E6:B5:49:D1:E7:07:24",
+        "CF:99:24:30:74:68:5B:91:79:76:40:3E:A9:D8:63:26:46:12:02:D2:A2:BC:E7:28:CF:4C:7E:AF:EF:07:B6:17"
+      ]
+    }
   }
-}]
+]
