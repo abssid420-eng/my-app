@@ -102,15 +102,16 @@ export function smsReset(S, typed, onDone) {
 }
 
 // sign-up: the code goes out at once; resolves true when it matches, false when the window is closed
-export async function signupOtp(S, phone) {
-  await S.sendOtp(phone, true);
+// verify = checking one's own number later, from the profile
+export async function signupOtp(S, phone, verify = false) {
+  await S.sendOtp(phone, true, verify);
   return new Promise((done) => {
     let ok = false;
     let again = null;
     const md = modal(`<h2>কোড লেখো</h2><p class="muted"><b>${esc(phone)}</b> নম্বরে SMS-এ ৬ অঙ্কের কোড পাঠানো হয়েছে।</p>
       <label class="field"><span>কোড</span><input id="suCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
-      <button type="button" class="btn block big" id="suGo">অ্যাকাউন্ট খোলো</button>
-      <div class="row-between"><button type="button" class="linkbtn" id="suBack">নম্বর বদলাও</button><button type="button" class="linkbtn" id="suAgain"></button></div>`,
+      <button type="button" class="btn block big" id="suGo">${verify ? 'যাচাই করো' : 'অ্যাকাউন্ট খোলো'}</button>
+      <div class="row-between"><button type="button" class="linkbtn" id="suBack">${verify ? 'পরে করব' : 'নম্বর বদলাও'}</button><button type="button" class="linkbtn" id="suAgain"></button></div>`,
     { locked: true, onClose: () => { clearInterval(again); done(ok); } });
     const q = (s) => $(s, md.el);
     const close = () => md.el.querySelector('.modal-x')?.click();
@@ -125,14 +126,14 @@ export async function signupOtp(S, phone) {
     tick();
     q('#suAgain').onclick = async () => {
       q('#suAgain').disabled = true;
-      try { await S.sendOtp(phone, true); toast('কোড আবার পাঠানো হয়েছে', 'ok'); left = 60; } catch (e) { toast(e.message, 'bad'); }
+      try { await S.sendOtp(phone, true, verify); toast('কোড আবার পাঠানো হয়েছে', 'ok'); left = 60; } catch (e) { toast(e.message, 'bad'); }
     };
     q('#suBack').onclick = close;
     const go = async () => {
       const v = q('#suCode').value.trim();
       if (!/^\d{6}$/.test(v)) return toast('৬ অঙ্কের কোড লেখো', 'bad');
       q('#suGo').disabled = true;
-      try { await S.checkSignupOtp(phone, v); ok = true; close(); } catch (e) { q('#suGo').disabled = false; toast(e.message, 'bad'); }
+      try { await S.checkSignupOtp(phone, v, verify); ok = true; close(); } catch (e) { q('#suGo').disabled = false; toast(e.message, 'bad'); }
     };
     q('#suGo').onclick = go;
     q('#suCode').onkeydown = (e) => { if (e.key === 'Enter') go(); };

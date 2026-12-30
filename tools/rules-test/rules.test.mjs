@@ -317,6 +317,11 @@ await t('the gift book cannot come first', () => assertFails(setDoc(doc(guest(),
 await t('two of a gift book are refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/gc4'), codGift({ items: [{ id: 'crs-hm1', title: 'Course', qty: 1, price: 2999 }, { id: 'gift-hm1-bv', title: 'Gift', qty: 2, price: 0 }] }))));
 await t('the course alone still pays the delivery', () => assertFails(setDoc(doc(guest(), 'guestOrders/gc5'), codGift({ items: [{ id: 'crs-hm1', title: 'Course', qty: 1, price: 2999 }] }))));
 
+// ---- a checked number is written by the server only ----
+await t('a student cannot mark their own number as checked', () => assertFails(setDoc(doc(student(), 'phoneOk/rafi'), { phone: '01700000001', at: 1 })));
+await t('a student can read their own number check', () => assertSucceeds(getDoc(doc(student(), 'phoneOk/rafi'))));
+await t('a student cannot read another student\'s number check', () => assertFails(getDoc(doc(other(), 'phoneOk/rafi'))));
+
 // ---- exams marked on the server: no browser writes a mark, answers hidden while answering ----
 await seed(false, async (db) => {
   await setDoc(doc(db, 'texams/ex1'), { tid: 'teach', to: ['rafi', 'nusrat'], showAns: true, minutes: 30 });

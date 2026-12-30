@@ -301,8 +301,8 @@ async function firebaseStore() {
       try { return (await fn.httpsCallable(fn.getFunctions(app, 'asia-south1'), name)(data)).data; }
       catch (e) { throw new Error(e && e.message && !/^(internal|not-found)$/i.test(e.message) ? e.message : 'এখন করা যাচ্ছে না, একটু পরে চেষ্টা করো।'); }
     },
-    sendOtp(phone, signup = false) { return this.otpCall('sendOtp', { phone, signup }); },
-    checkSignupOtp(phone, code) { return this.otpCall('checkSignupOtp', { phone, code }); },
+    sendOtp(phone, signup = false, verify = false) { return this.otpCall('sendOtp', { phone, signup, verify }); },
+    checkSignupOtp(phone, code, verify = false) { return this.otpCall('checkSignupOtp', { phone, code, verify }); },
     resetWithOtp(phone, code, password) { return this.otpCall('resetWithOtp', { phone, code, password }); },
     smsKeys(data) { return this.otpCall('smsKeys', data); },
     smsReport(days) { return this.otpCall('smsReport', { days }); },

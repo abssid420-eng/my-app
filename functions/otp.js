@@ -44,6 +44,13 @@ async function keys(db) {
   return k;
 }
 
+async function mineOnly(db, req, phone) {
+  const uid = req.auth && req.auth.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'আগে লগইন করো।');
+  if ((await studentOf(db, phone)) !== uid) throw new HttpsError('permission-denied', 'এটা তোমার অ্যাকাউন্টের নম্বর নয়।');
+  return uid;
+}
+
 async function mustBeNew(db, phone) {
   if ((await db.doc(`phones/${phone}`).get()).exists) throw new HttpsError('already-exists', 'এই নম্বরে আগেই অ্যাকাউন্ট আছে। "লগইন" থেকে ঢোকো।');
 }
@@ -69,8 +76,10 @@ exports.sendOtp = onCall(OPTS, async (req) => {
   const db = getFirestore();
   if (!((await db.doc('config/app').get()).data() || {}).otpOn) throw new HttpsError('failed-precondition', 'SMS ব্যবস্থা এখন বন্ধ আছে।');
   const k = await keys(db);
-  // a new account needs a number nobody uses; a forgotten password needs one with a student behind it
-  if (req.data.signup) await mustBeNew(db, phone);
+  // a new account needs a number nobody uses; a forgotten password needs one with a student behind it;
+  // checking one's own number (optional, from the profile) needs that number to be one's own
+  if (req.data.verify) await mineOnly(db, req, phone);
+  else if (req.data.signup) await mustBeNew(db, phone);
   else await studentOf(db, phone);
   const code = String(crypto.randomInt(100000, 1000000));
   const salt = crypto.randomBytes(8).toString('hex');
@@ -151,6 +160,13 @@ exports.smsKeys = onCall({ region: 'asia-south1', maxInstances: 1 }, async (req)
 exports.checkSignupOtp = onCall(OPTS, async (req) => {
   const phone = phoneOf(req.data && req.data.phone);
   const db = getFirestore();
+  // verify: the student proves their own number later; phoneOk/{uid} records it (no browser may write it)
+  if (req.data && req.data.verify) {
+    const uid = await mineOnly(db, req, phone);
+    await useCode(db, phone, String(req.data.code || '').trim(), true);
+    await db.doc(`phoneOk/${uid}`).set({ phone, at: Date.now() });
+    return { ok: true };
+  }
   await mustBeNew(db, phone);
   await useCode(db, phone, String((req.data && req.data.code) || '').trim(), true);
   return { ok: true };

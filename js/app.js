@@ -805,12 +805,7 @@ function renderAuth(mode = 'login') {
         if (!ph) throw new Error('সঠিক মোবাইল নম্বর দাও, যেমন 01712345678');
         if (pw.length < 6) throw new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দাও।');
         if (await S.emailForPhone(ph)) throw new Error('এই নম্বরে আগেই অ্যাকাউন্ট আছে। "লগইন" থেকে ঢোকো।');
-        // the number is proved with an SMS code before the account is made
-        const sms = S.sendOtp ? await S.getAppSettings().catch(() => ({})) : {};
-        if (sms.otpOn && sms.otpSignup) {
-          const { signupOtp } = await import('./reset-sms.js');
-          if (!(await signupOtp(S, ph))) { btn.disabled = false; return; }
-        }
+        // no SMS code to open an account: the number can be checked later from the profile (optional)
         pendingName = nm;
         pendingWa = readWa(ph);
         pendingPhone = ph;
@@ -2337,8 +2332,27 @@ async function showMyBadges() {
   if (html && location.hash.startsWith('#/profile')) root.insertAdjacentHTML('afterbegin', `<div class="card champion-card"><h3>${icon('trophy')} সাপ্তাহিক পরীক্ষার ব্যাজ</h3>${html}<a class="linkbtn" href="#/ranking">লিডারবোর্ড দেখো →</a></div>`);
 }
 
+// the optional number check on the profile: never needed for anything, only offered
+async function profileVerify() {
+  const box = $('#pfVerify');
+  const ph = profile.phone || (String((user && user.email) || '').endsWith(PHONE_DOMAIN) ? user.email.split('@')[0] : '');
+  if (!box || !ph || !S.sendOtp) return;
+  const [ok, cfg] = await Promise.all([S.getOne('phoneOk', user.uid).catch(() => null), S.getAppSettings().catch(() => ({}))]);
+  if (!$('#pfVerify')) return;
+  if (ok) { box.innerHTML = `<p class="small muted" style="margin:8px 2px">✅ মোবাইল নম্বর যাচাই করা: <b>${esc(ph)}</b></p>`; return; }
+  if (!cfg.otpOn || !cfg.otpSignup) return;
+  box.innerHTML = `<div class="mine-list"><button class="mine-row" id="pfVerifyGo">📱<span class="grow">মোবাইল নম্বর যাচাই করো <span class="small muted">(ঐচ্ছিক)</span></span>${ic('next')}</button></div>`;
+  $('#pfVerifyGo').onclick = async () => {
+    try {
+      const { signupOtp } = await import('./reset-sms.js');
+      if (await signupOtp(S, ph, true)) { toast('নম্বর যাচাই হয়েছে ✅', 'ok'); profileVerify(); }
+    } catch (e) { toast(e.message, 'bad'); }
+  };
+}
+
 function renderProfile() {
   setTop('আমার প্রোফাইল', true);
+  setTimeout(() => profileVerify().catch(() => {}), 0);
   const tests = allTests();
   const avgPct = tests.length ? Math.round(tests.reduce((a, x) => a + (x.s / x.n) * 100, 0) / tests.length) : 0;
   const acc = prog.tot.a ? Math.round((prog.tot.c / prog.tot.a) * 100) : 0;
@@ -2375,6 +2389,7 @@ function renderProfile() {
       <button data-q="#/wallet">${icon('wallet')}ওয়ালেট</button>
       <button data-q="#/hall">${icon('trophy')}সম্মাননা</button>
     </div>
+    <div id="pfVerify"></div>
     <div class="section-h mine-h"><h3>আরও ফিচার</h3></div>
     <div class="mine-list">
       <button class="mine-row" data-q="#/tutors">${ic('users')}<span class="grow">লাইভ শিক্ষক</span>${ic('next')}</button>

@@ -16,7 +16,7 @@ export async function smsCard(el, S) {
       <label class="field"><span>পাসওয়ার্ড ভোলার SMS</span><input id="smsMsg2" maxlength="140"></label>
       <p class="muted small">{code} লেখা জায়গায় কোড বসবে। বাংলা লিখলে SMS-এর খরচ বেশি হতে পারে।</p>
       <label class="check"><input type="checkbox" id="smsOn" ${st.on || !st.hasKey ? 'checked' : ''}> লগইন পাতায় SMS দিয়ে পাসওয়ার্ড ফেরত চালু</label>
-      <label class="check"><input type="checkbox" id="smsSignup" ${st.signup || !st.hasKey ? 'checked' : ''}> নতুন অ্যাকাউন্ট খুলতে OTP লাগবে (SMS ব্যালেন্স ফুরালে বন্ধ করে দিন)</label>
+      <label class="check"><input type="checkbox" id="smsSignup" ${st.signup || !st.hasKey ? 'checked' : ''}> ছাত্ররা চাইলে প্রোফাইল থেকে নম্বর যাচাই করতে পারবে (ঐচ্ছিক — অ্যাকাউন্ট খোলা বা কেনায় কোনো বাধা নেই)</label>
       <label class="check"><input type="checkbox" id="smsTx" ${st.tx ? 'checked' : ''}> রিচার্জ, কোর্স আর বই কেনার SMS পাঠাও</label>
       <label class="check"><input type="checkbox" id="smsGuard"> অভিভাবককে সাপ্তাহিক রিপোর্ট SMS (প্রতি শুক্রবার রাত ৮টা; যত অভিভাবক, তত SMS খরচ)</label>
       <div class="card" style="margin:10px 0;padding:12px"><b>🛒 নতুন অর্ডার এলে আমাকে জানাও</b><p class="muted small" style="margin:4px 0 8px">প্রতিটা নতুন অর্ডারে এই নম্বরে ছোট SMS যাবে: "New order" (ছাত্রদের SMS বন্ধ থাকলেও)। অ্যাপের ঘণ্টায় নোটিফিকেশনও আসবে। কমা দিয়ে ৩টা পর্যন্ত নম্বর।</p>

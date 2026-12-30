@@ -147,6 +147,12 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isOwner());
     }
 
+    // a checked mobile number: written only by the server (checkSignupOtp with verify)
+    match /phoneOk/{uid} {
+      allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
+      allow write: if false;
+    }
+
     // each student owns their profile and progress
     match /users/{uid} {
       allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
