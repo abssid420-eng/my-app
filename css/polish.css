@@ -3596,6 +3596,6 @@ body:has(.hmo) .to-top { display: none; } /* no back-to-top button on the offer 
 html.in-play #wlTop, html.in-play [data-jump="wlTop"], html.in-play .wl-plans [data-buy], html.in-play .plan-grid [data-plan],
 html.in-play #toW, html.in-play .bonus-card, html.in-play .gm-packs, html.in-play #coBuy, html.in-play .cp-pay, html.in-play .cp-cod,
 html.in-play .cp-cpn, html.in-play .cp-wait, html.in-play .wl-step { display: none !important; }
-html.in-play a[href="#/app"] { display: none !important; }
+html.in-play a[href="#/app"], html.in-play #instTop, html.in-play .inst-top { display: none !important; }
 /* app: no prices or paying steps for digital things (home page, course cards, offer page deal) */
 html.in-play #price, html.in-play #lpSteps, html.in-play .cc-foot > span:first-child:not(.chip), html.in-play .hmg-deal, html.in-play .hmg-cr, html.in-play .hmg-r > div:nth-child(2) { display: none !important; }
