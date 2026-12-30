@@ -306,7 +306,7 @@ async function firebaseStore() {
     resetWithOtp(phone, code, password) { return this.otpCall('resetWithOtp', { phone, code, password }); },
     smsKeys(data) { return this.otpCall('smsKeys', data); },
     smsReport(days) { return this.otpCall('smsReport', { days }); },
-    smsResend(ids) { return this.otpCall('smsResend', { ids }); },
+    smsResend(ids) { return this.otpCall('smsReport', { resend: ids }); },
     // opens an SSLCommerz payment page for a wallet recharge (functions/pay.js)
     async engage(data) {
       const fn = await import(FB + 'firebase-functions.js');

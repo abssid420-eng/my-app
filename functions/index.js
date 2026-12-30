@@ -99,7 +99,6 @@ Object.assign(exports, require('./otp'));
 // SMS about recharges and purchases
 Object.assign(exports, require('./txsms'));
 exports.smsReport = require('./smslog').report;
-exports.smsResend = require('./smslog').resend;
 
 // ---------- tell the owner(s) ----------
 async function owners(db) {

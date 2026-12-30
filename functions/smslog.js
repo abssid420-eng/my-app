@@ -19,9 +19,7 @@ async function ownerOnly(req, db) {
 const canResend = (r) => r && !r.ok && !r.resent && !['signup', 'reset'].includes(r.purpose) && r.text && !r.text.includes('••••');
 
 // the owner sends failed messages again (up to 50 at a time); each try is logged as a new row
-const resend = onCall({ region: 'asia-south1', maxInstances: 1, timeoutSeconds: 120 }, async (req) => {
-  const db = getFirestore();
-  await ownerOnly(req, db);
+async function resendMany(db, req) {
   const ids = [...new Set(((req.data && req.data.ids) || []).map(String))].slice(0, 50);
   const { send } = require('./smssend');
   let sent = 0, failed = 0, skipped = 0;
@@ -35,11 +33,13 @@ const resend = onCall({ region: 'asia-south1', maxInstances: 1, timeoutSeconds: 
     if (ok) sent += 1; else failed += 1;
   }
   return { sent, failed, skipped };
-});
+}
 
-const report = onCall({ region: 'asia-south1', maxInstances: 1 }, async (req) => {
+// with data.resend (a list of log ids) it sends those failed messages again instead of reporting
+const report = onCall({ region: 'asia-south1', maxInstances: 1, timeoutSeconds: 120 }, async (req) => {
   const db = getFirestore();
   await ownerOnly(req, db);
+  if (req.data && Array.isArray(req.data.resend)) return resendMany(db, { data: { ids: req.data.resend } });
   const days = Math.min(90, Math.max(1, Number(req.data && req.data.days) || 30));
   const snap = await db.collection('smsLog').where('at', '>=', Date.now() - days * 86400000).orderBy('at', 'desc').limit(1000).get();
   const rows = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
@@ -62,4 +62,4 @@ const report = onCall({ region: 'asia-south1', maxInstances: 1 }, async (req) =>
   return { days, balance, rows: rows.map((r) => ({ ...r, canResend: canResend(r), uid: (who[r.phone] || {}).uid || '', name: (who[r.phone] || {}).name || r.name || '' })) };
 });
 
-module.exports = { logSms, report, resend };
+module.exports = { logSms, report };
