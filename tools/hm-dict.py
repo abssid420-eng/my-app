@@ -30,5 +30,10 @@ for k, v in full.items():
     pat = r'(?:[0-9০-৯]+|\$\{[^}]{1,80}\})'.join(parts)
     if len(k.replace('#', '').strip()) >= 3 and re.search(pat, flat):
         out[k] = v
+# texts the page builds from pieces that the search above cannot see (found with window.__langMiss)
+ALWAYS = ['সব একসাথে · #টি ভিডিও', 'উচ্চতর গণিত কম্বাইন্ড বুক — #টি বই এক মলাটে | Orbit Academy', 'বিকাশ · নগদ · রকেট · কার্ড। কোর্স খুলবে সাথে সাথে, আর মোট থেকে #% কম।']
+for k in ALWAYS:
+    if k in full:
+        out[k] = full[k]
 (ROOT / 'i18n/hm-en.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 print(f'hm-en.json: {len(out)} of {len(full)} texts, {len(json.dumps(out, ensure_ascii=False).encode()) // 1024} KB')
