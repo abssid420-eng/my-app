@@ -150,7 +150,7 @@ export async function renderLanding(ctx) {
   </section>
 
 
-  <section class="lp-sec">
+  <section class="lp-sec" id="lpSteps">
     <div class="lp-head reveal"><span class="lp-kicker">শুরু করা সহজ</span><h2>তিন ধাপে শুরু</h2></div>
     <div class="lp-steps">
       <div class="reveal"><em>১</em><b>অ্যাকাউন্ট খোলো</b><span>মোবাইল নম্বর বা Google দিয়ে, এক মিনিটে। লেভেল, বিভাগ আর লক্ষ্য বেছে নাও।</span></div>

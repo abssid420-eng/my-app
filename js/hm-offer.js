@@ -8,6 +8,8 @@ import { agreeHtml, agreed, bindAgree } from './agree.js';
 import { normalizePhone } from './phone.js';
 import { getCtx as shopCtx } from './shop-ctx.js';
 import { feeFor } from './coupon.js';
+// inside the Play Store app only books are sold here (Play's payments rule: no course without Play billing)
+import { inApp } from './playapp.js';
 // the order code (and the shop it needs) comes after the page shows, so the ad's visitor sees the offer first
 const BS = () => import('./bookshop.js');
 import { watchLead, LEAD_NOTE } from './leads.js';
@@ -259,6 +261,7 @@ export async function renderHmOffer() {
   const fv = (k, dflt) => (st.f[k] != null ? st.f[k] : dflt || '');
   let drawn = false;
   const draw = () => {
+    if (inApp()) { st.c1 = false; st.c2 = false; if (st.tab === 'course') st.tab = 'combo'; }
     save();
     const v = st.ver;
     const lines = linesFor(st).filter((id) => !isGift(id) || P[id]);
@@ -269,10 +272,11 @@ export async function renderHmOffer() {
     const W0 = WHY[isEn() ? 'ev' : 'bv'];
     const W = W0;
     const courseCost = (x) => linesFor(x).filter((id) => /^(crs|cpl)-/.test(id)).reduce((a, id) => a + price(id), 0);
-    const tabAddon = (rows) => `<div class="hmo-ad hmo-ad-tab"><div class="hmo-ad-h">${ic('play')} সাথে ভিডিও কোর্স <small>বইয়ের প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া</small></div>
+    const tabAddon0 = (rows) => `<div class="hmo-ad hmo-ad-tab"><div class="hmo-ad-h">${ic('play')} সাথে ভিডিও কোর্স <small>বইয়ের প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া</small></div>
       ${rows.map((x) => `<label class="hmo-ad-row ${x.on ? 'on' : ''}"><input type="checkbox" data-tc="${x.k}" ${x.on ? 'checked' : ''}>
         <span class="hmo-ad-t"><b>${x.t}</b><small>${x.s}</small></span>
         <span class="hmo-ad-p"><b>+${tk(x.now)}</b>${x.was > x.now ? `<s>${tk(x.was)}</s><em class="hmo-off">${off(x.now, x.was)}% কম</em>` : ''}</span></label>`).join('')}</div>`;
+    const tabAddon = (rows) => (inApp() ? '' : tabAddon0(rows));
     const partTab = (p, n) => `<div class="hmo-sec">
         <h3>${n} পত্র — কোনটা নেবে?</h3>
         ${PICK.map(([k, t, s]) => opt(`${p}:${k}`, st[p] === k, t, s, price(vid(BOOK[p][k], v)), k === 'both' ? mrpOf(vid(BOOK[p].both, v)) : 0, k === 'both' ? 'সবচেয়ে জনপ্রিয়' : '', [...(k !== 'sol' ? [['m', `${n} পত্র · মূল বই`]] : []), ...(k !== 'main' ? [['s', `${n} পত্র · সমাধান বই`]] : [])])).join('')}
@@ -280,7 +284,7 @@ export async function renderHmOffer() {
       </div>`;
     const INC_MAINS = [['m', '১ম পত্র · মূল বই'], ['m', '২য় পত্র · মূল বই']];
     const INC_ALL = [['m', '১ম পত্র · মূল বই'], ['s', '১ম পত্র · সমাধান বই'], ['m', '২য় পত্র · মূল বই'], ['s', '২য় পত্র · সমাধান বই']];
-    const tabs = [['combo', 'কম্বো'], ['p1', '১ম পত্র'], ['p2', '২য় পত্র'], ['course', 'কোর্স']];
+    const tabs = [['combo', 'কম্বো'], ['p1', '১ম পত্র'], ['p2', '২য় পত্র'], ['course', 'কোর্স']].filter(([k]) => !inApp() || k !== 'course');
     const isAll = st.p1 === 'both' && st.p2 === 'both';
     const isCourse = (id) => /^(crs|cpl)-/.test(id);
     const vids = { p1: nVids('p1'), p2: nVids('p2') };
@@ -307,7 +311,7 @@ export async function renderHmOffer() {
           <h3>${E('comboH', 'দুই পত্র একসাথে — সবচেয়ে বেশি সাশ্রয়')}</h3>
           ${opt('combo:mains', st.p1 === 'main' && st.p2 === 'main', 'দুই পত্রের মূল বই', 'শুধু মূল বই — সমাধান বই নেই', price(vid(MAINS, v)), mrpOf(vid(MAINS, v)), '', INC_MAINS)}
           ${opt('combo:books', isAll && !st.c1 && !st.c2, 'দুই পত্রের মূল বই + সমাধান বই', 'মোট ৪টি বই', price(vid(ALL_SET, v)), mrpOf(vid(ALL_SET, v)), '', INC_ALL)}
-          ${opt('combo:all', isAll && st.c1 && st.c2, '৪টি বই + দুই পত্রের ভিডিও কোর্স', `সব একসাথে · ${vidTx(nVids('p1') + nVids('p2'))}`, price(vid(ALL_SET, v)) + price(WITH.both), mrpOf(vid(ALL_SET, v)) + price(COURSE.both), 'সবচেয়ে ভালো', [...INC_ALL, ['v', 'দুই পত্রের ভিডিও কোর্স']])}
+          ${inApp() ? '' : opt('combo:all', isAll && st.c1 && st.c2, '৪টি বই + দুই পত্রের ভিডিও কোর্স', `সব একসাথে · ${vidTx(nVids('p1') + nVids('p2'))}`, price(vid(ALL_SET, v)) + price(WITH.both), mrpOf(vid(ALL_SET, v)) + price(COURSE.both), 'সবচেয়ে ভালো', [...INC_ALL, ['v', 'দুই পত্রের ভিডিও কোর্স']])}
         </div>` : ''}
         ${st.tab === 'p1' ? partTab('p1', '১ম') : ''}
         ${st.tab === 'p2' ? partTab('p2', '২য়') : ''}
