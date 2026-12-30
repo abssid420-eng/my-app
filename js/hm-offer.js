@@ -305,7 +305,7 @@ export async function renderHmOffer() {
           <h3>${E('comboH', 'দুই পত্র একসাথে — সবচেয়ে বেশি সাশ্রয়')}</h3>
           ${opt('combo:mains', st.p1 === 'main' && st.p2 === 'main', 'দুই পত্রের মূল বই', 'শুধু মূল বই — সমাধান বই নেই', price(vid(MAINS, v)), mrpOf(vid(MAINS, v)), '', INC_MAINS)}
           ${opt('combo:books', isAll && !st.c1 && !st.c2, 'দুই পত্রের মূল বই + সমাধান বই', 'মোট ৪টি বই', price(vid(ALL_SET, v)), mrpOf(vid(ALL_SET, v)), '', INC_ALL)}
-          ${opt('combo:all', isAll && st.c1 && st.c2, '৪টি বই + দুই পত্রের ভিডিও কোর্স', `সব একসাথে · ${vidTx(nVids('p1') + nVids('p2'))}`, price(vid(ALL_SET, v)) + price(WITH.both), mrpOf(vid(ALL_SET, v)) + price(COURSE.both), 'সবচেয়ে ভালো', [...INC_ALL, ['v', 'Basic to Admission Master Course']])}
+          ${opt('combo:all', isAll && st.c1 && st.c2, '৪টি বই + দুই পত্রের ভিডিও কোর্স', `সব একসাথে · ${vidTx(nVids('p1') + nVids('p2'))}`, price(vid(ALL_SET, v)) + price(WITH.both), mrpOf(vid(ALL_SET, v)) + price(COURSE.both), 'সবচেয়ে ভালো', [...INC_ALL, ['v', 'Basic to Admission Master Course (দুই পত্র)']])}
         </div>` : ''}
         ${st.tab === 'p1' ? partTab('p1', '১ম') : ''}
         ${st.tab === 'p2' ? partTab('p2', '২য়') : ''}
