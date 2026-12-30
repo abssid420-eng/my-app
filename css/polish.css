@@ -3585,3 +3585,8 @@ html[lang="en"] #root .hmg .hmg-nm { font-size: calc(var(--u) * 5.2); } html[lan
 #root .hmo-tot.hmo-rc .hmo-rc-save small { white-space: nowrap; } @media (max-width: 370px) { #root .hmo-tot.hmo-rc .hmo-rc-save { font-size: 13.5px !important; } #root .hmo-tot.hmo-rc .hmo-rc-save small { font-size: 11.5px; } #root .hmo-tot.hmo-rc .hmo-rc-hint { font-size: 12px; } }
 body:has(.hmo) .to-top { display: none; } /* no back-to-top button on the offer page */
 /* hmg:end */
+/* order recycle bin: a closed panel that opens on tap */
+.od-bin > summary { cursor: pointer; list-style: none; }
+.od-bin > summary::-webkit-details-marker { display: none; }
+.od-bin > summary h3::after { content: " ▾"; opacity: .5; }
+.od-bin[open] > summary h3::after { content: " ▴"; }

@@ -223,10 +223,10 @@ const needsCall = (o) => o.status === 'new' && !o.confirmed && o.payment !== 'wa
 export const CANCEL_REASONS = { nocall: 'ফোন ধরেনি', fake: 'ভুয়া/মজা করে অর্ডার', price: 'দাম বেশি মনে হয়েছে', late: 'দেরি হয়েছে', mind: 'মত বদলেছে', wrong: 'ভুল বই/ঠিকানা', dup: 'একই অর্ডার দুবার', stock: 'স্টক নেই', other: 'অন্য কারণ' };
 function askCancel(o) {
   return new Promise((res) => {
-    const md = modal(`<h2>অর্ডার বাতিল — কারণ</h2><p class="small muted">${esc(o.name || '')} · ${esc(o.title || '')}</p>
+    const md = modal(`<h2>নিশ্চিত? অর্ডার বাতিল — কারণ</h2><p class="small muted">${esc(o.name || '')} · ${esc(o.title || '')}</p><p class="small">বাতিল অর্ডার মুছে যায় না — নিচে "🗑️ রিসাইকেল বিন"-এ ৩০ দিন থাকবে, চাইলে ফিরিয়ে আনা যাবে।</p>
       <div class="cr-pick">${Object.entries(CANCEL_REASONS).map(([k, n], i) => `<label><input type="radio" name="cr" value="${k}" ${i === 0 ? 'checked' : ''}> ${n}</label>`).join('')}</div>
       <label class="field"><span>ক্রেতাকে যা জানাবেন (ঐচ্ছিক)</span><input id="crN" maxlength="150"></label>
-      <div class="row-end"><button class="btn bad" id="crGo">বাতিল করুন</button></div>`, { onClose: () => res(null) });
+      <div class="row-end"><button class="btn bad" id="crGo">হ্যাঁ, বাতিল করুন</button></div>`, { onClose: () => res(null) });
     md.el.querySelector('#crGo').onclick = () => { const reason = (md.el.querySelector('input[name=cr]:checked') || {}).value || 'other'; const note = md.el.querySelector('#crN').value.trim(); res({ reason, note }); md.close(); };
   });
 }
@@ -350,7 +350,8 @@ export async function renderShopAdmin(v) {
   // people who typed a name and number on the offer page but never pressed order: called like an order,
   // and once they agree the offer page makes the real order (already confirmed) for the courier list
   const lastOrd = {}; for (const o of list) { const k = pkey(o.phone); if ((o.createdAt || 0) > (lastOrd[k] || 0)) lastOrd[k] = o.createdAt || 0; }
-  const leads = packOnly ? [] : (await S().list('leads').catch(() => [])).filter((l) => !l.done && l.st !== 'no' && Date.now() - (l.at || 0) < 60 * 864e5 && (lastOrd[pkey(l.phone)] || 0) < (l.at || 0) - 3600e3).sort((a, b) => (b.at || 0) - (a.at || 0));
+  let allLeads = [];
+  const leads = packOnly ? [] : (allLeads = await S().list('leads').catch(() => [])).filter((l) => !l.done && l.st !== 'no' && Date.now() - (l.at || 0) < 60 * 864e5 && (lastOrd[pkey(l.phone)] || 0) < (l.at || 0) - 3600e3).sort((a, b) => (b.at || 0) - (a.at || 0));
   const LST = { na: 'ফোন ধরেনি', later: 'পরে কিনবে' };
   const effP = (x) => (x.salePrice > 0 && (x.saleFrom || 0) <= Date.now() && Date.now() < (x.saleUntil || 0) ? x.salePrice : x.price);
   const leadItems = (l) => {
@@ -400,6 +401,23 @@ export async function renderShopAdmin(v) {
       ${leads.map((l) => `<div class="od-call"><i class="od-av">${initial(l.name)}</i>
         <div class="od-who"><b>${esc(l.name || '—')}</b><span><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a> ${fcSpot(l)}${l.dist ? ` · ${esc(l.dist)}` : ''}</span><small>${esc(l.title || '')}${l.value ? ` · <b>${fmtTk(l.value)}</b>` : ''} · ${fmtDate(l.at)}${LST[l.st] ? ` · <span class="bad-text">${LST[l.st]}</span>` : ''}</small>${l.addr ? `<small>📍 ${esc(l.addr)}</small>` : ''}</div>
         <div class="od-acts"><a class="od-ib" href="tel:${esc(l.phone)}" title="ফোন">📞</a><a class="od-ib" target="_blank" rel="noopener" title="WhatsApp" href="https://wa.me/88${esc(l.phone)}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। আপনি "${l.title || 'আমাদের বই'}" নিতে চেয়েছিলেন — অর্ডারটা কি করে দেব?`)}">🟢</a>${sf && leadItems(l) ? `<button class="btn small ok" data-lsf="${esc(l.phone)}">${ic('send')} কুরিয়ারে পাঠান</button>` : (l.src || '') === 'hm-offer' ? `<a class="btn small ok" target="_blank" rel="noopener" data-lo="1" href="/hm?lead=${esc(l.phone)}">📦 অর্ডার বানান</a>` : ''}<button class="btn small ghost" data-lna="${esc(l.phone)}">ধরেনি</button><button class="od-ib bad" data-lx="${esc(l.phone)}" title="কিনবে না — তালিকা থেকে সরান">✕</button></div></div>`).join('')}</section>` : ''}
+    ${(() => {
+      if (packOnly) return '';
+      const since = Date.now() - 30 * 864e5;
+      const gone = list.filter((o) => o.status === 'cancelled' && (o.cancelledAt || o.updatedAt || o.createdAt || 0) > since).sort((a, b) => (b.cancelledAt || 0) - (a.cancelledAt || 0));
+      const goneL = allLeads.filter((l) => l.st === 'no' && (l.stAt || 0) > since).sort((a, b) => (b.stAt || 0) - (a.stAt || 0));
+      const n = gone.length + goneL.length;
+      if (!n) return '';
+      return `<details class="od-panel od-calls od-bin"><summary class="od-ph"><h3>🗑️ রিসাইকেল বিন <em>${toBn(n)}</em></h3><span class="small muted">গত ৩০ দিনে ✕ দিয়ে সরানো — চাপলে খুলবে</span></summary>
+        <p class="od-hint">ভুল করে সরিয়ে ফেললে "ফিরিয়ে আনুন" চাপুন — অর্ডার আবার "ফোনে কনফার্ম করুন" তালিকায়, আর নম্বর আবার "অর্ডার দেয়নি" তালিকায় চলে যাবে।</p>
+        ${gone.map((o) => `<div class="od-call"><i class="od-av">${initial(o.name)}</i>
+          <div class="od-who"><b>${esc(o.name || '—')}</b><span><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> · অর্ডার</span><small>${esc(o.title || '')} · <b>${fmtTk(o.total)}</b> · বাতিল ${fmtDate(o.cancelledAt || o.updatedAt)}${o.cancelReason ? ` · <span class="bad-text">${esc(CANCEL_REASONS[o.cancelReason] || o.cancelReason)}</span>` : ''}${o.cancelledBy ? ` · ${esc(o.cancelledBy)}` : ''}</small></div>
+          <div class="od-acts">${o.payment === 'wallet' ? '<span class="small muted">ওয়ালেটে টাকা ফেরত গেছে — ফেরানো যায় না</span>' : `<button class="btn small" data-ub="${esc(o.id)}">↩ ফিরিয়ে আনুন</button>`}</div></div>`).join('')}
+        ${goneL.map((l) => `<div class="od-call"><i class="od-av">${initial(l.name)}</i>
+          <div class="od-who"><b>${esc(l.name || '—')}</b><span><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a> · অর্ডার দেয়নি</span><small>${esc(l.title || '')} · সরানো ${fmtDate(l.stAt)}</small></div>
+          <div class="od-acts"><button class="btn small" data-ul="${esc(l.phone)}">↩ ফিরিয়ে আনুন</button></div></div>`).join('')}
+      </details>`;
+    })()}
     <section class="od-panel od-courier">
       <div class="od-cr"><span class="od-cr-n">${ic('send')} <b>Steadfast</b> ${sf ? '<span class="chip ok">যুক্ত</span>' : '<span class="chip warn">যুক্ত নয়</span>'}</span>
         <span class="od-cr-a">${sf && toSend.length ? `<button class="btn small" id="sfAll">${ic('send')} সব নতুন (${toBn(toSend.length)}) পাঠান</button>` : ''}${(sf || rx) && onWay.length ? `<button class="btn small ghost" id="sfSync">${ic('refresh')} অবস্থা আনুন (${toBn(onWay.length)})</button>` : ''}<button class="btn small ghost" id="sfSet">${ic('sliders')} ${sf ? 'সেটিংস' : 'যুক্ত করুন'}</button></span>
@@ -530,9 +548,18 @@ export async function renderShopAdmin(v) {
     });
   });
   $$('[data-lna]', sv).forEach((b) => b.onclick = once(b, async () => { await S().setOne('leads', b.dataset.lna, { st: 'na', stAt: Date.now() }); toast('লেখা হলো — পরে আবার চেষ্টা করুন', 'ok'); renderShopAdmin(v); }));
-  $$('[data-lx]', sv).forEach((b) => b.onclick = once(b, async () => { if (!(await confirmBox('কিনবে না? নামটা তালিকা থেকে সরে যাবে।', 'সরান'))) return; await S().setOne('leads', b.dataset.lx, { st: 'no', stAt: Date.now(), done: true }); toast('সরানো হলো', 'ok'); renderShopAdmin(v); }));
+  $$('[data-lx]', sv).forEach((b) => b.onclick = once(b, async () => { if (!(await confirmBox('নিশ্চিত? কিনবে না বলে নামটা তালিকা থেকে সরিয়ে রিসাইকেল বিনে রাখা হবে (৩০ দিন, চাইলে ফিরিয়ে আনা যাবে)।', 'হ্যাঁ, সরান'))) return; await S().setOne('leads', b.dataset.lx, { st: 'no', stAt: Date.now(), done: true }); toast('সরানো হলো', 'ok'); renderShopAdmin(v); }));
   $$('[data-cf]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.cf); await S().setOne(o._col || 'orders', o.id, { confirmed: true, confirmedBy: C.adminName(), confirmedAt: Date.now() }); toast('নিশ্চিত — এখন কুরিয়ারে পাঠাতে পারেন', 'ok'); renderShopAdmin(v); }));
   $$('[data-nc]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.nc); await S().setOne(o._col || 'orders', o.id, { calls: (o.calls || 0) + 1, lastCall: Date.now() }); toast('লেখা হলো — পরে আবার চেষ্টা করুন', 'ok'); renderShopAdmin(v); }));
+  $$('[data-ub]', sv).forEach((b) => b.onclick = once(b, async () => {
+    const o = byId(b.dataset.ub);
+    if (!o || o.payment === 'wallet') return;
+    await S().setOne(o._col || 'orders', o.id, { status: 'new', confirmed: false, restoredAt: Date.now(), restoredBy: C.adminName() });
+    syncTrack(o, { status: 'new' });
+    toast('অর্ডার ফিরে এসেছে — "ফোনে কনফার্ম করুন" তালিকায় দেখুন', 'ok');
+    renderShopAdmin(v);
+  }));
+  $$('[data-ul]', sv).forEach((b) => b.onclick = once(b, async () => { await S().setOne('leads', b.dataset.ul, { st: '', done: false, stAt: Date.now() }); toast('নম্বর আবার তালিকায় ফিরেছে', 'ok'); renderShopAdmin(v); }));
   $$('[data-cx]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.cx); const r = await askCancel(o); if (!r) return; await cancelOrder(o, r.reason, r.note); toast('বাতিল হয়েছে', 'ok'); renderShopAdmin(v); }));
   $$('[data-code]', sv).forEach((b) => b.onclick = once(b, async () => { await cardWindow(list.find((x) => x.id === b.dataset.code), prodList, v); }));
   $$('[data-av]', sv).forEach((b) => b.onclick = once(b, async () => {
