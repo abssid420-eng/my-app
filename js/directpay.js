@@ -3,14 +3,16 @@
 // history keeps both lines as the record. If anything stops in between, the money is safe in the wallet.
 import { modal, toast, toBn, fmtDate } from './ui.js';
 import { agreeHtml, agreed, bindAgree } from './agree.js';
+import { inApp, APP_NO } from './playapp.js';
 
 const KEY = 'orbit_pay_intent';
 const KEEP = 60 * 60 * 1000;
 
-export const canPayDirect = (C) => !!((C.settings || {}).sslOn && C.S.startRecharge);
+export const canPayDirect = (C) => !inApp() && !!((C.settings || {}).sslOn && C.S.startRecharge);
 
 // run: { type: 'spend', op } or { type: 'purchase', args } — exactly what would be done with wallet money
 export async function payDirect(C, { price, title, run, back = '#/wallet', done = '', note = null }) {
+  if (inApp()) return void toast(APP_NO, 'bad');
   const amount = Math.ceil(price);
   // the gateway asks for the policies to be accepted right before paying: a blank box the student ticks
   const ok = await new Promise((resolve) => {

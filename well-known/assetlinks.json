@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.orbitacademy.app",
+    "sha256_cert_fingerprints": ["44:32:B6:6C:B9:0F:EA:6D:0D:22:0C:E8:24:9A:00:45:76:6D:95:AC:3F:9A:BF:C8:AC:E6:B5:49:D1:E7:07:24"]
+  }
+}]

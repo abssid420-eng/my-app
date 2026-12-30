@@ -7,6 +7,7 @@ import { findChapter } from './curriculum.js';
 import { TRACKS, splitBank } from './config.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, fmtTime, fmtDate, questionHtml, explHtml, stimLayout, pickGrouped, spreadTopics, progressBar, ic, icon, rankBadge, once, optionOrder, permuteOpts } from './ui.js';
 import { payDirect, finishDirect, canPayDirect } from './directpay.js';
+import { inApp, APP_NO, appNote } from './playapp.js';
 import { agreeHtml, agreed, bindAgree } from './agree.js';
 import { showReceipt } from './invoice.js';
 import { guardExam } from './exam-guard.js';
@@ -177,6 +178,7 @@ export function showPlans(name = '', admission = false) {
       <button class="btn block" data-plan="${p.id}">ওয়ালেট থেকে কিনুন</button></div>`).join('')}</div>
     <div class="walletline">তোমার ওয়ালেটে আছে <b>${fmtTk(wallet.balance)}</b> <button class="linkbtn" id="toW">রিচার্জ করো →</button></div>`, { wide: true });
   $$('[data-plan]', md.el).forEach((b) => b.onclick = once(b, async () => {
+    if (inApp()) return void toast(APP_NO, 'bad');
     const p = ps.find((x) => x.id === b.dataset.plan);
     if (wallet.balance + (wallet.bonus || 0) < p.price && canPayDirect(C)) { md.close(); return void payDirect(C, { price: p.price, title: `${p.name} প্ল্যান`, run: { type: 'spend', op: { kind: 'plan', plan: p.id, price: p.price, days: p.days, note: `${p.name} সাবস্ক্রিপশন (সরাসরি পেমেন্ট)` } } }); }
     if (wallet.balance + (wallet.bonus || 0) < p.price) { toast(`ওয়ালেটে ${fmtTk(p.price - wallet.balance - (wallet.bonus || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad'); md.close(); C.go('#/wallet'); return; }
@@ -238,6 +240,7 @@ export async function renderWallet() {
     ${wallet.unavailable ? '<div class="card" style="background:var(--warn-soft)">ওয়ালেট এখন লোড করা যাচ্ছে না।</div>' : ''}
 
     <div data-panel="add">
+    ${inApp() ? `<div class="card">${appNote()}</div>` : ''}
     ${paywallOn(st) ? `<section class="wl-sec wl-plan" id="wlPlans">
       <h3 class="wl-h">${active ? 'আমার প্ল্যান' : 'প্ল্যান বেছে নাও'}<small>${active ? 'চাইলে আগেই মেয়াদ বাড়াতে পারো — দিন যোগ হবে' : 'প্ল্যান নিলে সব অধ্যায় আর মডেল টেস্ট খুলে যাবে'}</small></h3>
       ${active ? `<div class="sub-card on">
@@ -315,6 +318,7 @@ export async function renderWallet() {
   if ($('#refSlot')) import('./coupon.js').then((m) => m.referCard($('#refSlot'), { S: C.S, user: C.user, sid: (C.profile || {}).sid, settings: C.settings })).catch(() => {});
   const allBuy = () => $$('[data-buy]');
   $$('[data-buy]').forEach((b) => b.onclick = once(b, async () => {
+    if (inApp()) return void toast(APP_NO, 'bad');
     const p = ps.find((x) => x.id === b.dataset.buy);
     if (wallet.balance + (wallet.bonus || 0) < p.price && canPayDirect(C)) return void payDirect(C, { price: p.price, title: `${p.name} প্ল্যান`, run: { type: 'spend', op: { kind: 'plan', plan: p.id, price: p.price, days: p.days, note: `${p.name} সাবস্ক্রিপশন (সরাসরি পেমেন্ট)` } } });
     if (wallet.balance + (wallet.bonus || 0) < p.price) return toast(`ওয়ালেটে ${fmtTk(p.price - wallet.balance - (wallet.bonus || 0))} কম আছে। আগে রিচার্জ করো।`, 'bad');
@@ -445,7 +449,7 @@ export async function renderEvent(id) {
   if ($('#join')) $('#join').onclick = once($('#join'), async () => {
     // a fee is paid only straight through the gateway (wallet money buys only a plan)
     if (e.fee && canPayDirect(C)) return void payDirect(C, { price: e.fee, title: e.title, back: `#/ev/${id}`, done: 'তুমি নিবন্ধিত হয়েছ', run: { type: 'spend', op: { kind: 'join', ev: id, price: e.fee, note: e.title } } });
-    if (e.fee) return void toast('অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।', 'bad');
+    if (e.fee) return void toast(inApp() ? APP_NO : 'অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।', 'bad');
     try { wallet = await C.S.spend(C.user.uid, { kind: 'join', ev: id, price: e.fee || 0, note: e.title }); toast('তুমি নিবন্ধিত হয়েছ', 'ok'); renderEvent(id); }
     catch (er) { toast(er.message, 'bad'); }
   });

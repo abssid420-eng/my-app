@@ -3,6 +3,7 @@ import { onlineBonus } from './ui.js';
 // (video, sheet, sample questions) work right here; a locked lesson opens the buying window.
 import { $, $$, esc, toBn, toast, modal, ic, icon, once, embedUrl, fmtDate } from './ui.js';
 import { payDirect } from './directpay.js';
+import { inApp, appNote } from './playapp.js';
 import { LEVELS, CTYPES, outlineOf, flat, classCount, isExamOnly, priceNow, oldPrice, couponId, courseRef, billingText, certOf } from './course-data.js';
 import * as pixel from './pixel.js';
 import { isReferCode } from './coupon.js';
@@ -289,7 +290,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
           <textarea class="input" id="gA" rows="2" placeholder="${en ? 'Full address' : 'পুরো ঠিকানা'}" maxlength="300">${esc(ga.address || '')}</textarea></div>` : ''}
         ${freeDays(c) && amt && !c.gift ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c)}</p>` : ''}
         ${priceNow(c) ? `<div class="cp-cpn"><input class="input" id="coC" placeholder="প্রোমো কোড" maxlength="20" value="${esc(coupon ? coupon.code : '')}"><button class="btn small ghost" id="coCgo">প্রয়োগ</button></div>` : ''}
-        ${!short ? `<button class="btn big block" id="coBuy">${ic('unlock')} ${amt ? `${fmtTk(amt)} দিয়ে কিনে আনলক করুন` : 'ফ্রিতে এনরোল করুন'}</button>`
+        ${inApp() ? appNote() : ''}${!short ? `<button class="btn big block" id="coBuy">${ic('unlock')} ${amt ? `${fmtTk(amt)} দিয়ে কিনে আনলক করুন` : 'ফ্রিতে এনরোল করুন'}</button>`
           : (C.settings || {}).sslOn && C.S.startRecharge ? `<div class="cp-pay"><button class="btn big block" id="coSsl">${ic('card')} ${fmtTk(amt)} পেমেন্ট করো</button><p class="muted small">বিকাশ · নগদ · রকেট · কার্ড।${onlineBonus(C.settings) ? ` অনলাইন পেমেন্টে ${onlineBonus(C.settings)} ওয়ালেটে যোগ হবে।` : ''} তোমার ওয়ালেটের টাকা যেমন আছে তেমনই থাকবে।</p></div>`
           : '<p class="cp-wait">অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।</p>'}
         ${amt && c.gift && c.hmBook ? `<div class="cp-cod"><span class="cp-or">অথবা</span><button class="btn big block ghost" id="coCod">${ic('truck')} ক্যাশ অন ডেলিভারি</button><p class="muted small">ফ্রি বই হাতে পেয়ে টাকা দাও। ডেলিভারির ২৪ ঘণ্টার মধ্যে কোর্স খুলে যাবে।</p></div>` : ''}`;

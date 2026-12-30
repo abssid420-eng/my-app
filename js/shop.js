@@ -3,6 +3,7 @@
 // All payments go through S.purchase(): the thing bought and the wallet change together, once.
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, openVideo, fmtDate, progressBar, courierUrl } from './ui.js';
 import { payDirect, canPayDirect } from './directpay.js';
+import { inApp, APP_NO } from './playapp.js';
 import { showReceipt } from './invoice.js';
 import { normalizePhone } from './store.js';
 import * as pixel from './pixel.js';
@@ -258,7 +259,7 @@ export async function renderTutor(id) {
     if (tu.demo) return toast('নমুনা শিক্ষক — শুধু দেখার জন্য, বুক করা যাবে না', 'bad');
     const price = Number(prices[tState.dur]);
     const direct = true; // wallet money buys only a plan: this is paid straight through the gateway
-    if (!canPayDirect(C)) return void toast('অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।', 'bad');
+    if (!canPayDirect(C)) return void toast(inApp() ? APP_NO : 'অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।', 'bad');
     const dt = new Date(tState.date + 'T12:00:00');
     if (!direct && !(await confirmBox(`<b>${esc(tu.name)}</b>-এর সাথে ${WEEK[dt.getDay()]}বার ${fmtDate(dt.getTime())}, ${hhmm(start)} থেকে ${durName(tState.dur)}।<br>${fmtTk(price)} ওয়ালেট থেকে কাটা হবে।`, 'বুক করো', 'না'))) return;
     const id2 = C.S.newId('bookings');
@@ -281,7 +282,7 @@ export async function renderTutor(id) {
     const tt = tState.tt || +$('#tuT').value;
     const price = Number(monthly[n]);
     const direct = true; // wallet money buys only a plan: this is paid straight through the gateway
-    if (!canPayDirect(C)) return void toast('অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।', 'bad');
+    if (!canPayDirect(C)) return void toast(inApp() ? APP_NO : 'অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।', 'bad');
     if (!direct && !(await confirmBox(`<b>${esc(tu.name)}</b>-এর কাছে মাসিক টিউশন: ${tState.wd.map((i) => WEEK[i]).join(', ')} — ${hhmm(tt)}।<br>প্রথম মাসের ${fmtTk(price)} এখন কাটা হবে; শিক্ষক গ্রহণ না করলে ফেরত পাবে।`, 'রিকোয়েস্ট পাঠাও', 'না'))) return;
     const id2 = C.S.newId('bookings');
     const data = { uid: C.user.uid, sname: C.profile.name || '', sphone: C.profile.phone || '', tid: tu.id, tname: tu.name || '', type: 'tuition', days: tState.wd, nDays: n, time: tt, dur: tu.tuitionMinutes || 60, start: tt, date: dk(Date.now()), price, status: 'pending', meet: tu.meet || '' };

@@ -2,6 +2,7 @@
 // entry with kind 'counsel'; booking, payment and the one-person-per-slot lock are the live-class ones.
 import { $, $$, esc, toBn, toast, confirmBox, ic, icon, once, fmtDate } from './ui.js';
 import { payDirect, canPayDirect } from './directpay.js';
+import { inApp, APP_NO } from './playapp.js';
 import { freeStarts, hhmm, WEEK } from './shop.js';
 import { loadXp } from './engage.js';
 
@@ -51,7 +52,7 @@ export async function renderCounsel(C) {
 
 async function book(C, t, price, start) {
   const direct = true; // wallet money buys only a plan: this is paid straight through the gateway
-  if (!canPayDirect(C)) return void toast('অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।', 'bad');
+  if (!canPayDirect(C)) return void toast(inApp() ? APP_NO : 'অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।', 'bad');
   const day = new Date(`${pick.date}T12:00:00`);
   const when = `${WEEK[day.getDay()]}বার ${fmtDate(day.getTime())}, ${hhmm(start)}`;
   if (!direct && !(await confirmBox(`<b>${esc(t.name)}</b>-এর সাথে ১০ মিনিট — ${when}।<br>৳${toBn(price)} ওয়ালেট থেকে কাটা হবে।`, 'বুক করো', 'না'))) return;

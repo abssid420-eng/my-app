@@ -69,6 +69,7 @@ import {
 import { hooks } from './hooks.js';
 import { followVersion as langFollow } from './i18n.js';
 import { initOpens, ensureOpen, setOpenCap, todayLeft } from './opens.js';
+import './playapp.js';
 import { guardExam, full as examFull, OUT_LIMIT, setMark } from './exam-guard.js';
 
 initTheme();
