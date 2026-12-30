@@ -69,7 +69,7 @@ export function linesFor(st) {
 }
 export const isGift = (id) => /^gift-/.test(id);
 
-const VER = { bv: 'বাংলা ভার্সন', ev: 'English Version' };
+const VER = { get bv() { return isEn() ? 'Bangla Version' : 'বাংলা ভার্সন'; }, ev: 'English Version' };
 // The author's word, taken from page 2 of the books themselves (Bangla and English Version)
 const WHY = {
   bv: {

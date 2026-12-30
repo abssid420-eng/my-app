@@ -8,10 +8,8 @@ import * as pixel from './pixel.js';
 
 const q = location.search;
 const toApp = (h, keep) => { const u = '/' + q + (h || '#/hm'); if (keep) location.href = u; else location.replace(u); };
-let en = false;
-try { en = localStorage.getItem('orbit-lang') === 'en'; } catch { /* private mode */ }
-if (en) toApp(); // the English page is drawn by the full app's translator
-else start();
+// the English page too is this light page: js/i18n.js turns it English with the offer's own small dictionary
+start();
 
 function start() {
   try { const t = localStorage.getItem('mcqpro_theme'); if (t) document.documentElement.dataset.theme = t; } catch { /* light */ }

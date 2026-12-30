@@ -28,7 +28,21 @@ const SKIP = '.stem,.otext,.lab,.qz-q,.cp-q .pre,.expl-b,.qtag,.stim,.ac-note,.s
 const UI_IN = '.stim-h,.expl-h,.verdict';
 const ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-tip'];
 
-let dict = null; let re = null; const done = new WeakMap();
+let dict = null; let re = null; let done = new WeakMap();
+// the /hm offer page loads only its own part of the dictionary (i18n/hm-en.json, tools/hm-dict.py); the first
+// text it does not cover brings the whole one, so nothing stays in Bangla on the English page
+const SMALL = typeof location !== 'undefined' && /^\/hm(\.html)?\/?$/.test(location.pathname);
+let fullAsked = false;
+let run = () => {};
+function buildRe() {
+  const parts = Object.keys(dict).filter((k) => k.length >= 3 && !k.includes('#')).sort((a, b) => b.length - a.length);
+  re = parts.length ? new RegExp(`(?<![\\u0980-\\u09E5\\u09F0-\\u09FF])(?:${parts.map(esc).join('|')})(?![\\u0980-\\u09E5\\u09F0-\\u09FF])`, 'g') : null;
+}
+function wantFull() {
+  if (!SMALL || fullAsked) return;
+  fullAsked = true;
+  fetch('i18n/en.json', { cache: 'no-cache' }).then((r) => r.json()).then((full) => { dict = { ...full, ...dict }; buildRe(); done = new WeakMap(); run(); }).catch(() => {});
+}
 // texts still missing from the dictionary (window.__langMiss in the console, to add them)
 const miss = new Set(); if (typeof window !== 'undefined') window.__langMiss = miss;
 
@@ -58,7 +72,7 @@ export function tr(s) {
     if (HAS.test(out) && n !== t) out = n.replace(re, (m) => dict[m]);
   }
   // half Bangla, half English reads worse than either: a text not fully covered stays as it was
-  if (out == null || HAS.test(out)) { miss.add(t); return s; }
+  if (out == null || HAS.test(out)) { miss.add(t); wantFull(); return s; }
   return lead + ascii(out) + trail;
 }
 
@@ -97,16 +111,16 @@ function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 export async function initLang() {
   document.documentElement.lang = uiLang();
   const b = document.getElementById('langBtn');
-  if (b) { b.textContent = isEn() ? 'বাং' : 'EN'; b.onclick = () => setLang(isEn() ? 'bn' : 'en'); }
+  // on the English page the button to Bangla is written in English letters too (no Bangla on that page)
+  if (b) { b.textContent = isEn() ? 'BN' : 'EN'; b.title = isEn() ? 'Switch to Bangla' : 'ইংরেজিতে দেখুন (English)'; b.setAttribute('aria-label', isEn() ? 'Language: switch to Bangla' : 'ভাষা: ইংরেজি'); b.onclick = () => setLang(isEn() ? 'bn' : 'en'); }
   if (!isEn()) return;
   try {
-    dict = await (await fetch('i18n/en.json', { cache: 'no-cache' })).json();
+    dict = await (await fetch(SMALL ? 'i18n/hm-en.json' : 'i18n/en.json', { cache: 'no-cache' })).json();
   } catch { return; }
   // the pieces of a sentence that has numbers or names put into it: longest first, whole words only
-  const parts = Object.keys(dict).filter((k) => k.length >= 3 && !k.includes('#')).sort((a, b) => b.length - a.length);
-  if (parts.length) re = new RegExp(`(?<![\\u0980-\\u09E5\\u09F0-\\u09FF])(?:${parts.map(esc).join('|')})(?![\\u0980-\\u09E5\\u09F0-\\u09FF])`, 'g');
+  buildRe();
   document.documentElement.classList.add('lang-en');
-  const run = () => { node(document.body); if (HAS.test(document.title)) document.title = tr(document.title); };
+  run = () => { node(document.body); if (HAS.test(document.title)) document.title = tr(document.title); };
   run();
   new MutationObserver((ms) => {
     for (const m of ms) {
