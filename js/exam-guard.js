@@ -3,8 +3,8 @@
 // the page, screenshot keys, copying, printing.
 // - a test (guardExam / guardRun): the first time away is a warning; the second hands the test in by itself
 // - a live game question (watchAway): leaving loses that question at once, so looking it up gains nothing
-// The screen carries the student's name and number faintly, so a shared screenshot shows whose it was.
-// A phone's own screenshot cannot be stopped from a web page; the faint name is the guard there.
+// A live game carries the student's name and number faintly, so a shared screenshot shows whose it was.
+// A test carries no such mark (owner, 2026-12-30: it disturbs reading).
 import { esc, toast } from './ui.js';
 
 export const OUT_LIMIT = 2;
@@ -21,7 +21,7 @@ const WHY = {
 };
 
 // the parts both kinds share: the faint name, no copying, and the signs of leaving
-function watch({ root, onAway }) {
+function watch({ root, onAway, mark = false }) {
   let off = false;
   let blurT = null;
   let allow = false; // a photo is being picked or taken: leaving for the camera is fine
@@ -30,7 +30,7 @@ function watch({ root, onAway }) {
   const wm = document.createElement('div');
   wm.className = 'eg-wm';
   wm.setAttribute('aria-hidden', 'true');
-  wm.innerHTML = MARK ? Array.from({ length: 18 }, () => `<span>${esc(MARK)}</span>`).join('') : '';
+  wm.innerHTML = mark && MARK ? Array.from({ length: 18 }, () => `<span>${esc(MARK)}</span>`).join('') : '';
   root.prepend(wm);
   const away = (k) => { if (!off && !allow) onAway(k); };
   const onVis = () => { if (document.visibilityState === 'hidden') away('hide'); else allow = false; };
@@ -146,7 +146,7 @@ export function guardRun({ root, key, submit }) {
 
 // a live game: leaving (or a screenshot key) costs the question on screen; `onAway` gives it up
 export function watchAway({ root, onAway, tail = 'তাই এই প্রশ্নটা বাতিল হলো।' }) {
-  return watch({ root, onAway: (k) => { toast(`⚠️ ${WHY[k] === WHY.reload ? WHY.hide : WHY[k]} ${tail}`, 'bad'); onAway(k); } });
+  return watch({ root, mark: true, onAway: (k) => { toast(`⚠️ ${WHY[k] === WHY.reload ? WHY.hide : WHY[k]} ${tail}`, 'bad'); onAway(k); } });
 }
 
 // full screen keeps the status bar and other apps out of sight (Android, computer; an iPhone has none)
