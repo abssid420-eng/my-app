@@ -3,15 +3,14 @@
 // the page, screenshot keys, copying, printing.
 // - a test (guardExam / guardRun): the first time away is a warning; the second hands the test in by itself
 // - a live game question (watchAway): leaving loses that question at once, so looking it up gains nothing
-// A live game carries the student's name and number faintly, so a shared screenshot shows whose it was.
-// A test carries no such mark (owner, 2026-12-30: it disturbs reading).
+// No name or number mark on any screen (owner, 2026-12-30: it disturbs reading).
 import { esc, toast } from './ui.js';
 
 export const OUT_LIMIT = 2;
 const GRACE = 2000; // a quick look at the notification shade is not leaving; Google Lens / Circle to Search takes longer
-let MARK = '';
-// the student's name and number for the faint mark (set once the account is known)
-export const setMark = (m) => { MARK = String(m || '').trim(); };
+
+// does nothing: a phone still holding an older app.js asks for this name, and without it the whole app would not start
+export const setMark = () => {};
 
 const WHY = {
   hide: 'অন্য অ্যাপ, ট্যাব বা হোম স্ক্রিনে গিয়েছিলে।',
@@ -20,18 +19,13 @@ const WHY = {
   reload: 'টেস্ট চলার সময় পাতা বন্ধ বা রিলোড করেছিলে।',
 };
 
-// the parts both kinds share: the faint name, no copying, and the signs of leaving
-function watch({ root, onAway, mark = false }) {
+// the parts both kinds share: no copying, and the signs of leaving
+function watch({ root, onAway }) {
   let off = false;
   let blurT = null;
   let allow = false; // a photo is being picked or taken: leaving for the camera is fine
   const body = document.body;
   body.classList.add('exam-on');
-  const wm = document.createElement('div');
-  wm.className = 'eg-wm';
-  wm.setAttribute('aria-hidden', 'true');
-  wm.innerHTML = mark && MARK ? Array.from({ length: 18 }, () => `<span>${esc(MARK)}</span>`).join('') : '';
-  root.prepend(wm);
   const away = (k) => { if (!off && !allow) onAway(k); };
   const onVis = () => { if (document.visibilityState === 'hidden') away('hide'); else allow = false; };
   const onBlur = () => { clearTimeout(blurT); blurT = setTimeout(() => { if (document.visibilityState === 'visible' && !document.hasFocus()) away('blur'); }, GRACE); };
@@ -74,7 +68,6 @@ function watch({ root, onAway, mark = false }) {
       window.removeEventListener('hashchange', onNav);
       ['copy', 'cut', 'contextmenu', 'selectstart', 'dragstart'].forEach((t) => root.removeEventListener(t, stopEv));
       body.classList.remove('exam-on', 'eg-hide');
-      wm.remove();
     },
   };
   return api;
@@ -146,7 +139,7 @@ export function guardRun({ root, key, submit }) {
 
 // a live game: leaving (or a screenshot key) costs the question on screen; `onAway` gives it up
 export function watchAway({ root, onAway, tail = 'তাই এই প্রশ্নটা বাতিল হলো।' }) {
-  return watch({ root, mark: true, onAway: (k) => { toast(`⚠️ ${WHY[k] === WHY.reload ? WHY.hide : WHY[k]} ${tail}`, 'bad'); onAway(k); } });
+  return watch({ root, onAway: (k) => { toast(`⚠️ ${WHY[k] === WHY.reload ? WHY.hide : WHY[k]} ${tail}`, 'bad'); onAway(k); } });
 }
 
 // full screen keeps the status bar and other apps out of sight (Android, computer; an iPhone has none)

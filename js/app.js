@@ -70,7 +70,7 @@ import { hooks } from './hooks.js';
 import { followVersion as langFollow } from './i18n.js';
 import { initOpens, ensureOpen, setOpenCap, todayLeft } from './opens.js';
 import './playapp.js';
-import { guardExam, full as examFull, OUT_LIMIT, setMark } from './exam-guard.js';
+import { guardExam, full as examFull, OUT_LIMIT } from './exam-guard.js';
 
 initTheme();
 const root = $('#root');
@@ -303,7 +303,6 @@ if (/^#\/hm(\?|$)/.test(location.hash)) import('./hm-offer.js').then((m) => m.re
     }
     pixel.initPixel(settings && settings.metaPixel, { am: !!(settings && settings.pxAM) });
     pixel.setUser({ phone: profile.phone, name: profile.name, uid: u.uid });
-    setMark(`${profile.name || ''} · ${profile.phone || (String(u.email || '').endsWith(PHONE_DOMAIN) ? u.email.split('@')[0] : String(u.uid).slice(0, 8))}`); // the faint name on tests and games
     trust.setTrust(S, settings);
     // logged out or switched account while this was loading: the newer login takes over
     if (!user || user.uid !== u.uid || !profile) return;
