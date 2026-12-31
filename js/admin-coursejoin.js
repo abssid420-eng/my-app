@@ -30,7 +30,7 @@ export async function renderJoinQueue(box, S, staffName = '') {
     <p class="small muted">এদের অর্ডার সম্পূর্ণ হয়েছে। দেখে নিয়ে কোর্সে যোগ দিন, তারপর "যোগ দিয়েছি" চাপুন। সাইট নিজে থেকেই কেনার অ্যাকাউন্টে কোর্স খুলে দেয়; অ্যাকাউন্ট না থাকলে সেটাও লেখা আছে।</p>
     <div class="cj-list">${list.map((o, i) => `<div class="cj-row">
       <span class="cj-no">${toBn(i + 1)}</span>
-      <div class="grow"><b>${esc(o.name || '—')}</b> <a href="tel:${esc(o.phone || '')}">${esc(o.phone || '')}</a>
+      <div class="grow"><span><b>${esc(o.name || '—')}</b> · <a href="tel:${esc(o.phone || '')}">${esc(o.phone || '')}</a></span>
         <small>${esc(courseItems(o).join(', ') || 'ভিডিও কোর্স')}${o.code ? ` · অর্ডার ${esc(o.code)}` : ''}</small>
         <small>${how(o)} · ${fmtDate(o.courseOpenedAt || o.deliveredAt || o.updatedAt || o.createdAt || Date.now())}</small>
         ${o.coursesGiven ? '<span class="chip ok">✓ অ্যাকাউন্টে কোর্স খুলে গেছে</span>' : '<span class="chip warn">⚠️ এই নম্বরে এখনো অ্যাকাউন্ট নেই — খুললেই কোর্স খুলবে</span>'}</div>
