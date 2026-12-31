@@ -52,7 +52,7 @@ export async function friendsPage(root, ctx, here, { duel }) {
       <div class="gz-podium fr-podium">${step(rows[1], 2)}${step(rows[0], 1)}${step(rows[2], 3)}</div>
       <div class="fr-rows">${rows.map((x, i) => `<div class="lg-row ${x.me ? 'me' : ''}" ${x.me ? '' : `data-open="${esc(x.uid)}"`}><em>${i < 3 ? ['🥇', '🥈', '🥉'][i] : toBn(i + 1)}</em>${av(x, 'sm')}
         <span class="grow"><b>${esc(x.me ? `${first(x.name)} (তুমি)` : x.name)}</b><small>${x.me ? (span === 'wk' ? 'শনিবার থেকে নতুন সপ্তাহ' : 'মাসের ১ তারিখে নতুন শুরু') : h2hText(x.h2h) || where(x)}</small></span>
-        <strong>${toBn(x.n)}</strong>${x.me ? '' : `<button type="button" class="fr-mini" data-duel="${esc(x.uid)}" aria-label="${esc(first(x.name))}-কে চ্যালেঞ্জ">⚔️</button>`}</div>`).join('')}</div>
+        <strong>${toBn(x.n)}</strong>${x.me ? '' : `<button type="button" class="fr-mini" data-duel="${esc(x.uid)}" aria-label="চ্যালেঞ্জ করো">⚔️</button>`}</div>`).join('')}</div>
       <p class="small center muted">সব খেলার RP: প্রতিটা সঠিক উত্তর +২, জয় +১০। বন্ধুকে টপকাতে খেলতে থাকো!</p>`;
   };
 
@@ -165,8 +165,8 @@ export async function friendsPage(root, ctx, here, { duel }) {
     const h = f.h2h || { w: 0, l: 0, d: 0 };
     const games = h.w + h.l + h.d;
     const s = openSheet(`<div class="fr-sh-top">${av(f, 'xl')}<b>${esc(f.name)}</b><small>${where(f) || '&nbsp;'}</small></div>
-      <div class="fr-vs"><span><b>${toBn(h.w)}</b>তোমার জয়</span><em>VS</em><span><b>${toBn(h.l)}</b>${esc(first(f.name))}-এর জয়</span></div>
-      <p class="small center muted">${games ? `দুজনে ${toBn(games)}টা ম্যাচ খেলেছ${h.d ? `, ড্র ${toBn(h.d)}টা` : ''}` : 'এখনো দুজনে কোনো ম্যাচ খেলোনি — প্রথমটা হয়ে যাক!'}</p>
+      <div class="fr-vs"><span><b>${toBn(h.w)}</b>তুমি জিতেছ</span><em>VS</em><span><b>${toBn(h.l)}</b><i class="fr-nm">${esc(first(f.name))}</i> জিতেছে</span></div>
+      <p class="small center muted">${games ? (h.d ? `দুজনে ${toBn(games)}টা ম্যাচ খেলেছ, ড্র ${toBn(h.d)}টা` : `দুজনে ${toBn(games)}টা ম্যাচ খেলেছ`) : 'এখনো দুজনে কোনো ম্যাচ খেলোনি — প্রথমটা হয়ে যাক!'}</p>
       <div class="fr-stats"><span><b>${toBn(f.wk)}</b>এ সপ্তাহের RP</span><span><b>${toBn(f.mo)}</b>এ মাসের RP</span></div>
       <button type="button" class="fr-btn block big" id="shDuel">⚔️ ${games ? 'আবার চ্যালেঞ্জ করো' : '1v1 চ্যালেঞ্জ করো'}</button>
       <button type="button" class="fr-btn block line" id="shPoke" ${f.poked ? 'disabled' : ''}>👋 ${f.poked ? 'আজ খোঁচা দিয়েছ' : 'খোঁচা দাও'}</button>
@@ -177,7 +177,7 @@ export async function friendsPage(root, ctx, here, { duel }) {
     $('#shBlock', s.el).onclick = async () => { if (!(await confirmBox(`${f.name}-কে ব্লক করবে? সে আর তোমাকে অনুরোধ পাঠাতে পারবে না।`, 'ব্লক', 'না'))) return; s.close(); if (await call({ do: 'frBlock', uid: f.uid, on: true })) await again('ব্লক করা হলো'); };
   }
   function pokeSheet(f) {
-    const s = openSheet(`<div class="fr-sh-top">${av(f, 'lg')}<b>${esc(first(f.name))}-কে কী বলবে?</b><small>দিনে একবার, বন্ধুর ফোনে নোটিফিকেশন যাবে</small></div>
+    const s = openSheet(`<div class="fr-sh-top">${av(f, 'lg')}<b>কী বলবে?</b><small>দিনে একবার, বন্ধুর ফোনে নোটিফিকেশন যাবে</small></div>
       <div class="fr-pokes">${POKES.map((p, i) => `<button type="button" class="fr-poke" data-k="${i}">${esc(p)}</button>`).join('')}</div>`);
     $$('[data-k]', s.el).forEach((b) => { b.onclick = async () => {
       $$('[data-k]', s.el).forEach((x) => { x.disabled = true; });
