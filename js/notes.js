@@ -17,6 +17,8 @@ export function startNotes(S, uid, { onChange, open } = {}) {
   seen = null;
   enablePush(S, uid).catch(() => {}); // already allowed: keep this phone's address fresh
   unwatch = S.watchNotes(uid, (all) => {
+    // the English site shows a note's English when the server sent one (n.en); the icon still reads the Bangla title
+    if (localStorage.getItem('orbit-lang') === 'en') all = all.map((n) => (n.en && n.en.title ? { ...n, bnTitle: n.title, title: n.en.title, body: n.en.body || '' } : n));
     const fresh = seen ? all.filter((n) => !seen.has(n.id) && !n.read) : [];
     seen = new Set(all.map((n) => n.id));
     list = all;
@@ -31,7 +33,7 @@ export function startNotes(S, uid, { onChange, open } = {}) {
 }
 export function stopNotes() { if (unwatch) { unwatch(); unwatch = null; } list = []; seen = null; }
 
-const KIND_ICON = (n) => (/বাতিল|ফিরিয়ে|ফেরত/.test(n.title) ? 'undo' : /বুক|ক্লাস|টিউশন/.test(n.title) ? 'calendar' : /অর্ডার|পাঠানো|পৌঁছ/.test(n.title) ? 'book' : /টাকা|রিচার্জ|ওয়ালেট|তোলা/.test(n.title) ? 'wallet' : 'bell');
+const KIND_ICON = (n) => (/বাতিল|ফিরিয়ে|ফেরত/.test(n.bnTitle || n.title) ? 'undo' : /বুক|ক্লাস|টিউশন/.test(n.bnTitle || n.title) ? 'calendar' : /অর্ডার|পাঠানো|পৌঁছ/.test(n.bnTitle || n.title) ? 'book' : /টাকা|রিচার্জ|ওয়ালেট|তোলা/.test(n.bnTitle || n.title) ? 'wallet' : 'bell');
 export function renderNotes(v) {
   const draw = () => {
     const perm = 'Notification' in window ? Notification.permission : 'unsupported';

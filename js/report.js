@@ -44,7 +44,7 @@ export async function reportPage(root, ctx, here) {
   const draw = async () => {
     const d = data();
     root.innerHTML = `<div class="rc-page">
-      <section class="rc-head"><small>REPORT CARD · মাসিক রিপোর্ট</small><h1>তোমার মাসের হিসাব</h1>
+      <section class="rc-head"><small>REPORT CARD</small><h1>তোমার মাসের হিসাব</h1>
         <div class="fr-seg"><button type="button" data-w="now" class="${which === 'now' ? 'on' : ''}">${esc(monthName(r.now.month))}</button><button type="button" data-w="last" class="${which === 'last' ? 'on' : ''}">${esc(monthName(r.last.month))}</button></div></section>
       <div class="rc-pic"><div class="spinner"></div></div>
       <div class="rc-acts"><button type="button" class="fr-btn big" id="rcShare">${ic('send')} Facebook বা WhatsApp-এ শেয়ার</button><button type="button" class="fr-btn line" id="rcSave">ছবি নামাও</button></div>
@@ -80,7 +80,7 @@ async function cardImage(d, code) {
   const O = (x) => (en ? enOrd(x) : ord(x));
   const T = en
     ? { head: 'MONTHLY REPORT CARD', right: d.allTime ? 'correct (all time)' : 'correct answers', q: 'questions practised', days: 'days studied', rp: 'RP earned', land: d.place && d.total > 1 ? `in Bangladesh (of ${d.total})` : 'in Bangladesh', dist: (x) => `${O(x)} in ${d.dist.name}`, fr: (x) => `${O(x)} among friends`, col: (x) => `College rank: ${O(x)} in the country`, code: 'Refer code', month: (() => { const [y, mo] = String(d.month).split('-').map(Number); return `${EN_MONTHS[mo - 1]} ${y}`; })() }
-    : { head: 'মাসিক রিপোর্ট কার্ড', right: d.allTime ? 'সঠিক (সব সময়)' : 'সঠিক উত্তর', q: 'প্রশ্ন প্র্যাকটিস', days: 'দিন পড়েছি', rp: 'RP অর্জন', land: d.place && d.total > 1 ? `সারা দেশে (${toBn(d.total)} জনে)` : 'সারা দেশে', dist: (x) => `${d.dist.name} জেলায় ${ord(x)}`, fr: (x) => `বন্ধুদের মধ্যে ${ord(x)}`, col: (x) => `কলেজের র‍্যাংক: দেশে ${ord(x)}`, code: 'রেফার কোড', month: monthName(d.month) };
+    : { head: 'MONTHLY REPORT CARD', right: d.allTime ? 'সঠিক (সব সময়)' : 'সঠিক উত্তর', q: 'প্রশ্ন প্র্যাকটিস', days: 'দিন পড়েছি', rp: 'RP', land: d.place && d.total > 1 ? `NATIONAL RANK (${toBn(d.total)} জনে)` : 'NATIONAL RANK', dist: (x) => `${d.dist.name} জেলায় ${ord(x)}`, fr: (x) => `বন্ধুদের মধ্যে ${ord(x)}`, col: (x) => `কলেজের র‍্যাংক: দেশে ${ord(x)}`, code: 'রেফার কোড', month: monthName(d.month) };
   const W = 1080; const H = 1350;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');

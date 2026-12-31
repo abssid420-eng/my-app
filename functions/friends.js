@@ -15,7 +15,31 @@ const MAX_FRIENDS = 200;
 const MAX_OUT = 50;
 const MAX_IN = 100;
 const SEARCH_DAY = 40; // searches a day (a number search must not become a way to list people)
-const bad = (msg, code = 'failed-precondition') => { throw new HttpsError(code, msg); };
+// every message in English too: the English site shows details.en (js/store.js)
+const EN_MSG = {
+  'আজ অনেকবার খোঁজা হয়েছে, কাল আবার খোঁজো।': 'You have searched many times today. Search again tomorrow.',
+  'অন্তত ২টা অক্ষর লেখো।': 'Type at least 2 letters.',
+  'এঁকে বন্ধু বানানো যাবে না।': 'You cannot add this student as a friend.',
+  'এই ছাত্রকে পাওয়া যায়নি।': 'This student was not found.',
+  'এই ছাত্রকে বন্ধুর অনুরোধ পাঠানো যাবে না।': 'You cannot send a friend request to this student.',
+  [`সর্বোচ্চ ${MAX_FRIENDS} জন বন্ধু রাখা যায়।`]: `You can have at most ${MAX_FRIENDS} friends.`,
+  'অনেকগুলো অনুরোধ এখনো ঝুলে আছে। আগে কেউ গ্রহণ করুক, বা কিছু অনুরোধ বাতিল করো।': 'Many of your requests are still waiting. Wait for some to be accepted, or cancel a few.',
+  'এই ছাত্রের কাছে এখন অনেক অনুরোধ জমে আছে, পরে চেষ্টা করো।': 'This student has too many waiting requests. Try later.',
+  'অনুরোধটি পাওয়া যায়নি।': 'The request was not found.',
+  'অনুরোধটি আর নেই।': 'This request is no longer there.',
+  'ভুল অনুরোধ।': 'Invalid request.',
+  'শুধু বন্ধুকে খোঁচা দেওয়া যায়।': 'You can only nudge a friend.',
+  'আজ একে একবার খোঁচা দিয়েছ, কাল আবার দিও।': 'You already nudged this friend today. Try tomorrow.',
+  'শুধু বন্ধুকে সরাসরি চ্যালেঞ্জ পাঠানো যায়।': 'You can only send a challenge directly to a friend.',
+  'এই চ্যালেঞ্জটি পাঠানো যাবে না।': 'This challenge cannot be sent.',
+  'এই চ্যালেঞ্জে আগেই একজন যোগ দিয়েছে।': 'Someone has already joined this challenge.',
+  'লিংক বানানো গেল না, আবার চেষ্টা করো।': 'Could not make the link. Please try again.',
+  'লিংকটা আর কাজ করছে না।': 'This link no longer works.',
+  'এই লিংক দিয়ে বন্ধু হওয়া যাবে না।': 'You cannot become friends with this link.',
+  'শুধু বন্ধুকে রুমে ডাকা যায়।': 'You can only call a friend to the room.',
+  'রুমটা এখন আর খোলা নেই।': 'The room is no longer open.',
+};
+const bad = (msg, code = 'failed-precondition') => { throw new HttpsError(code, msg, { en: EN_MSG[msg] || 'Something went wrong. Please try again.' }); };
 const okId = (u) => /^[\w-]{6,60}$/.test(String(u || ''));
 
 // ---------- pure parts (functions/friends.test.js) ----------
@@ -68,8 +92,9 @@ async function putDir(db, uid, u) {
   return row;
 }
 
-async function note(db, to, title, body, link = '#/battle/friends') {
-  await db.collection('notes').doc().set({ to, title: String(title).slice(0, 120), body: String(body).slice(0, 400), link, read: false, at: Date.now() });
+// a notification, with its English (en) for the English site (js/notes.js)
+async function note(db, to, title, body, link = '#/battle/friends', en = null) {
+  await db.collection('notes').doc().set({ to, title: String(title).slice(0, 120), body: String(body).slice(0, 400), link, read: false, at: Date.now(), ...(en ? { en: { title: String(en[0]).slice(0, 120), body: String(en[1] || '').slice(0, 400) } } : {}) });
 }
 
 // what the cards need for many students at once: the directory and the week's and month's RP
@@ -192,8 +217,8 @@ async function request(db, uid, u, to) {
   if (what === 'full') bad(`সর্বোচ্চ ${MAX_FRIENDS} জন বন্ধু রাখা যায়।`);
   if (what === 'many') bad('অনেকগুলো অনুরোধ এখনো ঝুলে আছে। আগে কেউ গ্রহণ করুক, বা কিছু অনুরোধ বাতিল করো।');
   if (what === 'theirFull') bad('এই ছাত্রের কাছে এখন অনেক অনুরোধ জমে আছে, পরে চেষ্টা করো।');
-  if (what === 'accept') await note(db, to, `🤝 ${name} এখন তোমার বন্ধু!`, 'বন্ধুদের লিগে একে অপরকে টপকাও, চ্যালেঞ্জ পাঠাও।');
-  if (what === 'ask') await note(db, to, `👋 ${name} তোমার বন্ধু হতে চায়`, `${colOf(u) ? `${colOf(u)} · ` : ''}গ্রহণ করলে বন্ধুদের লিগে দুজনেই থাকবে।`);
+  if (what === 'accept') await note(db, to, `🤝 ${name} এখন তোমার বন্ধু!`, 'বন্ধুদের লিগে একে অপরকে টপকাও, চ্যালেঞ্জ পাঠাও।', undefined, [`🤝 ${name} is now your friend!`, 'Get ahead of each other in the friends\' league, send a challenge.']);
+  if (what === 'ask') await note(db, to, `👋 ${name} তোমার বন্ধু হতে চায়`, `${colOf(u) ? `${colOf(u)} · ` : ''}গ্রহণ করলে বন্ধুদের লিগে দুজনেই থাকবে।`, undefined, [`👋 ${name} wants to be your friend`, `${colOf(u) ? `${colOf(u)} · ` : ''}Accept and you will both be in the friends' league.`]);
   return { done: what };
 }
 
@@ -211,7 +236,7 @@ async function answer(db, uid, u, from, yes) {
     t.set(frRef(db, uid), { inn: { [from]: FieldValue.delete() }, ...(yes ? { f: { [from]: { n: fromName, at } } } : {}) }, { merge: true });
     t.set(frRef(db, from), { out: { [uid]: FieldValue.delete() }, ...(yes && Object.keys(ot.f).length < MAX_FRIENDS ? { f: { [uid]: { n: name, at } } } : {}) }, { merge: true });
   });
-  if (yes) await note(db, from, `🤝 ${name} তোমার অনুরোধ গ্রহণ করেছে`, 'এখন তোমরা বন্ধু। বন্ধুদের লিগে দেখা হবে!');
+  if (yes) await note(db, from, `🤝 ${name} তোমার অনুরোধ গ্রহণ করেছে`, 'এখন তোমরা বন্ধু। বন্ধুদের লিগে দেখা হবে!', undefined, [`🤝 ${name} accepted your request`, 'You are friends now. See you in the friends\' league!']);
   return { ok: true };
 }
 
@@ -224,6 +249,7 @@ async function drop(db, uid, other) {
   return { ok: true };
 }
 
+const POKES_EN = ['Let\'s study together today! 📚', 'Done today\'s missions? I have 😎', 'I\'m about to pass you in the league! 🏃', 'How about a battle? ⚔️'];
 const POKES = ['চলো আজ একসাথে পড়ি! 📚', 'আজকের মিশন শেষ করেছ? আমি করেছি 😎', 'লিগে তোমাকে টপকে যাচ্ছি কিন্তু! 🏃', 'একটা ব্যাটল হয়ে যাক? ⚔️'];
 async function poke(db, uid, u, to, k) {
   const me = await readFr(db, uid);
@@ -233,7 +259,8 @@ async function poke(db, uid, u, to, k) {
   // yesterday's and older marks are cleared, so the record stays small
   const keep = Object.fromEntries(Object.entries(me.poke).filter(([, d]) => d === day));
   await frRef(db, uid).update({ poke: { ...keep, [to]: day } });
-  await note(db, to, `👋 ${nameOf(u)}: ${POKES[Math.max(0, Math.min(POKES.length - 1, Math.round(Number(k) || 0)))]}`, 'বন্ধুদের লিগ দেখো, আর পাল্টা খোঁচা দাও!');
+  const pk = Math.max(0, Math.min(POKES.length - 1, Math.round(Number(k) || 0)));
+  await note(db, to, `👋 ${nameOf(u)}: ${POKES[pk]}`, 'বন্ধুদের লিগ দেখো, আর পাল্টা খোঁচা দাও!', undefined, [`👋 ${nameOf(u)}: ${POKES_EN[pk]}`, 'Check the friends\' league and nudge back!']);
   return { ok: true };
 }
 
@@ -246,7 +273,7 @@ async function sendChallenge(db, uid, u, to, id) {
   if (!b || b.by !== uid || b.kind !== 'friend') bad('এই চ্যালেঞ্জটি পাঠানো যাবে না।');
   if (Object.keys(b.players).length >= 2) bad('এই চ্যালেঞ্জে আগেই একজন যোগ দিয়েছে।');
   const c = (await db.doc(`challenges/${id}`).get()).data() || {};
-  await note(db, to, `⚔️ ${nameOf(u)} তোমাকে চ্যালেঞ্জ করেছে!`, `${b.title}${c.n ? ` · ${c.ok}/${c.n} পেয়েছে, হারাতে পারবে?` : ''}`, `#/battle/join/${id}`);
+  await note(db, to, `⚔️ ${nameOf(u)} তোমাকে চ্যালেঞ্জ করেছে!`, `${b.title}${c.n ? ` · ${c.ok}/${c.n} পেয়েছে, হারাতে পারবে?` : ''}`, `#/battle/join/${id}`, [`⚔️ ${nameOf(u)} has challenged you!`, `${b.title}${c.n ? ` · scored ${c.ok}/${c.n}, can you beat it?` : ''}`]);
   return { ok: true };
 }
 
@@ -315,7 +342,7 @@ async function byLink(db, uid, u, code) {
   });
   if (what === 'blocked') bad('এই লিংক দিয়ে বন্ধু হওয়া যাবে না।');
   if (what === 'full') bad(`সর্বোচ্চ ${MAX_FRIENDS} জন বন্ধু রাখা যায়।`);
-  if (what === 'new') await note(db, c.uid, `🤝 ${nameOf(u)} তোমার লিংক দিয়ে বন্ধু হয়েছে!`, 'বন্ধুদের লিগে স্বাগত জানাও, একটা চ্যালেঞ্জ পাঠাও।');
+  if (what === 'new') await note(db, c.uid, `🤝 ${nameOf(u)} তোমার লিংক দিয়ে বন্ধু হয়েছে!`, 'বন্ধুদের লিগে স্বাগত জানাও, একটা চ্যালেঞ্জ পাঠাও।', undefined, [`🤝 ${nameOf(u)} became your friend through your link!`, 'Welcome them to the friends\' league and send a challenge.']);
   return { done: what, name: nameOf(them) };
 }
 
@@ -326,7 +353,7 @@ async function roomCall(db, uid, u, to, code) {
   const c = (await db.doc(`roomCodes/${String(code || '').replace(/\D/g, '').slice(0, 6)}`).get()).data();
   const r = c && (await db.doc(`rooms/${c.id}`).get()).data();
   if (!r || r.status !== 'lobby' || !r.players[uid]) bad('রুমটা এখন আর খোলা নেই।');
-  await note(db, to, `🎮 ${nameOf(u)} তোমাকে স্কোয়াড রুমে ডাকছে`, `রুম কোড ${r.code} · ${r.size}v${r.size}${r.title ? ` · ${r.title}` : ''}`, `#/battle/squad/c${r.code}`);
+  await note(db, to, `🎮 ${nameOf(u)} তোমাকে স্কোয়াড রুমে ডাকছে`, `রুম কোড ${r.code} · ${r.size}v${r.size}${r.title ? ` · ${r.title}` : ''}`, `#/battle/squad/c${r.code}`, [`🎮 ${nameOf(u)} is calling you to a squad room`, `Room code ${r.code} · ${r.size}v${r.size}${r.title ? ` · ${r.title}` : ''}`]);
   return { ok: true };
 }
 

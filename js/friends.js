@@ -13,7 +13,10 @@ const WHY = { met: '⚔️ একসাথে খেলেছ', col: '🏫 ত�
 const first = (n) => String(n || '').trim().split(/\s+/)[0] || 'বন্ধু';
 const av = (x, cls = '') => `<i class="fr-av ${cls} ${x.frame ? `gz-ring-on ${esc(x.frame)}` : ''}"${chAttr(x.ch)}>${esc(String(x.name || '?').trim().slice(0, 1))}</i>`;
 const where = (x) => esc([x.col, x.dist].filter(Boolean).join(' · '));
-const h2hText = (h) => (h && h.w + h.l + h.d ? `তুমি ${toBn(h.w)} – ${toBn(h.l)}${h.d ? ` · ড্র ${toBn(h.d)}` : ''}` : '');
+const h2hText = (h) => (h && h.w + h.l + h.d ? `H2H ${toBn(h.w)} – ${toBn(h.l)}${h.d ? ` · ড্র ${toBn(h.d)}` : ''}` : '');
+// a line with a name in it, in the site's language (the dictionary cannot hold every name)
+const en = () => localStorage.getItem('orbit-lang') === 'en';
+const tr = (bn, enText) => (en() ? enText : bn);
 
 export async function friendsPage(root, ctx, here, { duel }) {
   let v = null;
@@ -30,8 +33,8 @@ export async function friendsPage(root, ctx, here, { duel }) {
     localStorage.removeItem('orbit_frcode');
     history.replaceState(null, '', `${location.pathname}${location.search}#/battle/friends`);
     const r = await call({ do: 'frLink', code });
-    if (r && r.done === 'new') toast(`🤝 এখন তুমি আর ${first(r.name)} বন্ধু!`, 'ok');
-    else if (r && r.done === 'friends') toast(`${first(r.name)} আগে থেকেই তোমার বন্ধু`);
+    if (r && r.done === 'new') toast(tr(`🤝 এখন তুমি আর ${first(r.name)} বন্ধু!`, `🤝 You and ${first(r.name)} are friends now!`), 'ok');
+    else if (r && r.done === 'friends') toast(tr(`${first(r.name)} আগে থেকেই তোমার বন্ধু`, `${first(r.name)} is already your friend`));
   }
 
   root.innerHTML = '<div class="fr-page"><div class="card center"><div class="spinner"></div></div></div>';
@@ -46,32 +49,32 @@ export async function friendsPage(root, ctx, here, { duel }) {
   const leagueHtml = () => {
     const rows = boardRows();
     if (!v.friends.length) return emptyFriends();
-    const step = (x, n) => (x ? `<div class="gz-step p${n} ${x.me ? 'me' : ''}" ${x.me ? '' : `data-open="${esc(x.uid)}"`}>${av(x)}<b>${esc(x.me ? 'তুমি' : first(x.name))}</b><small>${toBn(x.n)} RP</small><span>${toBn(n)}</span></div>` : '<div></div>');
-    return `${v.champ ? `<div class="fr-champ">👑 <span class="grow">গত সপ্তাহের সেরা: <b>${esc(v.champ.me ? 'তুমি!' : v.champ.name)}</b></span><em>${toBn(v.champ.n)} RP</em></div>` : ''}
-      <div class="fr-seg" role="tablist"><button type="button" data-span="wk" class="${span === 'wk' ? 'on' : ''}">এই সপ্তাহ</button><button type="button" data-span="mo" class="${span === 'mo' ? 'on' : ''}">এই মাস</button></div>
+    const step = (x, n) => (x ? `<div class="gz-step p${n} ${x.me ? 'me' : ''}" ${x.me ? '' : `data-open="${esc(x.uid)}"`}>${av(x)}<b>${esc(x.me ? 'YOU' : first(x.name))}</b><small>${toBn(x.n)} RP</small><span>${toBn(n)}</span></div>` : '<div></div>');
+    return `${v.champ ? `<div class="fr-champ">👑 <span class="grow">LAST WEEK MVP: <b>${esc(v.champ.me ? 'তুমি!' : v.champ.name)}</b></span><em>${toBn(v.champ.n)} RP</em></div>` : ''}
+      <div class="fr-seg" role="tablist"><button type="button" data-span="wk" class="${span === 'wk' ? 'on' : ''}">WEEKLY</button><button type="button" data-span="mo" class="${span === 'mo' ? 'on' : ''}">MONTHLY</button></div>
       <div class="gz-podium fr-podium">${step(rows[1], 2)}${step(rows[0], 1)}${step(rows[2], 3)}</div>
       <div class="fr-rows">${rows.map((x, i) => `<div class="lg-row ${x.me ? 'me' : ''}" ${x.me ? '' : `data-open="${esc(x.uid)}"`}><em>${i < 3 ? ['🥇', '🥈', '🥉'][i] : toBn(i + 1)}</em>${av(x, 'sm')}
-        <span class="grow"><b>${esc(x.me ? `${first(x.name)} (তুমি)` : x.name)}</b><small>${x.me ? (span === 'wk' ? 'শনিবার থেকে নতুন সপ্তাহ' : 'মাসের ১ তারিখে নতুন শুরু') : h2hText(x.h2h) || where(x)}</small></span>
+        <span class="grow"><b>${esc(x.me ? first(x.name) : x.name)}${x.me ? ' <small class="lg-you">YOU</small>' : ''}</b><small>${x.me ? (span === 'wk' ? 'শনিবার থেকে নতুন সপ্তাহ' : 'মাসের ১ তারিখে নতুন শুরু') : h2hText(x.h2h) || where(x)}</small></span>
         <strong>${toBn(x.n)}</strong>${x.me ? '' : `<button type="button" class="fr-mini" data-duel="${esc(x.uid)}" aria-label="চ্যালেঞ্জ করো">⚔️</button>`}</div>`).join('')}</div>
       <p class="small center muted">সব খেলার RP: প্রতিটা সঠিক উত্তর +২, জয় +১০। বন্ধুকে টপকাতে খেলতে থাকো!</p>`;
   };
 
   const emptyFriends = () => `<div class="fr-empty"><div class="fr-empty-art">🤝</div><h3>এখনো কোনো বন্ধু নেই</h3>
     <p class="muted">ক্লাসের বন্ধুদের খুঁজে নাও, বা তোমার লিংক পাঠাও। লিংক খুললেই সে তোমার বন্ধু হয়ে যাবে।</p>
-    <div class="fr-cta"><button type="button" class="fr-btn" data-tabgo="find">${ic('search')} বন্ধু খোঁজো</button><button type="button" class="fr-btn line" id="frInvite2">${ic('send')} লিংক পাঠাও</button></div></div>`;
+    <div class="fr-cta"><button type="button" class="fr-btn" data-tabgo="find">${ic('search')} বন্ধু খোঁজো</button><button type="button" class="fr-btn line" id="frInvite2">${ic('send')} INVITE লিংক</button></div></div>`;
 
   const friendsHtml = () => (v.friends.length ? `<div class="fr-list">${v.friends.slice().sort((a, b) => b.wk - a.wk).map((x) => `<div class="fr-card" data-open="${esc(x.uid)}">${av(x)}
       <span class="grow"><b>${esc(x.name)}</b><small>${where(x) || '&nbsp;'}</small>${h2hText(x.h2h) ? `<em class="fr-h2h">${h2hText(x.h2h)}</em>` : ''}</span>
-      <span class="fr-acts"><button type="button" class="fr-mini" data-duel="${esc(x.uid)}" aria-label="চ্যালেঞ্জ">⚔️</button><button type="button" class="fr-mini" data-poke="${esc(x.uid)}" ${x.poked ? 'disabled' : ''} aria-label="খোঁচা দাও">👋</button></span></div>`).join('')}</div>` : emptyFriends());
+      <span class="fr-acts"><button type="button" class="fr-mini" data-duel="${esc(x.uid)}" aria-label="চ্যালেঞ্জ">⚔️</button><button type="button" class="fr-mini" data-poke="${esc(x.uid)}" ${x.poked ? 'disabled' : ''} aria-label="NUDGE">👋</button></span></div>`).join('')}</div>` : emptyFriends());
 
   const requestsHtml = () => `${v.inn.length ? `<h4 class="fr-h">তোমার কাছে এসেছে</h4><div class="fr-list">${v.inn.map((x) => `<div class="fr-card">${av(x)}<span class="grow"><b>${esc(x.name)}</b><small>${where(x) || 'বন্ধু হতে চায়'}</small></span>
-      <span class="fr-acts"><button type="button" class="fr-btn sm" data-yes="${esc(x.uid)}">গ্রহণ</button><button type="button" class="fr-btn sm line" data-no="${esc(x.uid)}">না</button></span></div>`).join('')}</div>` : '<div class="fr-empty sm"><p class="muted">নতুন কোনো অনুরোধ নেই।</p></div>'}
+      <span class="fr-acts"><button type="button" class="fr-btn sm" data-yes="${esc(x.uid)}">Accept</button><button type="button" class="fr-btn sm line" data-no="${esc(x.uid)}">না</button></span></div>`).join('')}</div>` : '<div class="fr-empty sm"><p class="muted">নতুন কোনো অনুরোধ নেই।</p></div>'}
     ${v.out.length ? `<h4 class="fr-h">তুমি পাঠিয়েছ</h4><div class="fr-list">${v.out.map((x) => `<div class="fr-card">${av(x)}<span class="grow"><b>${esc(x.name)}</b><small>উত্তরের অপেক্ষায়</small></span><button type="button" class="fr-btn sm line" data-cancel="${esc(x.uid)}">বাতিল</button></div>`).join('')}</div>` : ''}
-    ${v.blocked.length ? `<details class="fr-blocked"><summary>ব্লক করা (${toBn(v.blocked.length)})</summary>${v.blocked.map((x) => `<div class="fr-card">${av(x)}<span class="grow"><b>${esc(x.name)}</b></span><button type="button" class="fr-btn sm line" data-unblock="${esc(x.uid)}">আনব্লক</button></div>`).join('')}</details>` : ''}`;
+    ${v.blocked.length ? `<details class="fr-blocked"><summary>BLOCKED (${toBn(v.blocked.length)})</summary>${v.blocked.map((x) => `<div class="fr-card">${av(x)}<span class="grow"><b>${esc(x.name)}</b></span><button type="button" class="fr-btn sm line" data-unblock="${esc(x.uid)}">Unblock</button></div>`).join('')}</details>` : ''}`;
 
   const personRow = (x) => {
     const st = x.state || '';
-    const btn = st === 'friend' ? '<span class="fr-tag ok">বন্ধু ✓</span>' : st === 'sent' ? '<span class="fr-tag">পাঠানো হয়েছে</span>' : st === 'asked' ? `<button type="button" class="fr-btn sm" data-yes="${esc(x.uid)}">গ্রহণ</button>` : `<button type="button" class="fr-btn sm" data-ask="${esc(x.uid)}">${ic('plus')} বন্ধু হও</button>`;
+    const btn = st === 'friend' ? '<span class="fr-tag ok">বন্ধু ✓</span>' : st === 'sent' ? '<span class="fr-tag">পাঠানো হয়েছে</span>' : st === 'asked' ? `<button type="button" class="fr-btn sm" data-yes="${esc(x.uid)}">Accept</button>` : `<button type="button" class="fr-btn sm" data-ask="${esc(x.uid)}">${ic('plus')} Add Friend</button>`;
     const badge = x.why ? `<em class="fr-why ${esc(x.why)}">${x.why === 'mutual' && x.mutual ? `🤝 ${toBn(x.mutual)} জন কমন বন্ধু` : WHY[x.why]}</em>` : '';
     return `<div class="fr-card">${av(x)}<span class="grow"><b>${esc(x.name)}</b><small>${where(x) || '&nbsp;'}</small>${badge}</span>${btn}</div>`;
   };
@@ -87,12 +90,12 @@ export async function friendsPage(root, ctx, here, { duel }) {
     const me = v.me;
     const place = myPlace();
     root.innerHTML = `<div class="fr-page">
-      <section class="fr-hero"><small>FRIENDS · বন্ধুরা</small>
+      <section class="fr-hero"><small>FRIENDS</small>
         <div class="fr-me">${av(me, 'lg')}<span class="grow"><b>${esc(me.name)}</b><small>${where(me) || 'কলেজ আর জেলা দিলে ক্লাসমেট খুঁজে পাবে'}</small></span></div>
-        <div class="fr-stats"><span><b>${toBn(v.friends.length)}</b>বন্ধু</span><span><b>${toBn(me.wk)}</b>এ সপ্তাহের RP</span><span><b>${v.friends.length ? `#${toBn(place)}` : '—'}</b>বন্ধুদের মধ্যে</span></div>
-        <button type="button" class="fr-btn block" id="frInvite">${ic('send')} বন্ধু হওয়ার লিংক পাঠাও</button></section>
+        <div class="fr-stats"><span><b>${toBn(v.friends.length)}</b>বন্ধু</span><span><b>${toBn(me.wk)}</b>WEEKLY RP</span><span><b>${v.friends.length ? `#${toBn(place)}` : '—'}</b>FRIENDS RANK</span></div>
+        <button type="button" class="fr-btn block" id="frInvite">${ic('send')} INVITE লিংক পাঠাও</button></section>
       <nav class="fr-tabs" role="tablist">
-        <button type="button" data-tab="league" class="${tab === 'league' ? 'on' : ''}">🏆 লিগ</button>
+        <button type="button" data-tab="league" class="${tab === 'league' ? 'on' : ''}">🏆 LEAGUE</button>
         <button type="button" data-tab="friends" class="${tab === 'friends' ? 'on' : ''}">বন্ধুরা${v.friends.length ? ` <i>${toBn(v.friends.length)}</i>` : ''}</button>
         <button type="button" data-tab="req" class="${tab === 'req' ? 'on' : ''}">অনুরোধ${v.inn.length ? ` <i class="hot">${toBn(v.inn.length)}</i>` : ''}</button>
         <button type="button" data-tab="find" class="${tab === 'find' ? 'on' : ''}">${ic('search')} খোঁজো</button></nav>
@@ -110,7 +113,7 @@ export async function friendsPage(root, ctx, here, { duel }) {
     const r = await call({ do: 'frCode' });
     if (!r) return;
     const url = `${location.origin}${location.pathname}#/battle/friends?f=${r.code}`;
-    shareSheet(btn, { url, text: `Orbit Academy-তে আমার বন্ধু হও! একসাথে MCQ খেলব, লিগে দেখা হবে ⚔️` });
+    shareSheet(btn, { url, text: tr('Orbit Academy-তে আমার বন্ধু হও! একসাথে MCQ খেলব, লিগে দেখা হবে ⚔️', 'Be my friend on Orbit Academy! We will play MCQs together, see you in the league ⚔️') });
   };
 
   function wire() {
@@ -165,23 +168,23 @@ export async function friendsPage(root, ctx, here, { duel }) {
     const h = f.h2h || { w: 0, l: 0, d: 0 };
     const games = h.w + h.l + h.d;
     const s = openSheet(`<div class="fr-sh-top">${av(f, 'xl')}<b>${esc(f.name)}</b><small>${where(f) || '&nbsp;'}</small></div>
-      <div class="fr-vs"><span><b>${toBn(h.w)}</b>তুমি জিতেছ</span><em>VS</em><span><b>${toBn(h.l)}</b><i class="fr-nm">${esc(first(f.name))}</i> জিতেছে</span></div>
+      <p class="fr-h center">H2H RECORD</p><div class="fr-vs"><span><b>${toBn(h.w)}</b>YOU</span><em>VS</em><span><b>${toBn(h.l)}</b><i class="fr-nm">${esc(first(f.name))}</i></span></div>
       <p class="small center muted">${games ? (h.d ? `দুজনে ${toBn(games)}টা ম্যাচ খেলেছ, ড্র ${toBn(h.d)}টা` : `দুজনে ${toBn(games)}টা ম্যাচ খেলেছ`) : 'এখনো দুজনে কোনো ম্যাচ খেলোনি — প্রথমটা হয়ে যাক!'}</p>
-      <div class="fr-stats"><span><b>${toBn(f.wk)}</b>এ সপ্তাহের RP</span><span><b>${toBn(f.mo)}</b>এ মাসের RP</span></div>
-      <button type="button" class="fr-btn block big" id="shDuel">⚔️ ${games ? 'আবার চ্যালেঞ্জ করো' : '1v1 চ্যালেঞ্জ করো'}</button>
-      <button type="button" class="fr-btn block line" id="shPoke" ${f.poked ? 'disabled' : ''}>👋 ${f.poked ? 'আজ খোঁচা দিয়েছ' : 'খোঁচা দাও'}</button>
-      <div class="fr-sh-low"><button type="button" class="linkbtn" id="shDrop">বন্ধু তালিকা থেকে সরাও</button><button type="button" class="linkbtn bad" id="shBlock">ব্লক করো</button></div>`);
+      <div class="fr-stats"><span><b>${toBn(f.wk)}</b>WEEKLY RP</span><span><b>${toBn(f.mo)}</b>MONTHLY RP</span></div>
+      <button type="button" class="fr-btn block big" id="shDuel">⚔️ ${games ? 'REMATCH' : '1v1 CHALLENGE'}</button>
+      <button type="button" class="fr-btn block line" id="shPoke" ${f.poked ? 'disabled' : ''}>👋 ${f.poked ? 'আজ NUDGE দিয়েছ' : 'NUDGE'}</button>
+      <div class="fr-sh-low"><button type="button" class="linkbtn" id="shDrop">Unfriend</button><button type="button" class="linkbtn bad" id="shBlock">Block</button></div>`);
     $('#shDuel', s.el).onclick = () => { s.close(); duel(f); };
     $('#shPoke', s.el).onclick = () => { s.close(); pokeSheet(f); };
-    $('#shDrop', s.el).onclick = async () => { if (!(await confirmBox(`${f.name}-কে বন্ধু তালিকা থেকে সরাবে?`, 'সরাও', 'না'))) return; s.close(); if (await call({ do: 'frDrop', uid: f.uid })) await again('বন্ধু তালিকা থেকে সরানো হলো'); };
-    $('#shBlock', s.el).onclick = async () => { if (!(await confirmBox(`${f.name}-কে ব্লক করবে? সে আর তোমাকে অনুরোধ পাঠাতে পারবে না।`, 'ব্লক', 'না'))) return; s.close(); if (await call({ do: 'frBlock', uid: f.uid, on: true })) await again('ব্লক করা হলো'); };
+    $('#shDrop', s.el).onclick = async () => { if (!(await confirmBox(tr(`${f.name}-কে বন্ধু তালিকা থেকে সরাবে?`, `Remove ${f.name} from your friends?`), tr('সরাও', 'Remove'), tr('না', 'No')))) return; s.close(); if (await call({ do: 'frDrop', uid: f.uid })) await again(tr('বন্ধু তালিকা থেকে সরানো হলো', 'Removed from friends')); };
+    $('#shBlock', s.el).onclick = async () => { if (!(await confirmBox(tr(`${f.name}-কে Block করবে? সে আর তোমাকে অনুরোধ পাঠাতে পারবে না।`, `Block ${f.name}? They will not be able to send you requests.`), 'Block', tr('না', 'No')))) return; s.close(); if (await call({ do: 'frBlock', uid: f.uid, on: true })) await again(tr('Block করা হলো', 'Blocked')); };
   }
   function pokeSheet(f) {
-    const s = openSheet(`<div class="fr-sh-top">${av(f, 'lg')}<b>কী বলবে?</b><small>দিনে একবার, বন্ধুর ফোনে নোটিফিকেশন যাবে</small></div>
+    const s = openSheet(`<div class="fr-sh-top">${av(f, 'lg')}<b>NUDGE</b><small>দিনে একবার, বন্ধুর ফোনে নোটিফিকেশন যাবে</small></div>
       <div class="fr-pokes">${POKES.map((p, i) => `<button type="button" class="fr-poke" data-k="${i}">${esc(p)}</button>`).join('')}</div>`);
     $$('[data-k]', s.el).forEach((b) => { b.onclick = async () => {
       $$('[data-k]', s.el).forEach((x) => { x.disabled = true; });
-      if (await call({ do: 'frPoke', to: f.uid, k: Number(b.dataset.k) })) { s.close(); f.poked = true; toast(`👋 ${first(f.name)}-কে পাঠানো হলো`, 'ok'); draw(); } else s.close();
+      if (await call({ do: 'frPoke', to: f.uid, k: Number(b.dataset.k) })) { s.close(); f.poked = true; toast(tr(`👋 ${first(f.name)}-কে পাঠানো হলো`, `👋 Sent to ${first(f.name)}`), 'ok'); draw(); } else s.close();
     }; });
   }
 
