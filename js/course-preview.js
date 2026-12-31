@@ -4,9 +4,9 @@ import { onlineBonus } from './ui.js';
 import { $, $$, esc, toBn, toast, modal, ic, icon, once, embedUrl, fmtDate } from './ui.js';
 import { payDirect } from './directpay.js';
 import { inApp, appNote } from './playapp.js';
-import { LEVELS, CTYPES, outlineOf, flat, classCount, isExamOnly, priceNow, oldPrice, couponId, courseRef, billingText, certOf } from './course-data.js';
+import { LEVELS, CTYPES, outlineOf, flat, classCount, isExamOnly, flashOn, priceNow, oldPrice, couponId, courseRef, billingText, certOf } from './course-data.js';
 import * as pixel from './pixel.js';
-import { isReferCode } from './coupon.js';
+import { isReferCode, promoOf, courseSale } from './coupon.js';
 import { qText, qOpt, qExpl } from './course-extra.js';
 import { courseCard, tick } from './course.js';
 import { freeDays, freeDaysLine } from './perks.js';
@@ -186,7 +186,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
         <button type="button" class="cp2-wbo" data-hmgo="paper"><span>${isEn() ? `${c.hmBook === 'p1' ? '1st' : '2nd'} paper books + this course` : `${c.hmBook === 'p1' ? '১ম' : '২য়'} পত্রের মূল ও সমাধান বই + এই কোর্স`}</span><em>${isEn() ? 'course ৳899' : 'কোর্স ৳৮৯৯'}</em></button>
         <button type="button" class="cp2-wbo best" data-hmgo="all"><span>${isEn() ? 'All 4 books + courses of both papers' : '৪টি বই + দুই পত্রের কোর্স'}</span><em>${isEn() ? 'both courses ৳999' : 'দুই কোর্স ৳৯৯৯'}</em></button></div>` : ''}
       <a class="cp-wa" target="_blank" rel="noopener" href="${waUrl}">${ic('chat')} কেনার আগে প্রশ্ন? WhatsApp-এ জিজ্ঞেস করো</a>
-      ${priceNow(c) ? `<details class="cp2-cpn"><summary>${ic('gift')} প্রোমো কোড আছে?</summary><div class="cp-cpn"><input class="input" id="cpnIn" placeholder="প্রোমো কোড" maxlength="20"><button class="btn small ghost" id="cpnGo">প্রয়োগ</button></div></details>` : ''}
+      ${priceNow(c) ? `<details class="cp2-cpn"><summary>${ic('gift')} প্রোমো কোড আছে?</summary><div class="cp-cpn"><input class="input" id="cpnIn" placeholder="প্রোমো কোড" maxlength="20"><button class="btn small ghost" id="cpnGo">Apply</button></div></details>` : ''}
       <p class="cp2-safe">${ic('lock')} নিরাপদ পেমেন্ট · বিকাশ · নগদ · রকেট · কার্ড</p>`}
     </div></aside>
   </div>
@@ -251,7 +251,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
 
   // ---------- coupons ----------
   const redraw = () => { $$('[data-price]', C.root).forEach((x) => { x.innerHTML = priceHtml(); }); $$('.cp2-buy > .btn[data-buy]', C.root).forEach((x) => { x.textContent = buyText(); }); };
-  async function applyCoupon(raw) {
+  async function applyCoupon(raw, quiet) {
     if (C.needLogin(`#/course/${c.id}`, 'কুপন ব্যবহার করতে লগইন করো')) return false;
     const code = couponId(raw);
     let d = code ? await C.S.getOne('courseCoupons', code).catch(() => null) : null;
@@ -263,6 +263,13 @@ export async function salesPage(C, c, reopen, readyReviews) {
       const cut = share > 0 ? Math.floor(((c.price || 0) * share) / 100) : Math.round((C.settings || {}).refDisc ?? 30);
       if (r && r.ref && r.ref !== C.user.uid && r.active !== false && (C.settings || {}).refOn !== false && (c.price || 0) > cut) d = { cid: c.id, price: c.price - cut, ref: true };
     }
+    // an influencer's code: its discount (not on top of a flash sale), and the sale is theirs
+    if (!d && !isReferCode(code)) {
+      const ic0 = String(raw || '').trim().toUpperCase().replace(/\s/g, ''); const x = ic0 ? await C.S.getOne('coupons', ic0).catch(() => null) : null;
+      const p = x && x.inf ? promoOf(x, priceNow(c), C.user.uid) : null;
+      if (p && p.ok) { coupon = { code: ic0, price: priceNow(c) - (flashOn(c) ? 0 : p.d) }; redraw(); if (!quiet) toast('কোড যোগ হয়েছে', 'ok'); return true; }
+    }
+    if (quiet) return false;
     if (!d || d.cid !== c.id || (d.until && d.until < Date.now())) { toast('এই কোর্সে কুপনটি চলবে না', 'bad'); return false; }
     coupon = { code, price: d.price, ref: d.ref }; redraw(); toast('কুপন যোগ হয়েছে', 'ok');
     return true;
@@ -274,6 +281,8 @@ export async function salesPage(C, c, reopen, readyReviews) {
     if (C.needLogin(`#/course/${c.id}`, 'কোর্স নিতে আগে লগইন করো বা অ্যাকাউন্ট খোলো')) return;
     sessionStorage.removeItem('orbit_buy');
     await C.refreshWallet().catch(() => {});
+    // the code of the influencer's link that brought the buyer is filled in by itself
+    if (!coupon && priceNow(c)) { const k = sessionStorage.getItem('orbit_coupon'); if (k && !isReferCode(k)) await applyCoupon(k, true); }
     const md = modal(`<h2>${lockedTitle ? `${ic('lock')} পুরো কোর্সটি আনলক করুন` : 'কোর্সে ভর্তি'}</h2>${lockedTitle ? `<p class="muted small">"${esc(lockedTitle)}" ক্লাসটি ভর্তি হলে খুলবে।</p>` : ''}<p><b>${esc(c.title)}</b></p><div id="coBody"></div>`);
     const body = $('#coBody', md.el);
     const draw = () => {
@@ -289,7 +298,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
           <input class="input" id="gD" placeholder="${en ? 'District' : 'জেলা'}" maxlength="40" value="${esc(ga.district || '')}">
           <textarea class="input" id="gA" rows="2" placeholder="${en ? 'Full address' : 'পুরো ঠিকানা'}" maxlength="300">${esc(ga.address || '')}</textarea></div>` : ''}
         ${freeDays(c) && amt && !c.gift ? `<p class="sub-perk">${ic('gift')} ${freeDaysLine(c)}</p>` : ''}
-        ${priceNow(c) ? `<div class="cp-cpn"><input class="input" id="coC" placeholder="প্রোমো কোড" maxlength="20" value="${esc(coupon ? coupon.code : '')}"><button class="btn small ghost" id="coCgo">প্রয়োগ</button></div>` : ''}
+        ${priceNow(c) ? `<div class="cp-cpn"><input class="input" id="coC" placeholder="প্রোমো কোড" maxlength="20" value="${esc(coupon ? coupon.code : '')}"><button class="btn small ghost" id="coCgo">Apply</button></div>` : ''}
         ${inApp() ? appNote() : ''}${!short ? `<button class="btn big block" id="coBuy">${ic('unlock')} ${amt ? `${fmtTk(amt)} দিয়ে কিনে আনলক করুন` : 'ফ্রিতে এনরোল করুন'}</button>`
           : (C.settings || {}).sslOn && C.S.startRecharge ? `<div class="cp-pay"><button class="btn big block" id="coSsl">${ic('card')} ${fmtTk(amt)} পেমেন্ট করো</button><p class="muted small">বিকাশ · নগদ · রকেট · কার্ড।${onlineBonus(C.settings) ? ` অনলাইন পেমেন্টে ${onlineBonus(C.settings)} ওয়ালেটে যোগ হবে।` : ''} তোমার ওয়ালেটের টাকা যেমন আছে তেমনই থাকবে।</p></div>`
           : '<p class="cp-wait">অনলাইন পেমেন্ট এই মুহূর্তে বন্ধ আছে। একটু পরে চেষ্টা করো, বা WhatsApp-এ জানাও।</p>'}
@@ -302,11 +311,13 @@ export async function salesPage(C, c, reopen, readyReviews) {
         localStorage.setItem('orbit_addr', JSON.stringify(g));
         return [{ col: 'orders', id: `gift_${c.id}_${C.user.uid}`, data: { uid: C.user.uid, status: 'new', payment: 'gift', ...g, items: [{ id: gPid, title: gTitle, qty: 1, price: 0 }], title: gTitle, qty: 1, subtotal: 0, delivery: 0, total: 0, src: 'course-gift', cid: c.id } }];
       };
+      const saleOf = () => courseSale(C.S, { uid: C.user.uid, name: pf.name || '', cid: c.id, ref: courseRef(c), title: c.title, coupon: (coupon && coupon.code) || '' });
       if ($('#coCgo', body)) $('#coCgo', body).onclick = once($('#coCgo', body), async () => { if (await applyCoupon($('#coC', body).value)) draw(); });
       if ($('#coSsl', body)) $('#coSsl', body).onclick = once($('#coSsl', body), async () => {
         let gift; try { gift = giftCreate(); } catch (e) { toast(e.message, 'bad'); return; }
+        const sale = await saleOf();
         await payDirect(C, { price: amt, title: esc(c.title), back: `#/course/${c.id}`, done: 'কোর্স খুলে গেছে!', note: { title: 'ভর্তি সম্পন্ন', body: `“${c.title}” খুলে গেছে।` },
-          run: { type: 'purchase', args: { uid: C.user.uid, ref: courseRef(c), price: amt, note: `কোর্স: ${c.title} (সরাসরি পেমেন্ট)`, coupon: (coupon && coupon.code) || null, subDays: freeDays(c), create: [...(coupon && coupon.ref ? [{ col: 'courseRefs', id: `${c.id}_${C.user.uid}`, data: { cid: c.id, uid: C.user.uid, code: coupon.code } }] : []), ...gift] } } });
+          run: { type: 'purchase', args: { uid: C.user.uid, ref: courseRef(c), price: amt, note: `কোর্স: ${c.title} (সরাসরি পেমেন্ট)`, coupon: (coupon && coupon.code) || null, sale, subDays: freeDays(c), create: [...(coupon && coupon.ref ? [{ col: 'courseRefs', id: `${c.id}_${C.user.uid}`, data: { cid: c.id, uid: C.user.uid, code: coupon.code } }] : []), ...gift] } } });
       });
       // cash on delivery: the offer page takes the order (the free books go to the address, the course opens on delivery)
       if ($('#coCod', body)) $('#coCod', body).onclick = () => {
@@ -318,7 +329,7 @@ export async function salesPage(C, c, reopen, readyReviews) {
       if ($('#coBuy', body)) $('#coBuy', body).onclick = once($('#coBuy', body), async () => {
         try {
           const gift = giftCreate();
-          await C.S.purchase({ uid: C.user.uid, ref: courseRef(c), price: amt, note: `কোর্স: ${c.title}`, coupon: coupon && coupon.code, subDays: freeDays(c),
+          await C.S.purchase({ uid: C.user.uid, ref: courseRef(c), price: amt, note: `কোর্স: ${c.title}`, coupon: coupon && coupon.code, sale: await saleOf(), subDays: freeDays(c),
             create: [...(coupon && coupon.ref ? [{ col: 'courseRefs', id: `${c.id}_${C.user.uid}`, data: { cid: c.id, uid: C.user.uid, code: coupon.code } }] : []), ...gift] });
           await C.refreshWallet(); pixel.purchase([{ id: c.id, qty: 1, price: amt }], amt, 'course');
           C.S.notify(C.user.uid, 'ভর্তি সম্পন্ন', `“${c.title}” খুলে গেছে।`, `#/course/${c.id}`).catch(() => {});

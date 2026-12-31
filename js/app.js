@@ -273,6 +273,7 @@ if (/^#\/hm(\?|$)/.test(location.hash)) import('./hm-offer.js').then((m) => m.re
       if (kickedOut) { const k = kickedOut; kickedOut = false; showKicked(k); }
       return;
     }
+    rememberCoupon(); // before any set-up screen: an influencer's link counts for a half-made account too
     // the offer page opened from an ad needs nothing of the account: it is drawn now, while the account loads
     // (it is drawn again, as quickly, once the account is in)
     if (/^#\/hm(\?|$)/.test(location.hash)) import('./hm-offer.js').then((m) => m.renderHmOffer()).catch(() => {});
@@ -352,9 +353,16 @@ hooks.share = (line, card) => import('./coupon.js').then((m) => m.shareResult({ 
 // a link like …#/book/ID?c=SSC25 (ads, a friend's refer link) keeps the code for the cart / order form
 function rememberCoupon() {
   const m = (location.hash + location.search).match(/[?&]c=([A-Za-z0-9-]{3,20})/);
-  if (m) sessionStorage.setItem('orbit_coupon', m[1].toUpperCase());
+  if (m) { sessionStorage.setItem('orbit_coupon', m[1].toUpperCase()); import('./coupon.js').then((x) => x.clickOf(m[1].toUpperCase(), m.input, S)).catch(() => {}); }
   // a friend's refer code is kept until this person signs up (both get free chapters then)
   if (m && /^R[0-9A-Z]{6}$/i.test(m[1])) localStorage.setItem('orbit_refer', m[1].toUpperCase());
+}
+// the partner form (js/partner-join.js) opens an ordinary account; the application goes out once it is in
+async function partnerSignUp({ name, phone, pass }) {
+  if (await S.emailForPhone(phone)) throw new Error(localStorage.getItem('orbit-lang') === 'en' ? 'This number has an account already. Use “Log in” below.' : 'এই নম্বরে আগেই অ্যাকাউন্ট আছে। নিচের "লগইন করুন" থেকে ঢুকুন।');
+  pendingName = name; pendingWa = phone; pendingPhone = phone;
+  const u = await S.signUp(name, phone + PHONE_DOMAIN, pass);
+  await S.saveProfile(u.uid, { name, email: '', createdAt: Date.now() });
 }
 function askLogin(back, why) {
   sessionStorage.setItem(AFTER_LOGIN, back || location.hash || '#/');
@@ -413,7 +421,7 @@ async function guestRoute() {
     case 'hm': return import('./hm-offer.js').then((m) => m.renderHmOffer());
     case 'partner': // influencer partners; the sample page (…/demo) is open to everyone
       if (parts[1] === 'demo') return import('./partner.js').then((m) => m.renderPartner(root, { S, setTop, demo: true }));
-      return askLogin('#/partner', 'পার্টনার ড্যাশবোর্ড দেখতে লগইন করুন');
+      return import('./partner.js').then((m) => m.renderPartner(root, { S, setTop, guide: parts[1] === 'guide', income: parts[1] === 'income', join: { signUp: partnerSignUp, login: () => askLogin('#/partner') } }));
     case 'hm-return': return import('./hm-offer.js').then((m) => m.renderHmReturn());
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);
@@ -1005,7 +1013,7 @@ function route() {
     case 'hm': return import('./hm-offer.js').then((m) => m.renderHmOffer());
     case 'partner': // influencer partners; the sample page (…/demo) is open to everyone
       if (parts[1] === 'demo') return import('./partner.js').then((m) => m.renderPartner(root, { S, setTop, demo: true }));
-      return import('./partner.js').then((m) => m.renderPartner(root, { S, setTop }));
+      return import('./partner.js').then((m) => m.renderPartner(root, { S, setTop, user, guide: parts[1] === 'guide', income: parts[1] === 'income', join: { name: profile.name } }));
     case 'hm-return': return import('./hm-offer.js').then((m) => m.renderHmReturn());
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);

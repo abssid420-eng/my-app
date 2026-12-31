@@ -4,6 +4,7 @@
 //   uses it gets ৳ off, and when that order is delivered the student gets ৳ in their wallet.
 // The database checks the discount again (firestore.rules), so a changed page cannot give more.
 import { esc, toBn, toast, ic } from './ui.js';
+import { hit, isOurAd, lastSource, setSource } from './analytics.js';
 
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 export const isReferCode = (code) => /^R[0-9A-Z]{6}$/.test(code || '');
@@ -20,6 +21,46 @@ export function discountOf(c, sub, uid) {
   const capped = c.max > 0 && raw > c.max ? c.max : raw;
   const d = Math.min(capped, sub);
   return d > 0 ? [d, ''] : [0, 'এই অর্ডারে কোডটা খাটে না'];
+}
+
+// ---------- influencers: their link and their code ----------
+// A waiting order never hangs on these reads: after 3 seconds it goes on without them.
+const soon = (pr) => Promise.race([pr, new Promise((ok) => { setTimeout(() => ok(null), 3000); })]);
+const infOf = async (S, code) => { const c = await soon(S.getOne('coupons', code)); return c && c.inf && c.active === true ? c : null; };
+// a link with ?c=CODE&vd=2 on any page: remembered on this device for 7 days, the visit counted once a session
+export async function clickOf(code, url, S = null) {
+  if (isReferCode(code)) return;
+  if (S && !(await infOf(S, code).catch(() => null))) return; // the shop's own coupon, or a wrong code
+  const n = Number((String(url).match(/[?&]vd=(\d{1,2})(?!\d)/) || [])[1]) || 0;
+  setSource(code, url, n);
+  if (isOurAd(url)) { hit(`inf_${code}_ad`); return; } // our own ad's visitors are not the influencer's
+  hit([`inf_${code}`, ...(n ? [`inf_${code}_v${n}`] : [])]);
+}
+// Whose sale is it? { code, by: 'code' | 'link', pv, oad } or null.
+// An influencer's code typed on the order always wins; without one, the influencer whose link was opened last.
+export async function sellerOf(S, coupon = '') {
+  const s = lastSource();
+  const from = (x) => (!x ? {} : x.own ? { oad: true } : x.n > 0 ? { pv: x.n } : {});
+  if (!s && !coupon) return null;
+  try {
+    if (coupon && !isReferCode(coupon)) {
+      const c = await soon(S.getOne('coupons', coupon));
+      if (c && c.inf) return { code: coupon, by: 'code', ...from(s && s.code === coupon ? s : null) };
+    }
+    return s && await infOf(S, s.code) ? { code: s.code, by: 'link', ...from(s) } : null;
+  } catch { return null; }
+}
+// the fields an order carries for it: aff = the link's influencer (the order has no influencer code of its own)
+export async function creditOf(S, coupon = '') {
+  const x = await sellerOf(S, coupon); if (!x) return {};
+  const { code, by, ...rest } = x;
+  return by === 'link' ? { aff: code, ...rest } : rest;
+}
+// a course bought in the app is not an order: its sale is noted by itself, once the course is paid
+export async function courseSale(S, { uid, name, cid, ref, title, coupon }) {
+  const x = await sellerOf(S, coupon); if (!x) return null;
+  const { code, ...rest } = x;
+  return { uid, name: String(name || '').slice(0, 80), cid, ref, title: String(title || '').slice(0, 120), aff: code, ...rest };
 }
 
 // an influencer's promo code (functions/promo.js) works even with no discount: the student may get a gift,
@@ -39,7 +80,7 @@ export function couponBox(box, { S, uid, getSub, onChange }) {
       box.innerHTML = `<div class="cpn-on"><span>🎟️ <b>${esc(applied.code)}</b> — ${[applied.d ? `${fmtTk(applied.d)} ছাড়` : '', applied.gift ? `🎁 ${esc(applied.gift)} ফ্রি` : ''].filter(Boolean).join(' + ') || 'কোড যোগ হয়েছে'}${applied.c.ref ? ' (বন্ধুর রেফার)' : ''}</span><button class="linkbtn small" type="button" data-cx>সরাও</button></div>`;
       box.querySelector('[data-cx]').onclick = () => { applied = null; sessionStorage.removeItem('orbit_coupon'); draw(true); onChange(0); };
     } else if (open) {
-      box.innerHTML = `<div class="cpn-in"><input class="input" data-ci placeholder="কোড লেখো" maxlength="20" autocapitalize="characters"><button class="btn ghost" type="button" data-cg>লাগাও</button></div><p class="small bad-text" data-ce></p>`;
+      box.innerHTML = `<div class="cpn-in"><input class="input" data-ci placeholder="কোড লেখো" maxlength="20" autocapitalize="characters"><button class="btn ghost" type="button" data-cg>Apply</button></div><p class="small bad-text" data-ce></p>`;
       const inp = box.querySelector('[data-ci]');
       inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); apply(inp.value); } };
       box.querySelector('[data-cg]').onclick = () => apply(inp.value);

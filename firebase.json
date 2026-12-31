@@ -5,7 +5,7 @@
     "cleanUrls": false,
     "ignore": ["firebase.json", ".firebaserc", ".git/**", ".github/**", ".gitignore", ".firebase/**", ".claude/**", "**/.DS_Store", "_test/**", "firestore.rules", "functions/**", "tools/**", "**/*.md"],
     "rewrites": [
-      { "source": "/hm", "destination": "/hm.html" },
+      { "source": "/partner", "destination": "/partner.html" }, { "source": "/hm", "destination": "/hm.html" },
       { "source": "/hm/", "destination": "/hm.html" },
       { "source": "/sitemap.xml", "function": { "functionId": "seo", "region": "asia-south1" } },
       { "source": "/start.json", "function": { "functionId": "seo", "region": "asia-south1" } },

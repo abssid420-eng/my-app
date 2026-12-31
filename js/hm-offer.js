@@ -7,7 +7,7 @@ import { isEn, followVersion } from './i18n.js';
 import { agreeHtml, agreed, bindAgree } from './agree.js';
 import { normalizePhone } from './phone.js';
 import { getCtx as shopCtx } from './shop-ctx.js';
-import { feeFor, promoOf } from './coupon.js';
+import { feeFor, promoOf, clickOf } from './coupon.js';
 // inside the Play Store app only books are sold here (Play's payments rule: no course without Play billing)
 import { inApp } from './playapp.js';
 // the order code (and the shop it needs) comes after the page shows, so the ad's visitor sees the offer first
@@ -406,7 +406,7 @@ export async function renderHmOffer() {
         $('#pcX').onclick = () => { promo = null; window.__hmPcTried = 1; try { sessionStorage.removeItem('orbit_coupon'); } catch { /* private mode */ } drawTot(); };
       } else if (openIt) {
         box.className = 'hmo-pc in';
-        box.innerHTML = `<input id="pcI" maxlength="20" autocapitalize="characters" autocomplete="off" value="${esc(was)}" placeholder="${en ? 'Promo code' : 'প্রোমো কোড'}" aria-label="${en ? 'Promo code' : 'প্রোমো কোড'}"><button type="button" id="pcG">${en ? 'Apply' : 'লাগাও'}</button><p id="pcE" role="alert"></p>`;
+        box.innerHTML = `<input id="pcI" maxlength="20" autocapitalize="characters" autocomplete="off" value="${esc(was)}" placeholder="${en ? 'Promo code' : 'প্রোমো কোড'}" aria-label="${en ? 'Promo code' : 'প্রোমো কোড'}"><button type="button" id="pcG">${'Apply'}</button><p id="pcE" role="alert"></p>`;
         const go = async () => {
           const ok = C().S && await loadPromo(C().S, $('#pcI').value);
           if (!ok) { $('#pcE').textContent = en ? 'This code was not found. Check the spelling.' : 'এই কোড পাওয়া যায়নি, বানান দেখো।'; return; }
@@ -425,7 +425,7 @@ export async function renderHmOffer() {
       const m = (location.search + location.hash).match(/[?&]c=([A-Za-z0-9-]{3,20})/);
       let code = m ? m[1] : ''; if (!code) try { code = sessionStorage.getItem('orbit_coupon') || ''; } catch { /* none */ }
       // the page may have been drawn again meanwhile: draw whatever is on the screen now
-      if (code) loadPromo(X.S, code).then((ok) => { if (ok) draw(); });
+      if (code) loadPromo(X.S, code).then((ok) => { if (ok && m) clickOf(promo.code, m.input); if (ok) draw(); });
     }
     drawTot();
     if ($('#hd')) $('#hd').addEventListener('input', drawTot);

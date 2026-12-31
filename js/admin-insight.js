@@ -10,7 +10,7 @@ import { CANCEL_REASONS } from './admin-shop.js';
 const fmtTk = (n) => `৳${toBn(Math.round(n || 0))}`;
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
 const dk = (t) => new Date(t + 216e5).toISOString().slice(0, 10);
-const CH = { direct: ['🔗', 'সরাসরি / লিংক'], fb: ['📘', 'Facebook'], fbad: ['📢', 'Facebook অ্যাড (UTM)'], google: ['🔍', 'Google অ্যাড'], search: ['🔍', 'সার্চ'], youtube: ['▶️', 'YouTube'], refer: ['🎁', 'বন্ধুর রেফার'], other: ['🌐', 'অন্য সাইট'] };
+const CH = { direct: ['🔗', 'সরাসরি / লিংক'], fb: ['📘', 'Facebook'], fbad: ['📢', 'Facebook অ্যাড (UTM)'], google: ['🔍', 'Google অ্যাড'], search: ['🔍', 'সার্চ'], youtube: ['▶️', 'YouTube'], refer: ['🎁', 'বন্ধুর রেফার'], partner: ['🤝', 'পার্টনার দিয়েছেন'], other: ['🌐', 'অন্য সাইট'] };
 const RANGES = [[1, 'আজ'], [7, '৭ দিন'], [30, '৩০ দিন'], [90, '৯০ দিন']];
 let days = 7;
 

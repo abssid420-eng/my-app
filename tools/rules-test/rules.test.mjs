@@ -355,6 +355,16 @@ await seed(false, async (db) => {
   await setDoc(doc(db, 'influencers/inf1'), { name: 'Sakib', code: 'SAKIB' });
 });
 await t('promo code with a gift and no discount', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/i1'), pOrder({ total: 859, coupon: 'SAKIB', discount: 0, pgift: 'Sticker' }))));
+await t('promo code: the video number is kept', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/iv1'), pOrder({ total: 859, coupon: 'SAKIB', discount: 0, pgift: 'Sticker', pv: 2 }))));
+await t('a video number that is not a small number is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/iv2'), pOrder({ total: 859, coupon: 'SAKIB', discount: 0, pgift: 'Sticker', pv: 'x' }))));
+await t('a video number without a code is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/iv3'), pOrder({ total: 859, pv: 2 }))));
+await t('promo code: an order from our own ad is marked', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/ia1'), pOrder({ total: 859, coupon: 'SAKIB', discount: 0, oad: true }))));
+await t('the ad mark is only yes, and only with a code', async () => { await assertFails(setDoc(doc(guest(), 'guestOrders/ia2'), pOrder({ total: 859, coupon: 'SAKIB', discount: 0, oad: 'no' }))); await assertFails(setDoc(doc(guest(), 'guestOrders/ia3'), pOrder({ total: 859, oad: true }))); });
+await t('nobody reads the partners list or the applications from a browser', async () => { await assertFails(getDoc(doc(student(), 'influencerTop/2026-12'))); await assertFails(getDoc(doc(student(), 'influencerAsks/rafi'))); await assertFails(setDoc(doc(student(), 'influencerAsks/rafi'), { st: 'ok' })); });
+await t('influencer link: an order without a code', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/ak1'), pOrder({ total: 859, aff: 'SAKIB', pv: 1 }))));
+await t('influencer link: our ad with their video', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/ak2'), pOrder({ total: 859, aff: 'SAKIB', oad: true }))));
+await t('influencer link: a code that is not an influencer’s is refused', async () => { await assertFails(setDoc(doc(guest(), 'guestOrders/ak3'), pOrder({ total: 859, aff: 'NOSUCH' }))); await assertFails(setDoc(doc(guest(), 'guestOrders/ak4'), pOrder({ total: 859, aff: 5 }))); });
+await t('an order has one influencer: a code and another one’s link together are refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/ak5'), pOrder({ total: 820, coupon: 'MIM5', discount: 39, pgift: 'Sticker', aff: 'SAKIB' }))));
 await t('promo code: another gift than the code gives is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/i2'), pOrder({ total: 859, coupon: 'SAKIB', discount: 0, pgift: 'Free book' }))));
 await t('promo code: a made-up discount is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/i3'), pOrder({ total: 759, coupon: 'SAKIB', discount: 100 }))));
 await t('promo code with 5% off and a gift', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/i4'), pOrder({ total: 820, coupon: 'MIM5', discount: 39, pgift: 'Sticker' }))));
@@ -371,6 +381,30 @@ await t('a visitor leaves a number with why the order stopped', () => assertSucc
 await t('the reason is only one of the known ones', () => assertFails(setDoc(doc(guest(), 'leads/01700000001'), { ...{ name: 'Test Student', phone: '01700000001', title: 'সেট', value: 2499, src: 'hm-offer', at: 1 }, stuck: 'anything long and made up' })));
 await t('a visitor still cannot read the call list', () => assertFails(getDoc(doc(guest(), 'leads/01700000001'))));
 
+// ---- a course bought in the app: its second buyer, an influencer's code on it, and the note of the sale ----
+const cSeed = (tx = null) => seed(true, async (db) => {
+  await setDoc(doc(db, 'courses/med'), { level: 'admission', published: true, price: 3999, mrp: 4999 });
+  await setDoc(doc(db, 'wallets/rafi'), wallet0);
+  await setDoc(doc(db, 'coupons/SAKIB'), { inf: 'inf1', kind: 'pct', value: 0, active: true });
+  await setDoc(doc(db, 'coupons/MIM5'), { inf: 'inf2', kind: 'pct', value: 5, active: true });
+  await setDoc(doc(db, 'coupons/SHOP5'), { kind: 'pct', value: 5, active: true });
+  await setDoc(doc(db, 'walletTx/pay_course_med_nusrat'), { uid: 'nusrat', amount: -3999, kind: 'pay', ref: 'course_med', at: Date.now() });
+  if (tx) await setDoc(doc(db, 'walletTx/pay_course_med_rafi'), { uid: 'rafi', amount: -3999, kind: 'pay', ref: 'course_med', at: tx });
+});
+const buyC = (spent, code) => setDoc(doc(student(), 'wallets/rafi'), { ...wallet0, balance: 5000 - spent, direct: 5000 - spent, paid: { course_med: Date.now() }, lastPaid: 'course_med', lastCoupon: code, updatedAt: Date.now() });
+await cSeed();
+await t('a course’s second buyer gets a payment record of their own', () => assertSucceeds(setDoc(doc(student(), 'walletTx/pay_course_med_rafi'), { uid: 'rafi', amount: -3999, kind: 'pay', ref: 'course_med', at: Date.now() })));
+await t('an influencer’s 5% code on a course', () => assertSucceeds(buyC(3800, 'MIM5')));
+await cSeed(); await t('an influencer’s code gives a course no more than its own discount', () => assertFails(buyC(3700, 'MIM5')));
+await t('the shop’s coupon does not work on a course', () => assertFails(buyC(3800, 'SHOP5')));
+await t('an influencer’s code with no discount: the full price', () => assertSucceeds(buyC(3999, 'SAKIB')));
+const sale = (o = {}) => ({ uid: 'rafi', name: 'Rafi', cid: 'med', ref: 'course_med', title: 'Medical', aff: 'SAKIB', by: 'link', price: 3999, createdAt: Date.now(), ...o });
+const note = (o, id = 'affSales/course_med_rafi') => setDoc(doc(student(), id), sale(o));
+await cSeed(Date.now());
+await t('course sale: a wrong price, code, buyer or course is refused', async () => { await assertFails(note({ price: 39990 })); await assertFails(note({ aff: 'SHOP5' })); await assertFails(note({ uid: 'nusrat' })); await assertFails(note({ ref: 'course_x' }, 'affSales/course_x_rafi')); await assertFails(note({ createdAt: Date.now() - DAY })); });
+await t('course sale: noted once, right after the payment', async () => { await assertSucceeds(note({})); await assertFails(note({ aff: 'MIM5' })); });
+await t('course sale: a student cannot read the list', () => assertFails(getDoc(doc(student(), 'affSales/course_med_rafi'))));
+await cSeed(Date.now() - DAY); await t('course sale: not for an old payment', () => assertFails(note({})));
 await env.cleanup();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

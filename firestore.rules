@@ -194,7 +194,7 @@ service cloud.firestore {
       let c = get(/databases/$(database)/documents/courses/$(id)).data;
       return c.published == true && c.get('demo', false) == false && (spent == c.price
         || (c.get('salePrice', 0) > 0 && c.get('saleUntil', 0) > request.time.toMillis() && spent == c.get('salePrice', 0))
-        || couponOk(id, n.get('lastCoupon', ''), spent) || referOk(n.get('lastCoupon', ''), c.price, spent)
+        || couponOk(id, n.get('lastCoupon', ''), spent) || referOk(n.get('lastCoupon', ''), c.price, spent) || infOk(n.get('lastCoupon', ''), c, spent)
         // a flash sale for each student: flashPrice for flashHours after their first visit (flashSeen)
         || (c.get('flashPrice', 0) > 0 && spent == c.get('flashPrice', 0)
           && request.time.toMillis() < get(/databases/$(database)/documents/flashSeen/$(id + '_' + request.auth.uid)).data.at + c.get('flashHours', 48) * 3600000));
@@ -205,6 +205,11 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/coupons/$(code))
         && get(/databases/$(database)/documents/coupons/$(code)).data.ref != request.auth.uid
         && get(/databases/$(database)/documents/coupons/$(code)).data.get('active', true) == true;
+    }
+    // an influencer's promo code takes its own discount off a course
+    function infOk(code, c, spent) {
+      let b = c.get('salePrice', 0) > 0 && c.get('saleUntil', 0) > request.time.toMillis() ? c.get('salePrice', 0) : c.price;
+      return code != '' && spent > 0 && exists(/databases/$(database)/documents/coupons/$(code)) && cpnOf(code).get('inf', '') != '' && cpnDisc(code, b) >= 0 && spent == b - cpnDisc(code, b);
     }
     function couponOk(id, code, spent) {
       return code != '' && exists(/databases/$(database)/documents/courseCoupons/$(code))
@@ -520,6 +525,20 @@ service cloud.firestore {
         && getAfter(walletPath(request.auth.uid)).data.get('lastCoupon', '') == request.resource.data.code
         && getAfter(walletPath(request.auth.uid)).data.get('paid', {}).keys().hasAny(['course_' + request.resource.data.cid]);
     }
+    // a course bought in the app through an influencer's link or code: noted right after it is paid, at the price paid
+    match /affSales/{id} {
+      allow read, update, delete: if canMoney();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && id == request.resource.data.ref + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'cid', 'ref', 'title', 'aff', 'by', 'pv', 'oad', 'price', 'createdAt'])
+        && request.resource.data.ref.matches('^course_' + request.resource.data.cid + '(_m[0-9-]+)?$')
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80 && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.by in ['code', 'link'] && affOk(request.resource.data) && pvOk(request.resource.data) && oadOk(request.resource.data)
+        && request.resource.data.createdAt is number && request.resource.data.createdAt > nowMs() - 600000 && request.resource.data.createdAt < nowMs() + 600000
+        && request.resource.data.price > 0
+        && get(/databases/$(database)/documents/walletTx/$('pay_' + id)).data.amount == -request.resource.data.price
+        && get(/databases/$(database)/documents/walletTx/$('pay_' + id)).data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/walletTx/$('pay_' + id)).data.at > nowMs() - 600000;
+    }
     // the design of a course's landing page: public to read, the team writes it
     match /courseLanding/{id} { allow read: if true; allow write: if can('courses'); }
     match /courseCoupons/{code} {
@@ -611,13 +630,18 @@ service cloud.firestore {
     // online payment bonus on an order (books, courses of the shop): the price is that much less, never the app wallet
     function offOk(d) { return d.get('onlineOff', 0) == 0 || (d.payment == 'advance' && d.get('payFrom', '') == 'SSLCommerz' && appCfg().get('sslOn', false) == true
       && d.onlineOff is int && d.onlineOff == math.floor((d.total + d.onlineOff) * appCfg().get('onlineBonusPct', 2) / 100)); }
-    function totalOk(d, col, id) { return d.total == subOf(d) + feeOf(d) - d.get('discount', 0) - d.get('onlineOff', 0) && discOk(d, col, id) && advOk(d) && offOk(d); }
+    // aff: the influencer whose link the buyer opened in the last 7 days, when the order has no influencer's code
+    function affOk(d) { return !('aff' in d) || (d.aff is string && d.aff.matches('^[A-Z0-9-]{3,20}$') && cpnOf(d.aff).get('inf', '') != '' && (d.get('coupon', '') == '' || cpnOf(d.coupon).get('inf', '') == '')); }
+    // pv: which of the influencer's videos brought the buyer; oad: our own ad with their video did (a smaller commission)
+    function pvOk(d) { return !('pv' in d) || ((d.get('coupon', '') != '' || 'aff' in d) && d.pv is int && d.pv > 0 && d.pv < 100); }
+    function oadOk(d) { return !('oad' in d) || ((d.get('coupon', '') != '' || 'aff' in d) && d.oad == true); }
+    function totalOk(d, col, id) { return affOk(d) && pvOk(d) && oadOk(d) && d.total == subOf(d) + feeOf(d) - d.get('discount', 0) - d.get('onlineOff', 0) && discOk(d, col, id) && advOk(d) && offOk(d); }
     // cash-on-delivery orders without an account (visitors, Facebook ad landing pages):
     // prices, delivery charge, coupon and total are checked exactly like account orders
     match /guestOrders/{id} {
       allow read, update: if can('shop') || can('pack');
       allow delete: if can('shop');
-      allow create: if !exists(/databases/$(database)/documents/blocked/$(request.resource.data.phone)) && request.resource.data.keys().hasOnly(['name', 'phone', 'district', 'address', 'items', 'title', 'qty', 'subtotal', 'delivery', 'total', 'payment', 'status', 'guest', 'src', 'code', 'ch', 'coupon', 'discount', 'trx', 'payFrom', 'combo', 'preorder', 'cmp', 'ad', 'onlineOff', 'pgift', 'createdAt'])
+      allow create: if !exists(/databases/$(database)/documents/blocked/$(request.resource.data.phone)) && request.resource.data.keys().hasOnly(['name', 'phone', 'district', 'address', 'items', 'title', 'qty', 'subtotal', 'delivery', 'total', 'payment', 'status', 'guest', 'src', 'code', 'ch', 'coupon', 'discount', 'trx', 'payFrom', 'combo', 'preorder', 'cmp', 'ad', 'onlineOff', 'pgift', 'aff', 'pv', 'oad', 'createdAt'])
         && request.resource.data.status == 'new' && request.resource.data.payment in ['cod', 'advance'] && request.resource.data.guest == true
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
         && request.resource.data.phone is string && request.resource.data.phone.matches('^01[3-9][0-9]{8}$')

@@ -693,7 +693,7 @@ async function firebaseStore() {
     // Pay from the wallet and create what is paid for, all in one step: the order/booking, its time
     // locks, the wallet and the history change together, or nothing changes. Paying twice for the
     // same thing is impossible (the wallet remembers "course_ID" etc.).
-    async purchase({ uid, ref, price, note, coupon, subDays = 0, create = [], locks = [], update = [], direct = false }) {
+    async purchase({ uid, ref, price, note, coupon, subDays = 0, create = [], locks = [], update = [], direct = false, sale = null }) {
       const wRef = doc(db, 'wallets', uid);
       // a wallet must exist before money can leave it
       if (!(await getDoc(wRef)).exists()) await setDoc(wRef, blankWallet());
@@ -706,9 +706,10 @@ async function firebaseStore() {
         for (const l of locks) t.set(doc(db, 'locks', l.id), { ...l.data, at: now() });
         for (const u of update) t.update(doc(db, u.col, u.id), u.data);
         t.set(wRef, out.w);
-        if (out.tx) t.set(doc(db, 'walletTx', 'pay_' + ref), { uid, ...out.tx, at: now() });
+        // the buyer is part of the name: with the course alone, a course's second buyer was refused by the database
+        if (out.tx) t.set(doc(db, 'walletTx', `pay_${ref}_${uid}`), { uid, ...out.tx, at: now() });
         return out.w;
-      });
+      }).then((w) => { if (sale && price > 0) setDoc(doc(db, 'affSales', `${ref}_${uid}`), { ...sale, price, createdAt: now() }).catch(() => { /* the course is open; only the influencer's note failed */ }); return w; });
     },
     // things that need no payment (cash on delivery orders, tuition requests paid later)
     async createWithLocks({ create = [], locks = [], update = [] }) {
@@ -1277,7 +1278,7 @@ async function localStore() {
       run(); const iv = setInterval(run, 5000); const on = (e) => { if (e.key === 'orbit_demo_notes') run(); }; addEventListener('storage', on);
       return () => { clearInterval(iv); removeEventListener('storage', on); };
     },
-    async purchase({ uid, ref, price, note, coupon, subDays = 0, create = [], locks = [], update = [], direct = false }) {
+    async purchase({ uid, ref, price, note, coupon, subDays = 0, create = [], locks = [], update = [], direct = false, sale = null }) {
       const run = async () => {
         const L = (await get('col:locks')) || {};
         if (locks.some((l) => L[l.id])) throw new Error('এই সময়টা এইমাত্র অন্য কেউ নিয়ে ফেলেছে। আরেকটা সময় বেছে নাও।');
@@ -1288,9 +1289,10 @@ async function localStore() {
         for (const l of locks) L[l.id] = { ...l.data, at: now() };
         await put('col:locks', L);
         await put('wallet:' + uid, out.w);
-        if (out.tx) { const tx = (await get('walletTx')) || []; tx.push({ id: 'pay_' + ref, uid, ...out.tx, at: now() }); await put('walletTx', tx); }
+        if (out.tx) { const tx = (await get('walletTx')) || []; tx.push({ id: `pay_${ref}_${uid}`, uid, ...out.tx, at: now() }); await put('walletTx', tx); }
         return out.w;
       };
+      if (sale && price > 0) { creditQueue = creditQueue.then(run, run); const w = await creditQueue; await s.setOne('affSales', `${ref}_${uid}`, { ...sale, price, createdAt: now() }); return w; }
       return (creditQueue = creditQueue.then(run, run));
     },
     async createWithLocks({ create = [], locks = [], update = [] }) {

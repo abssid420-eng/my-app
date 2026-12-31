@@ -55,7 +55,7 @@ function drawCard(x, qrcode, c) {
   x.strokeStyle = '#999999'; x.lineWidth = 2; x.setLineDash([10, 8]); x.strokeRect(2, 2, W - 4, H - 4); x.setLineDash([]);
 }
 
-async function ready() {
+export async function ready() {
   const qrcode = await loadQr();
   if (document.fonts) await Promise.all([500, 600, 700].map((w) => document.fonts.load(`${w} 30px "Hind Siliguri"`, 'অআ৳০১').catch(() => {})));
   return qrcode;

@@ -9,6 +9,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const { randomInt } = require('crypto');
 const { send } = require('./smssend');
+const { promoRules: promo } = require('./promo');
 
 const REGION = 'asia-south1';
 const COLS = ['orders', 'guestOrders'];
@@ -112,6 +113,7 @@ const onChange = (col) => onDocumentUpdated({ document: `${col}/{id}`, region: R
   if (a.status === 'delivered' && b.status !== 'delivered') {
     const r = await openCourses(db, col, id, 'delivered');
     if (r === 'none' || r === 'done') await send(db, a.phone, 'Orbit Academy: Your order is delivered. Thank you!', 'delivered', a.name);
+    await promo.deliveredNote(db, a).catch((err) => console.error('promo note', id, err.message)); // an influencer's order
   }
 });
 exports.courseOnOrder = onChange('orders');
@@ -155,6 +157,8 @@ async function giveWaitingBonus(db, ph) {
 const SF = 'https://portal.packzy.com/api/v1';
 exports.courseCourierSync = onSchedule({ schedule: 'every 30 minutes', timeZone: 'Asia/Dhaka', region: REGION, maxInstances: 1, timeoutSeconds: 240 }, async () => {
   const db = getFirestore();
+  await promo.newOrderNotes(db).catch((err) => console.error('promo notes', err.message)); // influencers hear of new orders
+  await promo.remind(db).catch((err) => console.error('promo remind', err.message)); // and quiet ones a word, once a day
   const k = (await db.doc('secrets/courier').get()).data();
   if (!k || !k.sfKey || !k.sfSecret) return;
   const courseProducts = new Set((await db.collection('products').where('type', '==', 'course').get()).docs.map((d) => d.id));

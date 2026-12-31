@@ -29,6 +29,26 @@ export function channel() {
   return ch;
 }
 
+// The influencer whose link (or whose video in our own ad) this device opened last: { code, own, n, at }, for 7 days.
+// own = 1: our ad running that influencer's video (…?c=CODE&utm_medium=paid), n = which of their videos.
+// Only js/coupon.js writes it, after checking that the code is an influencer's.
+const SRC = 'orbit_src';
+export const isOurAd = (u) => /[?&]utm_medium=paid\b/i.test(u) || /[?&]gclid=/i.test(u);
+export function lastSource() {
+  try { const x = JSON.parse(localStorage.getItem(SRC) || 'null'); return x && x.code && Date.now() - x.at < 7 * 864e5 ? x : null; } catch { return null; }
+}
+export function setSource(code, url, n = 0) {
+  try { localStorage.setItem(SRC, JSON.stringify({ code, own: isOurAd(url) ? 1 : 0, n, at: Date.now() })); } catch { /* private mode */ }
+}
+// our ad with any other video is nobody's sale: it ends what an earlier ad of ours gave an influencer.
+// Their own link keeps its 7 days.
+function plainAd(u) {
+  const s = lastSource(); if (!isOurAd(u) || !s || !s.own) return;
+  if (new RegExp(`[?&]c=${s.code}(?![A-Za-z0-9-])`, 'i').test(u)) return;
+  try { localStorage.removeItem(SRC); if (sessionStorage.getItem('orbit_coupon') === s.code) sessionStorage.removeItem('orbit_coupon'); } catch { /* private mode */ }
+}
+plainAd(location.search + location.hash);
+
 let queue = {};
 let timer = null;
 function flush() {

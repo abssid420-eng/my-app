@@ -10,7 +10,7 @@ import { shopCtx, visible, demoTag } from './shop.js';
 import { freeDays, freeDaysLine, catOf, catTabs, bySection } from './perks.js';
 import * as pixel from './pixel.js';
 import * as an from './analytics.js';
-import { couponBox, effective, feeFor, freeShipBar, saleOn, comboOf, comboHint, cashbackOf } from './coupon.js';
+import { couponBox, effective, feeFor, freeShipBar, saleOn, comboOf, comboHint, cashbackOf, creditOf } from './coupon.js';
 import { askRestock, drawReviews, askBulk, watchPrice, showChat } from './shopx.js';
 import { buyNote } from './trust.js';
 import { giftText } from './giftcode.js';
@@ -411,7 +411,8 @@ export async function renderCart() {
     const title = items.length > 1 ? `${items[0].title} + আরও ${toBn(items.length - 1)}টি` : items[0].title;
     const id = C().S.newId('orders');
     const pre = cart.some((x) => x.p.preorder);
-    const data = { uid: C().user.uid, name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, ...(onlineOff ? { onlineOff, trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), status: 'new', ch: an.channel(), ...(an.campaign() ? { cmp: an.campaign(), ad: an.adName() } : {}), ...advData, ...(coupon ? { coupon, discount, ...(pgift ? { pgift } : {}) } : cmb ? { combo: true, discount } : {}), ...(pre ? { preorder: true } : {}), ...(cashbackOf(sub, cfg) ? { cashback: cashbackOf(sub, cfg) } : {}) };
+    const seller = await creditOf(C().S, coupon);
+    const data = { uid: C().user.uid, name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, ...(onlineOff ? { onlineOff, trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), status: 'new', ch: an.channel(), ...(an.campaign() ? { cmp: an.campaign(), ad: an.adName() } : {}), ...advData, ...(coupon ? { coupon, discount, ...(pgift ? { pgift } : {}) } : cmb ? { combo: true, discount } : {}), ...seller, ...(pre ? { preorder: true } : {}), ...(cashbackOf(sub, cfg) ? { cashback: cashbackOf(sub, cfg) } : {}) };
     // a gift voucher works once: it is marked used in the same step as the order
     const update = coupon && single ? [{ col: 'coupons', id: coupon, data: { used: true, usedBy: id, usedCol: 'orders' } }] : [];
     try {
@@ -455,7 +456,8 @@ export async function placeGuestOrder({ name, phone, district, address, items, f
   // the order number is also the key to its public tracking page (no name/phone/address there)
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const code = 'OA' + Array.from(crypto.getRandomValues(new Uint8Array(7)), (b) => A[b % A.length]).join('');
-  const data = { name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, ...(payment === 'advance' ? { trx, payFrom } : {}), ...(onlineOff ? { onlineOff } : {}), status: 'new', guest: true, src: String(src).slice(0, 40), code, ch: an.channel(), ...(an.campaign() ? { cmp: an.campaign(), ad: an.adName() } : {}), ...(coupon ? { coupon, discount, ...(pgift ? { pgift } : {}) } : combo ? { combo: true, discount } : {}), ...(preorder ? { preorder: true } : {}) };
+  const seller = await creditOf(C().S, coupon);
+  const data = { name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, ...(payment === 'advance' ? { trx, payFrom } : {}), ...(onlineOff ? { onlineOff } : {}), status: 'new', guest: true, src: String(src).slice(0, 40), code, ch: an.channel(), ...(an.campaign() ? { cmp: an.campaign(), ad: an.adName() } : {}), ...(coupon ? { coupon, discount, ...(pgift ? { pgift } : {}) } : combo ? { combo: true, discount } : {}), ...seller, ...(preorder ? { preorder: true } : {}) };
   const track = { title, status: 'new', p2: phone.slice(-2), total };
   const update = coupon && single ? [{ col: 'coupons', id: coupon, data: { used: true, usedBy: id, usedCol: 'guestOrders' } }] : [];
   try { await C().S.createWithLocks({ create: [{ col: 'guestOrders', id, data }, { col: 'track', id: code, data: track }, { col: 'buys', id: C().S.newId('buys'), data: buyNote(name, district, title) }], update }); } catch (e) { toast('অর্ডার করা গেল না: ' + e.message, 'bad'); return null; }
