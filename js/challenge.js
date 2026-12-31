@@ -17,15 +17,15 @@ export async function challengeOf(id) {
 }
 
 // the card's middle: who, which chapter, the score to beat
-export const challengeHtml = (c) => (c && c.name ? `<p class="ch-who"><b>${esc(c.name)}</b> তোমাকে চ্যালেঞ্জ করেছে</p>
-  <p class="ch-chap">${esc(c.title)}</p>
-  <div class="ch-beat"><small>হারাতে হলে পেতে হবে</small><b>${toBn(Math.min(c.n, c.ok + 1))}/${toBn(c.n)}</b><small>${esc(c.name.split(' ')[0])} পেয়েছে ${toBn(c.ok)}টি সঠিক</small></div>` : '');
+export const challengeHtml = (c) => (c && c.name ? `<p class="fc-who"><b>${esc(c.name)}</b> তোমাকে চ্যালেঞ্জ করেছে</p>
+  <p class="fc-chap">${esc(c.title)}</p>
+  <div class="fc-beat"><small>হারাতে হলে পেতে হবে</small><b>${toBn(Math.min(c.n, c.ok + 1))}/${toBn(c.n)}</b><small>${esc(c.name.split(' ')[0])} পেয়েছে ${toBn(c.ok)}টি সঠিক</small></div>` : '');
 
 // a guest opened the link: show the challenge, then sign up (or log in) and come straight back to it
 export async function guestInvite(root, id, toAuth) {
-  root.innerHTML = '<div class="card center ch-card"><div class="spinner"></div></div>';
+  root.innerHTML = '<div class="card center fc-card"><div class="spinner"></div></div>';
   const c = await challengeOf(id);
-  root.innerHTML = `<div class="card center ch-card"><div class="bt-big">⚔️</div>
+  root.innerHTML = `<div class="card center fc-card"><div class="bt-big">⚔️</div>
     ${c && c.name ? challengeHtml(c) : '<h2>তোমাকে ১v১ MCQ ব্যাটলে চ্যালেঞ্জ করা হয়েছে!</h2>'}
     <p class="muted">একই প্রশ্ন, একই সময়। খেলতে কোনো টাকা বা জেম লাগে না।</p>
     <button type="button" class="btn big block" id="chUp">অ্যাকাউন্ট খুলে খেলো (১ মিনিট)</button>
@@ -37,20 +37,20 @@ export async function guestInvite(root, id, toAuth) {
 const mobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 // the share buttons, opened under the button that was pressed
 export function shareSheet(after, { id, code, text }) {
-  const old = after.parentElement.querySelector('.ch-share');
+  const old = after.parentElement.querySelector('.fc-share');
   if (old) { old.remove(); return; }
   const url = `${location.origin}${location.pathname}#/battle/join/${id}${code ? `?c=${code}` : ''}`;
   const all = `${text}\n${url}`;
   const box = document.createElement('div');
-  box.className = 'ch-share';
-  box.innerHTML = `<a class="ch-wa" href="https://wa.me/?text=${encodeURIComponent(all)}" target="_blank" rel="noopener">WhatsApp</a>
-    ${mobile() ? `<a class="ch-ms" href="fb-messenger://share/?link=${encodeURIComponent(url)}">Messenger</a>` : ''}
-    ${navigator.share ? '<button type="button" class="ch-more">অন্য অ্যাপে</button>' : ''}
-    <button type="button" class="ch-copy">${ic('copy')} লিংক কপি</button>`;
+  box.className = 'fc-share';
+  box.innerHTML = `<a class="fc-wa" href="https://wa.me/?text=${encodeURIComponent(all)}" target="_blank" rel="noopener">WhatsApp</a>
+    ${mobile() ? `<a class="fc-ms" href="fb-messenger://share/?link=${encodeURIComponent(url)}">Messenger</a>` : ''}
+    ${navigator.share ? '<button type="button" class="fc-more">অন্য অ্যাপে</button>' : ''}
+    <button type="button" class="fc-copy">${ic('copy')} লিংক কপি</button>`;
   after.after(box);
-  const more = box.querySelector('.ch-more');
+  const more = box.querySelector('.fc-more');
   if (more) more.onclick = () => navigator.share({ text, url }).catch(() => {});
-  box.querySelector('.ch-copy').onclick = async () => {
+  box.querySelector('.fc-copy').onclick = async () => {
     try { await navigator.clipboard.writeText(all); toast('লিংক কপি হয়েছে, বন্ধুকে পাঠাও', 'ok'); } catch { prompt('লিংকটা কপি করে নাও:', url); }
   };
 }

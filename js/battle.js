@@ -148,10 +148,10 @@ async function lobby(root, ctx, here) {
 }
 
 async function invite(root, ctx, id, here) {
-  root.innerHTML = '<div class="card center ch-card"><div class="spinner"></div></div>';
+  root.innerHTML = '<div class="card center fc-card"><div class="spinner"></div></div>';
   const c = await challengeOf(id);
   if (!here()) return;
-  root.innerHTML = `<div class="card center ch-card"><div class="bt-big">⚔️</div>${c && c.name ? challengeHtml(c) : '<h2>তোমাকে চ্যালেঞ্জ করা হয়েছে!</h2>'}<p class="muted">একই প্রশ্ন, একই সময়। কে বেশি পয়েন্ট পায় দেখা যাক।</p><button type="button" class="btn big block" id="btJoin">খেলা শুরু করো</button></div>`;
+  root.innerHTML = `<div class="card center fc-card"><div class="bt-big">⚔️</div>${c && c.name ? challengeHtml(c) : '<h2>তোমাকে চ্যালেঞ্জ করা হয়েছে!</h2>'}<p class="muted">একই প্রশ্ন, একই সময়। কে বেশি পয়েন্ট পায় দেখা যাক।</p><button type="button" class="btn big block" id="btJoin">খেলা শুরু করো</button></div>`;
   $('#btJoin').onclick = async () => {
     $('#btJoin').disabled = true;
     try {
