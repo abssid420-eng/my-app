@@ -142,14 +142,9 @@ const onChange = (col) => onDocumentUpdated({ document: `${col}/{id}`, region: R
     await send(db, a.phone, `Orbit Academy: Your order${code} is sent by courier.${cash}${track}`, 'shipped', a.name);
   }
   if (a.status === 'delivered' && b.status !== 'delivered') {
-<<<<<<< HEAD
-    const r = await openCourses(db, col, id, 'delivered');
-    if (r === 'none' || r === 'done') await send(db, a.phone, 'Orbit Academy: Your order is delivered. Thank you!', 'delivered', a.name);
-    await promo.deliveredNote(db, a).catch((err) => console.error('promo note', id, err.message)); // an influencer's order
-=======
     await queueCourses(db, col, id, 'delivered');
     await send(db, a.phone, 'Orbit Academy: Your order is delivered. Thank you!', 'delivered', a.name);
->>>>>>> origin/main
+    await promo.deliveredNote(db, a).catch((err) => console.error('promo note', id, err.message)); // an influencer's order
   }
 });
 exports.courseOnOrder = onChange('orders');
@@ -193,14 +188,11 @@ async function giveWaitingBonus(db, ph) {
 const SF = 'https://portal.packzy.com/api/v1';
 exports.courseCourierSync = onSchedule({ schedule: 'every 30 minutes', timeZone: 'Asia/Dhaka', region: REGION, maxInstances: 1, timeoutSeconds: 240 }, async () => {
   const db = getFirestore();
-<<<<<<< HEAD
-  await promo.newOrderNotes(db).catch((err) => console.error('promo notes', err.message)); // influencers hear of new orders
-  await promo.remind(db).catch((err) => console.error('promo remind', err.message)); // and quiet ones a word, once a day
-=======
   // courses the admin has not added within 3 days open by themselves
   const auto = await autoAdd(db).catch((err) => { console.error('course auto add', err.message); return 0; });
   if (auto) console.log('course auto added', auto);
->>>>>>> origin/main
+  await promo.newOrderNotes(db).catch((err) => console.error('promo notes', err.message)); // influencers hear of new orders
+  await promo.remind(db).catch((err) => console.error('promo remind', err.message)); // and quiet ones a word, once a day
   const k = (await db.doc('secrets/courier').get()).data();
   if (!k || !k.sfKey || !k.sfSecret) return;
   const courseProducts = new Set((await db.collection('products').where('type', '==', 'course').get()).docs.map((d) => d.id));
