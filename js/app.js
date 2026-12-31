@@ -417,6 +417,11 @@ async function guestRoute() {
     case 'privacy': return go('#/page/privacy');
     case 'page': return import('./pages.js').then((m) => m.renderPage(S, root, parts[1], { setTop, staff: staffUser }));
     case 'parent': return import('./parent.js').then((m) => m.renderParent(parts[1], { S, root, setTop }));
+    case 'battle':
+      // a friend's challenge link: show the challenge first, then sign up and come straight back to it
+      if (parts[1] === 'join' && parts[2]) return import('./challenge.js').then((m) => m.guestInvite(root, parts[2], (mode) => { sessionStorage.setItem(AFTER_LOGIN, `#/battle/join/${parts[2]}`); go(`#/${mode}`); }));
+      askLogin('#/' + parts.join('/'), 'এই অংশ দেখতে লগইন করো');
+      return;
     case 'gift': askLogin('#/' + parts.join('/'), 'গিফট কোড ব্যবহার করতে লগইন করো — অ্যাকাউন্ট না থাকলে এক মিনিটে খুলে নাও'); return;
     default:
       // anything else (classes, wallet, exams…) needs an account
@@ -761,7 +766,7 @@ function renderAuth(mode = 'login') {
   document.body.classList.add('landing');
   root.className = '';
   root.innerHTML = `<a class="back-shop" href="#/">${ic('back')} কোর্স ও বইয়ের পাতায় ফিরে যাও</a>
-    ${sessionStorage.getItem(AFTER_LOGIN) ? `<div class="card demo-note small" style="max-width:520px;margin:0 auto 12px">${ic('lock')} কেনা বা বুক করতে লগইন লাগবে। লগইন করলে তুমি যে পাতায় ছিলে সেখানেই ফিরে যাবে।</div>` : ''}
+    ${sessionStorage.getItem(AFTER_LOGIN) ? `<div class="card demo-note small" style="max-width:520px;margin:0 auto 12px">${(sessionStorage.getItem(AFTER_LOGIN) || '').startsWith('#/battle/join/') ? '⚔️ বন্ধুর চ্যালেঞ্জ খেলতে অ্যাকাউন্ট খোলো বা লগইন করো। হয়ে গেলেই সোজা খেলায় ফিরে যাবে।' : `${ic('lock')} কেনা বা বুক করতে লগইন লাগবে। লগইন করলে তুমি যে পাতায় ছিলে সেখানেই ফিরে যাবে।`}</div>` : ''}
     <div class="ax">
     <div class="ax-form">
       <div class="ax-brand"><img src="icons/logo-192.png" alt=""><b>${APP_NAME}</b></div>
@@ -1003,7 +1008,7 @@ function route() {
     case 'classes': return shop.renderClasses();
     case 'mock': setTop('মক পরীক্ষা', true); return renderMock(root, { subjects: myBanks(), getQs, access: (k) => !plusReady || plus.access(k).ok, answer: (k, q, p, gap) => { recordAnswer(k, q, p, gap); saveSoon(); } });
     case 'ask': setTop('প্রশ্ন করো', true); return renderAsk(root, { S, user, profile, subjects: myBanks().map((x) => x.name), notifyTeam: (subj) => { for (const tid of ((settings && settings.ticketRoutes) || {})[subj.replace(/\s*(১ম|২য়)\s*পত্র\s*$/, '').trim()] || []) S.notify(tid, 'নতুন প্রশ্ন', `${profile.name || 'একজন ছাত্র'} · ${subj}`, 'tickets'); } });
-    case 'battle': setTop('গেম জোন', true); return renderBattle(root, { S, uid: user.uid, chapters: planChapters(), access: (key) => !plusReady || plus.access(key).ok, record: recordBattle, prog, save: saveSoon, getQs: (key) => getQs(key), unlock: (key) => plus.guardChapter(key), go, topics: (key) => (index[key] || {}).topics || [], flush: () => saveNow(), level: profile.level || 'hsc', name: profile.name, pay_ctx: { S, user, settings }, refreshWallet: () => plus.refresh() }, parts[1], parts[2]);
+    case 'battle': setTop('গেম জোন', true); return renderBattle(root, { S, uid: user.uid, chapters: planChapters(), access: (key) => !plusReady || plus.access(key).ok, record: recordBattle, prog, save: saveSoon, getQs: (key) => getQs(key), unlock: (key) => plus.guardChapter(key), go, topics: (key) => (index[key] || {}).topics || [], flush: () => saveNow(), level: profile.level || 'hsc', name: profile.name, sid: profile.sid, pay_ctx: { S, user, settings }, refreshWallet: () => plus.refresh() }, parts[1], parts[2]);
     case 'arena': setTop('খেলা ও চ্যালেঞ্জ', true); return renderArena(root, { S, uid: user.uid, level: profile.level || 'hsc', prog, chapters: planChapters(), go, save: saveNow, cfg: settings.xp || {} });
     case 'counsel': return renderCounsel({ get S() { return S; }, get user() { return user; }, get profile() { return profile; }, get settings() { return settings; }, get staff() { return staffUser; }, root, setTop, go, wallet: () => plus.walletInfo(), refreshWallet: () => plus.refresh() });
     case 'notifs': setTop('নোটিফিকেশন', true); return notes.renderNotes(root);

@@ -793,6 +793,11 @@ service cloud.firestore {
       allow delete: if can('shop');
     }
 
+    // a friend's 1v1 challenge card (name, chapter, score to beat): public, so the invite link shows it before sign-up
+    match /challenges/{id} {
+      allow read: if true;
+      allow write: if false;
+    }
     // ----- squad room (functions/room.js): what all players may see; the questions and answers
     // (rooms/*), the codes and the leaderboard stay closed (no rule) -----
     match /roomsPub/{id} {

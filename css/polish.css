@@ -3597,3 +3597,15 @@ html.in-play .cp-cpn, html.in-play .cp-wait, html.in-play .wl-step { display: no
 html.in-play a[href="#/app"], html.in-play #instTop, html.in-play .inst-top { display: none !important; }
 /* app: no prices or paying steps for digital things (home page, course cards, offer page deal) */
 html.in-play #price, html.in-play #lpSteps, html.in-play .cc-foot > span:first-child:not(.chip), html.in-play .hmg-deal, html.in-play .hmg-cr, html.in-play .hmg-r > div:nth-child(2) { display: none !important; }
+
+/* a friend's 1v1 challenge: the card and the share buttons (js/challenge.js) */
+.ch-card { max-width: 460px; margin: 16px auto; }
+.ch-who { font-size: 19px; margin: 4px 0 2px; }
+.ch-chap { color: var(--muted); margin: 0 0 12px; }
+.ch-beat { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 22px; margin-bottom: 12px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 16%, transparent); border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+.ch-beat b { font-size: 30px; line-height: 1.1; }
+.ch-beat small { color: var(--muted); }
+.ch-share { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 8px 0 4px; }
+.ch-share > * { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; border-radius: 12px; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; border: 1.5px solid var(--line, #d0d5dd); background: var(--card, #fff); color: var(--text, inherit); }
+.ch-share .ch-wa { background: #1a8f4c; border-color: #1a8f4c; color: #fff; }
+.ch-share .ch-ms { background: #0866ff; border-color: #0866ff; color: #fff; }

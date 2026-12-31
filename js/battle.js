@@ -19,6 +19,8 @@ import { charPage, fillPics } from './chars.js';
 import { wbossPage, revengePage } from './worldboss.js';
 import { leaguePage } from './league.js';
 import { watchAway } from './exam-guard.js';
+import { challengeOf, challengeHtml, shareSheet } from './challenge.js';
+import { referCodeOf } from './coupon.js';
 
 const REACT = ['ভালো খেলেছ 👏', 'আবার হবে? 🔁', 'দারুণ 🔥', 'কাছাকাছি ছিল 😅'];
 let run = 0; // a new screen stops the timers of the old one
@@ -146,7 +148,10 @@ async function lobby(root, ctx, here) {
 }
 
 async function invite(root, ctx, id, here) {
-  root.innerHTML = `<div class="card center"><div class="bt-big">⚔️</div><h2>তোমাকে চ্যালেঞ্জ করা হয়েছে!</h2><p class="muted">একই প্রশ্ন, একই সময়। কে বেশি পয়েন্ট পায় দেখা যাক।</p><button type="button" class="btn big block" id="btJoin">খেলা শুরু করো</button></div>`;
+  root.innerHTML = '<div class="card center ch-card"><div class="spinner"></div></div>';
+  const c = await challengeOf(id);
+  if (!here()) return;
+  root.innerHTML = `<div class="card center ch-card"><div class="bt-big">⚔️</div>${c && c.name ? challengeHtml(c) : '<h2>তোমাকে চ্যালেঞ্জ করা হয়েছে!</h2>'}<p class="muted">একই প্রশ্ন, একই সময়। কে বেশি পয়েন্ট পায় দেখা যাক।</p><button type="button" class="btn big block" id="btJoin">খেলা শুরু করো</button></div>`;
   $('#btJoin').onclick = async () => {
     $('#btJoin').disabled = true;
     try {
@@ -159,11 +164,6 @@ async function invite(root, ctx, id, here) {
   };
 }
 
-const share = async (id) => {
-  const url = `${location.origin}${location.pathname}${location.search}#/battle/join/${id}`;
-  const text = 'আমার সাথে ১v১ MCQ ব্যাটল খেলবে? Orbit Academy-তে:';
-  try { if (navigator.share) await navigator.share({ text, url }); else { await navigator.clipboard.writeText(`${text} ${url}`); toast('লিংক কপি হয়েছে, বন্ধুকে পাঠাও', 'ok'); } } catch { /* closed */ }
-};
 
 async function match(root, ctx, first, here, fresh = false) {
   let v = first;
@@ -333,7 +333,7 @@ async function result(root, ctx, v, here) {
     <a class="btn ghost block" href="#/battle">${icon('trophy')} ব্যাটল পাতা</a>
     <details class="card sec"><summary>প্রশ্ন ও ব্যাখ্যা দেখো${v.n - right ? ` (${toBn(v.n - right)}টি ভুল রিভিশনে গেল)` : ''}</summary>${v.review.map((q, i) => questionHtml(q, { number: i + 1, picked: q.pick, reveal: true, showExpl: true }) + `<button type="button" class="linkbtn report-btn" data-rp="${i}">${ic('alert')} প্রশ্নে ভুল আছে?</button>`).join('')}</details>`;
   window.scrollTo(0, 0);
-  if ($('#btShare')) $('#btShare').onclick = () => share(v.id);
+  if ($('#btShare')) $('#btShare').onclick = () => shareSheet($('#btShare'), { id: v.id, code: ctx.sid ? referCodeOf(ctx.sid) : '', text: `আমি Orbit Academy-তে "${v.title}" অধ্যায়ে ${toBn(right)}/${toBn(v.n)} পেয়েছি। পারলে আমাকে হারাও! ⚔️` });
   $('#btCard').onclick = () => hooks.share && hooks.share(`আমি গেম জোনে ${v.title}-এ ${toBn(right)}/${toBn(v.n)} সঠিক করেছি!`, { title: head[1], big: `${toBn(right)}/${toBn(v.n)}`, sub: v.title });
   $$('[data-rp]', root).forEach((b) => b.onclick = () => hooks.report && hooks.report(v.key, v.review[+b.dataset.rp], v.review[+b.dataset.rp].pick));
   if (res === 'w') sound('win');

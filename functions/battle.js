@@ -170,6 +170,8 @@ async function finish(db, id, uid, cfg) {
   if (me.ans.length < b.qs.length) return;
   if (rights(me) > 0) await db.doc(`battleRuns/${id}_${uid}`).set({ key: b.key, uid, name: me.name, at: Date.now(), qs: b.qs.map((q) => q.id), sec: b.sec, ans: me.ans.map((x) => ({ ok: x.ok, ms: x.ms, pts: x.pts })) });
   await settle(db, id, uid, cfg);
+  // a friend's challenge: the score to beat, readable by anyone with the link (the invite page shows it before sign-up)
+  if (b.kind === 'friend' && uid === b.by && Object.keys(b.players).length === 1) await db.doc(`challenges/${id}`).set({ name: me.name, title: b.title, ok: rights(me), n: b.qs.length, at: Date.now(), taken: false });
   for (const other of Object.keys(b.players)) {
     if (other === uid || b.players[other].ghost) continue;
     const done = await settle(db, id, other, cfg);
@@ -376,7 +378,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     const b = await mine();
     if (b.players[uid]) return view(db, id, uid);
     if (b.kind !== 'friend') bad('এই ম্যাচে আর যোগ দেওয়া যাবে না।');
-    if (!(await mayStudy(db, app, uid, b.key))) bad('এই অধ্যায়টি আগে একবার খোলো, বা প্ল্যান নাও।', 'permission-denied');
+    // no chapter check here: a friend's challenge is open to the one who got the link, even a brand-new student (only these questions)
     if (Object.keys(b.players).length >= 2) bad('এই চ্যালেঞ্জে আগেই একজন যোগ দিয়েছে।');
     const paid = await gems.charge(db, uid, cfg, '1v1 চ্যালেঞ্জ');
     if (!paid.ok) return { short: true, cost: paid.cost, balance: paid.balance };
@@ -393,6 +395,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
       t.update(ref, { players: x.players });
     });
     await rankRef(db, uid).set({ ...(await rank()), name, level, open: id });
+    await db.doc(`challenges/${id}`).set({ taken: true }, { merge: true }).catch(() => {});
     return view(db, id, uid);
   }
 
