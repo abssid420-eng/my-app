@@ -419,6 +419,9 @@ async function guestRoute() {
     case 'parent': return import('./parent.js').then((m) => m.renderParent(parts[1], { S, root, setTop }));
     case 'battle':
       // a friend's challenge link: show the challenge first, then sign up and come straight back to it
+      // a friend link (…?f=CODE), on its own or inside a challenge link: kept until this person is signed in
+      { const fc = (location.hash.match(/[?&]f=([A-Za-z0-9]{4,10})/) || [])[1]; if (fc) localStorage.setItem('orbit_frcode', fc); }
+      if (parts[1] === 'friends') { askLogin('#/battle/friends', '🤝 বন্ধুর লিংক! অ্যাকাউন্ট খোলো বা লগইন করো, তাহলেই তোমরা বন্ধু হয়ে যাবে।'); return; }
       if (parts[1] === 'join' && parts[2]) return import('./challenge.js').then((m) => m.guestInvite(root, parts[2], (mode) => { sessionStorage.setItem(AFTER_LOGIN, `#/battle/join/${parts[2]}`); go(`#/${mode}`); }));
       askLogin('#/' + parts.join('/'), 'এই অংশ দেখতে লগইন করো');
       return;
@@ -564,6 +567,10 @@ function recordAnswer(key, q, picked, gapSec) {
   plus.countAnswer(ok, !tried);
   if (ok) {
     prog.tot.c++;
+    // right answers by day (the monthly report card: how many of the month's answers were right)
+    prog.okd = prog.okd || {};
+    prog.okd[t] = (prog.okd[t] || 0) + 1;
+    for (const d of Object.keys(prog.okd).sort().slice(0, -120)) delete prog.okd[d];
     c.s[q.id] = 1;
     delete c.w[q.id];
   } else {
@@ -766,7 +773,7 @@ function renderAuth(mode = 'login') {
   document.body.classList.add('landing');
   root.className = '';
   root.innerHTML = `<a class="back-shop" href="#/">${ic('back')} কোর্স ও বইয়ের পাতায় ফিরে যাও</a>
-    ${sessionStorage.getItem(AFTER_LOGIN) ? `<div class="card demo-note small" style="max-width:520px;margin:0 auto 12px">${(sessionStorage.getItem(AFTER_LOGIN) || '').startsWith('#/battle/join/') ? '⚔️ বন্ধুর চ্যালেঞ্জ খেলতে অ্যাকাউন্ট খোলো বা লগইন করো। হয়ে গেলেই সোজা খেলায় ফিরে যাবে।' : `${ic('lock')} কেনা বা বুক করতে লগইন লাগবে। লগইন করলে তুমি যে পাতায় ছিলে সেখানেই ফিরে যাবে।`}</div>` : ''}
+    ${sessionStorage.getItem(AFTER_LOGIN) ? `<div class="card demo-note small" style="max-width:520px;margin:0 auto 12px">${(sessionStorage.getItem(AFTER_LOGIN) || '').startsWith('#/battle/join/') ? '⚔️ বন্ধুর চ্যালেঞ্জ খেলতে অ্যাকাউন্ট খোলো বা লগইন করো। হয়ে গেলেই সোজা খেলায় ফিরে যাবে।' : sessionStorage.getItem(AFTER_LOGIN) === '#/battle/friends' ? '🤝 বন্ধুর লিংক থেকে এসেছ। অ্যাকাউন্ট খোলো বা লগইন করো, তাহলেই তোমরা বন্ধু হয়ে যাবে।' : `${ic('lock')} কেনা বা বুক করতে লগইন লাগবে। লগইন করলে তুমি যে পাতায় ছিলে সেখানেই ফিরে যাবে।`}</div>` : ''}
     <div class="ax">
     <div class="ax-form">
       <div class="ax-brand"><img src="icons/logo-192.png" alt=""><b>${APP_NAME}</b></div>

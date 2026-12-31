@@ -7,6 +7,8 @@
 // signed-in students). Students give their district and college on their profile (users/{uid}).
 // lg/{month}_{uid}: { n, name, level, dist, col, ck }   lgTop/{month}_{level}: { list }   lgDist/{month}_{level}_{dist}: { list }
 // lgCol/{month}_{level}: { cols: { ck: { name, n, players } } }   rivals/{uid}: { r }   rivalOf/{uid}: { by: [] }
+// lgHist/{month}_{level}: { b: { bucket: students } }: how many students stand in each 20-RP step (the report
+// card's "place in the country" for those below the top 100). lgw/{week}_{uid}: this week's RP (functions/friends.js).
 // All closed to browsers except leaguePub/*; the students read them through the battle function.
 const { HttpsError } = require('firebase-functions/v2/https');
 const xp = require('./xp');
@@ -25,6 +27,15 @@ const before = (m) => { const [y, mo] = m.split('-').map(Number); const d = new 
 const lv = (level) => (level === 'ssc' ? 'ssc' : 'hsc');
 const dkey = (d) => String(d || '').normalize('NFC').trim().replace(/[\s/]+/g, '-').slice(0, 30);
 // one college typed many ways ("ঢাকা কলেজ", "Dhaka College ") is one college
+const BUCKET = 20;
+const bucket = (n) => Math.floor((Number(n) || 0) / BUCKET);
+// a place in the country from the steps: everyone in a higher step, and half of my own step, is ahead
+function placeOf(hist, n) {
+  const b = bucket(n);
+  let ahead = 0; let total = 0; let same = 0;
+  for (const [k, c] of Object.entries(hist || {})) { const v = Math.max(0, Number(c) || 0); total += v; if (Number(k) > b) ahead += v; else if (Number(k) === b) same += v; }
+  return { place: ahead + Math.max(1, Math.ceil(same / 2)), total: Math.max(total, 1) };
+}
 const ckey = (c) => String(c || '').normalize('NFC').toLowerCase().replace(/[\s.,'’()\-]+/g, '').slice(0, 60);
 
 // ---------- pure parts (functions/league.test.js) ----------
@@ -64,11 +75,17 @@ async function add(db, uid, name, level, n) {
       const top = db.doc(`lgTop/${m}_${L}`);
       const dRef = dist ? db.doc(`lgDist/${m}_${L}_${dkey(dist)}`) : null;
       const cRef = db.doc(`lgCol/${m}_${L}`);
-      const [a, b, c, e] = [await t.get(mine), await t.get(top), dRef ? await t.get(dRef) : null, await t.get(cRef)];
+      const hRef = db.doc(`lgHist/${m}_${L}`);
+      const [a, b, c, e, h] = [await t.get(mine), await t.get(top), dRef ? await t.get(dRef) : null, await t.get(cRef), await t.get(hRef)];
       const x = a.data() || { n: 0 };
       was = x.n || 0; now = was + n;
       const row = { uid, name: String(name || 'ছাত্র').slice(0, 30), n: now, dist, col };
-      t.set(mine, { ...x, ...row, level: L, ck, at: Date.now() });
+      t.set(mine, { ...x, ...row, level: L, ck, m, at: Date.now() });
+      // the steps: out of the old one (if any), into the new one
+      const hist = { ...((h.data() || {}).b || {}) };
+      if (was > 0) hist[bucket(was)] = Math.max(0, (hist[bucket(was)] || 0) - 1);
+      hist[bucket(now)] = (hist[bucket(now)] || 0) + 1;
+      t.set(hRef, { b: hist, at: Date.now() });
       t.set(top, { list: put((b.data() || {}).list, row, TOP), at: Date.now() });
       if (dRef) t.set(dRef, { list: put((c.data() || {}).list, row, DIST_TOP), dist, at: Date.now() });
       // the college: its points, and one more player the first time this month (or after a change)
@@ -76,6 +93,7 @@ async function add(db, uid, name, level, n) {
       t.set(cRef, { cols: addCol((e.data() || {}).cols, ck, col, n, fresh), at: Date.now() });
     });
     await rivalNews(db, uid, row0(name), m, was, now);
+    await require('./friends').friendRules.addWeek(db, uid, row0(name), n);
     return now;
   } catch (e) { return 0; /* not counted, no harm */ }
 }
@@ -144,6 +162,44 @@ async function champions(db, L, uid, g) {
   return { month: pm, top: list.map((x) => ({ name: x.name, n: x.n, dist: x.dist || '', me: x.uid === uid })), place: place + 1, prize: place >= 0 ? CHAMP[place] : 0, got: ((g && g.champGot) || []).includes(id) };
 }
 
+// ---------- the monthly report card ----------
+// this month's and last month's: RP, the place in the country (exact in the top 100, else from the steps),
+// the district's place, the college's place among colleges, and the place among friends
+async function report(db, uid, level, name) {
+  const L = lv(level);
+  const u = (await db.doc(`users/${uid}`).get()).data() || {};
+  const fr = ((await db.doc(`fr/${uid}`).get()).data() || {}).f || {};
+  const fids = Object.keys(fr);
+  const one = async (m) => {
+    const me = (await db.doc(`lg/${m}_${uid}`).get()).data() || { n: 0 };
+    const list = ((await db.doc(`lgTop/${m}_${L}`).get()).data() || {}).list || [];
+    const i = list.findIndex((x) => x.uid === uid);
+    const hist = ((await db.doc(`lgHist/${m}_${L}`).get()).data() || {}).b;
+    const p = hist ? placeOf(hist, me.n) : { place: 0, total: 0 };
+    const out = { month: m, n: me.n || 0, place: i >= 0 ? i + 1 : me.n ? p.place : 0, exact: i >= 0, total: p.total || list.length };
+    if (u.district) {
+      const dl = ((await db.doc(`lgDist/${m}_${L}_${dkey(u.district)}`).get()).data() || {}).list || [];
+      const j = dl.findIndex((x) => x.uid === uid);
+      out.dist = { name: u.district, place: j >= 0 ? j + 1 : 0 };
+    }
+    const mk = ckey(u.college);
+    if (mk) {
+      const cols = ((await db.doc(`lgCol/${m}_${L}`).get()).data() || {}).cols || {};
+      const order = Object.entries(cols).sort((a, b) => b[1].n - a[1].n);
+      const k = order.findIndex(([x]) => x === mk);
+      out.col = { name: String(u.college).slice(0, 60), place: k + 1, of: order.length };
+    }
+    if (fids.length) {
+      const rows = await db.getAll(...fids.slice(0, 200).map((x) => db.doc(`lg/${m}_${x}`)));
+      const ahead = rows.filter((r) => ((r.data() || {}).n || 0) > out.n).length;
+      out.friends = { place: ahead + 1, of: rows.length + 1 };
+    }
+    return out;
+  };
+  const m = month();
+  return { name: row0(name), level: L, now: await one(m), last: await one(before(m)) };
+}
+
 // ---------- the student's actions ----------
 async function act(db, uid, d, ctx) {
   const { gems, cfg, level } = ctx;
@@ -199,4 +255,4 @@ async function act(db, uid, d, ctx) {
   return bad('ভুল অনুরোধ।', 'invalid-argument');
 }
 
-exports.leagueRules = { add, rpOf, top, RP, act, view, prize, reached, put, addCol, ckey, dkey, month, before, STEPS, PER_STEP, CHAMP };
+exports.leagueRules = { report, placeOf, bucket, add, rpOf, top, RP, act, view, prize, reached, put, addCol, ckey, dkey, month, before, STEPS, PER_STEP, CHAMP };

@@ -149,7 +149,7 @@ async function room(root, ctx, id, here0, first) {
     root.innerHTML = `<div class="sq-room">
       <header class="sq-head"><span class="sq-tag">🎮 কাস্টম রুম</span>
         <div class="sq-code"><small>রুম কোড</small><b>${toBn(pub.code)}</b></div>
-        <div class="sq-meta"><span>${toBn(pub.nq)}টি প্রশ্ন</span><span>${toBn(pub.min)} মিনিট</span><span><b>${toBn(pub.size)}v${toBn(pub.size)}</b></span>${pub.key ? `<span class="sq-meta-ch">${esc(pub.title)}</span>` : ''}</div><div class="sq-code-b"><button type="button" class="sq-btn line" id="sqCopy">${ic('copy')} কোড কপি</button><button type="button" class="sq-btn line" id="sqShare">${ic('send')} লিংক পাঠাও</button></div><button type="button" class="sq-x" id="sqLeave">বেরিয়ে যাও</button></header>
+        <div class="sq-meta"><span>${toBn(pub.nq)}টি প্রশ্ন</span><span>${toBn(pub.min)} মিনিট</span><span><b>${toBn(pub.size)}v${toBn(pub.size)}</b></span>${pub.key ? `<span class="sq-meta-ch">${esc(pub.title)}</span>` : ''}</div><div class="sq-code-b"><button type="button" class="sq-btn line" id="sqCopy">${ic('copy')} কোড কপি</button><button type="button" class="sq-btn line" id="sqShare">${ic('send')} লিংক পাঠাও</button><button type="button" class="sq-btn line" id="sqFriends">🤝 বন্ধুদের ডাকো</button></div><button type="button" class="sq-x" id="sqLeave">বেরিয়ে যাও</button></header>
       <div class="sq-arena">${slot('A')}<div class="sq-mid"><div class="sq-vs"><b>VS</b></div>
         <div class="sq-pool"><small>PRIZE POOL</small><b>💎 ${toBn(pub.nq * ids.length)}</b></div>
       <section class="gz-panel sq-set"><h3>সেটিং ${host ? '' : '<small>(রুমের মালিক ঠিক করবে)</small>'}</h3>
@@ -164,6 +164,7 @@ async function room(root, ctx, id, here0, first) {
     fillPics(ctx.S, root);
     $('#sqLeave').onclick = async () => { await act({ do: 'roomLeave' }); stop(); ctx.go('#/battle/squad'); };
     $('#sqCopy').onclick = () => { navigator.clipboard.writeText(pub.code); toast('কোড কপি হয়েছে', 'ok'); };
+    $('#sqFriends').onclick = () => callFriends(ctx, pub.code, Object.keys(pub.players));
     $('#sqShare').onclick = async () => {
       const text = `চলো Orbit Academy-তে স্কোয়াড রুমে খেলি! রুম কোড ${pub.code}`;
       try { if (navigator.share) await navigator.share({ title: 'স্কোয়াড রুম', text, url: link }); else { await navigator.clipboard.writeText(`${text}\n${link}`); toast('লিংক কপি হয়েছে', 'ok'); } } catch (e) { /* closed */ }
@@ -311,3 +312,24 @@ async function room(root, ctx, id, here0, first) {
   paint();
 }
 
+
+// call friends into this room: a list from below, one tap a friend (they get a notification with the room's link)
+async function callFriends(ctx, code, inRoom) {
+  let v;
+  try { v = await ctx.S.battle({ do: 'frHome' }); } catch (e) { toast(e.message, 'bad'); return; }
+  const list = v.friends.filter((x) => !inRoom.includes(x.uid));
+  const back = document.createElement('div');
+  back.className = 'fr-sheet-back';
+  back.innerHTML = `<div class="fr-sheet" role="dialog" aria-modal="true"><span class="fr-grab"></span><div class="fr-sh-top"><b>কাকে রুমে ডাকবে?</b><small>বন্ধুর ফোনে নোটিফিকেশন যাবে, চাপলেই রুমে ঢুকবে</small></div>
+    ${list.length ? `<div class="fr-list">${list.map((x) => `<div class="fr-card"><i class="fr-av">${esc(String(x.name).slice(0, 1))}</i><span class="grow"><b>${esc(x.name)}</b><small>${esc(x.col || '')}</small></span><button type="button" class="fr-btn sm" data-call="${esc(x.uid)}">ডাকো</button></div>`).join('')}</div>`
+    : '<div class="fr-empty sm"><p class="muted">ডাকার মতো বন্ধু নেই।</p><a class="fr-btn" href="#/battle/friends">বন্ধু খোঁজো</a></div>'}</div>`;
+  document.body.appendChild(back);
+  requestAnimationFrame(() => back.classList.add('on'));
+  const close = () => { back.classList.remove('on'); setTimeout(() => back.remove(), 220); };
+  back.onclick = (e) => { if (e.target === back) close(); };
+  addEventListener('hashchange', close, { once: true });
+  back.querySelectorAll('[data-call]').forEach((b) => { b.onclick = async () => {
+    b.disabled = true;
+    try { await ctx.S.battle({ do: 'frRoom', to: b.dataset.call, code }); b.textContent = 'ডাকা হয়েছে ✓'; } catch (e) { toast(e.message, 'bad'); b.disabled = false; }
+  }; });
+}

@@ -36,10 +36,12 @@ export async function guestInvite(root, id, toAuth) {
 
 const mobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 // the share buttons, opened under the button that was pressed
-export function shareSheet(after, { id, code, text }) {
+// url: a ready link (the friend link); else the challenge ${id}, with the refer code (c) and the friend code (f)
+export function shareSheet(after, { id, code, fr, text, url: ready }) {
   const old = after.parentElement.querySelector('.fc-share');
   if (old) { old.remove(); return; }
-  const url = `${location.origin}${location.pathname}#/battle/join/${id}${code ? `?c=${code}` : ''}`;
+  const qs = [code ? `c=${code}` : '', fr ? `f=${fr}` : ''].filter(Boolean).join('&');
+  const url = ready || `${location.origin}${location.pathname}#/battle/join/${id}${qs ? `?${qs}` : ''}`;
   const all = `${text}\n${url}`;
   const box = document.createElement('div');
   box.className = 'fc-share';

@@ -21,6 +21,8 @@ import { leaguePage } from './league.js';
 import { watchAway } from './exam-guard.js';
 import { challengeOf, challengeHtml, shareSheet } from './challenge.js';
 import { referCodeOf } from './coupon.js';
+import { friendsPage } from './friends.js';
+import { reportPage } from './report.js';
 
 const REACT = ['ভালো খেলেছ 👏', 'আবার হবে? 🔁', 'দারুণ 🔥', 'কাছাকাছি ছিল 😅'];
 let run = 0; // a new screen stops the timers of the old one
@@ -65,6 +67,8 @@ export async function renderBattle(root, ctx, a, b) {
   };
   try {
     if (a === 'squad') return await squad(root, ctx, b, here);
+    if (a === 'friends') return await friendsPage(root, ctx, here, { duel: (f) => friendDuel(root, ctx, here, f) });
+    if (a === 'report') return await reportPage(root, ctx, here);
     if (a === 'chars') return await charPage(root, ctx, here);
     if (a === 'wboss') return await wbossPage(root, ctx, here);
     if (a === 'league') return await leaguePage(root, ctx, here);
@@ -147,7 +151,28 @@ async function lobby(root, ctx, here) {
   $('#btFriend').onclick = () => start('friend', $('#btFriend'));
 }
 
+// a 1v1 challenge for one friend: choose the chapter, play first, and the friend is told inside the app
+function friendDuel(root, ctx, here, f) {
+  const playable = ctx.chapters.filter((c) => c.count >= 5);
+  if (!playable.length) { toast('খেলার মতো অধ্যায় এখনো নেই', 'bad'); return; }
+  pickChapter(playable.map((c) => { const fm = formOf(ctx.prog.ch[c.key]); return { ...c, locked: !ctx.access(c.key), mark: fm ? `<span class="fa ${fm.cls}">${fm.mark}</span>` : '' }; }), localStorage.getItem('orbit_battle_ch') || '', async (c) => {
+    if (!ctx.access(c.key) && !(await ctx.unlock(c.key))) return;
+    localStorage.setItem('orbit_battle_ch', c.key);
+    try {
+      await ctx.flush();
+      const v = await ctx.S.battle({ do: 'start', key: c.key, mode: 'friend' });
+      if (!here()) return;
+      if (v.short) { shortScreen(root, ctx, v); return; }
+      localStorage.setItem('orbit_chal_to', JSON.stringify({ uid: f.uid, name: f.name, id: v.id }));
+      toast(`আগে তুমি খেলো — শেষ হলেই ${String(f.name).split(' ')[0]}-এর কাছে চ্যালেঞ্জ যাবে`, 'ok');
+      history.replaceState(null, '', `${location.pathname}${location.search}#/battle/${v.id}`);
+      await match(root, ctx, v, here, true);
+    } catch (e) { toast(e.message, 'bad'); }
+  });
+}
+
 async function invite(root, ctx, id, here) {
+  const fcode = (location.hash.match(/[?&]f=([A-Za-z0-9]{4,10})/) || [])[1] || '';
   root.innerHTML = '<div class="card center fc-card"><div class="spinner"></div></div>';
   const c = await challengeOf(id);
   if (!here()) return;
@@ -158,6 +183,8 @@ async function invite(root, ctx, id, here) {
       await ctx.flush();
       const v = await ctx.S.battle({ do: 'join', id });
       if (v.short) { shortScreen(root, ctx, v); return; }
+      const fr = fcode || localStorage.getItem('orbit_frcode');
+      if (fr) { localStorage.removeItem('orbit_frcode'); ctx.S.battle({ do: 'frLink', code: fr }).catch(() => {}); }
       history.replaceState(null, '', `${location.pathname}${location.search}#/battle/${v.id}`);
       if (here()) await match(root, ctx, v, here, true);
     } catch (e) { toast(e.message, 'bad'); $('#btJoin').disabled = false; }
@@ -333,7 +360,13 @@ async function result(root, ctx, v, here) {
     <a class="btn ghost block" href="#/battle">${icon('trophy')} ব্যাটল পাতা</a>
     <details class="card sec"><summary>প্রশ্ন ও ব্যাখ্যা দেখো${v.n - right ? ` (${toBn(v.n - right)}টি ভুল রিভিশনে গেল)` : ''}</summary>${v.review.map((q, i) => questionHtml(q, { number: i + 1, picked: q.pick, reveal: true, showExpl: true }) + `<button type="button" class="linkbtn report-btn" data-rp="${i}">${ic('alert')} প্রশ্নে ভুল আছে?</button>`).join('')}</details>`;
   window.scrollTo(0, 0);
-  if ($('#btShare')) $('#btShare').onclick = () => shareSheet($('#btShare'), { id: v.id, code: ctx.sid ? referCodeOf(ctx.sid) : '', text: `আমি Orbit Academy-তে "${v.title}" অধ্যায়ে ${toBn(right)}/${toBn(v.n)} পেয়েছি। পারলে আমাকে হারাও! ⚔️` });
+  // a challenge made for one friend: sent to them as soon as the challenger has played
+  const to = (() => { try { return JSON.parse(localStorage.getItem('orbit_chal_to') || 'null'); } catch { return null; } })();
+  if (to && to.id === v.id && v.kind === 'friend' && !o) {
+    localStorage.removeItem('orbit_chal_to');
+    ctx.S.battle({ do: 'frSend', to: to.uid, id: v.id }).then(() => toast(`⚔️ ${String(to.name).split(' ')[0]}-এর কাছে চ্যালেঞ্জ পাঠানো হলো`, 'ok')).catch((e) => toast(e.message, 'bad'));
+  }
+  if ($('#btShare')) $('#btShare').onclick = async () => shareSheet($('#btShare'), { id: v.id, code: ctx.sid ? referCodeOf(ctx.sid) : '', fr: ((await ctx.S.battle({ do: 'frCode' }).catch(() => ({}))) || {}).code || '', text: `আমি Orbit Academy-তে "${v.title}" অধ্যায়ে ${toBn(right)}/${toBn(v.n)} পেয়েছি। পারলে আমাকে হারাও! ⚔️` });
   $('#btCard').onclick = () => hooks.share && hooks.share(`আমি গেম জোনে ${v.title}-এ ${toBn(right)}/${toBn(v.n)} সঠিক করেছি!`, { title: head[1], big: `${toBn(right)}/${toBn(v.n)}`, sub: v.title });
   $$('[data-rp]', root).forEach((b) => b.onclick = () => hooks.report && hooks.report(v.key, v.review[+b.dataset.rp], v.review[+b.dataset.rp].pick));
   if (res === 'w') sound('win');

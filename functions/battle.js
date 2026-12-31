@@ -16,6 +16,7 @@ const { charRules: chars } = require('./chars');
 const { bossRules: boss } = require('./boss');
 const { revengeRules: revenge } = require('./revenge');
 const { leagueRules: league } = require('./league');
+const { friendRules: friends } = require('./friends');
 
 // tiers by this month's RP (functions/league.js gives the RP of every game)
 const TIERS = [['ব্রোঞ্জ', 0], ['সিলভার', 200], ['গোল্ড', 600], ['প্লাটিনাম', 1500], ['ডায়মন্ড', 3000], ['মাস্টার', 5000]];
@@ -175,6 +176,8 @@ async function finish(db, id, uid, cfg) {
   for (const other of Object.keys(b.players)) {
     if (other === uid || b.players[other].ghost) continue;
     const done = await settle(db, id, other, cfg);
+    // two friends' match over: the score between them, and "played together" for the suggestions
+    if (done && b.kind === 'friend') await friends.played(db, uid, me.name, other, b.players[other].name, done.res).catch(() => {});
     if (done && b.kind === 'friend') await db.collection('notes').doc().set({ to: other, title: done.res === 'w' ? 'ব্যাটলে তুমি জিতেছ! 🏆' : 'ব্যাটলের ফল এসেছে', body: `${me.name}-এর সাথে ম্যাচ শেষ।`, link: `#/battle/${id}`, read: false, at: Date.now() });
   }
 }
@@ -257,6 +260,8 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
 
   // the squad room (team against team): functions/room.js
   if (/^char[A-Z]/.test(String(d.do || ''))) return chars.act(db, uid, d, gems, cfg);
+  if (/^fr[A-Z]/.test(String(d.do || ''))) return friends.act(db, uid, d, { user, look: gems.look }); // friends: functions/friends.js
+  if (d.do === 'report') return league.report(db, uid, level, name);
   if (/^room[A-Z]/.test(String(d.do || ''))) return room.handle(db, uid, d, { app, cfg, name, mayStudy, loadBank });
   if (d.do === 'bossView') return boss.view(db, uid, level, gems, cfg);
   if (d.do === 'bossClaim') return boss.claim(db, uid, level, gems, cfg);
@@ -284,8 +289,11 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     const top = (await league.top(db, level)).map((x) => ({ uid: x.uid, name: x.name, rp: x.n }));
     const rp = now.lrp;
     const gem = await gems.summary(db, uid, cfg);
+    // the friends: this student's card in the directory (search, suggestions), and the waiting requests
+    await friends.putDir(db, uid, user).catch(() => {});
+    const frIn = Object.keys(((await db.doc(`fr/${uid}`).get()).data() || {}).inn || {}).length;
     return {
-      gems: gem.on ? gem.balance : null, gemCost: gem.cost,
+      frIn, gems: gem.on ? gem.balance : null, gemCost: gem.cost,
       daily: await dailyR.today(db, uid),
       style: gem.on ? { frame: gem.frame, title: gem.title, wins3: gem.wins3, chests: gem.chests } : null,
       season: season(), rp, tier: tierOf(rp), w: now.w, l: now.l, d: now.d, streak: now.streak, best: now.best, perfect: now.perfect, played: now.played,
