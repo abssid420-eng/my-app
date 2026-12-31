@@ -16,7 +16,7 @@ const { leagueRules: league } = require('./league');
 const { revengeRules: revenge } = require('./revenge');
 
 const MAX_TEAM = 5;
-const HOLD = 60000; // a question kept this long without an answer goes back to the team
+const HOLD = 120000; // two minutes: a question kept this long without an answer goes back to the team
 const COUNT = 4000; // the 3-2-1 before the clock starts
 const SIZES = [10, 20, 30, 50, 100];
 const MINUTES = [3, 5, 10, 15, 20, 30];
