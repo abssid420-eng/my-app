@@ -97,6 +97,15 @@ export async function renderLanding(ctx) {
   const cat = (href, ico, name, sub) => `<a href="${href}" ${href.includes('courses') ? `data-cf="${sub.cf || ''}"` : ''}><i>${icon(ico)}</i><b>${name}</b><span>${sub.t}</span></a>`;
   const feature = (ico, name, text) => `<div class="hp-feat"><i>${icon(ico)}</i><b>${name}</b><p>${text}</p></div>`;
   root.innerHTML = `
+  <a class="hp-flash" href="/hm/">
+    <span class="hp-flash-books"><img src="img/hm/cover-bv.webp" alt="Higher Math Combined Book, Bangla Version" width="120" height="170"><img src="img/hm/cover-ev.webp" alt="Higher Math Combined Book, English Version" width="120" height="170"></span>
+    <span class="hp-flash-text">
+      <em><i>⚡</i> <span>ফ্লাশ সেল চলছে</span></em>
+      <b>HSC উচ্চতর গণিত <u>কম্বাইন্ড বুক</u></b>
+      <small>৬টি বইয়ের সব ইউনিক অঙ্ক এক বইয়ে · বাংলা ও English Version · ক্যাশ অন ডেলিভারি</small>
+    </span>
+    <span class="hp-flash-go"><span>অফার দেখো</span> <i>→</i></span>
+  </a>
   <section class="hp-hero">
     <div class="hp-hero-in">
       <div class="reveal">

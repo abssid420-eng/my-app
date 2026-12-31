@@ -526,3 +526,27 @@ h1, h2 { font-weight: 700; letter-spacing: -.1px; }
   .topbar .lang-btn { min-width: 30px; height: 28px; padding: 0 6px; font-size: 11px; }
   .topbar #themeBtn { width: 32px; height: 32px; }
 }
+
+/* home: the HSC Combined Book flash sale banner at the very top, opens the /hm offer page */
+.hp-flash { display: flex; align-items: center; gap: 18px; padding: 14px 22px; text-decoration: none; color: #fff; background: radial-gradient(420px 160px at 12% 50%, rgba(255, 214, 107, .28), transparent 70%), linear-gradient(100deg, #3b1a7a 0%, #6d28d9 55%, #e4572e 130%); position: relative; overflow: hidden; }
+.hp-flash-books { display: flex; flex: none; }
+.hp-flash-books img { width: 62px; height: auto; border-radius: 4px; box-shadow: 0 10px 22px rgba(0, 0, 0, .45); transform: rotate(-7deg); }
+.hp-flash-books img + img { margin-left: -22px; transform: rotate(6deg) translateY(4px); }
+.hp-flash-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.hp-flash i { font-style: normal; }
+.hp-flash-text em { font-style: normal; font-weight: 800; font-size: 13px; color: #17142a; background: #ffd66b; border-radius: 999px; padding: 2px 10px; align-self: flex-start; animation: hpFlashPulse 1.6s ease-in-out infinite; }
+.hp-flash-text b { font-size: 22px; line-height: 1.25; }
+.hp-flash-text b u { text-decoration: none; color: #ffd66b; }
+.hp-flash-text small { font-size: 13.5px; color: rgba(255, 255, 255, .88); }
+.hp-flash-go { flex: none; background: #ffd66b; color: #17142a; font-weight: 800; padding: 11px 18px; border-radius: 12px; box-shadow: 0 4px 0 #c99a2e; white-space: nowrap; }
+.hp-flash:hover .hp-flash-go { transform: translateY(-1px); }
+@keyframes hpFlashPulse { 50% { transform: scale(1.06); } }
+@media (max-width: 640px) {
+  .hp-flash { gap: 12px; padding: 12px 14px; flex-wrap: wrap; }
+  .hp-flash-books img { width: 48px; }
+  .hp-flash-text { flex-basis: calc(100% - 100px); }
+  .hp-flash-text b { font-size: 18px; }
+  .hp-flash-text small { font-size: 12.5px; }
+  .hp-flash-go { width: 100%; text-align: center; padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .hp-flash-text em { animation: none; } }
