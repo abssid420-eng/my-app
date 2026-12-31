@@ -421,7 +421,6 @@ export async function renderHmOffer() {
       else if (grp === 'course') Object.assign(st, { c1: k === 'p1' || k === 'both', c2: k === 'p2' || k === 'both' });
       else st[grp] = st[grp] === k ? 'none' : k;
       draw();
-      if (grp === 'combo' || grp === 'course') ($('.hmo-form') || $('#hmoSum')).scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     if ($('#hBar')) $('#hBar').onclick = () => { an.hit('hmx_bar'); const f = lines.length ? ($('.hmo-form') || $('#hmoSum')) : $('#hmoPick'); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     if ($('#hBarDemo')) $('#hBarDemo').onclick = () => { an.hit('hmx_bar_demo'); pickDemo(); };
