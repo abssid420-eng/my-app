@@ -7,6 +7,10 @@ import { referCodeOf } from './coupon.js';
 
 const MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
 const monthName = (m) => { const [y, mo] = String(m || '').split('-').map(Number); return mo ? `${MONTHS[mo - 1]} ${toBn(y)}` : ''; };
+// the English site draws the picture in English too
+const EN_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const isEn = () => localStorage.getItem('orbit-lang') === 'en';
+const enOrd = (n) => { const t = n % 100; return `${n}${t >= 11 && t <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`; };
 const ord = (n) => `${toBn(n)}${n === 1 ? 'ম' : n === 2 ? 'য়' : n === 3 ? 'য়' : n === 4 ? 'র্থ' : n === 6 ? 'ষ্ঠ' : n <= 10 ? 'ম' : 'তম'}`;
 
 // the month's practice from this phone: questions, right ones, days studied
@@ -40,7 +44,7 @@ export async function reportPage(root, ctx, here) {
   const draw = async () => {
     const d = data();
     root.innerHTML = `<div class="rc-page">
-      <section class="rc-head"><small>REPORT CARD · মাসিক রিপোর্ট</small><h1>তোমার মাসের হিসাব</h1>
+      <section class="rc-head"><small>REPORT CARD</small><h1>তোমার মাসের হিসাব</h1>
         <div class="fr-seg"><button type="button" data-w="now" class="${which === 'now' ? 'on' : ''}">${esc(monthName(r.now.month))}</button><button type="button" data-w="last" class="${which === 'last' ? 'on' : ''}">${esc(monthName(r.last.month))}</button></div></section>
       <div class="rc-pic"><div class="spinner"></div></div>
       <div class="rc-acts"><button type="button" class="fr-btn big" id="rcShare">${ic('send')} Facebook বা WhatsApp-এ শেয়ার</button><button type="button" class="fr-btn line" id="rcSave">ছবি নামাও</button></div>
@@ -52,8 +56,9 @@ export async function reportPage(root, ctx, here) {
     if (pic.url) URL.revokeObjectURL(pic.url);
     pic.url = URL.createObjectURL(blob);
     pic.file = new File([blob], `orbit-report-${d.month}.png`, { type: 'image/png' });
-    $('.rc-pic', root).innerHTML = `<img src="${pic.url}" alt="${esc(monthName(d.month))}-এর রিপোর্ট কার্ড">`;
-    const text = `${monthName(d.month)}-এ Orbit Academy-তে ${toBn(d.q)}টা প্রশ্ন প্র্যাকটিস করেছি, ${toBn(d.pct)}% সঠিক${d.place ? `, সারা দেশে ${ord(d.place)}` : ''}! 💪 তুমিও শুরু করো: ${location.origin}/${ctx.sid ? `#/signup?c=${referCodeOf(ctx.sid)}` : ''}`;
+    $('.rc-pic', root).innerHTML = `<img src="${pic.url}" alt="রিপোর্ট কার্ড">`;
+    const link = `${location.origin}/${ctx.sid ? `#/signup?c=${referCodeOf(ctx.sid)}` : ''}`;
+    const text = isEn() ? `This month on Orbit Academy I practised ${d.q} questions, ${d.pct}% correct${d.place ? `, ${enOrd(d.place)} in Bangladesh` : ''}! 💪 Start too: ${link}` : `${monthName(d.month)}-এ Orbit Academy-তে ${toBn(d.q)}টা প্রশ্ন প্র্যাকটিস করেছি, ${toBn(d.pct)}% সঠিক${d.place ? `, সারা দেশে ${ord(d.place)}` : ''}! 💪 তুমিও শুরু করো: ${location.origin}/${ctx.sid ? `#/signup?c=${referCodeOf(ctx.sid)}` : ''}`;
     const save = () => { const a = document.createElement('a'); a.href = pic.url; a.download = pic.file.name; a.click(); };
     $('#rcSave', root).onclick = save;
     $('#rcShare', root).onclick = async () => {
@@ -70,6 +75,12 @@ export async function reportPage(root, ctx, here) {
 
 // the picture, in the game zone's look (deep navy, butter yellow, sky blue)
 async function cardImage(d, code) {
+  const en = isEn();
+  const N = (x) => (en ? String(x) : toBn(x));
+  const O = (x) => (en ? enOrd(x) : ord(x));
+  const T = en
+    ? { head: 'MONTHLY REPORT CARD', right: d.allTime ? 'correct (all time)' : 'correct answers', q: 'questions practised', days: 'days studied', rp: 'RP earned', land: d.place && d.total > 1 ? `in Bangladesh (of ${d.total})` : 'in Bangladesh', dist: (x) => `${O(x)} in ${d.dist.name}`, fr: (x) => `${O(x)} among friends`, col: (x) => `College rank: ${O(x)} in the country`, code: 'Refer code', month: (() => { const [y, mo] = String(d.month).split('-').map(Number); return `${EN_MONTHS[mo - 1]} ${y}`; })() }
+    : { head: 'MONTHLY REPORT CARD', right: d.allTime ? 'সঠিক (সব সময়)' : 'সঠিক উত্তর', q: 'প্রশ্ন প্র্যাকটিস', days: 'দিন পড়েছি', rp: 'RP', land: d.place && d.total > 1 ? `NATIONAL RANK (${toBn(d.total)} জনে)` : 'NATIONAL RANK', dist: (x) => `${d.dist.name} জেলায় ${ord(x)}`, fr: (x) => `বন্ধুদের মধ্যে ${ord(x)}`, col: (x) => `কলেজের র‍্যাংক: দেশে ${ord(x)}`, code: 'রেফার কোড', month: monthName(d.month) };
   const W = 1080; const H = 1350;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
@@ -84,8 +95,8 @@ async function cardImage(d, code) {
   const round = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
 
   text('ORBIT ACADEMY', 80, 110, 34, '#ffd25e', 800, 'left');
-  text('মাসিক রিপোর্ট কার্ড', W - 80, 110, 34, 'rgba(255,255,255,.75)', 700, 'right');
-  text(monthName(d.month), W / 2, 205, 50, '#ffffff', 800);
+  text(T.head, W - 80, 110, 34, 'rgba(255,255,255,.75)', 700, 'right');
+  text(T.month, W / 2, 205, 50, '#ffffff', 800);
   const nm = String(d.name || 'ছাত্র');
   text(nm, W / 2, 285, fit(nm, W - 160, 72), '#ffffff', 800);
   if (d.col) text(d.col, W / 2, 335, 32, 'rgba(255,255,255,.65)', 600);
@@ -96,15 +107,15 @@ async function cardImage(d, code) {
   g.strokeStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
   const ring = g.createLinearGradient(cx - R, cy - R, cx + R, cy + R); ring.addColorStop(0, '#ffd25e'); ring.addColorStop(1, '#ff8a3d');
   g.strokeStyle = ring; g.beginPath(); g.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * Math.max(0.02, d.pct / 100))); g.stroke();
-  text(`${toBn(d.pct)}%`, cx, cy + 30, 108, '#ffffff', 800);
-  text(d.allTime ? 'সঠিক (সব সময়)' : 'সঠিক উত্তর', cx, cy + 82, 32, 'rgba(255,255,255,.7)', 700);
+  text(`${N(d.pct)}%`, cx, cy + 30, 108, '#ffffff', 800);
+  text(T.right, cx, cy + 82, 32, 'rgba(255,255,255,.7)', 700);
 
   // four tiles
   const tiles = [
-    [toBn(d.q), 'প্রশ্ন প্র্যাকটিস'],
-    [toBn(d.days), 'দিন পড়েছি'],
-    [toBn(d.n), 'RP অর্জন'],
-    [d.place ? `#${toBn(d.place)}` : '—', d.place && d.total > 1 ? `সারা দেশে (${toBn(d.total)} জনে)` : 'সারা দেশে'],
+    [N(d.q), T.q],
+    [N(d.days), T.days],
+    [N(d.n), T.rp],
+    [d.place ? `#${N(d.place)}` : '—', T.land],
   ];
   const tw = 440; const th = 150; const gx = 40; const top = 800;
   tiles.forEach(([big, small], i) => {
@@ -116,14 +127,14 @@ async function cardImage(d, code) {
 
   // the places in one line: district, college, friends
   const bits = [
-    d.dist && d.dist.place ? `${d.dist.name} জেলায় ${ord(d.dist.place)}` : '',
-    d.friends && d.friends.of > 1 ? `বন্ধুদের মধ্যে ${ord(d.friends.place)}` : '',
+    d.dist && d.dist.place ? T.dist(d.dist.place) : '',
+    d.friends && d.friends.of > 1 ? T.fr(d.friends.place) : '',
   ].filter(Boolean);
-  const colLine = d.col && r0(d) ? `কলেজের র‍্যাংক: দেশে ${ord(r0(d))}` : '';
+  const colLine = d.col && r0(d) ? T.col(r0(d)) : '';
   if (bits.length) text(bits.join('  ·  '), W / 2, 1185, 34, '#ffffff', 700);
   if (colLine) text(colLine, W / 2, 1232, 30, 'rgba(255,255,255,.7)', 600);
   text('orbitacademyonline.com', W / 2, 1300, 30, '#ffd25e', 800);
-  if (code) text(`রেফার কোড ${code}`, W - 60, 1300, 24, 'rgba(255,255,255,.5)', 600, 'right');
+  if (code) text(`${T.code} ${code}`, W - 60, 1300, 24, 'rgba(255,255,255,.5)', 600, 'right');
   return new Promise((res) => c.toBlob(res, 'image/png'));
 }
 // the college's place among colleges, if the server sent one

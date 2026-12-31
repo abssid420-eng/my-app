@@ -19,7 +19,7 @@ export async function challengeOf(id) {
 // the card's middle: who, which chapter, the score to beat
 export const challengeHtml = (c) => (c && c.name ? `<p class="fc-who"><b>${esc(c.name)}</b> তোমাকে চ্যালেঞ্জ করেছে</p>
   <p class="fc-chap">${esc(c.title)}</p>
-  <div class="fc-beat"><small>হারাতে হলে পেতে হবে</small><b>${toBn(Math.min(c.n, c.ok + 1))}/${toBn(c.n)}</b><small>${esc(c.name.split(' ')[0])} পেয়েছে ${toBn(c.ok)}টি সঠিক</small></div>` : '');
+  <div class="fc-beat"><small>হারাতে হলে পেতে হবে</small><b>${toBn(Math.min(c.n, c.ok + 1))}/${toBn(c.n)}</b><small><i>${esc(c.name.split(' ')[0])}</i> পেয়েছে ${toBn(c.ok)}টি সঠিক</small></div>` : '');
 
 // a guest opened the link: show the challenge, then sign up (or log in) and come straight back to it
 export async function guestInvite(root, id, toAuth) {
