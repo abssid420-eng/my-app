@@ -12,7 +12,9 @@ const docRef = (p) => ({
 });
 function deep(a, b) { const o = { ...a }; for (const [k, v] of Object.entries(b)) o[k] = v && typeof v === 'object' && !Array.isArray(v) ? deep(a[k] || {}, v) : v; return o; }
 let n = 0;
-const db = { doc: docRef, collection: (c) => ({ doc: () => docRef(`${c}/auto${++n}`) }) };
+const db = { doc: docRef, collection: (c) => ({ doc: () => docRef(`${c}/auto${++n}`),
+  // only what autoAdd asks: courseDue below a time
+  where: (fld, op, v) => ({ get: async () => ({ docs: Object.keys(mem).filter((p) => p.startsWith(`${c}/`) && op === '<' && mem[p][fld] < v).map((p) => ({ id: p.split('/')[1], data: () => mem[p], ref: docRef(p) })) }) }) }) };
 
 const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1; } else console.log('ok  ', m); };
 (async () => {
@@ -60,6 +62,25 @@ const ok = (c, m) => { if (!c) { console.error('FAIL', m); process.exitCode = 1;
   mem['config/app'] = { txSms: false };
   mem['guestOrders/g6'] = { phone: '01766666666', items: [{ id: 'cpl-hm1' }] };
   ok(await _test.openCourses(db, 'guestOrders', 'g6', 'delivered', auth) === 'wait' && made.length === 1, 'SMS off: no account made');
+  // 10. the order is complete: the course waits for the admin (nothing opens, no course SMS)
+  mem['phones/01777777777'] = { uid: 'u7' };
+  mem['guestOrders/q1'] = { phone: '01777777777', status: 'delivered', items: [{ id: 'cpl-hm1' }] };
+  const before = sent.length;
+  ok(await _test.queueCourses(db, 'guestOrders', 'q1', 'delivered') === 'queued' && mem['guestOrders/q1'].courseDue > 0 && !mem['wallets/u7'] && sent.length === before, 'complete → waits for the admin');
+  ok(await _test.queueCourses(db, 'guestOrders', 'q1', 'delivered') === 'done', 'queued once');
+  ok(await _test.queueCourses(db, 'guestOrders', 'g2', 'delivered') === 'none', 'a book-only order is not queued');
+  // 11. the admin adds: opens, marked as the admin's
+  ok(await _test.openCourses(db, 'guestOrders', 'q1', 'added', null, 'admin') === 'open' && mem['wallets/u7'].paid['course_hm1-course'] && mem['guestOrders/q1'].courseHow === 'admin', 'admin Add → open');
+  ok(/^Orbit Academy: Your Higher Math video course is now open/.test(sent[sent.length - 1][1]), 'SMS: course open');
+  // 12. not added in 3 days: opens by itself; a newer one waits
+  mem['phones/01788888888'] = { uid: 'u8' };
+  mem['guestOrders/q2'] = { phone: '01788888888', status: 'delivered', items: [{ id: 'cpl-hm1' }], courseDue: Date.now() - _test.AUTO_AFTER - 60000, courseIds: ['hm1-course'] };
+  mem['guestOrders/q3'] = { phone: '01788888888', status: 'delivered', items: [{ id: 'cpl-hm1' }], courseDue: Date.now() - 864e5, courseIds: ['hm1-course'] };
+  mem['guestOrders/q4'] = { phone: '01788888888', status: 'cancelled', items: [{ id: 'cpl-hm1' }], courseDue: Date.now() - _test.AUTO_AFTER - 60000 };
+  ok(await _test.autoAdd(db) === 1, 'one order past 3 days');
+  ok(mem['guestOrders/q2'].courseHow === 'auto' && mem['guestOrders/q2'].courseAuto > 0 && mem['wallets/u8'].paid['course_hm1-course'], 'opened by itself, in the auto list');
+  ok(!mem['guestOrders/q3'].smsCourse && !mem['guestOrders/q4'].smsCourse, 'a 1-day-old and a cancelled order are left');
+  ok(await _test.autoAdd(db) === 0, 'not twice');
   for (const [ph, m] of sent) console.log('  SMS', ph, m.length + ' chars:', m);
   console.log(process.exitCode ? 'SOME FAILED' : 'ALL PASSED');
 })();

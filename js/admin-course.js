@@ -25,6 +25,9 @@ export async function renderCourses(v, ctx) {
   const buyers = (id) => Object.values(wallets).filter((w) => w.paid && w.paid[`course_${id}`]).length;
   // income is what was really paid from wallets (offer and coupon prices included)
   const [pays, staff, refs] = await Promise.all([S().list('walletTx', 'kind', 'pay').catch(() => []), S().listStaff().catch(() => []), S().list('courseRefs').catch(() => [])]);
+  // buyers waiting to be added to each course (book orders with a course: js/admin-coursejoin.js)
+  const CJ = await import('./admin-coursejoin.js');
+  const dueN = CJ.dueByCourse((await CJ.joinState(S()).catch(() => ({ due: [] }))).due);
   const earned = (id) => pays.filter((t) => t.ref === `course_${id}`).reduce((a, t) => a - (t.amount || 0), 0);
   const sold = list.reduce((a, c) => a + earned(c.id), 0);
   // a teacher who has courses of their own sees only those
@@ -41,7 +44,7 @@ export async function renderCourses(v, ctx) {
       <div class="grow"><b>${esc(c.title)}</b> ${c.demo ? '<span class="demo-tag">নমুনা</span> ' : ''}${c.published ? '<span class="chip ok">পাবলিশড</span>' : '<span class="chip">ড্রাফট</span>'}
       <br><span class="small muted">${[c.subject, LEVELS[c.level || ''], CTYPES[c.type || 'recorded'], `${toBn(c.lessonsCount || 0)}টি লেসন`, c.teacher].filter(Boolean).map(esc).join(' · ')}</span>
       <br><span class="small"><b>${priceNow(c) ? fmtTk(priceNow(c)) : 'ফ্রি'}</b> · এনরোল ${toBn(buyers(c.id))} জন · আয় ${fmtTk(earned(c.id))}</span>
-      <span class="row crow-btns"><button class="btn small" data-a="edit" data-id="${esc(c.id)}">${ic('edit')} এডিট</button><button class="btn small ghost" data-a="design" data-id="${esc(c.id)}">${ic('layers')} ল্যান্ডিং পেজ</button><button class="btn small ghost" data-a="students" data-id="${esc(c.id)}">${ic('users')} শিক্ষার্থী</button><button class="btn small ghost" data-a="qa" data-id="${esc(c.id)}">${ic('chat')} প্রশ্ন-উত্তর</button><button class="btn small ghost" data-a="stats" data-id="${esc(c.id)}">${ic('chart')} অ্যানালাইসিস</button><button class="btn small ghost" data-a="pub" data-id="${esc(c.id)}">${ic(c.published ? 'hide' : 'eye')} ${c.published ? 'পাবলিশ বন্ধ' : 'পাবলিশ'}</button>
+      <span class="row crow-btns">${dueN[c.id] ? `<button class="btn small cj-due" data-a="join" data-id="${esc(c.id)}">🎓 যোগ বাকি ${toBn(dueN[c.id])}</button>` : ''}<button class="btn small" data-a="edit" data-id="${esc(c.id)}">${ic('edit')} এডিট</button><button class="btn small ghost" data-a="design" data-id="${esc(c.id)}">${ic('layers')} ল্যান্ডিং পেজ</button><button class="btn small ghost" data-a="students" data-id="${esc(c.id)}">${ic('users')} শিক্ষার্থী</button><button class="btn small ghost" data-a="qa" data-id="${esc(c.id)}">${ic('chat')} প্রশ্ন-উত্তর</button><button class="btn small ghost" data-a="stats" data-id="${esc(c.id)}">${ic('chart')} অ্যানালাইসিস</button><button class="btn small ghost" data-a="pub" data-id="${esc(c.id)}">${ic(c.published ? 'hide' : 'eye')} ${c.published ? 'পাবলিশ বন্ধ' : 'পাবলিশ'}</button>
         <details class="more"><summary class="btn small ghost">আরও ▾</summary><div class="more-menu">${[['subs', 'file', 'লিখিত খাতা দেখা'], ['reviews', 'star', 'রিভিউ'], ['notice', 'megaphone', 'শিক্ষার্থীদের ঘোষণা'], ['link', 'share', 'অ্যাডের লিংক'], ['copy', 'copy', 'কপি করে নতুন ব্যাচ'], ['del', 'trash', 'কোর্স মুছুন']].map(([k, i, n]) => `<button data-a="${k}" data-id="${esc(c.id)}" class="${k === 'del' ? 'danger' : ''}">${ic(i)} ${n}</button>`).join('')}</div></details></span></div></div>`).join('')}</div>`
       : `<div class="card empty-state"><div class="big">${icon('video')}</div>এখনো কোনো কোর্স নেই।</div>`}`;
   // one menu open at a time, closed by a tap anywhere else
@@ -68,6 +71,7 @@ export async function renderCourses(v, ctx) {
   $$('[data-a]', v).forEach((b) => b.onclick = once(b, async () => {
     const c = list.find((x) => x.id === b.dataset.id); const a = b.dataset.a;
     const menu = b.closest('details'); if (menu) menu.open = false;
+    if (a === 'join') return CJ.joinModal(S(), c, C.adminName ? C.adminName() : '', reload);
     if (a === 'edit') return editCourse(c, list, reload, staff);
     if (a === 'copy') return copyCourse(c, reload);
     if (a === 'link') return adLinks(c);
