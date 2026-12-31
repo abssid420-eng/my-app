@@ -359,7 +359,7 @@ export async function renderHmOffer() {
             <label class="${st.pay !== 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="cod" ${st.pay !== 'advance' ? 'checked' : ''}><span><b>${ic('truck')} ক্যাশ অন ডেলিভারি</b><small><b class="hmo-noadv">১ টাকাও অগ্রিম ছাড়া অর্ডার করো।</b> বই হাতে পেয়ে টাকা দাও; কোর্স খুলবে ডেলিভারির পর।</small></span></label>
             <label class="${st.pay === 'advance' ? 'on' : ''}"><input type="radio" name="hpay" value="advance" ${st.pay === 'advance' ? 'checked' : ''}><span><b>${ic('send')} অনলাইনে আগে পেমেন্ট${cfg.advFreeShip ? ' — ডেলিভারি ফ্রি' : ''}${onlineBonus(cfg) ? ` <em class="hmo-bn">অনলাইন পেমেন্ট বোনাস +${toBn(Number(cfg.onlineBonusPct ?? 2) || 0)}%</em>` : ''}</b><small>বিকাশ · নগদ · রকেট · কার্ড। কোর্স খুলবে সাথে সাথে${onlineBonus(cfg) ? `, আর মোট থেকে ${toBn(Number(cfg.onlineBonusPct ?? 2) || 0)}% কম` : ''}।</small></span></label></div>`
             : `<div class="hmo-cod">${ic('truck')} ক্যাশ অন ডেলিভারি — অর্ডারের পর ফোন করে নিশ্চিত করা হবে, তারপর কুরিয়ার</div>`}
-          ${agreeHtml(!(online && st.pay === 'advance'))}
+          ${agreeHtml(true)}
           <button class="btn block big" id="hGo">${ic('check')} অর্ডার কনফার্ম করো</button>
           <p class="small muted hmo-leadnote">${LEAD_NOTE}</p></div>
       </section>
@@ -430,7 +430,7 @@ export async function renderHmOffer() {
     drawTot();
     if ($('#hd')) $('#hd').addEventListener('input', drawTot);
 
-    $$('input[name=hpay]').forEach((r) => r.onchange = () => { st.pay = r.value; save(); const cb = $('.agree-cb'); if (cb) cb.checked = r.value !== 'advance'; $$('.hmo-pay label').forEach((l) => l.classList.toggle('on', l.contains(r))); drawTot(); });
+    $$('input[name=hpay]').forEach((r) => r.onchange = () => { st.pay = r.value; save();  $$('.hmo-pay label').forEach((l) => l.classList.toggle('on', l.contains(r))); drawTot(); });
     $$('[data-ver]').forEach((b) => b.onclick = () => { st.ver = b.dataset.ver; save(); an.hit(`hmx_ver_${st.ver}`); if ((st.ver === 'ev') !== isEn()) followVersion(st.ver === 'ev' ? 'en' : 'bn', { chosen: true }); else draw(); });
     $('#hDemo').onclick = () => pickDemo();
     // the order button on the first screen: down to the packages

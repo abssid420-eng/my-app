@@ -217,6 +217,7 @@ async function loadBadges() {
   if (can('tutoring')) badges.tutoring += (await safe(S.list('withdrawals', 'status', 'open'))).length;
   if (role === 'owner' && S.engage) badges.xp = ((await S.engage({ do: 'claims' }).catch(() => ({}))).claims || []).length;
   if (tabOk('counsel')) badges.counsel = (await safe(S.list('bookings'))).filter((b) => b.kind === 'counsel' && b.status === 'confirmed' && !b.told).length;
+  if (can('shop') || can('pack')) badges.courses = (await import('./admin-coursejoin.js').then((m) => m.joinQueue(S)).catch(() => [])).length;
   badges.notifs = notes.unread();
 }
 // while the panel is open, delivered parcels are noticed every half hour
@@ -288,7 +289,13 @@ function render() {
   else if (tab === 'campaigns') plus.renderCampaigns(v);
   else if (tab === 'success') plus.renderSuccess(v);
   else if (tab === 'trash') plus.renderTrash(v);
-  else if (tab === 'courses') shopA.renderCoursesAdmin(v);
+  else if (tab === 'courses') {
+    // the buyers waiting to be joined to their course, numbered, above the course builder
+    const q = document.createElement('div'); const rest = document.createElement('div');
+    v.innerHTML = ''; v.append(q, rest);
+    if (can('shop') || can('pack')) import('./admin-coursejoin.js').then((m) => m.renderJoinQueue(q, S, (user && (user.displayName || user.email)) || ''));
+    shopA.renderCoursesAdmin(rest);
+  }
   else if (tab === 'shop') shopA.renderShopAdmin(v);
   else if (tab === 'insight') import('./admin-insight.js').then((m) => m.renderInsight(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
   else if (tab === 'ledger') import('./admin-accounts.js').then((m) => m.renderAccounts(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));

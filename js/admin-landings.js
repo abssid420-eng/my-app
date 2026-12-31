@@ -86,7 +86,9 @@ export async function drawLeads(box, S) {
     S.list('leads').catch(() => []), S.list('guestOrders').catch(() => []), S.list('orders').catch(() => []),
   ]);
   const lastOrder = {};
-  for (const o of [...guests, ...orders]) { const ph = o.phone || ''; const t = o.createdAt || o.at || 0; if (ph && t > (lastOrder[ph] || 0)) lastOrder[ph] = t; }
+  const pastOrders = {}; // every order of a number (not cancelled): a lead with one before it is an old customer
+  for (const o of [...guests, ...orders]) { const ph = o.phone || ''; const t = o.createdAt || o.at || 0; if (ph && t > (lastOrder[ph] || 0)) lastOrder[ph] = t; if (ph && o.status !== 'cancelled') (pastOrders[ph] = pastOrders[ph] || []).push(t); }
+  const before = (l) => (pastOrders[l.phone] || []).filter((t) => t < (l.at || 0) - 3600e3).length;
   const all = leads.filter((l) => !l.done && Date.now() - (l.at || 0) < 60 * 864e5 && (lastOrder[l.phone] || 0) < (l.at || 0) - 3600e3).sort((a, b) => b.at - a.at);
   const srcs = [...new Set(all.map((l) => l.src || 'other'))];
   const bySrc = leadSrc === 'all' ? all : all.filter((l) => (l.src || 'other') === leadSrc);
@@ -96,7 +98,7 @@ export async function drawLeads(box, S) {
       <div class="seg al-seg"><button data-lst="todo" class="${leadSt === 'todo' ? 'on' : ''}">📥 কাজ বাকি (${toBn(bySrc.filter(todo).length)})</button><button data-lst="all" class="${leadSt === 'all' ? 'on' : ''}">সব অবস্থা</button>${ST.filter(([k]) => k).map(([k, t]) => `<button data-lst="${k}" class="${leadSt === k ? 'on' : ''}">${t} (${toBn(bySrc.filter((l) => (l.st || '') === k).length)})</button>`).join('')}</div>
       <button class="btn small ghost" id="alCsv" ${list.length ? '' : 'disabled'}>${ic('download')} Facebook-এর জন্য তালিকা (CSV)</button></div>
     ${list.length ? `<div class="al-rows">${list.map((l) => `<div class="al-row">
-        <i class="al-av" aria-hidden="true">${esc(String(l.name || '?').trim().slice(0, 1).toUpperCase())}</i><div class="al-who"><b>${esc(l.name || '—')}</b>${back(l) ? `<span class="chip warn">🔁 আবার ফোন করুন — ${esc(stName(l.st))}</span>` : ''}<a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>${STUCK[l.stuck] ? `<span class="chip warn">⚠️ ${STUCK[l.stuck]}</span>` : ''}<small class="muted">${ago(l.at)} · ${esc(SRC_NAME[l.src] || l.src || '')}</small>${l.addr || l.dist ? `<small class="al-addr">${esc([l.addr, l.dist].filter(Boolean).join(', '))}</small>` : ''}</div>
+        <i class="al-av" aria-hidden="true">${esc(String(l.name || '?').trim().slice(0, 1).toUpperCase())}</i><div class="al-who"><b>${esc(l.name || '—')}</b>${back(l) ? `<span class="chip warn">🔁 আবার ফোন করুন — ${esc(stName(l.st))}</span>` : ''}<a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>${before(l) ? `<span class="chip ok">🔁 পুরোনো কাস্টমার — আগে ${toBn(before(l))}টা অর্ডার</span>` : '<span class="chip">🆕 নতুন কাস্টমার</span>'}${STUCK[l.stuck] ? `<span class="chip warn">⚠️ ${STUCK[l.stuck]}</span>` : ''}<small class="muted">${ago(l.at)} · ${esc(SRC_NAME[l.src] || l.src || '')}</small>${l.addr || l.dist ? `<small class="al-addr">${esc([l.addr, l.dist].filter(Boolean).join(', '))}</small>` : ''}</div>
         <div class="al-what"><small>${esc(l.title || '')}</small>${l.value ? `<b>${fmtTk(l.value)}</b>` : ''}</div>
         <div class="al-act"><a class="btn small" href="tel:${esc(l.phone)}">${ic('phone')} ফোন</a>
           ${(l.src || '') === 'hm-offer' ? `<a class="btn small" target="_blank" rel="noopener" href="/hm?lead=${esc(l.phone)}" title="ফোনে রাজি হয়েছে: অফার পাতা তার নাম-নম্বর-ঠিকানা দিয়ে খুলবে, প্যাকেজ বেছে অর্ডার দিন">📦 অর্ডার বানান</a>` : ''}
