@@ -3627,3 +3627,7 @@ html.in-play #price, html.in-play #lpSteps, html.in-play .cc-foot > span:first-c
 .cj-row .chip { align-self: flex-start; margin-top: 4px; }
 .cj-act { flex: none; display: flex; flex-direction: column; gap: 6px; }
 @media (max-width: 560px) { .cj-row { flex-wrap: wrap; } .cj-act { flex-direction: row; width: 100%; } }
+.cj-due { background: #f59e0b; color: #241a00; border-color: #f59e0b; animation: gzNeed 1.6s ease-in-out infinite; }
+.cj-left { color: #b45309 !important; font-weight: 600; }
+.cj-more { margin-top: 12px; } .cj-more summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+@media (prefers-reduced-motion: reduce) { .cj-due { animation: none; } }

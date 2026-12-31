@@ -1,5 +1,7 @@
 // Video courses sold with books (the Higher Math offer page #/hm): a product's `courses` list opens in the
-// buyer's account — at once when the order is paid online, or when a cash-on-delivery order is delivered.
+// buyer's account. When the order is complete (paid online, or a cash-on-delivery parcel delivered) it WAITS
+// for the admin (courseDue): the admin presses "Add" in that course (courseAdd → opened here), and if no one
+// has within 3 days it opens by itself (courseAuto, the admin's "নিজে যোগ হয়েছে" list), on the owner's word.
 // The buyer is found by the order's account, else by the order's mobile number (phones/{number}); with no
 // account yet the order waits (courseWait) and the course opens the moment an account takes that number.
 // Every opening sends one SMS. Delivery is learnt from Steadfast every 30 minutes, without the admin panel.
@@ -12,6 +14,7 @@ const { send } = require('./smssend');
 
 const REGION = 'asia-south1';
 const COLS = ['orders', 'guestOrders'];
+const AUTO_AFTER = 3 * 864e5; // the admin's 3 days, then the course opens by itself
 const digits = (p) => String(p || '').replace(/\D/g, '').replace(/^88/, '');
 const itemsOf = (o) => (Array.isArray(o.items) && o.items.length ? o.items : o.productId ? [{ id: o.productId }] : []);
 
@@ -38,7 +41,7 @@ async function uidFor(db, o) {
 const SITE = 'orbitacademyonline.com';
 function courseSms(why, open, o) {
   const ph = digits(o.phone);
-  const head = why === 'paid' ? `Orbit Academy: Payment of Tk ${Math.round(o.paidOnline || o.total || 0)} received.` : why === 'delivered' ? 'Orbit Academy: Your order is delivered. Thank you!' : 'Orbit Academy:';
+  const head = why === 'added' ? 'Orbit Academy:' : why === 'paid' ? `Orbit Academy: Payment of Tk ${Math.round(o.paidOnline || o.total || 0)} received.` : why === 'delivered' ? 'Orbit Academy: Your order is delivered. Thank you!' : 'Orbit Academy:';
   return open
     ? `${head} Your Higher Math video course is now open. Log in with ${ph} at ${SITE} > My courses.`
     : `${head} To get your video course, create an account at ${SITE} with ${ph}. The course opens by itself.`;
@@ -63,7 +66,7 @@ async function makeAccount(db, o, auth) {
   return { uid: u.uid, pass, ph, email: ph + PHONE_DOMAIN, at };
 }
 
-async function openCourses(db, col, id, why, auth = null) {
+async function openCourses(db, col, id, why, auth = null, how = '') {
   const ref = db.doc(`${col}/${id}`);
   const o = (await ref.get()).data();
   if (!o || o.smsCourse) return 'done';
@@ -71,10 +74,10 @@ async function openCourses(db, col, id, why, auth = null) {
   if (!cids.length) return 'none';
   let uid = await uidFor(db, o);
   // delivered with no account: one is made now, and its login goes in the course SMS
-  const made = !uid && why === 'delivered' ? await makeAccount(db, o, auth || getAuth()) : null;
+  const made = !uid && (why === 'delivered' || (why === 'added' && o.status === 'delivered')) ? await makeAccount(db, o, auth || getAuth()) : null;
   if (made) uid = made.uid;
   if (!uid) {
-    if (!o.courseWait) await ref.update({ courseWait: true });
+    if (!o.courseWait) await ref.update({ courseWait: true, ...(how ? { courseHow: how } : {}) });
     if (why !== 'account') await send(db, o.phone, courseSms(why, false, o), 'course', o.name);
     return 'wait';
   }
@@ -83,12 +86,38 @@ async function openCourses(db, col, id, why, auth = null) {
   await db.doc(`wallets/${uid}`).set({ paid, updatedAt: at }, { merge: true });
   const names = await Promise.all(cids.map(async (c) => ((await db.doc(`courses/${c}`).get()).data() || {}).title || 'ভিডিও কোর্স'));
   await db.collection('notes').doc().set({ to: uid, title: 'ভিডিও কোর্স খুলে গেছে!', body: `${names.join(', ')} — "আমার কোর্স"-এ দেখো।`, link: '#/courses/mine', at, read: false });
-  await ref.update({ coursesGiven: true, courseWait: false, smsCourse: true, courseOpenedAt: at, courseUid: uid, ...(made ? { autoAccount: true } : {}) });
+  await ref.update({ coursesGiven: true, courseWait: false, smsCourse: true, courseOpenedAt: at, courseUid: uid, ...(how ? { courseHow: how } : {}), ...(made ? { autoAccount: true } : {}) });
   // the number is claimed only now, after the order is marked: the phones trigger then finds nothing left to open here
   if (made) await db.doc(`phones/${made.ph}`).set({ uid, email: made.email, at: made.at });
   await send(db, o.phone, made ? `Orbit Academy: Your order is delivered. Your Higher Math video course is open. Login at ${SITE} with ${made.ph}, password ${made.pass}` : courseSms(why, true, o), 'course', o.name);
   console.log('course opened', col, id, why, cids.join(','));
   return 'open';
+}
+
+// the order is complete: its courses wait for the admin (once); 'none' = no course in it
+async function queueCourses(db, col, id, why) {
+  const ref = db.doc(`${col}/${id}`);
+  const o = (await ref.get()).data();
+  if (!o || o.smsCourse || o.courseDue || o.courseWait) return 'done';
+  const cids = await coursesOf(db, o);
+  if (!cids.length) return 'none';
+  await ref.update({ courseDue: Date.now(), courseDueWhy: why, courseIds: cids });
+  return 'queued';
+}
+// the admin's 3 days are over: open by itself (run every 30 minutes with the courier check)
+async function autoAdd(db) {
+  let n = 0;
+  for (const col of COLS) {
+    const snap = await db.collection(col).where('courseDue', '<', Date.now() - AUTO_AFTER).get().catch(() => ({ docs: [] }));
+    for (const d of snap.docs) {
+      const o = d.data();
+      if (o.smsCourse || o.courseWait || o.courseAdd || ['cancelled', 'returned'].includes(o.status)) continue;
+      await d.ref.update({ courseAuto: Date.now() });
+      await openCourses(db, col, d.id, 'added', null, 'auto');
+      n += 1;
+    }
+  }
+  return n;
 }
 
 // Each moment of an order sends its SMS: paid online, sent by courier, delivered. An order with a course
@@ -100,9 +129,11 @@ const onChange = (col) => onDocumentUpdated({ document: `${col}/{id}`, region: R
   const db = getFirestore();
   const id = e.params.id;
   const code = a.code ? ` ${a.code}` : '';
+  // the admin pressed "Add" in the course: open now
+  if (a.courseAdd && !b.courseAdd && !a.courseAuto) await openCourses(db, col, id, 'added', null, 'admin');
   if (a.advOk === true && b.advOk !== true) {
-    const r = await openCourses(db, col, id, 'paid');
-    if (r === 'none' || r === 'done') await send(db, a.phone, `Orbit Academy: Payment of Tk ${Math.round(a.paidOnline || a.total || 0)} received for your order${code}. Thank you!`, 'paid', a.name);
+    await queueCourses(db, col, id, 'paid');
+    await send(db, a.phone, `Orbit Academy: Payment of Tk ${Math.round(a.paidOnline || a.total || 0)} received for your order${code}. Thank you!`, 'paid', a.name);
   }
   if (a.status === 'shipped' && b.status !== 'shipped') {
     const track = a.tracking ? (a.courier === 'redx' ? ` Track: redx.com.bd/track-global-parcel/?trackingId=${a.tracking}` : ` Track: steadfast.com.bd/t/${a.tracking}`) : '';
@@ -110,8 +141,8 @@ const onChange = (col) => onDocumentUpdated({ document: `${col}/{id}`, region: R
     await send(db, a.phone, `Orbit Academy: Your order${code} is sent by courier.${cash}${track}`, 'shipped', a.name);
   }
   if (a.status === 'delivered' && b.status !== 'delivered') {
-    const r = await openCourses(db, col, id, 'delivered');
-    if (r === 'none' || r === 'done') await send(db, a.phone, 'Orbit Academy: Your order is delivered. Thank you!', 'delivered', a.name);
+    await queueCourses(db, col, id, 'delivered');
+    await send(db, a.phone, 'Orbit Academy: Your order is delivered. Thank you!', 'delivered', a.name);
   }
 });
 exports.courseOnOrder = onChange('orders');
@@ -155,6 +186,9 @@ async function giveWaitingBonus(db, ph) {
 const SF = 'https://portal.packzy.com/api/v1';
 exports.courseCourierSync = onSchedule({ schedule: 'every 30 minutes', timeZone: 'Asia/Dhaka', region: REGION, maxInstances: 1, timeoutSeconds: 240 }, async () => {
   const db = getFirestore();
+  // courses the admin has not added within 3 days open by themselves
+  const auto = await autoAdd(db).catch((err) => { console.error('course auto add', err.message); return 0; });
+  if (auto) console.log('course auto added', auto);
   const k = (await db.doc('secrets/courier').get()).data();
   if (!k || !k.sfKey || !k.sfSecret) return;
   const courseProducts = new Set((await db.collection('products').where('type', '==', 'course').get()).docs.map((d) => d.id));
@@ -178,4 +212,4 @@ exports.courseCourierSync = onSchedule({ schedule: 'every 30 minutes', timeZone:
   }
 });
 
-exports._test = { openCourses, coursesOf, uidFor };
+exports._test = { openCourses, coursesOf, uidFor, queueCourses, autoAdd, AUTO_AFTER };

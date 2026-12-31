@@ -1,45 +1,78 @@
-// "কোর্সে যোগ বাকি": the buyers of a book order that came with a video course, numbered 1, 2, 3 … for the
-// admin to review and join. A buyer comes here at the very moment the order is complete: paid online → at once,
-// cash on delivery → when the parcel is delivered (functions/bookcourse.js marks the order then: coursesGiven
-// when the course opened in the buyer's account, courseWait when no account has that number yet).
-// "যোগ দিয়েছি" marks the order courseJoined, and it leaves the list.
-import { $, $$, esc, toBn, toast, fmtDate, ic } from './ui.js';
+// Buyers of a book order that came with a video course (functions/bookcourse.js), for the admin:
+//  • যোগ বাকি: the order is complete (paid online at once; cash on delivery when the parcel is delivered) and
+//    the course waits (courseDue). Each course shows how many, numbered 1, 2, 3 …; "Add" writes courseAdd on
+//    the order and the server opens the course at once (SMS included). Not added in 3 days → it opens by itself.
+//  • অ্যাকাউন্টের অপেক্ষায়: added, but no account has that number yet; it opens when one does.
+//  • নিজে যোগ হয়েছে: the ones the 3 days opened by themselves (courseHow 'auto').
+import { $, $$, esc, toBn, toast, fmtDate, ic, modal } from './ui.js';
 
 const COLS = ['guestOrders', 'orders'];
+const DAYS3 = 3 * 864e5;
+const alive = (o) => !['cancelled', 'returned'].includes(o.status);
 
-// the orders waiting for a join, oldest first (the one who has waited longest is number 1)
-export async function joinQueue(S) {
-  const lists = await Promise.all(COLS.flatMap((col) => ['coursesGiven', 'courseWait'].map((f) => S.list(col, f, true).then((l) => l.map((o) => ({ ...o, col }))).catch(() => []))));
-  const seen = new Set();
-  return lists.flat().filter((o) => {
-    const k = `${o.col}/${o.id}`;
-    if (seen.has(k) || o.courseJoined || o.status === 'cancelled' || o.status === 'returned') return false;
-    seen.add(k);
-    return true;
-  }).sort((a, b) => (a.courseOpenedAt || a.deliveredAt || a.updatedAt || a.createdAt || 0) - (b.courseOpenedAt || b.deliveredAt || b.updatedAt || b.createdAt || 0));
+async function grab(S, field, value) {
+  const l = await Promise.all(COLS.map((col) => S.list(col, field, value).then((x) => x.map((o) => ({ ...o, col }))).catch(() => [])));
+  return l.flat();
+}
+// everything at once: { due, wait, auto } (each oldest first)
+export async function joinState(S) {
+  const [paid, deliv, wait, auto] = await Promise.all([grab(S, 'courseDueWhy', 'paid'), grab(S, 'courseDueWhy', 'delivered'), grab(S, 'courseWait', true), grab(S, 'courseHow', 'auto')]);
+  const byTime = (a, b) => (a.courseDue || a.createdAt || 0) - (b.courseDue || b.createdAt || 0);
+  return {
+    due: [...paid, ...deliv].filter((o) => alive(o) && !o.smsCourse && !o.courseWait && !o.courseAdd).sort(byTime),
+    wait: wait.filter(alive).sort(byTime),
+    auto: auto.sort((a, b) => (b.courseAuto || 0) - (a.courseAuto || 0)),
+  };
+}
+// how many wait in each course: { courseId: n }
+export const dueByCourse = (due) => due.reduce((m, o) => { for (const c of o.courseIds || []) m[c] = (m[c] || 0) + 1; return m; }, {});
+export async function joinQueue(S) { return (await joinState(S)).due; }
+
+const left = (o) => { const ms = (o.courseDue || 0) + DAYS3 - Date.now(); if (ms <= 0) return 'আজই নিজে যোগ হবে'; const h = Math.ceil(ms / 36e5); return h > 24 ? `${toBn(Math.ceil(h / 24))} দিনের মধ্যে Add না করলে নিজে যোগ হবে` : `${toBn(h)} ঘণ্টার মধ্যে Add না করলে নিজে যোগ হবে`; };
+const how = (o) => (o.courseDueWhy === 'paid' ? 'অনলাইনে টাকা দিয়েছে' : 'ক্যাশ — বই ডেলিভারি হয়েছে');
+const wa = (p) => `https://wa.me/88${String(p || '').replace(/\D/g, '').replace(/^88/, '')}`;
+const person = (o, i, act) => `<div class="cj-row"><span class="cj-no">${toBn(i + 1)}</span>
+  <div class="grow"><span><b>${esc(o.name || '—')}</b> · <a href="tel:${esc(o.phone || '')}">${esc(o.phone || '')}</a></span>
+    <small>${o.code ? `অর্ডার ${esc(o.code)} · ` : ''}${how(o)} · ${fmtDate(o.courseDue || o.createdAt || Date.now())}</small>${act === 'add' ? `<small class="cj-left">⏳ ${left(o)}</small>` : ''}</div>
+  <div class="cj-act"><a class="btn small ghost" href="${wa(o.phone)}" target="_blank" rel="noopener">WhatsApp</a>
+    ${act === 'add' ? `<button type="button" class="btn small" data-add="${esc(o.col)}|${esc(o.id)}">${ic('plus')} Add</button>` : ''}</div></div>`;
+
+// the "Add" buttons of a box: the server opens the course, then the list is drawn again
+function bindAdd(box, S, by, redraw) {
+  $$('[data-add]', box).forEach((b) => { b.onclick = async () => {
+    const [col, id] = b.dataset.add.split('|');
+    b.disabled = true; b.textContent = 'যোগ হচ্ছে…';
+    try {
+      await S.setOne(col, id, { courseAdd: Date.now(), courseAddBy: by || 'admin' });
+      toast('যোগ করা হলো — কোর্স খুলে যাচ্ছে, তার ফোনে SMS যাবে', 'ok');
+      setTimeout(redraw, 3500);
+    } catch (e) { toast(e.message, 'bad'); b.disabled = false; b.textContent = 'Add'; }
+  }; });
 }
 
-const courseItems = (o) => (o.items || []).filter((x) => /course|কোর্স/i.test(`${x.id} ${x.title}`)).map((x) => x.title);
-const how = (o) => (o.advOk ? 'অনলাইনে টাকা দিয়েছে' : o.status === 'delivered' ? 'ক্যাশ — বই ডেলিভারি হয়েছে' : 'অর্ডার সম্পূর্ণ');
+// one course's waiting buyers (opened from the course list)
+export async function joinModal(S, c, by, onDone) {
+  const md = modal(`<h2>🎓 ${esc(c.title)} — যোগ বাকি</h2><div id="cjm"><div class="spinner"></div></div>`, { wide: true, onClose: onDone });
+  const draw = async () => {
+    const st = await joinState(S);
+    const mine = st.due.filter((o) => (o.courseIds || []).includes(c.id));
+    const box = $('#cjm', md.el);
+    box.innerHTML = mine.length ? `<p class="small muted">অর্ডার সম্পূর্ণ হয়েছে। দেখে নিয়ে Add চাপুন, সাথে সাথে কোর্স খুলে যাবে আর তার ফোনে SMS যাবে। ৩ দিনের মধ্যে Add না করলে নিজে যোগ হয়ে যাবে।</p><div class="cj-list">${mine.map((o, i) => person(o, i, 'add')).join('')}</div>`
+      : '<p class="muted">✅ এই কোর্সে যোগ বাকি কেউ নেই।</p>';
+    bindAdd(box, S, by, draw);
+  };
+  draw();
+}
 
-export async function renderJoinQueue(box, S, staffName = '') {
+// the summary above the course builder: waiting in all, waiting for an account, added by themselves
+export async function renderJoinQueue(box, S, by = '') {
   box.innerHTML = '<div class="card"><div class="spinner"></div></div>';
-  const list = await joinQueue(S);
-  if (!list.length) { box.innerHTML = '<div class="card cj-card"><h3>✅ কোর্সে যোগ বাকি: কেউ নেই</h3><p class="small muted">কোর্সসহ কেউ কিনলে এখানে নম্বর দিয়ে আসবে — অনলাইনে টাকা দিলে সাথে সাথে, ক্যাশে নিলে বই ডেলিভারি হওয়ার পরে।</p></div>'; return; }
-  box.innerHTML = `<div class="card cj-card"><h3>🎓 কোর্সে যোগ বাকি <span class="badge">${toBn(list.length)}</span></h3>
-    <p class="small muted">এদের অর্ডার সম্পূর্ণ হয়েছে। দেখে নিয়ে কোর্সে যোগ দিন, তারপর "যোগ দিয়েছি" চাপুন। সাইট নিজে থেকেই কেনার অ্যাকাউন্টে কোর্স খুলে দেয়; অ্যাকাউন্ট না থাকলে সেটাও লেখা আছে।</p>
-    <div class="cj-list">${list.map((o, i) => `<div class="cj-row">
-      <span class="cj-no">${toBn(i + 1)}</span>
-      <div class="grow"><span><b>${esc(o.name || '—')}</b> · <a href="tel:${esc(o.phone || '')}">${esc(o.phone || '')}</a></span>
-        <small>${esc(courseItems(o).join(', ') || 'ভিডিও কোর্স')}${o.code ? ` · অর্ডার ${esc(o.code)}` : ''}</small>
-        <small>${how(o)} · ${fmtDate(o.courseOpenedAt || o.deliveredAt || o.updatedAt || o.createdAt || Date.now())}</small>
-        ${o.coursesGiven ? '<span class="chip ok">✓ অ্যাকাউন্টে কোর্স খুলে গেছে</span>' : '<span class="chip warn">⚠️ এই নম্বরে এখনো অ্যাকাউন্ট নেই — খুললেই কোর্স খুলবে</span>'}</div>
-      <div class="cj-act"><a class="btn small ghost" href="https://wa.me/88${esc(String(o.phone || '').replace(/\D/g, '').replace(/^88/, ''))}" target="_blank" rel="noopener">WhatsApp</a>
-        <button type="button" class="btn small" data-join="${esc(o.col)}|${esc(o.id)}">${ic('check')} যোগ দিয়েছি</button></div></div>`).join('')}</div></div>`;
-  $$('[data-join]', box).forEach((b) => { b.onclick = async () => {
-    const [col, id] = b.dataset.join.split('|');
-    b.disabled = true;
-    try { await S.setOne(col, id, { courseJoined: true, courseJoinedAt: Date.now(), courseJoinedBy: staffName || 'admin' }); toast('কোর্সে যোগ দেওয়া হিসেবে রাখা হলো', 'ok'); renderJoinQueue(box, S, staffName); }
-    catch (e) { toast(e.message, 'bad'); b.disabled = false; }
-  }; });
+  const st = await joinState(S);
+  const redraw = () => renderJoinQueue(box, S, by);
+  box.innerHTML = `<div class="card cj-card"><h3>🎓 কোর্সে যোগ বাকি ${st.due.length ? `<span class="badge">${toBn(st.due.length)}</span>` : ''}</h3>
+    ${st.due.length ? `<p class="small muted">নিচের কোর্সের তালিকায় যে কোর্সে "যোগ বাকি" লেখা, তাতে চাপলে নম্বর ধরে নাম আসবে। এখানেও সরাসরি Add করা যায়।</p><div class="cj-list">${st.due.map((o, i) => person(o, i, 'add')).join('')}</div>`
+      : '<p class="small muted">এখন কেউ বাকি নেই। কোর্সসহ কিনলে এখানে আসবে — অনলাইনে টাকা দিলে সাথে সাথে, ক্যাশে নিলে বই ডেলিভারি হওয়ার পরে।</p>'}
+    ${st.wait.length ? `<details class="cj-more"><summary>⚠️ যোগ হয়েছে, কিন্তু নম্বরে এখনো অ্যাকাউন্ট নেই (${toBn(st.wait.length)})</summary><p class="small muted">এই নম্বরে অ্যাকাউন্ট খুললেই কোর্স নিজে খুলে যাবে।</p><div class="cj-list">${st.wait.map((o, i) => person(o, i, '')).join('')}</div></details>` : ''}
+    <details class="cj-more"><summary>🤖 ৩ দিনে Add হয়নি, নিজে যোগ হয়েছে (${toBn(st.auto.length)})</summary>${st.auto.length ? `<div class="cj-list">${st.auto.map((o, i) => person(o, i, '')).join('')}</div>` : '<p class="small muted">এখনো কেউ নেই।</p>'}</details></div>`;
+  bindAdd(box, S, by, redraw);
 }
