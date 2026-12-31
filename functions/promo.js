@@ -23,7 +23,7 @@ function firstName(n) {
 function rateAt(inf, at) {
   const l = [...(inf.rates || [])].sort((a, b) => a.at - b.at);
   let r = l[0] ? l[0].pct : 0;
-  for (const x of l) if (x.at <= at) r = x.pct;
+  for (const x of l) if (x.at < at) r = x.pct;
   return r;
 }
 const stateOf = (s) => (s === 'delivered' ? 'done' : s === 'cancelled' || s === 'returned' ? 'lost' : s === 'shipped' ? 'sent' : 'new');
