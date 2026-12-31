@@ -7,7 +7,7 @@ import { isEn, followVersion } from './i18n.js';
 import { agreeHtml, agreed, bindAgree } from './agree.js';
 import { normalizePhone } from './phone.js';
 import { getCtx as shopCtx } from './shop-ctx.js';
-import { feeFor } from './coupon.js';
+import { feeFor, promoOf } from './coupon.js';
 // inside the Play Store app only books are sold here (Play's payments rule: no course without Play billing)
 import { inApp } from './playapp.js';
 // the order code (and the shop it needs) comes after the page shows, so the ad's visitor sees the offer first
@@ -68,6 +68,18 @@ export function linesFor(st) {
     if (rest.length + 1 + gifts.length <= 4) return [gc, ...gifts, ...rest];
   }
   return out;
+}
+// an influencer's promo code on this page: { code, c } (only their codes work here; the offer prices take no other coupon)
+let promo = null;
+const promoGift = () => (promo ? (isEn() ? promo.c.pgiftEn || (promo.c.pgift ? 'Free gift' : '') : promo.c.pgift || '') : '');
+async function loadPromo(S, raw) {
+  const code = String(raw || '').trim().toUpperCase().replace(/\s/g, '');
+  if (!/^[A-Z0-9-]{3,20}$/.test(code)) return false;
+  const c = await S.getOne('coupons', code).catch(() => null);
+  if (!c || !c.inf || c.active !== true) return false;
+  promo = { code, c };
+  try { sessionStorage.setItem('orbit_coupon', code); } catch { /* private mode */ }
+  return true;
 }
 export const isGift = (id) => /^gift-/.test(id);
 
@@ -356,18 +368,21 @@ export async function renderHmOffer() {
 
     const payNow = () => (online && st.pay === 'advance' ? 'advance' : 'cod');
     const bonusPct = Number(cfg.onlineBonusPct ?? 2) || 0;
-    const total = () => { const fee = hasGift ? 0 : feeFor(sub, cfg, payNow(), ($('#hd') || {}).value); const offNow = payNow() === 'advance' && bonusPct > 0 ? Math.floor((sub + fee) * bonusPct / 100) : 0; return { fee, off: offNow, total: sub + fee - offNow }; };
+    const total = () => { const fee = hasGift ? 0 : feeFor(sub, cfg, payNow(), ($('#hd') || {}).value); const pd = promo && lines.length ? promoOf(promo.c, sub, '').d : 0; const offNow = payNow() === 'advance' && bonusPct > 0 ? Math.floor((sub + fee - pd) * bonusPct / 100) : 0; return { fee, pd, off: offNow, total: sub + fee - pd - offNow }; };
     const drawTot = () => {
       const t = total(); if ($('#hBarT')) $('#hBarT').textContent = tk(t.total);
       if ($('#hGo')) $('#hGo').innerHTML = `${ic('check')} ${lines.length ? `অর্ডার কনফার্ম করো · ${tk(t.total)}` : 'অর্ডার কনফার্ম করো'}`;
       if (!lines.length || !$('#hmoTot')) return;
-      const saved = full - sub + t.off;
+      const saved = full - sub + t.off + t.pd;
+      const typing = $('#pcI') ? $('#pcI').value : null; // the totals are redrawn while a code is being typed
       $('#hmoTot').innerHTML = `<div><span>পণ্যের দাম</span><span>${tk(sub)}</span></div>
         <div><span>ডেলিভারি চার্জ</span><span>${t.fee ? tk(t.fee) : '<b class="hmo-free">ফ্রি</b>'}</span></div>
+        <div class="hmo-pc" id="hmoPc" data-notr></div>
         ${t.off ? `<div class="hmo-rc-bn"><span>${ic('gift')} অনলাইন পেমেন্ট বোনাস ${toBn(bonusPct)}%</span><span>−${tk(t.off)}</span></div>` : ''}
         <div class="big"><span>${payNow() === 'advance' ? 'মোট — এখন অনলাইনে' : 'মোট — বই হাতে পেয়ে দেবে'}</span><b>${tk(t.total)}</b></div>
-        ${saved > 0 ? `<div class="hmo-rc-save">${ic('sparkle')} তুমি মোট ${tk(saved)} বাঁচাচ্ছ${full > sub ? ` <small>(${off(sub + t.fee - t.off, full + t.fee)}% কম)</small>` : ''}</div>` : ''}
-        ${online && bonusPct > 0 && !t.off ? `<p class="hmo-rc-hint">${ic('gift')} অনলাইনে পেমেন্ট করলে আরও ${tk(Math.floor((sub + t.fee) * bonusPct / 100))} কম লাগবে</p>` : ''}`;
+        ${saved > 0 ? `<div class="hmo-rc-save">${ic('sparkle')} তুমি মোট ${tk(saved)} বাঁচাচ্ছ${full > sub ? ` <small>(${off(sub + t.fee - t.off - t.pd, full + t.fee)}% কম)</small>` : ''}</div>` : ''}
+        ${online && bonusPct > 0 && !t.off ? `<p class="hmo-rc-hint">${ic('gift')} অনলাইনে পেমেন্ট করলে আরও ${tk(Math.floor((sub + t.fee - t.pd) * bonusPct / 100))} কম লাগবে</p>` : ''}`;
+      drawPc(typing !== null, typing || '');
     };
     // paying online: the 2% that comes back to the wallet, and what the order really costs then
     // the online payment bonus: that much off the price when paying online (nothing to do with the app wallet)
@@ -379,6 +394,39 @@ export async function renderHmOffer() {
     const firstDraw = !drawn;
     drawn = true;
     if (firstDraw && !revealed) { revealed = true; reveal(X.root); try { performance.mark("hm-drawn"); } catch { /* old browser */ } }
+    // the promo code line inside the totals: a link …/hm?c=CODE fills it by itself
+    function drawPc(openIt, was = '') {
+      const box = $('#hmoPc'); if (!box) return;
+      const en = isEn();
+      if (promo) {
+        const d = promoOf(promo.c, sub, '').d;
+        const gift = promoGift();
+        box.className = 'hmo-pc on';
+        box.innerHTML = `<span>${ic('ticket')} <b>${esc(promo.code)}</b><button type="button" id="pcX">${en ? 'Remove' : 'সরাও'}</button></span><span>${d ? `−${tk(d)}` : ''}${gift ? `<small>${ic('gift')} ${esc(gift)} ${en ? 'free' : 'ফ্রি'}</small>` : ''}${!d && !gift ? (en ? 'Added' : 'যোগ হয়েছে') : ''}</span>`;
+        $('#pcX').onclick = () => { promo = null; window.__hmPcTried = 1; try { sessionStorage.removeItem('orbit_coupon'); } catch { /* private mode */ } drawTot(); };
+      } else if (openIt) {
+        box.className = 'hmo-pc in';
+        box.innerHTML = `<input id="pcI" maxlength="20" autocapitalize="characters" autocomplete="off" value="${esc(was)}" placeholder="${en ? 'Promo code' : 'প্রোমো কোড'}" aria-label="${en ? 'Promo code' : 'প্রোমো কোড'}"><button type="button" id="pcG">${en ? 'Apply' : 'লাগাও'}</button><p id="pcE" role="alert"></p>`;
+        const go = async () => {
+          const ok = C().S && await loadPromo(C().S, $('#pcI').value);
+          if (!ok) { $('#pcE').textContent = en ? 'This code was not found. Check the spelling.' : 'এই কোড পাওয়া যায়নি, বানান দেখো।'; return; }
+          an.hit(`cpn_try_${promo.code}`); drawTot();
+        };
+        $('#pcG').onclick = once($('#pcG'), go);
+        $('#pcI').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#pcG').click(); } };
+      } else {
+        box.className = 'hmo-pc';
+        box.innerHTML = `<button type="button" id="pcO">${ic('ticket')} ${en ? 'Have a promo code?' : 'প্রোমো কোড আছে?'}</button>`;
+        $('#pcO').onclick = () => { drawPc(true); $('#pcI').focus(); };
+      }
+    }
+    if (!promo && X.S && !window.__hmPcTried) {
+      window.__hmPcTried = 1;
+      const m = (location.search + location.hash).match(/[?&]c=([A-Za-z0-9-]{3,20})/);
+      let code = m ? m[1] : ''; if (!code) try { code = sessionStorage.getItem('orbit_coupon') || ''; } catch { /* none */ }
+      // the page may have been drawn again meanwhile: draw whatever is on the screen now
+      if (code) loadPromo(X.S, code).then((ok) => { if (ok) draw(); });
+    }
     drawTot();
     if ($('#hd')) $('#hd').addEventListener('input', drawTot);
 
@@ -476,7 +524,8 @@ export async function renderHmOffer() {
       const items = lines.map((id) => ({ id, title: P[id].title, qty: 1, price: P[id].price }));
       const payment = payNow();
       const bs = await BS();
-      const done = await bs.placeGuestOrder({ ...f, items, fee: total().fee, payment, ...(payment === 'advance' ? { trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), src: 'hm-offer', distOptional: true });
+      const done = await bs.placeGuestOrder({ ...f, items, fee: total().fee, payment, ...(payment === 'advance' ? { trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), src: 'hm-offer', distOptional: true, ...(promo && promoOf(promo.c, sub, '').ok ? { coupon: promo.code, discount: total().pd, pgift: promo.c.pgift || '' } : {}) });
+      if (done && done.pgift) done.pgiftShow = promoGift();
       if (!done) { an.hit('hmx_err_save', { always: true }); return; }
       if (window.__hmStaffLead && window.__hmStaffLead === f.phone) {
         await Promise.all([

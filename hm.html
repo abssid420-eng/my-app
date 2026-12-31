@@ -390,6 +390,12 @@ html[lang="en"] #root .hmg .hmg-nm { font-size: calc(var(--u) * 5.2); } html[lan
 #root .hmo-tot.hmo-rc .hmo-rc-save small { white-space: nowrap; } @media (max-width: 370px) { #root .hmo-tot.hmo-rc .hmo-rc-save { font-size: 13.5px !important; } #root .hmo-tot.hmo-rc .hmo-rc-save small { font-size: 11.5px; } #root .hmo-tot.hmo-rc .hmo-rc-hint { font-size: 12px; } }
 body:has(.hmo) .to-top { display: none; } /* no back-to-top button on the offer page */
 /* hmg:end */
+/* the promo code line in the totals (influencer partners) */
+#root .hmo-tot .hmo-pc { min-height: 34px; align-items: center; flex-wrap: wrap; } #root .hmo-tot .hmo-pc .i { width: 18px; height: 18px; flex: none; vertical-align: -3px; }
+#root .hmo-pc button { border: 0; background: none; padding: 6px 0; min-height: 34px; font: inherit; font-size: 14.5px; font-weight: 600; color: #5b3df5; cursor: pointer; } html[data-theme="dark"] #root .hmo-pc button { color: #b9a8ff; }
+#root .hmo-tot .hmo-pc.in { display: flex; justify-content: flex-start; gap: 8px; } #root .hmo-pc.in input { flex: 1 1 0; min-width: 0; max-width: 230px; height: 40px; padding: 0 12px; border: 1.5px solid #cfc8f0; border-radius: 9px; background: var(--card, #fff); color: inherit; font: inherit; font-size: 16px; text-transform: uppercase; } #root .hmo-pc.in input::placeholder { text-transform: none; }
+#root .hmo-pc.in button { height: 40px; padding: 0 16px; border-radius: 9px; background: #17122b; color: #fff; } #root .hmo-pc.in p { flex: 1 0 100%; margin: 0; font-size: 13.5px; color: #c81e1e; } #root .hmo-pc.in p:empty { display: none; } html[data-theme="dark"] #root .hmo-pc.in p { color: #ff9a9a; }
+#root .hmo-pc.on b { letter-spacing: .03em; } #root .hmo-pc.on button { margin-left: 10px; font-size: 13px; font-weight: 500; text-decoration: underline; color: inherit; opacity: .75; } #root .hmo-tot .hmo-pc.on { gap: 0 8px; } #root .hmo-pc.on > span:last-child { margin-left: auto; color: #15803d; font-weight: 700; text-align: right; } #root .hmo-pc.on small { display: block; font-size: 14px; } html[data-theme="dark"] #root .hmo-pc.on > span:last-child { color: #5fd38d; }
 </style>
 </head>
 <body>
