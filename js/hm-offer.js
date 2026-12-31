@@ -514,10 +514,18 @@ export async function renderHmOffer() {
       document.addEventListener('focusin', (e) => { if (box(e.target)) document.body.classList.add('hm-typing'); });
       document.addEventListener('focusout', () => setTimeout(() => { if (!box(document.activeElement)) document.body.classList.remove('hm-typing'); }, 120));
     }
+    // the confirm button pressed but the order stopped (nothing chosen, terms not ticked, a box left empty):
+    // the name and number go to the admin's call list with the reason, so the caller knows what went wrong
+    const stuck = (why) => {
+      const phone = normalizePhone($('#hp').value); const name = $('#hn').value.trim();
+      if (!X.S || !phone || name.length < 2) return;
+      const addr = $('#ha').value.trim().slice(0, 300); const dist = $('#hd').value.trim().slice(0, 60);
+      X.S.setOne('leads', phone, { name: name.slice(0, 80), phone, title: (lines.map((id) => (P[id] ? P[id].title : id)).join(', ') || 'উচ্চতর গণিত কম্বাইন্ড বুক (কিছু বাছেনি)').slice(0, 160), value: Math.max(0, Math.round(sub || 0)), src: 'hm-offer', at: Date.now(), stuck: why, ...(addr ? { addr } : {}), ...(dist ? { dist } : {}) }, true).catch(() => {});
+    };
     $('#hGo').onclick = once($('#hGo'), async () => {
       an.hit('hmx_try', { always: true });
-      if (!lines.length) { an.hit('hmx_err_empty', { always: true }); $('#hmoSum').scrollIntoView({ behavior: 'smooth', block: 'start' }); return toast('আগে উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও', 'bad'); }
-      if (!agreed(document, toast)) { an.hit('hmx_err_agree', { always: true }); return; }
+      if (!lines.length) { stuck('empty'); an.hit('hmx_err_empty', { always: true }); $('#hmoSum').scrollIntoView({ behavior: 'smooth', block: 'start' }); return toast('আগে উপরে থেকে বই, কম্বো বা কোর্স বেছে নাও', 'bad'); }
+      if (!agreed(document, toast)) { stuck('agree'); an.hit('hmx_err_agree', { always: true }); return; }
       if (lines.some((id) => !P[id])) return toast('এই অপশনটা এখনো চালু হয়নি — WhatsApp-এ জানাও', 'bad');
       const f = { name: $('#hn').value.trim(), phone: normalizePhone($('#hp').value), district: $('#hd').value.trim(), address: $('#ha').value.trim() };
       if (!f.phone) { an.hit('hmx_err_phone', { always: true }); return toast('সঠিক মোবাইল নম্বর দাও, যেমন 01712345678', 'bad'); }
@@ -526,7 +534,7 @@ export async function renderHmOffer() {
       const bs = await BS();
       const done = await bs.placeGuestOrder({ ...f, items, fee: total().fee, payment, ...(payment === 'advance' ? { trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), src: 'hm-offer', distOptional: true, ...(promo && promoOf(promo.c, sub, '').ok ? { coupon: promo.code, discount: total().pd, pgift: promo.c.pgift || '' } : {}) });
       if (done && done.pgift) done.pgiftShow = promoGift();
-      if (!done) { an.hit('hmx_err_save', { always: true }); return; }
+      if (!done) { stuck('save'); an.hit('hmx_err_save', { always: true }); return; }
       if (window.__hmStaffLead && window.__hmStaffLead === f.phone) {
         await Promise.all([
           X.S.setOne('guestOrders', done.id, { confirmed: true, confirmedBy: 'ফোনে (নম্বর দেওয়া তালিকা থেকে)', confirmedAt: Date.now() }).catch(() => {}),

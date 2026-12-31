@@ -66,6 +66,8 @@ export async function renderLandings(v, { S, builder }) {
 // ---------- people who gave a name and number on an order form but did not order ----------
 // (leads/{phone}, kept by leads.js; one that later ordered from that number drops out by itself)
 const SRC_NAME = { 'hm-offer': 'উচ্চতর গণিত অফার' };
+// why the order stopped after "confirm" was pressed (js/hm-offer.js)
+const STUCK = { agree: 'কনফার্ম চেপেছিল, শর্তে টিক দেয়নি', empty: 'কনফার্ম চেপেছিল, কিছু বাছেনি', save: 'কনফার্ম চেপেছিল, অর্ডার সেভ হয়নি (ঘর ফাঁকা?)' };
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? `${toBn(Math.max(1, m))} মিনিট আগে` : m < 1440 ? `${toBn(Math.round(m / 60))} ঘণ্টা আগে` : `${toBn(Math.round(m / 1440))} দিন আগে`; };
 const intl = (ph) => String(ph || '').replace(/\D/g, '').replace(/^0/, '880');
 let leadSrc = 'all';
@@ -94,7 +96,7 @@ export async function drawLeads(box, S) {
       <div class="seg al-seg"><button data-lst="todo" class="${leadSt === 'todo' ? 'on' : ''}">📥 কাজ বাকি (${toBn(bySrc.filter(todo).length)})</button><button data-lst="all" class="${leadSt === 'all' ? 'on' : ''}">সব অবস্থা</button>${ST.filter(([k]) => k).map(([k, t]) => `<button data-lst="${k}" class="${leadSt === k ? 'on' : ''}">${t} (${toBn(bySrc.filter((l) => (l.st || '') === k).length)})</button>`).join('')}</div>
       <button class="btn small ghost" id="alCsv" ${list.length ? '' : 'disabled'}>${ic('download')} Facebook-এর জন্য তালিকা (CSV)</button></div>
     ${list.length ? `<div class="al-rows">${list.map((l) => `<div class="al-row">
-        <i class="al-av" aria-hidden="true">${esc(String(l.name || '?').trim().slice(0, 1).toUpperCase())}</i><div class="al-who"><b>${esc(l.name || '—')}</b>${back(l) ? `<span class="chip warn">🔁 আবার ফোন করুন — ${esc(stName(l.st))}</span>` : ''}<a href="tel:${esc(l.phone)}">${esc(l.phone)}</a><small class="muted">${ago(l.at)} · ${esc(SRC_NAME[l.src] || l.src || '')}</small>${l.addr || l.dist ? `<small class="al-addr">${esc([l.addr, l.dist].filter(Boolean).join(', '))}</small>` : ''}</div>
+        <i class="al-av" aria-hidden="true">${esc(String(l.name || '?').trim().slice(0, 1).toUpperCase())}</i><div class="al-who"><b>${esc(l.name || '—')}</b>${back(l) ? `<span class="chip warn">🔁 আবার ফোন করুন — ${esc(stName(l.st))}</span>` : ''}<a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>${STUCK[l.stuck] ? `<span class="chip warn">⚠️ ${STUCK[l.stuck]}</span>` : ''}<small class="muted">${ago(l.at)} · ${esc(SRC_NAME[l.src] || l.src || '')}</small>${l.addr || l.dist ? `<small class="al-addr">${esc([l.addr, l.dist].filter(Boolean).join(', '))}</small>` : ''}</div>
         <div class="al-what"><small>${esc(l.title || '')}</small>${l.value ? `<b>${fmtTk(l.value)}</b>` : ''}</div>
         <div class="al-act"><a class="btn small" href="tel:${esc(l.phone)}">${ic('phone')} ফোন</a>
           ${(l.src || '') === 'hm-offer' ? `<a class="btn small" target="_blank" rel="noopener" href="/hm?lead=${esc(l.phone)}" title="ফোনে রাজি হয়েছে: অফার পাতা তার নাম-নম্বর-ঠিকানা দিয়ে খুলবে, প্যাকেজ বেছে অর্ডার দিন">📦 অর্ডার বানান</a>` : ''}

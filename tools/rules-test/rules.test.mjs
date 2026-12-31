@@ -365,6 +365,12 @@ await t('a gift without a code is refused', () => assertFails(setDoc(doc(guest()
 await t('nobody reads a partner\'s record from a browser', () => assertFails(getDoc(doc(env.authenticatedContext('inf1').firestore(), 'influencers/inf1'))));
 await t('a student cannot make a promo code', () => assertFails(setDoc(doc(student(), 'coupons/MINE'), { inf: 'rafi', kind: 'pct', value: 50, active: true })));
 
+// the /hm call list: a visitor who pressed confirm but stopped is kept with the reason
+await seed();
+await t('a visitor leaves a number with why the order stopped', () => assertSucceeds(setDoc(doc(guest(), 'leads/01700000001'), { ...{ name: 'Test Student', phone: '01700000001', title: 'সেট', value: 2499, src: 'hm-offer', at: 1 }, stuck: 'agree' })));
+await t('the reason is only one of the known ones', () => assertFails(setDoc(doc(guest(), 'leads/01700000001'), { ...{ name: 'Test Student', phone: '01700000001', title: 'সেট', value: 2499, src: 'hm-offer', at: 1 }, stuck: 'anything long and made up' })));
+await t('a visitor still cannot read the call list', () => assertFails(getDoc(doc(guest(), 'leads/01700000001'))));
+
 await env.cleanup();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

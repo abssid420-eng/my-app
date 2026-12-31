@@ -669,7 +669,8 @@ service cloud.firestore {
     // an order form left unfinished (name and number only); the shop calls back
     match /leads/{phone} {
       allow create, update: if (phone.matches('^01[3-9][0-9]{8}$') && request.resource.data.phone == phone
-        && request.resource.data.keys().hasOnly(['name', 'phone', 'title', 'value', 'src', 'at', 'done', 'updatedAt', 'addr', 'dist'])
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'title', 'value', 'src', 'at', 'done', 'updatedAt', 'addr', 'dist', 'stuck'])
+        && (!('stuck' in request.resource.data) || request.resource.data.stuck in ['empty', 'agree', 'save'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 80
         && (!('addr' in request.resource.data) || (request.resource.data.addr is string && request.resource.data.addr.size() <= 300))
         && (!('dist' in request.resource.data) || (request.resource.data.dist is string && request.resource.data.dist.size() <= 60))
