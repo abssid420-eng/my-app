@@ -17,6 +17,7 @@ const { bossRules: boss } = require('./boss');
 const { revengeRules: revenge } = require('./revenge');
 const { leagueRules: league } = require('./league');
 const { friendRules: friends } = require('./friends');
+const { promoRules: promo } = require('./promo');
 
 // tiers by this month's RP (functions/league.js gives the RP of every game)
 const TIERS = [['ব্রোঞ্জ', 0], ['সিলভার', 200], ['গোল্ড', 600], ['প্লাটিনাম', 1500], ['ডায়মন্ড', 3000], ['মাস্টার', 5000]];
@@ -239,6 +240,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
   // a teacher's exam (functions/texam.js): not a game, so not closed when the games are
   if (/^tex[A-Z]/.test(String(d.do || ''))) return texam.handle(db, uid, d);
   if (/^ev[A-Z]/.test(String(d.do || ''))) return evx.handle(db, uid, d); // a special exam (functions/event.js)
+  if (/^promo[A-Z]/.test(String(d.do || ''))) return promo.handle(db, uid, d); // influencer partners (functions/promo.js)
   if (d.do === 'cqBoard') return cquiz.board(db, uid, d); // a course quiz's merit list (functions/cquiz.js)
   const app = (await db.doc('config/app').get()).data() || {};
   const cfg = xp.config(app.xp);

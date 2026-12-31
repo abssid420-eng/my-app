@@ -187,6 +187,7 @@ const NAV = [
     ['giftcodes', 'gift', 'বইয়ের গিফট কোড', 'বইয়ের সাথে দেওয়ার কোড — বানান, কার্ড প্রিন্ট করুন'],
     ['push', 'bell', 'নোটিফিকেশন পাঠান', 'সবাইকে বা বেছে বেছে — লেভেল, ভার্সন, বিভাগ, কোর্স, কেনাকাটা'],
     ['coupons', 'ticket', 'অফার, কুপন ও রেফার', 'ফ্ল্যাশ সেল, কুপন, রেফার, ফ্রি ডেলিভারি, অ্যাডভান্স পেমেন্ট'],
+    ['partners', 'megaphone', 'ইনফ্লুয়েন্সার', 'প্রোমো কোড, কমিশন, অগ্রিম, ভিডিও ও পেমেন্ট'],
     ['campaigns', 'megaphone', 'ক্যাম্পেইন ও ঘোষণা', 'বিশেষ পরীক্ষা, চ্যালেঞ্জ, পুরস্কার ও ঘোষণা', true],
   ]],
   ['কোর্স, বই ও লাইভ ক্লাস', [
@@ -299,6 +300,7 @@ function render() {
   else if (tab === 'stories') import('./admin-stories.js').then((m) => m.renderStories(v, { S }));
   else if (tab === 'push') import('./admin-campaign.js').then((m) => m.renderCampaign(v, { S, adminName: () => (myStaff && myStaff.name) || 'অ্যাডমিন' }));
   else if (tab === 'coupons') import('./admin-coupons.js').then((m) => m.renderCoupons(v, { S }));
+  else if (tab === 'partners') import('./admin-partners.js').then((m) => m.renderPartners(v, { S }));
   else if (tab === 'tutoring') shopA.renderTutoringAdmin(v);
   else if (tab === 'mytutor') shopA.renderMyTutor(v);
   else if (tab === 'myclasses') shopA.renderMyClasses(v);

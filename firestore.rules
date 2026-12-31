@@ -597,9 +597,12 @@ service cloud.firestore {
       let c = get(/databases/$(database)/documents/coupons/$(code)).data;
       return c.get('single', false) == false || (getAfter(/databases/$(database)/documents/coupons/$(code)).data.get('usedBy', '') == id && getAfter(/databases/$(database)/documents/coupons/$(code)).data.get('usedCol', '') == col);
     }
+    // an influencer's promo code (inf) may give no discount, only a small gift (pgift) or nothing
+    function cpnOf(code) { return get(/databases/$(database)/documents/coupons/$(code)).data; }
     function discOk(d, col, id) {
       return d.get('combo', false) == true ? (d.get('coupon', '') == '' && d.get('discount', 0) > 0 && d.discount == comboDisc(d))
-        : d.get('coupon', '') == '' ? d.get('discount', 0) == 0 : (d.get('discount', 0) > 0 && d.discount == cpnDisc(d.coupon, subOf(d)) && singleOk(d.coupon, col, id));
+        : d.get('coupon', '') == '' ? (d.get('discount', 0) == 0 && d.get('pgift', '') == '') : ((d.get('discount', 0) > 0 || cpnOf(d.coupon).get('inf', '') != '') && d.get('discount', 0) == cpnDisc(d.coupon, subOf(d)) && singleOk(d.coupon, col, id)
+          && (d.get('pgift', '') == '' || d.pgift == cpnOf(d.coupon).get('pgift', '')));
     }
     // delivery: free over a set amount, or free when paid in advance (if turned on)
     function feeOf(d) { return giftOf(d.items, 1) ? 0 : (appCfg().get('freeOver', 0) > 0 && subOf(d) >= appCfg().get('freeOver', 0)) || (d.payment == 'advance' && appCfg().get('advOn', false) == true && appCfg().get('advFreeShip', false) == true) ? 0
@@ -614,7 +617,7 @@ service cloud.firestore {
     match /guestOrders/{id} {
       allow read, update: if can('shop') || can('pack');
       allow delete: if can('shop');
-      allow create: if !exists(/databases/$(database)/documents/blocked/$(request.resource.data.phone)) && request.resource.data.keys().hasOnly(['name', 'phone', 'district', 'address', 'items', 'title', 'qty', 'subtotal', 'delivery', 'total', 'payment', 'status', 'guest', 'src', 'code', 'ch', 'coupon', 'discount', 'trx', 'payFrom', 'combo', 'preorder', 'cmp', 'ad', 'onlineOff', 'createdAt'])
+      allow create: if !exists(/databases/$(database)/documents/blocked/$(request.resource.data.phone)) && request.resource.data.keys().hasOnly(['name', 'phone', 'district', 'address', 'items', 'title', 'qty', 'subtotal', 'delivery', 'total', 'payment', 'status', 'guest', 'src', 'code', 'ch', 'coupon', 'discount', 'trx', 'payFrom', 'combo', 'preorder', 'cmp', 'ad', 'onlineOff', 'pgift', 'createdAt'])
         && request.resource.data.status == 'new' && request.resource.data.payment in ['cod', 'advance'] && request.resource.data.guest == true
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
         && request.resource.data.phone is string && request.resource.data.phone.matches('^01[3-9][0-9]{8}$')

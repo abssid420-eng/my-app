@@ -326,7 +326,7 @@ if (/^#\/hm(\?|$)/.test(location.hash)) import('./hm-offer.js').then((m) => m.re
       pendingPhone = pendingWa = null;
     }
     if (!profile.phone) return renderPhoneStep();
-    if (!profile.ver || !profile.level || !profile.group || !profile.track) return renderOnboarding();
+    if (needSetup()) return renderOnboarding();
     langFollow(profile.ver);
     route();
   });
@@ -411,6 +411,9 @@ async function guestRoute() {
     case 'book': return bookshop.renderBook(parts[1]);
     case 'cart': return bookshop.renderCart();
     case 'hm': return import('./hm-offer.js').then((m) => m.renderHmOffer());
+    case 'partner': // influencer partners; the sample page (…/demo) is open to everyone
+      if (parts[1] === 'demo') return import('./partner.js').then((m) => m.renderPartner(root, { S, setTop, demo: true }));
+      return askLogin('#/partner', 'পার্টনার ড্যাশবোর্ড দেখতে লগইন করুন');
     case 'hm-return': return import('./hm-offer.js').then((m) => m.renderHmReturn());
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);
@@ -736,7 +739,7 @@ function renderPhoneStep(fromProfile = false) {
       toast('মোবাইল নম্বর যুক্ত হয়েছে', 'ok');
       $('#menuBtn').classList.remove('hidden');
       if (fromProfile) go('#/profile');
-      else if (!profile.ver || !profile.level || !profile.group || !profile.track) renderOnboarding();
+      else if (needSetup()) renderOnboarding();
       else route();
     } catch (e) {
       btn.disabled = false;
@@ -922,9 +925,13 @@ function openMenu() {
 
 // ---------------- router ----------------
 let leaveGuard = null;
+// an influencer partner comes for the dashboard only: no exam, group or WhatsApp questions on the way to it
+const onPartner = () => /^#\/partner(\/|\?|$)/.test(location.hash);
+const needSetup = () => !onPartner() && (!profile.ver || !profile.level || !profile.group || !profile.track);
 function route() {
   window.__orbitApp = true;
   if (!memberOk) return;
+  if (needSetup()) return renderOnboarding(); // left the partner page for the student side
   if (leaveGuard) { const g = leaveGuard; leaveGuard = null; g(); }
   landing.stopLanding();
   lpage.stopLp();
@@ -941,7 +948,7 @@ function route() {
     claimRefer();
       plusReady = true;
       if (!user || !profile) return; // logged out meanwhile
-      if (plus.needWhatsApp()) plus.renderWhatsAppStep(); else route();
+      if (plus.needWhatsApp() && !onPartner()) plus.renderWhatsAppStep(); else route();
     });
     return;
   }
@@ -996,6 +1003,9 @@ function route() {
     case 'book': return bookshop.renderBook(parts[1]);
     case 'cart': return bookshop.renderCart();
     case 'hm': return import('./hm-offer.js').then((m) => m.renderHmOffer());
+    case 'partner': // influencer partners; the sample page (…/demo) is open to everyone
+      if (parts[1] === 'demo') return import('./partner.js').then((m) => m.renderPartner(root, { S, setTop, demo: true }));
+      return import('./partner.js').then((m) => m.renderPartner(root, { S, setTop }));
     case 'hm-return': return import('./hm-offer.js').then((m) => m.renderHmReturn());
     case 'lp': return lpage.renderLp(parts[1]);
     case 'track': return shopx.renderTrack(parts[1]);

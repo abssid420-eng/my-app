@@ -343,6 +343,28 @@ await t('a student cannot write their own special-exam result', () => assertFail
 await t('a student cannot write their own course merit-list mark', () => assertFails(setDoc(doc(student(), 'courseBoard/c1_l1_rafi'), { cid: 'c1', lid: 'l1', uid: 'rafi', s: 10, n: 10, secs: 5 })));
 await t('owner still reads a special exam\'s questions', () => assertSucceeds(getDoc(doc(owner(), 'events/ev1/parts/0'))));
 
+// ---- influencer partners' promo codes ----
+const pOrder = (extra) => gOrder({ payment: 'cod', ...extra });
+await seed(false, async (db) => {
+  await setDoc(doc(db, 'config/app'), { advOn: true, sslOn: true, onlineBonusPct: 2, deliveryFee: 60 });
+  await setDoc(doc(db, 'products/hm1-bv'), { published: true, price: 799 });
+  await setDoc(doc(db, 'coupons/SAKIB'), { inf: 'inf1', kind: 'pct', value: 0, max: 0, min: 0, until: 0, active: true, pgift: 'Sticker' });
+  await setDoc(doc(db, 'coupons/MIM5'), { inf: 'inf2', kind: 'pct', value: 5, max: 0, min: 0, until: 0, active: true, pgift: 'Sticker' });
+  await setDoc(doc(db, 'coupons/OFFNOW'), { inf: 'inf3', kind: 'pct', value: 0, active: false, pgift: '' });
+  await setDoc(doc(db, 'coupons/PLAIN'), { kind: 'pct', value: 10, active: true });
+  await setDoc(doc(db, 'influencers/inf1'), { name: 'Sakib', code: 'SAKIB' });
+});
+await t('promo code with a gift and no discount', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/i1'), pOrder({ total: 859, coupon: 'SAKIB', discount: 0, pgift: 'Sticker' }))));
+await t('promo code: another gift than the code gives is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/i2'), pOrder({ total: 859, coupon: 'SAKIB', discount: 0, pgift: 'Free book' }))));
+await t('promo code: a made-up discount is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/i3'), pOrder({ total: 759, coupon: 'SAKIB', discount: 100 }))));
+await t('promo code with 5% off and a gift', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/i4'), pOrder({ total: 820, coupon: 'MIM5', discount: 39, pgift: 'Sticker' }))));
+await t('promo code with 5% off, paid online (2% on what is left)', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/i5'), pOrder({ payment: 'advance', trx: 'ONLINE', payFrom: 'SSLCommerz', coupon: 'MIM5', discount: 39, onlineOff: 16, total: 804, pgift: 'Sticker' }))));
+await t('a closed promo code is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/i6'), pOrder({ total: 859, coupon: 'OFFNOW', discount: 0 }))));
+await t('an ordinary coupon with no discount is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/i7'), pOrder({ total: 859, coupon: 'PLAIN', discount: 0 }))));
+await t('a gift without a code is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/i8'), pOrder({ total: 859, pgift: 'Sticker' }))));
+await t('nobody reads a partner\'s record from a browser', () => assertFails(getDoc(doc(env.authenticatedContext('inf1').firestore(), 'influencers/inf1'))));
+await t('a student cannot make a promo code', () => assertFails(setDoc(doc(student(), 'coupons/MINE'), { inf: 'rafi', kind: 'pct', value: 50, active: true })));
+
 await env.cleanup();
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

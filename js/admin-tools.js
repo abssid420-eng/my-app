@@ -33,7 +33,7 @@ export function printInvoices(orders, brand = 'Orbit Academy') {
     return `<div class="inv"><div class="top"><div><div class="brand">${esc(brand)}</div><div class="muted">বই ও পড়াশোনার সাথী · ${dt(o.createdAt)}</div></div><div class="code">${esc(o.code || String(o.id).slice(-8).toUpperCase())}</div></div>
       <div><b>প্রাপক:</b> ${esc(o.name || '')} · <b>${esc(o.phone || '')}</b><br>${esc(o.address || '')}, ${esc(o.district || '')}</div>
       <table><thead><tr><th>বই</th><th>সংখ্যা</th><th>দাম</th><th>মোট</th></tr></thead><tbody>${items.map((i) => `<tr><td>${esc(i.title || '')}</td><td>${toBn(i.qty || 1)}</td><td>${tk(i.price)}</td><td>${tk((i.price || 0) * (i.qty || 1))}</td></tr>`).join('')}</tbody></table>
-      <table class="sum"><tr><td>বইয়ের দাম</td><td>${tk(o.subtotal)}</td></tr>${o.discount ? `<tr><td>কুপন ছাড় (${esc(o.coupon || '')})</td><td>−${tk(o.discount)}</td></tr>` : ''}<tr><td>ডেলিভারি</td><td>${o.delivery ? tk(o.delivery) : 'ফ্রি'}</td></tr><tr class="big"><td>মোট</td><td>${tk(o.total)}</td></tr></table>
+      <table class="sum"><tr><td>বইয়ের দাম</td><td>${tk(o.subtotal)}</td></tr>${o.discount ? `<tr><td>কুপন ছাড় (${esc(o.coupon || '')})</td><td>−${tk(o.discount)}</td></tr>` : ''}${o.pgift ? `<tr><td>🎁 গিফট: ${esc(o.pgift)}</td><td>ফ্রি</td></tr>` : ''}<tr><td>ডেলিভারি</td><td>${o.delivery ? tk(o.delivery) : 'ফ্রি'}</td></tr><tr class="big"><td>মোট</td><td>${tk(o.total)}</td></tr></table>
       <div class="muted">পেমেন্ট: ${PAY[o.payment] || esc(o.payment || '')}${o.trx ? ` · TrxID ${esc(o.trx)}` : ''}</div>
       <div class="cod">${collect ? `ডেলিভারিতে নিতে হবে: ${tk(collect)}` : 'টাকা পেইড — কিছু নিতে হবে না'}</div></div>`;
   }).join('');

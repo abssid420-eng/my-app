@@ -350,11 +350,12 @@ export async function renderCart() {
     ${agreeHtml()}
     <button class="btn block big" id="oGo">${ic('check')} অর্ডার কনফার্ম করো</button>`;
   let disc = 0;
+  let cp = null;
   const payNow = () => ($('input[name=pay]:checked') || {}).value || 'cod';
   const feeNow = () => feeFor(sub, cfg, payNow(), ($('#od') || {}).value);
   // combo discount applies only when no coupon/voucher is used (one discount per order)
   const lines = cart.map((x) => ({ qty: x.qty, price: x.p.price }));
-  const cmbNow = () => (disc ? 0 : comboOf(lines, cfg));
+  const cmbNow = () => (disc || (cp && cp.get().coupon) ? 0 : comboOf(lines, cfg));
   const cb = C().user ? cashbackOf(sub, cfg) : 0;
   const drawSum = (d) => {
     if (d !== undefined) disc = d;
@@ -366,7 +367,7 @@ export async function renderCart() {
   drawSum(0);
   $('#od').addEventListener('input', () => drawSum());
   $$('input[name=pay]').forEach((r) => r.onchange = () => { drawSum(); if (r.value === 'advance' && r.checked) pixel.payInfo(sub); });
-  const cp = couponBox($('#cpnBox'), { S: C().S, uid: C().user && C().user.uid, getSub: () => sub, onChange: drawSum });
+  cp = couponBox($('#cpnBox'), { S: C().S, uid: C().user && C().user.uid, getSub: () => sub, onChange: drawSum });
   ['#on', '#oph', '#od', '#oa'].forEach((s) => $(s).addEventListener('focus', () => an.checkoutStarted(), { once: true }));
   const change = (id, d) => { const c = getCart(); const it = c.find((x) => x.id === id); const p = list.find((x) => x.id === id); it.qty = Math.max(1, Math.min(p.stock >= 0 ? p.stock : 20, Math.min(20, it.qty + d))); setCart(c); renderCart(); };
   $$('[data-m]').forEach((b) => b.onclick = () => change(b.dataset.m, -1));
@@ -401,8 +402,8 @@ export async function renderCart() {
     const address = $('#oa').value.trim();
     if (!name || !phone || !district || address.length < 8) return toast('নাম, সঠিক মোবাইল, জেলা ও পূর্ণ ঠিকানা দাও', 'bad');
     localStorage.setItem('orbit_addr', JSON.stringify({ name, phone, district, address }));
-    const { coupon, discount: cd, single } = cp.get();
-    const cmb = cmbNow();
+    const { coupon, discount: cd, single, pgift } = cp.get();
+    const cmb = coupon ? 0 : cmbNow();
     const discount = cd || cmb;
     const pct = Number((C().settings || {}).onlineBonusPct ?? 2) || 0;
     const onlineOff = payment === 'advance' && online && pct > 0 ? Math.floor((sub + fee - discount) * pct / 100) : 0;
@@ -410,7 +411,7 @@ export async function renderCart() {
     const title = items.length > 1 ? `${items[0].title} + আরও ${toBn(items.length - 1)}টি` : items[0].title;
     const id = C().S.newId('orders');
     const pre = cart.some((x) => x.p.preorder);
-    const data = { uid: C().user.uid, name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, ...(onlineOff ? { onlineOff, trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), status: 'new', ch: an.channel(), ...(an.campaign() ? { cmp: an.campaign(), ad: an.adName() } : {}), ...advData, ...(coupon ? { coupon, discount } : cmb ? { combo: true, discount } : {}), ...(pre ? { preorder: true } : {}), ...(cashbackOf(sub, cfg) ? { cashback: cashbackOf(sub, cfg) } : {}) };
+    const data = { uid: C().user.uid, name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, ...(onlineOff ? { onlineOff, trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), status: 'new', ch: an.channel(), ...(an.campaign() ? { cmp: an.campaign(), ad: an.adName() } : {}), ...advData, ...(coupon ? { coupon, discount, ...(pgift ? { pgift } : {}) } : cmb ? { combo: true, discount } : {}), ...(pre ? { preorder: true } : {}), ...(cashbackOf(sub, cfg) ? { cashback: cashbackOf(sub, cfg) } : {}) };
     // a gift voucher works once: it is marked used in the same step as the order
     const update = coupon && single ? [{ col: 'coupons', id: coupon, data: { used: true, usedBy: id, usedCol: 'orders' } }] : [];
     try {
@@ -441,8 +442,8 @@ export async function goPay(col, id) {
 // ---------------- cash on delivery without an account ----------------
 // Used by the cart for visitors and by the product landing pages (Facebook ads). The database
 // checks every price, the delivery charge and the total, so a changed page cannot order cheaper.
-export async function placeGuestOrder({ name, phone, district, address, items, fee, src = '', coupon = '', discount: cd = 0, payment = 'cod', trx = '', payFrom = '', single = false, combo = 0, preorder = false, distOptional = false }) {
-  const discount = cd || combo;
+export async function placeGuestOrder({ name, phone, district, address, items, fee, src = '', coupon = '', discount: cd = 0, payment = 'cod', trx = '', payFrom = '', single = false, pgift = '', combo = 0, preorder = false, distOptional = false }) {
+  const discount = coupon ? cd : combo;
   const pct = Number((C().settings || {}).onlineBonusPct ?? 2) || 0;
   if (!name || name.length > 80 || !phone || (!district && !distOptional) || address.length < 8 || address.length > 300) { toast(distOptional ? 'নাম, সঠিক মোবাইল নম্বর ও পূর্ণ ঠিকানা দিন' : 'নাম, সঠিক মোবাইল নম্বর, জেলা ও পূর্ণ ঠিকানা দিন', 'bad'); return null; }
   localStorage.setItem('orbit_addr', JSON.stringify({ name, phone, district, address }));
@@ -454,7 +455,7 @@ export async function placeGuestOrder({ name, phone, district, address, items, f
   // the order number is also the key to its public tracking page (no name/phone/address there)
   const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const code = 'OA' + Array.from(crypto.getRandomValues(new Uint8Array(7)), (b) => A[b % A.length]).join('');
-  const data = { name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, ...(payment === 'advance' ? { trx, payFrom } : {}), ...(onlineOff ? { onlineOff } : {}), status: 'new', guest: true, src: String(src).slice(0, 40), code, ch: an.channel(), ...(an.campaign() ? { cmp: an.campaign(), ad: an.adName() } : {}), ...(coupon ? { coupon, discount } : combo ? { combo: true, discount } : {}), ...(preorder ? { preorder: true } : {}) };
+  const data = { name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: sub, delivery: fee, total, payment, ...(payment === 'advance' ? { trx, payFrom } : {}), ...(onlineOff ? { onlineOff } : {}), status: 'new', guest: true, src: String(src).slice(0, 40), code, ch: an.channel(), ...(an.campaign() ? { cmp: an.campaign(), ad: an.adName() } : {}), ...(coupon ? { coupon, discount, ...(pgift ? { pgift } : {}) } : combo ? { combo: true, discount } : {}), ...(preorder ? { preorder: true } : {}) };
   const track = { title, status: 'new', p2: phone.slice(-2), total };
   const update = coupon && single ? [{ col: 'coupons', id: coupon, data: { used: true, usedBy: id, usedCol: 'guestOrders' } }] : [];
   try { await C().S.createWithLocks({ create: [{ col: 'guestOrders', id, data }, { col: 'track', id: code, data: track }, { col: 'buys', id: C().S.newId('buys'), data: buyNote(name, district, title) }], update }); } catch (e) { toast('অর্ডার করা গেল না: ' + e.message, 'bad'); return null; }
@@ -499,7 +500,7 @@ export function orderDone(o, root = C().root) {
     <p>অর্ডার নম্বর <b class="od-code">${esc(o.code)}</b> <button class="linkbtn small" id="odCopy">${ic('copy')} কপি</button></p>
     <p class="small muted">"অর্ডার ট্র্যাক"-এ অবস্থা দেখা যাবে।</p>
     <p class="muted"><b>${esc(o.phone)}</b> নম্বরে ফোন করে নিশ্চিত করা হবে${o.payment === 'advance' ? (o.trx === 'ONLINE' ? '। অনলাইন পেমেন্ট এখনো বাকি।' : '।') : ' — বই হাতে পেয়ে টাকা দেবেন।'}</p>
-    <div class="order-sum">${o.items.map((x) => `<div><span>${esc(x.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.price * x.qty)}</span></div>`).join('')}${o.discount ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(o.discount)}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${o.delivery ? fmtTk(o.delivery) : 'ফ্রি'}</span></div><div><span>মোট (${o.payment === 'advance' ? 'অ্যাডভান্স — TrxID মিলিয়ে দেখা হচ্ছে' : 'ক্যাশ অন ডেলিভারি'})</span><span>${fmtTk(o.total)}</span></div></div>
+    <div class="order-sum">${o.items.map((x) => `<div><span>${esc(x.title)} × ${toBn(x.qty)}</span><span>${fmtTk(x.price * x.qty)}</span></div>`).join('')}${o.discount ? `<div class="ok-text"><span>কুপন ছাড়</span><span>−${fmtTk(o.discount)}</span></div>` : ''}${o.pgift ? `<div class="ok-text"><span>🎁 ${esc(o.pgiftShow || o.pgift)}</span><span>${isEn() ? 'FREE' : 'ফ্রি'}</span></div>` : ''}<div><span>ডেলিভারি</span><span>${o.delivery ? fmtTk(o.delivery) : 'ফ্রি'}</span></div><div><span>মোট (${o.payment === 'advance' ? 'অ্যাডভান্স — TrxID মিলিয়ে দেখা হচ্ছে' : 'ক্যাশ অন ডেলিভারি'})</span><span>${fmtTk(o.total)}</span></div></div>
     ${o.items.some((x) => hasGift((cache || []).find((p) => p.id === x.id))) ? `<div class="bk-gift" style="text-align:left">🎁 <span>বইয়ের সাথে অ্যাপ সাবস্ক্রিপশন ফ্রি — অ্যাকাউন্ট থাকলে বই পৌঁছালে নিজে থেকে যোগ হয়, নতুন হলে বইয়ের কোড বসাও (অ্যাপ → ওয়ালেট)।</span></div>` : ''}
     ${nextSteps({ paid: !!o.advOk, course: hasCourseLine(o), phone: o.phone })}
     <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="odTrack">${ic('truck')} অর্ডার ট্র্যাক করুন</button><button class="btn ghost" id="odShop">${ic('book')} আরও বই দেখুন</button></div></div>`;

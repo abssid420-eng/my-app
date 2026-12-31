@@ -22,12 +22,21 @@ export function discountOf(c, sub, uid) {
   return d > 0 ? [d, ''] : [0, 'এই অর্ডারে কোডটা খাটে না'];
 }
 
+// an influencer's promo code (functions/promo.js) works even with no discount: the student may get a gift,
+// or nothing, and the order still counts for the influencer. { ok, d, why, gift }
+export function promoOf(c, sub, uid) {
+  const [d, why] = discountOf(c, sub, uid);
+  if (d) return { ok: true, d, why: '', gift: (c.inf && c.pgift) || '' };
+  const live = c && c.inf && c.active === true && !(c.until && Date.now() > c.until) && sub > 0 && sub >= (c.min || 0) && !(Number(c.value) > 0);
+  return live ? { ok: true, d: 0, why: '', gift: c.pgift || '' } : { ok: false, d: 0, why, gift: '' };
+}
+
 // "কুপন/রেফার কোড আছে?" box. getSub() gives the current subtotal; onChange(discount) redraws totals.
 export function couponBox(box, { S, uid, getSub, onChange }) {
   let applied = null; // { code, c, d }
   const draw = (open) => {
     if (applied) {
-      box.innerHTML = `<div class="cpn-on"><span>🎟️ <b>${esc(applied.code)}</b> — ${fmtTk(applied.d)} ছাড়${applied.c.ref ? ' (বন্ধুর রেফার)' : ''}</span><button class="linkbtn small" type="button" data-cx>সরাও</button></div>`;
+      box.innerHTML = `<div class="cpn-on"><span>🎟️ <b>${esc(applied.code)}</b> — ${[applied.d ? `${fmtTk(applied.d)} ছাড়` : '', applied.gift ? `🎁 ${esc(applied.gift)} ফ্রি` : ''].filter(Boolean).join(' + ') || 'কোড যোগ হয়েছে'}${applied.c.ref ? ' (বন্ধুর রেফার)' : ''}</span><button class="linkbtn small" type="button" data-cx>সরাও</button></div>`;
       box.querySelector('[data-cx]').onclick = () => { applied = null; sessionStorage.removeItem('orbit_coupon'); draw(true); onChange(0); };
     } else if (open) {
       box.innerHTML = `<div class="cpn-in"><input class="input" data-ci placeholder="কোড লেখো" maxlength="20" autocapitalize="characters"><button class="btn ghost" type="button" data-cg>লাগাও</button></div><p class="small bad-text" data-ce></p>`;
@@ -46,12 +55,12 @@ export function couponBox(box, { S, uid, getSub, onChange }) {
     let c = null;
     try { c = await S.getOne('coupons', code); } catch { c = null; }
     if (!c) return err('এই কোড পাওয়া যায়নি — বানান দেখো');
-    const [d, why] = discountOf(c, getSub(), uid);
-    if (!d) return err(why);
-    applied = { code, c, d };
+    const { ok, d, why, gift } = promoOf(c, getSub(), uid);
+    if (!ok) return err(why);
+    applied = { code, c, d, gift };
     sessionStorage.setItem('orbit_coupon', code);
     draw();
-    if (!quiet) toast(`🎉 ${fmtTk(d)} ছাড় পেলে!`, 'ok');
+    if (!quiet) toast(d ? `🎉 ${fmtTk(d)} ছাড় পেলে!` : gift ? `🎁 ${gift} ফ্রি পাবে!` : 'কোড যোগ হয়েছে', 'ok');
     onChange(d);
   };
   draw(false);
@@ -59,8 +68,8 @@ export function couponBox(box, { S, uid, getSub, onChange }) {
   if (saved) apply(saved, true);
   return {
     // the subtotal changed (more books, fewer books): work the discount out again
-    refresh() { if (!applied) return 0; const [d] = discountOf(applied.c, getSub(), uid); if (!d) { applied = null; draw(true); toast('কুপনটা এই অর্ডারে আর খাটছে না', 'bad'); return 0; } applied.d = d; draw(); return d; },
-    get() { return applied ? { coupon: applied.code, discount: applied.d, single: !!applied.c.single } : { coupon: '', discount: 0, single: false }; },
+    refresh() { if (!applied) return 0; const { ok, d } = promoOf(applied.c, getSub(), uid); if (!ok) { applied = null; draw(true); toast('কুপনটা এই অর্ডারে আর খাটছে না', 'bad'); return 0; } applied.d = d; draw(); return d; },
+    get() { return applied ? { coupon: applied.code, discount: applied.d, single: !!applied.c.single, pgift: applied.gift || '' } : { coupon: '', discount: 0, single: false, pgift: '' }; },
   };
 }
 

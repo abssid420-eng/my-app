@@ -20,7 +20,7 @@ export async function renderCoupons(v, X) {
   const ords = [...orders, ...guests].filter((o) => o.coupon && o.status !== 'cancelled');
   const useOf = (code) => { const l = ords.filter((o) => o.coupon === code); return { n: l.length, sales: l.reduce((a, o) => a + (o.total || 0), 0), off: l.reduce((a, o) => a + (o.discount || 0), 0) }; };
   const gifts = all.filter((c) => c.gift);
-  const shop = all.filter((c) => !c.ref && !c.gift).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const shop = all.filter((c) => !c.ref && !c.gift && !c.inf).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const refs = all.filter((c) => c.ref).map((c) => ({ ...c, u: useOf(c.id) })).sort((a, b) => b.u.n - a.u.n || (b.refEarned || 0) - (a.refEarned || 0));
   const refOn = cfg.refOn !== false;
   const tot = { n: ords.length, sales: ords.reduce((a, o) => a + (o.total || 0), 0), off: ords.reduce((a, o) => a + (o.discount || 0), 0) };
