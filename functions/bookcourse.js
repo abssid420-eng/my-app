@@ -79,7 +79,7 @@ async function openCourses(db, col, id, why, auth = null, how = '') {
   if (made) uid = made.uid;
   if (!uid) {
     if (!o.courseWait) await ref.update({ courseWait: true, ...(how ? { courseHow: how } : {}) });
-    if (why !== 'account') await send(db, o.phone, courseSms(why, false, o), 'course', o.name);
+    if (why !== 'account' && !o.courseWait) await send(db, o.phone, courseSms(why, false, o), 'course', o.name); // told once
     return 'wait';
   }
   const at = Date.now();
@@ -142,8 +142,10 @@ const onChange = (col) => onDocumentUpdated({ document: `${col}/{id}`, region: R
     await send(db, a.phone, `Orbit Academy: Your order${code} is sent by courier.${cash}${track}`, 'shipped', a.name);
   }
   if (a.status === 'delivered' && b.status !== 'delivered') {
-    await queueCourses(db, col, id, 'delivered');
-    await send(db, a.phone, 'Orbit Academy: Your order is delivered. Thank you!', 'delivered', a.name);
+    const q = await queueCourses(db, col, id, 'delivered');
+    // added before delivery while the number had no account: one is made now, its SMS says delivered
+    const r = q === 'done' && a.courseWait && !a.smsCourse ? await openCourses(db, col, id, 'added', null, a.courseHow || 'admin') : '';
+    if (r !== 'open') await send(db, a.phone, 'Orbit Academy: Your order is delivered. Thank you!', 'delivered', a.name);
     await promo.deliveredNote(db, a).catch((err) => console.error('promo note', id, err.message)); // an influencer's order
   }
 });

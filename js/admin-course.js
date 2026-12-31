@@ -260,7 +260,7 @@ async function editCourse(c, list, done, staff = []) {
 
 // ---------------- students of a course ----------------
 async function students(c) {
-  const md = modal(`<h2>👥 ${esc(c.title)}</h2><div id="st"><div class="spinner"></div></div>`, { wide: true });
+  const md = modal(`<h2>👥 ${esc(c.title)}</h2><div id="st"><div class="spinner"></div></div><div id="stb"></div>`, { wide: true });
   const draw = async () => {
     const [who, users, progs] = await Promise.all([enrolled(c), S().listStudents().catch(() => []), S().list('courseProgress', 'cid', c.id).catch(() => [])]);
     const U = Object.fromEntries(users.map((u) => [u.uid, u]));
@@ -283,6 +283,7 @@ async function students(c) {
       toast('ভর্তি হলো', 'ok'); draw();
     });
     $$('[data-rm]', md.el).forEach((b) => b.onclick = once(b, async () => { if (!(await confirmBox('এই শিক্ষার্থীর কোর্স বন্ধ করবেন? (টাকা ফেরত দিতে হলে ওয়ালেট থেকে আলাদা করে দিন)', 'বন্ধ করুন'))) return; await S().grantCourse(b.dataset.rm, `course_${c.id}`, false); draw(); }));
+    import('./admin-coursejoin.js').then((m) => m.renderCourseOrders($('#stb', md.el), S(), c, C.adminName ? C.adminName() : '', draw));
     $('#csv', md.el).onclick = () => import('./admin-tools.js').then((m) => m.downloadCSV(`students-${c.id}.csv`, ['name', 'phone', 'enrolled', 'progress %', 'quiz %'], rows.map((r) => [r.name, r.phone, new Date(r.at).toISOString().slice(0, 10), r.pct, r.quiz ?? ''])));
   };
   draw();

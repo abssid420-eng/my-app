@@ -3631,3 +3631,5 @@ html.in-play #price, html.in-play #lpSteps, html.in-play .cc-foot > span:first-c
 .cj-left { color: #b45309 !important; font-weight: 600; }
 .cj-more { margin-top: 12px; } .cj-more summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 @media (prefers-reduced-motion: reduce) { .cj-due { animation: none; } }
+
+.cj-in { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
