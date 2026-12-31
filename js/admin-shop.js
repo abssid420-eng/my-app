@@ -2,6 +2,7 @@
 // time, bookings, monthly tuition requests, refunds and earnings).
 import { freeDays } from './perks.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, fmtDate, compressImage, courierName, courierUrl } from './ui.js';
+import { SF_NAME } from './sf-track.js';
 import { redxSettings, redxSend, redxStatus, rxConfig, RX_NAME } from './redx.js';
 import { WEEK, DURS, durName, hhmm, subjList, tutorProfileHtml, bindTutorProfile } from './shop.js';
 import * as books from './admin-books.js';
@@ -205,7 +206,6 @@ async function payReferral(o) {
 // ----- Steadfast courier (portal.packzy.com). The keys live in secrets/courier, which only the
 // owner can read. Each order goes once: its own id is the invoice, and Steadfast refuses a repeat.
 const SF = 'https://portal.packzy.com/api/v1';
-const SF_NAME = { pending: 'কুরিয়ারে আছে', in_review: 'কুরিয়ার দেখছে', hold: 'আটকে আছে', delivered: 'পৌঁছেছে', partial_delivered: 'আংশিক পৌঁছেছে', cancelled: 'কুরিয়ারে বাতিল', delivered_approval_pending: 'পৌঁছেছে (অনুমোদনের অপেক্ষায়)', partial_delivered_approval_pending: 'আংশিক (অনুমোদনের অপেক্ষায়)', cancelled_approval_pending: 'বাতিল (অনুমোদনের অপেক্ষায়)', unknown: 'অজানা', unknown_approval_pending: 'অজানা' };
 async function sfCall(k, path, body) {
   let r;
   try { r = await fetch(SF + path, { method: body ? 'POST' : 'GET', headers: { 'Api-Key': k.sfKey, 'Secret-Key': k.sfSecret, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined }); } catch { throw new Error('Steadfast-এ সংযোগ হয়নি — ইন্টারনেট দেখুন'); }

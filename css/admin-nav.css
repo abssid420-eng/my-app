@@ -200,3 +200,18 @@ button.a-row { cursor: pointer; }
 @keyframes cjPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,.5); } 50% { box-shadow: 0 0 0 6px rgba(245,158,11,0); } }
 .cj-row .grow > span { overflow-wrap: anywhere; }
 [data-theme="dark"] .cj-left { color: #fbbf24 !important; }
+/* a parcel's place at Steadfast, inside a buyer row (js/sf-track.js) */
+.sft { margin-top: 6px; padding: 8px 10px; border-left: 3px solid var(--line); border-radius: 0 8px 8px 0; background: var(--bg); font-size: 14px; display: grid; gap: 3px; }
+.sft-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cj-row .sft .chip { margin: 0; }
+.sft-now { font-weight: 600; overflow-wrap: anywhere; }
+.sft summary { cursor: pointer; font-size: 13px; padding: 4px 0; }
+.sft ol { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; list-style: disc; }
+.sft li small { display: block; }
+.sft-act { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; }
+.sft-act button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+.cj-crs { font-weight: 600; font-size: 14px; }
+.cj-ord { display: grid; gap: 2px; } .cj-ord + .cj-ord { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.cj-card h3 .badge { flex: none; width: auto; min-width: 26px; height: 26px; margin: 0; padding: 0 8px; border: 0; border-radius: 13px; display: inline-grid; place-items: center; background: var(--accent); color: #fff; font-size: 14px; line-height: 1; }
+[data-theme="light"] .cj-no { color: #fff; }
+[data-theme="dark"] .cj-card h3 .badge { color: #10131f; }
