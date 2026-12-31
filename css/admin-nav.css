@@ -180,3 +180,23 @@ button.a-row { cursor: pointer; }
 .ct-types small { color: var(--muted); }
 .ct-form { border: 1.5px solid var(--brand); border-radius: var(--radius); padding: 12px; margin-bottom: 14px; }
 
+
+/* course join list (admin-coursejoin.js) */
+.cj-card h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
+.cj-list { display: grid; gap: 8px; margin-top: 10px; }
+.cj-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.cj-no { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 16px; background: var(--accent); color: #241a00; }
+.cj-row .grow { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cj-row .grow > b { display: inline; } .cj-row .grow > a { font-size: 14px; }
+.cj-row small { color: var(--muted); }
+.cj-row .chip { align-self: flex-start; margin-top: 4px; }
+.cj-act { flex: none; display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 560px) { .cj-row { flex-wrap: wrap; } .cj-act { flex-direction: row; width: 100%; } }
+.cj-due { background: #f59e0b; color: #241a00; border-color: #f59e0b; animation: cjPulse 1.6s ease-in-out infinite; }
+.cj-left { color: #b45309 !important; font-weight: 600; }
+.cj-more { margin-top: 12px; } .cj-more summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+@media (prefers-reduced-motion: reduce) { .cj-due { animation: none; } }
+.cj-in { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+@keyframes cjPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,.5); } 50% { box-shadow: 0 0 0 6px rgba(245,158,11,0); } }
+.cj-row .grow > span { overflow-wrap: anywhere; }
+[data-theme="dark"] .cj-left { color: #fbbf24 !important; }
