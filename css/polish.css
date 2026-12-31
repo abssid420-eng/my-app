@@ -3616,3 +3616,9 @@ html.in-play #price, html.in-play #lpSteps, html.in-play .cc-foot > span:first-c
 #root .hmo-pc.in button { height: 40px; padding: 0 16px; border-radius: 9px; background: #17122b; color: #fff; } #root .hmo-pc.in p { flex: 1 0 100%; margin: 0; font-size: 13.5px; color: #c81e1e; } #root .hmo-pc.in p:empty { display: none; } html[data-theme="dark"] #root .hmo-pc.in p { color: #ff9a9a; }
 #root .hmo-pc.on b { letter-spacing: .03em; } #root .hmo-pc.on button { margin-left: 10px; font-size: 13px; font-weight: 500; text-decoration: underline; color: inherit; opacity: .75; } #root .hmo-tot .hmo-pc.on { gap: 0 8px; } #root .hmo-pc.on > span:last-child { margin-left: auto; color: #15803d; font-weight: 700; text-align: right; } #root .hmo-pc.on small { display: block; font-size: 14px; } html[data-theme="dark"] #root .hmo-pc.on > span:last-child { color: #5fd38d; }
 
+/* sign up, log in, partner log in: side by side when there is room, else inside the log in button */
+.top-auth { display: none; align-items: center; height: 38px; box-sizing: border-box; padding: 0 14px; border-radius: 10px; font-family: var(--head); font-weight: 700; font-size: 15px; white-space: nowrap; text-decoration: none; color: var(--text); border: 1.5px solid var(--line); flex: none; }
+.top-auth:hover { background: var(--brand-soft); }
+@media (min-width: 1240px) { .topbar:has(#loginBtn:not(.hidden)) .top-auth { display: inline-flex; } }
+@media (max-width: 1239.9px) { .topbar:has(.top-auth) #loginBtn:not(.hidden) { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 12px; white-space: nowrap; flex: none; } .topbar:has(.top-auth) #loginBtn::after { content: ""; flex: none; box-sizing: content-box; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); } }
+.auth-menu button { min-height: 46px; font-size: 16px; }

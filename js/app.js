@@ -244,7 +244,19 @@ setTimeout(() => import('./wa-help.js').then((m) => m.initWaHelp()).catch(() => 
 $('#menuBtn').innerHTML = ic('menu');
 $('#backBtn').onclick = () => { if (history.length > 1) history.back(); else go('#/'); };
 $('#menuBtn').onclick = openMenu;
-$('#loginBtn').onclick = () => go('#/login');
+// a visitor's three ways in: side by side on a wide screen, one button with a small menu on a phone. /hm keeps its single button.
+$('#loginBtn').onclick = () => {
+  const old = $('.auth-menu'); if (old) { old.remove(); return; }
+  if (!$('.top-auth') || getComputedStyle($('.top-auth')).display !== 'none') { go('#/login'); return; }
+  const m = h(`<div class="menu auth-menu"><button data-h="#/signup">${ic('sparkle')} সাইন আপ</button><button data-h="#/login">${ic('user')} লগইন</button><button data-h="#/partner/login">${ic('share')} পার্টনার লগইন</button></div>`);
+  document.body.appendChild(m);
+  const btn = $('#loginBtn'); btn.setAttribute('aria-expanded', 'true');
+  const shut = (e) => { if (e.type === 'keydown' ? e.key !== 'Escape' : (btn.contains(e.target) && m.isConnected)) return; m.remove(); btn.removeAttribute('aria-expanded'); ['click', 'keydown'].forEach((x) => document.removeEventListener(x, shut, true)); };
+  ['click', 'keydown'].forEach((x) => document.addEventListener(x, shut, true));
+  $$('[data-h]', m).forEach((b) => { b.onclick = () => go(b.dataset.h); });
+};
+// the ordinary doors never lead to the partner's page because of an earlier visit to its login
+document.addEventListener('click', (e) => { const x = e.target.closest('#loginBtn, .top-auth[href="#/signup"], .auth-menu [data-h="#/signup"], .auth-menu [data-h="#/login"]'); if (x && (sessionStorage.getItem(AFTER_LOGIN) || '').startsWith('#/partner')) sessionStorage.removeItem(AFTER_LOGIN); }, true);
 $('#bellBtn').onclick = () => go('#/notifs');
 
 // ---------------- boot ----------------
@@ -421,6 +433,7 @@ async function guestRoute() {
     case 'hm': return import('./hm-offer.js').then((m) => m.renderHmOffer());
     case 'partner': // influencer partners; the sample page (…/demo) is open to everyone
       if (parts[1] === 'demo') return import('./partner.js').then((m) => m.renderPartner(root, { S, setTop, demo: true }));
+      if (parts[1] === 'login') { sessionStorage.setItem(AFTER_LOGIN, '#/partner'); location.replace('#/login'); return; }
       return import('./partner.js').then((m) => m.renderPartner(root, { S, setTop, guide: parts[1] === 'guide', income: parts[1] === 'income', join: { signUp: partnerSignUp, login: () => askLogin('#/partner') } }));
     case 'hm-return': return import('./hm-offer.js').then((m) => m.renderHmReturn());
     case 'lp': return lpage.renderLp(parts[1]);
@@ -783,13 +796,14 @@ function renderAuth(mode = 'login') {
   setTop(APP_NAME, false);
   document.body.classList.add('landing');
   root.className = '';
+  const partner = mode === 'login' && (sessionStorage.getItem(AFTER_LOGIN) || '').startsWith('#/partner');
   root.innerHTML = `<a class="back-shop" href="#/">${ic('back')} কোর্স ও বইয়ের পাতায় ফিরে যাও</a>
-    ${sessionStorage.getItem(AFTER_LOGIN) ? `<div class="card demo-note small" style="max-width:520px;margin:0 auto 12px">${(sessionStorage.getItem(AFTER_LOGIN) || '').startsWith('#/battle/join/') ? '⚔️ বন্ধুর চ্যালেঞ্জ খেলতে অ্যাকাউন্ট খোলো বা লগইন করো। হয়ে গেলেই সোজা খেলায় ফিরে যাবে।' : sessionStorage.getItem(AFTER_LOGIN) === '#/battle/friends' ? '🤝 বন্ধুর লিংক থেকে এসেছ। অ্যাকাউন্ট খোলো বা লগইন করো, তাহলেই তোমরা বন্ধু হয়ে যাবে।' : `${ic('lock')} কেনা বা বুক করতে লগইন লাগবে। লগইন করলে তুমি যে পাতায় ছিলে সেখানেই ফিরে যাবে।`}</div>` : ''}
+    ${sessionStorage.getItem(AFTER_LOGIN) && !partner ? `<div class="card demo-note small" style="max-width:520px;margin:0 auto 12px">${(sessionStorage.getItem(AFTER_LOGIN) || '').startsWith('#/battle/join/') ? '⚔️ বন্ধুর চ্যালেঞ্জ খেলতে অ্যাকাউন্ট খোলো বা লগইন করো। হয়ে গেলেই সোজা খেলায় ফিরে যাবে।' : sessionStorage.getItem(AFTER_LOGIN) === '#/battle/friends' ? '🤝 বন্ধুর লিংক থেকে এসেছ। অ্যাকাউন্ট খোলো বা লগইন করো, তাহলেই তোমরা বন্ধু হয়ে যাবে।' : `${ic('lock')} কেনা বা বুক করতে লগইন লাগবে। লগইন করলে তুমি যে পাতায় ছিলে সেখানেই ফিরে যাবে।`}</div>` : ''}
     <div class="ax">
     <div class="ax-form">
       <div class="ax-brand"><img src="icons/logo-192.png" alt=""><b>${APP_NAME}</b></div>
-      <h2>${mode === 'signup' ? 'নতুন অ্যাকাউন্ট খোলো' : 'আবার স্বাগতম 👋'}</h2>
-      <p class="ax-sub">${mode === 'signup' ? 'এক মিনিটেই শুরু — নাম, মোবাইল নম্বর আর একটা পাসওয়ার্ড দাও।' : 'মোবাইল নম্বর আর পাসওয়ার্ড দিয়ে ঢোকো।'}</p>
+      <h2>${mode === 'signup' ? 'নতুন অ্যাকাউন্ট খোলো' : partner ? 'পার্টনার লগইন' : 'আবার স্বাগতম 👋'}</h2>
+      <p class="ax-sub">${mode === 'signup' ? 'এক মিনিটেই শুরু — নাম, মোবাইল নম্বর আর একটা পাসওয়ার্ড দাও।' : partner ? 'পার্টনার অ্যাকাউন্টের মোবাইল নম্বর আর পাসওয়ার্ড দিন।' : 'মোবাইল নম্বর আর পাসওয়ার্ড দিয়ে ঢোকো।'}</p>
       ${mode === 'signup' ? `<label class="field ax-f"><span>তোমার নাম</span><span class="ax-in">${ic('user')}<input id="nm" autocomplete="name" placeholder="পুরো নাম"></span></label>
       <label class="field ax-f"><span>মোবাইল নম্বর</span><span class="ax-in">${ic('phone')}<input id="mb" type="tel" inputmode="tel" autocomplete="tel" placeholder="01XXXXXXXXX"></span></label>${WA_PICK}` : ''}
       ${mode === 'login' ? `<label class="field ax-f"><span>মোবাইল নম্বর (বা ইমেইল)</span><span class="ax-in">${ic('phone')}<input id="em" type="text" inputmode="tel" autocomplete="username" placeholder="01XXXXXXXXX"></span></label>` : ''}
@@ -812,7 +826,7 @@ function renderAuth(mode = 'login') {
     </aside>
   </div>
   <p class="foot">© ${new Date().getFullYear()} Orbit Academy</p>`;
-  $$('[data-m]').forEach((b) => b.onclick = () => go('#/' + b.dataset.m));
+  $$('[data-m]').forEach((b) => b.onclick = () => go(partner ? '#/partner/join' : '#/' + b.dataset.m));
   // after a book order the sign-up form already has the order's mobile number (the course opens for it)
   try { const ph = sessionStorage.getItem('orbit_signup_phone'); if (ph && $('#mb') && !$('#mb').value) $('#mb').value = ph; } catch { /* private mode */ }
   const submit = async () => {
