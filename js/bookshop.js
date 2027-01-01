@@ -5,6 +5,7 @@ import { onlineBonus } from './ui.js';
 import { $, $$, esc, toBn, toast, ic, icon, once, openVideo, confirmBox, smallImg } from './ui.js';
 import { agreeHtml, agreed, bindAgree } from './agree.js';
 import { normalizePhone } from './store.js';
+import { watchLead } from './leads.js';
 import { isEn } from './i18n.js';
 import { shopCtx, visible, demoTag } from './shop.js';
 import { freeDays, freeDaysLine, catOf, catTabs, bySection } from './perks.js';
@@ -369,6 +370,8 @@ export async function renderCart() {
   $$('input[name=pay]').forEach((r) => r.onchange = () => { drawSum(); if (r.value === 'advance' && r.checked) pixel.payInfo(sub); });
   cp = couponBox($('#cpnBox'), { S: C().S, uid: C().user && C().user.uid, getSub: () => sub, onChange: drawSum });
   ['#on', '#oph', '#od', '#oa'].forEach((s) => $(s).addEventListener('focus', () => an.checkoutStarted(), { once: true }));
+  // a right number on the checkout form is enough: it reaches the call list even if the order is never placed
+  if ($('#oph') && $('#on')) watchLead(C().S, $('#on'), $('#oph'), () => ({ title: cart.map((x) => x.p.title).join(', '), value: sub, src: 'cart' }), null, { addr: $('#oa'), dist: $('#od') });
   const change = (id, d) => { const c = getCart(); const it = c.find((x) => x.id === id); const p = list.find((x) => x.id === id); it.qty = Math.max(1, Math.min(p.stock >= 0 ? p.stock : 20, Math.min(20, it.qty + d))); setCart(c); renderCart(); };
   $$('[data-m]').forEach((b) => b.onclick = () => change(b.dataset.m, -1));
   $$('[data-p]').forEach((b) => b.onclick = () => change(b.dataset.p, 1));
