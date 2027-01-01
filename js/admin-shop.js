@@ -232,17 +232,96 @@ const ORD_F = [['name', 'নাম', 'text', 80], ['phone', 'মোবাইল'
 const LEAD_F = [['name', 'নাম', 'text', 80], ['dist', 'জেলা', 'text', 60], ['addr', 'পূর্ণ ঠিকানা', 'area', 300], ['title', 'যা নিতে চেয়েছে', 'text', 160], ['price', 'মোট দাম (টাকা)', 'num', 7]];
 // full details of an order or a lead, editable. It closes only by "সেভ করুন" or "বাতিল"; ✕ works only
 // while nothing is changed. The first edit keeps the old values in orig, so "আগের অবস্থায় ফিরিয়ে আনুন" can undo.
-function detailsWindow(rec, { col, id, fields, head, info, onDone }) {
+// the Higher Math offer's choice read back from an order's lines (null: something else is in it)
+function hmStateOf(ids) {
+  const st = { ver: 'bv', p1: 'none', p2: 'none', c1: false, c2: false };
+  if (!ids.length) return null;
+  for (const id of ids) {
+    if (/^gift-hm[12]-(bv|ev)$/.test(id)) continue;
+    const m = /^(.*)-(bv|ev)$/.exec(id);
+    if (m) {
+      st.ver = m[2]; const b = m[1];
+      if (b === 'set-all') { st.p1 = 'both'; st.p2 = 'both'; continue; }
+      if (b === 'set-main') { st.p1 = 'main'; st.p2 = 'main'; continue; }
+      const hit = [['main', 'hm1', 'hm2'], ['sol', 'hm1-sol', 'hm2-sol'], ['both', 'set-hm1', 'set-hm2']].find(([, a, c]) => b === a || b === c);
+      if (!hit) return null;
+      st[b === hit[1] ? 'p1' : 'p2'] = hit[0]; continue;
+    }
+    const c = /^(crs|cpl)-hm(1|2|12)$/.exec(id);
+    if (!c) return null;
+    if (c[2] !== '2') st.c1 = true;
+    if (c[2] !== '1') st.c2 = true;
+  }
+  return st;
+}
+const titleOf = (items) => (items.length > 1 ? `${items[0].title} + আরও ${toBn(items.length - 1)}টি` : (items[0] || {}).title || '');
+// the order's products, changeable: for the Higher Math offer by version, books and course (the offer's own
+// cheapest lines and today's prices); for anything else product by product
+function itemsEditor(box, rec, prods, linesFor, onChange) {
+  const P = Object.fromEntries(prods.map((p) => [p.id, p]));
+  let items = books.itemsOf(rec).map((it) => ({ id: it.id, title: it.title || (P[it.id] || {}).title || it.id, qty: it.qty || 1, price: it.price ?? (P[it.id] || {}).price ?? 0 }));
+  let hst = linesFor ? hmStateOf(items.map((it) => it.id)) : null;
+  let mode = hst ? 'hm' : 'free';
+  let rows = items.map((it) => ({ id: it.id, qty: it.qty }));
+  let warn = '';
+  const line = (id, qty) => ({ id, title: P[id].title, qty, price: P[id].price || 0 });
+  const fromHm = () => {
+    const ids = linesFor(hst);
+    const miss = ids.filter((id) => !P[id]);
+    if (miss.length) { warn = `এই বাছাইয়ের প্রোডাক্ট দোকানে নেই: ${miss.join(', ')}`; return; }
+    warn = ''; items = ids.map((id) => line(id, 1)); rows = items.map((it) => ({ id: it.id, qty: 1 }));
+  };
+  const fromRows = () => { warn = ''; items = rows.filter((r) => P[r.id]).map((r) => line(r.id, Math.max(1, r.qty || 1))); };
+  const sub = () => items.reduce((a, x) => a + (x.price || 0) * (x.qty || 1), 0);
+  const seg = (k, v, n) => `<button type="button" class="chip${hst[k] === v ? ' ok' : ''}" data-hs="${k}" data-hv="${v}">${n}</button>`;
+  const bookSel = (p, n) => `<label class="field"><span>${n}</span><select class="input" data-hb="${p}">${[['none', 'নেই'], ['main', 'মূল বই'], ['sol', 'সমাধান বই'], ['both', 'মূল + সমাধান বই']].map(([v, t]) => `<option value="${v}"${hst[p] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  const sorted = prods.slice().sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'bn'));
+  const draw = () => {
+    box.innerHTML = `<div class="dd-items"><b>🛒 প্রোডাক্ট</b>
+      ${mode === 'hm' ? `<div class="dd-row"><span class="small muted">ভার্সন</span> ${seg('ver', 'bv', 'বাংলা ভার্সন')} ${seg('ver', 'ev', 'English Version')}</div>
+        ${bookSel('p1', '১ম পত্রের বই')}${bookSel('p2', '২য় পত্রের বই')}
+        <div class="dd-row"><span class="small muted">কোর্স</span> <label><input type="checkbox" data-hc="c1"${hst.c1 ? ' checked' : ''}> ১ম পত্রের কোর্স</label> <label><input type="checkbox" data-hc="c2"${hst.c2 ? ' checked' : ''}> ২য় পত্রের কোর্স</label></div>`
+    : `${rows.map((r, i) => `<div class="dd-row"><select class="input" data-ip="${i}" style="flex:1;min-width:0"><option value="">— প্রোডাক্ট বাছুন —</option>${sorted.map((p) => `<option value="${esc(p.id)}"${p.id === r.id ? ' selected' : ''}>${esc(p.title || p.id)} — ${fmtTk(p.price || 0)}</option>`).join('')}</select>
+        <input class="input" data-iq="${i}" inputmode="numeric" value="${r.qty}" style="width:56px" title="কয়টি"><button type="button" class="od-ib" data-ix="${i}" title="বাদ দিন">✕</button></div>`).join('')}
+        <button type="button" class="btn small ghost" id="ddAdd">➕ প্রোডাক্ট যোগ করুন</button>`}
+      ${warn ? `<p class="small bad-text">${esc(warn)}</p>` : ''}
+      <div class="dd-lines">${items.map((it) => `<div class="txrow"><span>${esc(it.title)} × ${toBn(it.qty)}</span><b>${it.price ? fmtTk(it.price * it.qty) : 'ফ্রি'}</b></div>`).join('') || '<p class="small bad-text">কোনো প্রোডাক্ট নেই</p>'}
+        <div class="txrow"><span>উপমোট</span><b>${fmtTk(sub())}</b></div></div>
+      ${linesFor && mode === 'free' && hmStateOf(rows.map((r) => r.id).filter(Boolean)) ? '<button type="button" class="btn small ghost" id="ddHm">📘 ভার্সন-বই-কোর্স দিয়ে বাছুন</button>' : ''}
+      ${mode === 'hm' ? '<button type="button" class="btn small ghost" id="ddFree">অন্য প্রোডাক্ট (পুরো তালিকা)</button>' : ''}</div>`;
+    const go = (f) => () => { f(); if (mode === 'hm') fromHm(); else fromRows(); draw(); onChange(); };
+    $$('[data-hs]', box).forEach((b) => b.onclick = go(() => { hst[b.dataset.hs] = b.dataset.hv; }));
+    $$('[data-hb]', box).forEach((s) => s.onchange = go(() => { hst[s.dataset.hb] = s.value; }));
+    $$('[data-hc]', box).forEach((c) => c.onchange = go(() => { hst[c.dataset.hc] = c.checked; }));
+    $$('[data-ip]', box).forEach((s) => s.onchange = go(() => { rows[+s.dataset.ip].id = s.value; }));
+    $$('[data-iq]', box).forEach((q) => q.onchange = go(() => { rows[+q.dataset.iq].qty = Math.min(99, Number(q.value.replace(/[^\d]/g, '')) || 1); }));
+    $$('[data-ix]', box).forEach((x) => x.onclick = go(() => { rows.splice(+x.dataset.ix, 1); }));
+    if ($('#ddAdd', box)) $('#ddAdd', box).onclick = go(() => { rows.push({ id: '', qty: 1 }); });
+    if ($('#ddFree', box)) $('#ddFree', box).onclick = () => { mode = 'free'; draw(); };
+    if ($('#ddHm', box)) $('#ddHm', box).onclick = go(() => { hst = hmStateOf(rows.map((r) => r.id).filter(Boolean)); mode = 'hm'; });
+  };
+  draw();
+  return { get items() { return items; }, sub, get ok() { return !warn && items.length > 0; } };
+}
+function detailsWindow(rec, { col, id, fields, head, info, onDone, prods, linesFor }) {
   const cur = (k) => (k === 'price' ? (rec.price ?? rec.value ?? '') : (rec[k] ?? ''));
   const inp = (k, t, max) => (t === 'area' ? `<textarea class="input" data-dk="${k}" rows="3" maxlength="${max}">${esc(cur(k))}</textarea>`
     : `<input class="input" data-dk="${k}" ${t === 'num' ? 'inputmode="numeric"' : t === 'tel' ? 'inputmode="tel"' : ''} maxlength="${max}" value="${esc(cur(k))}">`);
-  const oldTxt = rec.orig ? fields.filter(([k]) => String(rec.orig[k] ?? '') !== String(cur(k))).map(([k, n]) => `${n}: <s>${esc(String(rec.orig[k] ?? (k === 'price' ? rec.value || '' : '')) || 'ছিল না')}</s>`).join(' · ') : '';
-  const md = modal(`<h2>📋 ${head}</h2>${info}
+  const oldTxt = rec.orig ? [...fields.filter(([k]) => String(rec.orig[k] ?? '') !== String(cur(k))).map(([k, n]) => `${n}: <s>${esc(String(rec.orig[k] ?? (k === 'price' ? rec.value || '' : '')) || 'ছিল না')}</s>`),
+    ...('items' in rec.orig && rec.orig.title !== rec.title ? [`প্রোডাক্ট: <s>${esc(rec.orig.title || 'ছিল না')}</s>`] : [])].join(' · ') : '';
+  const md = modal(`<h2>📋 ${head}</h2>${info}${prods ? '<div id="ddIt"></div>' : ''}
     ${fields.map(([k, n, t, max]) => `<label class="field"><span>${n}</span>${inp(k, t, max)}</label>`).join('')}
     ${rec.orig ? `<p class="small muted">✏️ ${esc(rec.editedBy || '')} ${fmtAt(rec.editedAt)}-এ বদলেছেন${oldTxt ? ` · আগে ছিল — ${oldTxt}` : ''}</p>` : ''}
     <div class="row-between" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span>${rec.orig ? '<button class="btn ghost" id="ddBack">↩️ আগের অবস্থায় ফিরিয়ে আনুন</button>' : ''}</span>
     <span style="display:flex;gap:8px"><button class="btn ghost" id="ddNo">বাতিল</button><button class="btn ok" id="ddSave" disabled>সেভ করুন</button></span></div>`, { locked: true });
-  const read = () => Object.fromEntries(fields.map(([k, , t]) => { const x = $(`[data-dk="${k}"]`, md.el).value.trim(); return [k, t === 'num' ? (x === '' ? '' : Number(x.replace(/[^\d]/g, '')) || 0) : x]; }));
+  // a new choice of products puts the new price in "মোট দাম" (delivery and discounts as they were); it can still be typed over
+  const fees = (rec.delivery || 0) - (rec.discount || 0) - (rec.onlineOff || 0);
+  const ed = prods ? itemsEditor($('#ddIt', md.el), rec, prods, linesFor, () => {
+    const t = $('[data-dk="total"]', md.el); if (t && ed.ok) t.value = String(Math.max(0, ed.sub() + fees));
+    md.el.dispatchEvent(new Event('input'));
+  }) : null;
+  const read = () => ({ ...Object.fromEntries(fields.map(([k, , t]) => { const x = $(`[data-dk="${k}"]`, md.el).value.trim(); return [k, t === 'num' ? (x === '' ? '' : Number(x.replace(/[^\d]/g, '')) || 0) : x]; })),
+    ...(ed ? { items: JSON.stringify(ed.items) } : {}) });
   const start = read();
   const changed = () => { const r = read(); return Object.keys(r).filter((k) => String(r[k]) !== String(start[k])); };
   md.el.addEventListener('click', (e) => { if (e.target.closest('.modal-x') && changed().length) { e.stopPropagation(); e.preventDefault(); toast('বদল করেছেন — আগে "সেভ করুন" বা "বাতিল" চাপুন', 'bad'); } }, true);
@@ -253,15 +332,25 @@ function detailsWindow(rec, { col, id, fields, head, info, onDone }) {
     if ('name' in r && !r.name) return toast('নাম খালি রাখা যাবে না', 'bad');
     if ('phone' in r && !/^01[3-9]\d{8}$/.test(r.phone)) return toast('মোবাইল নম্বর ঠিক নেই (01 দিয়ে ১১ সংখ্যা)', 'bad');
     if ('total' in r && !(r.total > 0)) return toast('মোট দাম লিখুন', 'bad');
-    const patch = Object.fromEntries(ks.map((k) => [k, r[k] === '' ? null : r[k]]));
-    const orig = rec.orig || Object.fromEntries(fields.map(([k]) => [k, rec[k] ?? null]));
+    const newItems = ks.includes('items');
+    if (newItems && !ed.ok) return toast('প্রোডাক্ট ঠিক করে বাছুন', 'bad');
+    const patch = Object.fromEntries(ks.filter((k) => k !== 'items').map((k) => [k, r[k] === '' ? null : r[k]]));
+    const IK = ['items', 'title', 'qty', 'subtotal'];
+    if (newItems) {
+      const its = ed.items;
+      Object.assign(patch, { items: its, title: titleOf(its), qty: its.reduce((a, x) => a + x.qty, 0), subtotal: ed.sub() });
+      // a course already waiting to be added: the wait list follows the new products
+      if (rec.courseDue && !rec.smsCourse) patch.courseIds = [...new Set(its.flatMap((it) => (prods.find((p) => p.id === it.id) || {}).courses || []))];
+    }
+    const orig = { ...(rec.orig || Object.fromEntries(fields.map(([k]) => [k, rec[k] ?? null]))),
+      ...(newItems && !(rec.orig && 'items' in rec.orig) ? Object.fromEntries(IK.map((k) => [k, rec[k] ?? null])) : {}) };
     const all = { ...patch, orig, edited: true, editedBy: C.adminName(), editedAt: Date.now() };
     try { await S().setOne(col, id, all); } catch (e) { return toast('সেভ হলো না: ' + e.message, 'bad'); }
     md.close(); toast('সেভ হয়েছে', 'ok'); onDone(patch);
   });
   if (rec.orig) $('#ddBack', md.el).onclick = once($('#ddBack', md.el), async () => {
     if (!(await confirmBox('সব বদল মুছে অর্ডারের আগের তথ্যে ফিরিয়ে আনবেন?', 'হ্যাঁ, ফিরিয়ে আনুন'))) return;
-    const patch = Object.fromEntries(fields.map(([k]) => [k, rec.orig[k] ?? null]));
+    const patch = Object.fromEntries([...new Set([...fields.map(([k]) => k), ...Object.keys(rec.orig)])].map((k) => [k, rec.orig[k] ?? null]));
     try { await S().setOne(col, id, { ...patch, orig: null, edited: false, revertedBy: C.adminName(), revertedAt: Date.now() }); } catch (e) { return toast('হলো না: ' + e.message, 'bad'); }
     md.close(); toast('আগের অবস্থায় ফিরেছে', 'ok'); onDone(patch);
   });
@@ -613,12 +702,12 @@ export async function renderShopAdmin(v) {
     const col = o0._col || 'orders';
     const o = { ...o0, ...(await S().getOne(col, o0.id).catch(() => ({}))), id: o0.id, _col: col };
     const info = `<p class="small muted">🕒 ${fmtAt(o.createdAt)}${o.code ? ` · কোড ${esc(o.code)}` : ''} · ${OSTAT[o.status] || 'নতুন'} · ${payChip(o)}</p>
-      <div class="txrow"><span>${books.itemsOf(o).map((it) => `${esc(it.title)} × ${toBn(it.qty)}${it.price ? ` · ${fmtTk(it.price)}` : ''}`).join('<br>')}</span><b>${fmtTk(o.subtotal || 0)}</b></div>
       <div class="txrow"><span>ডেলিভারি চার্জ</span><b>${o.delivery ? fmtTk(o.delivery) : 'ফ্রি'}</b></div>
       ${o.discount ? `<div class="txrow"><span>ছাড়</span><b>− ${fmtTk(o.discount)}</b></div>` : ''}${o.onlineOff ? `<div class="txrow"><span>অনলাইন পেমেন্টের ছাড়</span><b>− ${fmtTk(o.onlineOff)}</b></div>` : ''}
       ${o.src ? `<p class="small muted">ল্যান্ডিং: ${esc(lpName(o.src) || o.src)}</p>` : ''}${o.cid ? '<p class="small bad-text">এটা কুরিয়ারে চলে গেছে — এখানে বদলালে কুরিয়ারের কাছে বদলাবে না, ওদের প্যানেলেও বদলে নিন।</p>' : ''}`;
-    detailsWindow(o, { col, id: o.id, fields: ORD_F, head: 'অর্ডারের বিস্তারিত', info, onDone: (p) => {
-      const t = {}; if ('total' in p) t.total = p.total; if (p.phone) t.p2 = String(p.phone).slice(-2);
+    const { linesFor } = await import('./hm-offer.js').catch(() => ({}));
+    detailsWindow(o, { col, id: o.id, fields: ORD_F, head: 'অর্ডারের বিস্তারিত', info, prods: prodList, linesFor, onDone: (p) => {
+      const t = {}; if ('total' in p) t.total = p.total; if (p.title) t.title = p.title; if (p.phone) t.p2 = String(p.phone).slice(-2);
       if (Object.keys(t).length) syncTrack(o, t);
       renderShopAdmin(v);
     } });
