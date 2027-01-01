@@ -257,42 +257,80 @@ function hmStateOf(ids) {
 const titleOf = (items) => (items.length > 1 ? `${items[0].title} + আরও ${toBn(items.length - 1)}টি` : (items[0] || {}).title || '');
 // the order's products, changeable: for the Higher Math offer by version, books and course (the offer's own
 // cheapest lines and today's prices); for anything else product by product
-function itemsEditor(box, rec, prods, linesFor, onChange) {
+function itemsEditor(box, rec, prods, hm, onChange) {
   const P = Object.fromEntries(prods.map((p) => [p.id, p]));
-  let items = books.itemsOf(rec).map((it) => ({ id: it.id, title: it.title || (P[it.id] || {}).title || it.id, qty: it.qty || 1, price: it.price ?? (P[it.id] || {}).price ?? 0 }));
-  let hst = linesFor ? hmStateOf(items.map((it) => it.id)) : null;
+  const price = (id) => (P[id] ? P[id].price || 0 : 0);
+  const mrpOf = (id) => { const p = P[id]; if (!p) return 0; if (p.includes && p.includes.length) return p.includes.reduce((a, x) => a + price(x), 0); return Math.max(p.mrp || 0, p.price || 0); };
+  let items = books.itemsOf(rec).map((it) => ({ id: it.id, title: it.title || (P[it.id] || {}).title || it.id, qty: it.qty || 1, price: it.price ?? price(it.id) }));
+  let hst = hm ? hmStateOf(items.map((it) => it.id)) : null;
   let mode = hst ? 'hm' : 'free';
+  // the tab that shows the order's present choice
+  let tab = !hst ? 'combo' : hst.p1 === 'none' && hst.p2 === 'none' ? 'course' : hst.p1 === hst.p2 && hst.p1 !== 'sol' ? 'combo' : hst.p1 !== 'none' ? 'p1' : 'p2';
   let rows = items.map((it) => ({ id: it.id, qty: it.qty }));
   let warn = '';
   const line = (id, qty) => ({ id, title: P[id].title, qty, price: P[id].price || 0 });
   const fromHm = () => {
-    const ids = linesFor(hst);
+    const ids = hm.linesFor(hst).filter((id) => !/^gift-/.test(id) || P[id]);
     const miss = ids.filter((id) => !P[id]);
     if (miss.length) { warn = `এই বাছাইয়ের প্রোডাক্ট দোকানে নেই: ${miss.join(', ')}`; return; }
     warn = ''; items = ids.map((id) => line(id, 1)); rows = items.map((it) => ({ id: it.id, qty: 1 }));
   };
   const fromRows = () => { warn = ''; items = rows.filter((r) => P[r.id]).map((r) => line(r.id, Math.max(1, r.qty || 1))); };
   const sub = () => items.reduce((a, x) => a + (x.price || 0) * (x.qty || 1), 0);
-  const seg = (k, v, n) => `<button type="button" class="chip${hst[k] === v ? ' ok' : ''}" data-hs="${k}" data-hv="${v}">${n}</button>`;
-  const bookSel = (p, n) => `<label class="field"><span>${n}</span><select class="input" data-hb="${p}">${[['none', 'নেই'], ['main', 'মূল বই'], ['sol', 'সমাধান বই'], ['both', 'মূল + সমাধান বই']].map(([v, t]) => `<option value="${v}"${hst[p] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
   const sorted = prods.slice().sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'bn'));
+  // the offer page's cards: the same titles, prices, "% কম" and what is inside
+  const off = (now, was) => toBn(Math.round((1 - now / was) * 100));
+  const INC_IC = { m: 'book', s: 'checkCircle', v: 'play' };
+  const incHtml = (inc) => (inc && inc.length ? `<span class="hmo-inc">${inc.map(([k, t]) => `<i class="${k}">${ic(INC_IC[k])}${t}</i>`).join('')}</span>` : '');
+  const opt = (key, on, title, s, now, was, badge = '', inc = null) => `<button type="button" class="hmo-opt ${on ? 'on' : ''} ${badge ? 'has-bd' : ''}" data-k="${key}" aria-pressed="${on}">
+      ${badge ? `<em class="hmo-badge">${ic('star')}${badge}</em>` : ''}<span class="hmo-radio" aria-hidden="true"></span>
+      <span class="hmo-ot"><b>${title}</b><small>${s}</small></span>
+      <span class="hmo-pr"><b>${fmtTk(now)}</b>${was > now ? `<span class="hmo-was"><s>${fmtTk(was)}</s><em class="hmo-off">${off(now, was)}% কম</em></span>` : ''}</span>${incHtml(inc)}</button>`;
+  const hmHtml = () => {
+    const { BOOK, ALL_SET, MAINS, COURSE, WITH, PICK, nVids, vid } = hm.HM_PICK; const v = hst.ver;
+    const vt = (n) => `${toBn(n)}টি ভিডিও`;
+    const isAll = hst.p1 === 'both' && hst.p2 === 'both';
+    const INC_MAINS = [['m', '১ম পত্র · মূল বই'], ['m', '২য় পত্র · মূল বই']];
+    const INC_ALL = [['m', '১ম পত্র · মূল বই'], ['s', '১ম পত্র · সমাধান বই'], ['m', '২য় পত্র · মূল বই'], ['s', '২য় পত্র · সমাধান বই']];
+    const crsCost = (x) => hm.linesFor(x).filter((id) => /^(crs|cpl)-/.test(id)).reduce((a, id) => a + price(id), 0);
+    const partTab = (p, n) => `<div class="hmo-sec"><h3>${n} পত্র — কোনটা নেবে?</h3>
+      ${PICK.map(([k, t, s]) => opt(`${p}:${k}`, hst[p] === k, t, s, price(vid(BOOK[p][k], v)), k === 'both' ? mrpOf(vid(BOOK[p].both, v)) : 0, k === 'both' ? 'সবচেয়ে জনপ্রিয়' : '', [...(k !== 'sol' ? [['m', `${n} পত্র · মূল বই`]] : []), ...(k !== 'main' ? [['s', `${n} পত্র · সমাধান বই`]] : [])])).join('')}
+      ${hst[p] !== 'none' ? `<button type="button" class="linkbtn small" data-clear="${p}">${ic('trash')} ${n} পত্রের বই বাদ দিন</button>` : ''}</div>`;
+    return `<div class="hmo-vsw" role="radiogroup">${[['bv', 'বাংলা ভার্সন'], ['ev', 'English Version']].map(([k, n]) => `<button type="button" class="${v === k ? 'on' : ''}" data-ver="${k}">${n}</button>`).join('')}</div>
+      <div class="hmo-tabs" role="tablist">${[['combo', 'কম্বো'], ['p1', '১ম পত্র'], ['p2', '২য় পত্র'], ['course', 'কোর্স']].map(([k, n]) => `<button type="button" class="${tab === k ? 'on' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>
+      ${tab === 'combo' ? `<div class="hmo-sec"><h3>দুই পত্র একসাথে — সবচেয়ে বেশি সাশ্রয়</h3>
+        ${opt('combo:mains', hst.p1 === 'main' && hst.p2 === 'main', 'দুই পত্রের মূল বই', 'শুধু মূল বই — সমাধান বই নেই', price(vid(MAINS, v)), mrpOf(vid(MAINS, v)), '', INC_MAINS)}
+        ${opt('combo:books', isAll && !hst.c1 && !hst.c2, 'দুই পত্রের মূল বই + সমাধান বই', 'মোট ৪টি বই', price(vid(ALL_SET, v)), mrpOf(vid(ALL_SET, v)), '', INC_ALL)}
+        ${opt('combo:all', isAll && hst.c1 && hst.c2, '৪টি বই + দুই পত্রের ভিডিও কোর্স', `সব একসাথে · ${vt(nVids('p1') + nVids('p2'))}`, price(vid(ALL_SET, v)) + price(WITH.both), mrpOf(vid(ALL_SET, v)) + price(COURSE.both), 'সবচেয়ে ভালো', [...INC_ALL, ['v', 'দুই পত্রের ভিডিও কোর্স']])}</div>` : ''}
+      ${tab === 'p1' ? partTab('p1', '১ম') : ''}${tab === 'p2' ? partTab('p2', '২য়') : ''}
+      ${tab === 'course' ? `<div class="hmo-sec"><h3>ভিডিও কোর্স — বইয়ের প্রতিটা অনুশীলনী বুঝিয়ে দেওয়া</h3>
+        ${opt('course:p1', hst.c1 && !hst.c2, '১ম পত্রের কোর্স', `${vt(nVids('p1'))} · ১০টি অধ্যায়${hst.p1 === 'none' ? ' · মূল বই + সমাধান বই ফ্রি' : ''}`, crsCost({ ...hst, c1: true, c2: false }), hst.p1 !== 'none' ? price(COURSE.p1) : 0)}
+        ${opt('course:p2', hst.c2 && !hst.c1, '২য় পত্রের কোর্স', `${vt(nVids('p2'))} · ১০টি অধ্যায়${hst.p2 === 'none' ? ' · মূল বই + সমাধান বই ফ্রি' : ''}`, crsCost({ ...hst, c1: false, c2: true }), hst.p2 !== 'none' ? price(COURSE.p2) : 0)}
+        ${opt('course:both', hst.c1 && hst.c2, 'দুই পত্রের কোর্স', `${vt(nVids('p1') + nVids('p2'))} · ২০টি অধ্যায়${hst.p1 === 'none' && hst.p2 === 'none' ? ' · ৪টি বই ফ্রি' : ''}`, crsCost({ ...hst, c1: true, c2: true }), price(COURSE.p1) + price(COURSE.p2), 'দুটো একসাথে কম')}
+        ${hst.c1 || hst.c2 ? `<button type="button" class="linkbtn small" data-clear="course">${ic('trash')} কোর্স বাদ দিন</button>` : ''}</div>` : ''}`;
+  };
   const draw = () => {
-    box.innerHTML = `<div class="dd-items"><b>🛒 প্রোডাক্ট</b>
-      ${mode === 'hm' ? `<div class="dd-row"><span class="small muted">ভার্সন</span> ${seg('ver', 'bv', 'বাংলা ভার্সন')} ${seg('ver', 'ev', 'English Version')}</div>
-        ${bookSel('p1', '১ম পত্রের বই')}${bookSel('p2', '২য় পত্রের বই')}
-        <div class="dd-row"><span class="small muted">কোর্স</span> <label><input type="checkbox" data-hc="c1"${hst.c1 ? ' checked' : ''}> ১ম পত্রের কোর্স</label> <label><input type="checkbox" data-hc="c2"${hst.c2 ? ' checked' : ''}> ২য় পত্রের কোর্স</label></div>`
+    box.innerHTML = `<div class="dd-items${mode === 'hm' ? ' dd-hm' : ''}"><b>🛒 প্রোডাক্ট</b>
+      ${mode === 'hm' ? hmHtml()
     : `${rows.map((r, i) => `<div class="dd-row"><select class="input" data-ip="${i}" style="flex:1;min-width:0"><option value="">— প্রোডাক্ট বাছুন —</option>${sorted.map((p) => `<option value="${esc(p.id)}"${p.id === r.id ? ' selected' : ''}>${esc(p.title || p.id)} — ${fmtTk(p.price || 0)}</option>`).join('')}</select>
         <input class="input" data-iq="${i}" inputmode="numeric" value="${r.qty}" style="width:56px" title="কয়টি"><button type="button" class="od-ib" data-ix="${i}" title="বাদ দিন">✕</button></div>`).join('')}
         <button type="button" class="btn small ghost" id="ddAdd">➕ প্রোডাক্ট যোগ করুন</button>`}
       ${warn ? `<p class="small bad-text">${esc(warn)}</p>` : ''}
-      <div class="dd-lines">${items.map((it) => `<div class="txrow"><span>${esc(it.title)} × ${toBn(it.qty)}</span><b>${it.price ? fmtTk(it.price * it.qty) : 'ফ্রি'}</b></div>`).join('') || '<p class="small bad-text">কোনো প্রোডাক্ট নেই</p>'}
+      <div class="dd-lines"><small class="muted">অর্ডারে যা থাকবে</small>${items.map((it) => `<div class="txrow"><span>${/^gift-/.test(it.id) ? '🎁 ' : ''}${esc(it.title)} × ${toBn(it.qty)}</span><b>${it.price ? fmtTk(it.price * it.qty) : 'ফ্রি'}</b></div>`).join('') || '<p class="small bad-text">কোনো প্রোডাক্ট নেই</p>'}
         <div class="txrow"><span>উপমোট</span><b>${fmtTk(sub())}</b></div></div>
-      ${linesFor && mode === 'free' && hmStateOf(rows.map((r) => r.id).filter(Boolean)) ? '<button type="button" class="btn small ghost" id="ddHm">📘 ভার্সন-বই-কোর্স দিয়ে বাছুন</button>' : ''}
+      ${hm && mode === 'free' && hmStateOf(rows.map((r) => r.id).filter(Boolean)) ? '<button type="button" class="btn small ghost" id="ddHm">📘 অফার পাতার মতো বাছুন</button>' : ''}
       ${mode === 'hm' ? '<button type="button" class="btn small ghost" id="ddFree">অন্য প্রোডাক্ট (পুরো তালিকা)</button>' : ''}</div>`;
     const go = (f) => () => { f(); if (mode === 'hm') fromHm(); else fromRows(); draw(); onChange(); };
-    $$('[data-hs]', box).forEach((b) => b.onclick = go(() => { hst[b.dataset.hs] = b.dataset.hv; }));
-    $$('[data-hb]', box).forEach((s) => s.onchange = go(() => { hst[s.dataset.hb] = s.value; }));
-    $$('[data-hc]', box).forEach((c) => c.onchange = go(() => { hst[c.dataset.hc] = c.checked; }));
+    $$('[data-ver]', box).forEach((b) => b.onclick = go(() => { hst.ver = b.dataset.ver; }));
+    $$('[data-tab]', box).forEach((b) => b.onclick = () => { tab = b.dataset.tab; draw(); });
+    $$('[data-clear]', box).forEach((b) => b.onclick = go(() => { if (b.dataset.clear === 'course') { hst.c1 = false; hst.c2 = false; } else hst[b.dataset.clear] = 'none'; }));
+    // a card pressed: the same choice as on the offer page
+    $$('.hmo-opt', box).forEach((b) => b.onclick = go(() => {
+      const [grp, k] = b.dataset.k.split(':');
+      if (grp === 'combo') Object.assign(hst, k === 'mains' ? { p1: 'main', p2: 'main' } : { p1: 'both', p2: 'both', c1: k === 'all', c2: k === 'all' });
+      else if (grp === 'course') Object.assign(hst, { c1: k === 'p1' || k === 'both', c2: k === 'p2' || k === 'both' });
+      else hst[grp] = hst[grp] === k ? 'none' : k;
+    }));
     $$('[data-ip]', box).forEach((s) => s.onchange = go(() => { rows[+s.dataset.ip].id = s.value; }));
     $$('[data-iq]', box).forEach((q) => q.onchange = go(() => { rows[+q.dataset.iq].qty = Math.min(99, Number(q.value.replace(/[^\d]/g, '')) || 1); }));
     $$('[data-ix]', box).forEach((x) => x.onclick = go(() => { rows.splice(+x.dataset.ix, 1); }));
@@ -303,7 +341,7 @@ function itemsEditor(box, rec, prods, linesFor, onChange) {
   draw();
   return { get items() { return items; }, sub, get ok() { return !warn && items.length > 0; } };
 }
-function detailsWindow(rec, { col, id, fields, head, info, onDone, prods, linesFor }) {
+function detailsWindow(rec, { col, id, fields, head, info, onDone, prods, hm }) {
   const cur = (k) => (k === 'price' ? (rec.price ?? rec.value ?? '') : (rec[k] ?? ''));
   const inp = (k, t, max) => (t === 'area' ? `<textarea class="input" data-dk="${k}" rows="3" maxlength="${max}">${esc(cur(k))}</textarea>`
     : `<input class="input" data-dk="${k}" ${t === 'num' ? 'inputmode="numeric"' : t === 'tel' ? 'inputmode="tel"' : ''} maxlength="${max}" value="${esc(cur(k))}">`);
@@ -316,7 +354,7 @@ function detailsWindow(rec, { col, id, fields, head, info, onDone, prods, linesF
     <span style="display:flex;gap:8px"><button class="btn ghost" id="ddNo">বাতিল</button><button class="btn ok" id="ddSave" disabled>সেভ করুন</button></span></div>`, { locked: true });
   // a new choice of products puts the new price in "মোট দাম" (delivery and discounts as they were); it can still be typed over
   const fees = (rec.delivery || 0) - (rec.discount || 0) - (rec.onlineOff || 0);
-  const ed = prods ? itemsEditor($('#ddIt', md.el), rec, prods, linesFor, () => {
+  const ed = prods ? itemsEditor($('#ddIt', md.el), rec, prods, hm, () => {
     const t = $('[data-dk="total"]', md.el); if (t && ed.ok) t.value = String(Math.max(0, ed.sub() + fees));
     md.el.dispatchEvent(new Event('input'));
   }) : null;
@@ -705,8 +743,8 @@ export async function renderShopAdmin(v) {
       <div class="txrow"><span>ডেলিভারি চার্জ</span><b>${o.delivery ? fmtTk(o.delivery) : 'ফ্রি'}</b></div>
       ${o.discount ? `<div class="txrow"><span>ছাড়</span><b>− ${fmtTk(o.discount)}</b></div>` : ''}${o.onlineOff ? `<div class="txrow"><span>অনলাইন পেমেন্টের ছাড়</span><b>− ${fmtTk(o.onlineOff)}</b></div>` : ''}
       ${o.src ? `<p class="small muted">ল্যান্ডিং: ${esc(lpName(o.src) || o.src)}</p>` : ''}${o.cid ? '<p class="small bad-text">এটা কুরিয়ারে চলে গেছে — এখানে বদলালে কুরিয়ারের কাছে বদলাবে না, ওদের প্যানেলেও বদলে নিন।</p>' : ''}`;
-    const { linesFor } = await import('./hm-offer.js').catch(() => ({}));
-    detailsWindow(o, { col, id: o.id, fields: ORD_F, head: 'অর্ডারের বিস্তারিত', info, prods: prodList, linesFor, onDone: (p) => {
+    const hm = await import('./hm-offer.js').catch(() => null);
+    detailsWindow(o, { col, id: o.id, fields: ORD_F, head: 'অর্ডারের বিস্তারিত', info, prods: prodList, hm: hm && hm.HM_PICK ? hm : null, onDone: (p) => {
       const t = {}; if ('total' in p) t.total = p.total; if (p.title) t.title = p.title; if (p.phone) t.p2 = String(p.phone).slice(-2);
       if (Object.keys(t).length) syncTrack(o, t);
       renderShopAdmin(v);

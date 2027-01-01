@@ -707,3 +707,6 @@ export function renderHmReturn() {
   </div>`;
 }
 
+
+// the offer's choice pieces, for the admin's order editor (the same cards as on this page)
+export const HM_PICK = { BOOK, ALL_SET, MAINS, COURSE, WITH, PICK, nVids, vid };
