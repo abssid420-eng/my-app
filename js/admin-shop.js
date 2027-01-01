@@ -601,7 +601,7 @@ export async function renderShopAdmin(v) {
       md.close(); renderShopAdmin(v);
     });
   });
-  $('[data-odet]', sv).forEach((b) => b.onclick = async () => {
+  $$('[data-odet]', sv).forEach((b) => b.onclick = async () => {
     const o0 = byId(b.dataset.odet); if (!o0) return;
     const col = o0._col || 'orders';
     const o = { ...o0, ...(await S().getOne(col, o0.id).catch(() => ({}))), id: o0.id, _col: col };
@@ -616,14 +616,14 @@ export async function renderShopAdmin(v) {
       renderShopAdmin(v);
     } });
   });
-  $('[data-ldet]', sv).forEach((b) => b.onclick = async () => {
+  $$('[data-ldet]', sv).forEach((b) => b.onclick = async () => {
     const l0 = leads.find((x) => x.phone === b.dataset.ldet); if (!l0) return;
     const l = { ...l0, ...(await S().getOne('leads', l0.phone).catch(() => ({}))) };
     const info = `<p class="small muted">🕒 ${fmtAt(l.at)} · 📞 <a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>${l.src ? ` · ${esc(lpName(l.src) || l.src)}` : ''}${LSTUCK[l.stuck] ? ` · <span class="bad-text">⛔ ${LSTUCK[l.stuck]}</span>` : ''}</p>
       <p class="small muted">এখানে দাম বদলালে "কুরিয়ারে পাঠান" চাপলে অর্ডার এই দামেই হবে।</p>`;
     detailsWindow(l, { col: 'leads', id: l.phone, fields: LEAD_F, head: 'নম্বরের বিস্তারিত', info, onDone: () => renderShopAdmin(v) });
   });
-  $('[data-lna]', sv).forEach((b) => b.onclick = once(b, async () => { await S().setOne('leads', b.dataset.lna, { st: 'na', stAt: Date.now() }); toast('লেখা হলো — পরে আবার চেষ্টা করুন', 'ok'); renderShopAdmin(v); }));
+  $$('[data-lna]', sv).forEach((b) => b.onclick = once(b, async () => { await S().setOne('leads', b.dataset.lna, { st: 'na', stAt: Date.now() }); toast('লেখা হলো — পরে আবার চেষ্টা করুন', 'ok'); renderShopAdmin(v); }));
   $$('[data-lx]', sv).forEach((b) => b.onclick = once(b, async () => { if (!(await confirmBox('নিশ্চিত? কিনবে না বলে নামটা তালিকা থেকে সরিয়ে রিসাইকেল বিনে রাখা হবে (৩০ দিন, চাইলে ফিরিয়ে আনা যাবে)।', 'হ্যাঁ, সরান'))) return; await S().setOne('leads', b.dataset.lx, { st: 'no', stAt: Date.now(), done: true }); toast('সরানো হলো', 'ok'); renderShopAdmin(v); }));
   $$('[data-cf]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.cf); await S().setOne(o._col || 'orders', o.id, { confirmed: true, confirmedBy: C.adminName(), confirmedAt: Date.now() }); toast('নিশ্চিত — এখন কুরিয়ারে পাঠাতে পারেন', 'ok'); renderShopAdmin(v); }));
   $$('[data-nc]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.nc); await S().setOne(o._col || 'orders', o.id, { calls: (o.calls || 0) + 1, lastCall: Date.now() }); toast('লেখা হলো — পরে আবার চেষ্টা করুন', 'ok'); renderShopAdmin(v); }));
