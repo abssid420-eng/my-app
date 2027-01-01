@@ -29,8 +29,12 @@ try {
   (function wait() { if (document.querySelector('.hmo [data-k]') || Date.now() - t0 > 8000) document.head.appendChild(l); else setTimeout(wait, 250); })();
 })();
 
-// the styles that the first screen does not use (games, classroom, dashboard) load without holding it up
-document.querySelectorAll('link[data-late]').forEach(function (l) { l.media = 'all'; });
+// the styles that the first screen does not use (games, classroom, dashboard) are asked for only once the page
+// has loaded (or after 4 s), so on a slow connection they do not take the bandwidth the first screen needs
+(function () {
+  var late = function () { document.querySelectorAll('link[data-late-href]').forEach(function (l) { if (!l.getAttribute('href')) l.href = l.getAttribute('data-late-href'); }); };
+  if (document.readyState === 'complete') late(); else { addEventListener('load', late); setTimeout(late, 4000); }
+})();
 
 // A loading card with a percentage (logo, bar, "লোড হচ্ছে ৪৫%"), shown over the page only if the first
 // screen takes more than 0.4 s; the page's own text stays underneath for search engines.
