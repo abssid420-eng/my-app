@@ -165,6 +165,7 @@ exports.payReturn = onRequest({ region: REGION, maxInstances: 3 }, async (req, r
 // Paying for a book order straight through the gateway (also without an account): the wallet is not
 // touched. The amount is the order's own total, which the database rules checked when it was made.
 exports.startOrderPay = onCall({ region: REGION, maxInstances: 3 }, async (req) => {
+  if (req.data && req.data.code) return trackPay(req);
   const col = String((req.data && req.data.col) || '');
   const orderId = String((req.data && req.data.id) || '');
   if (!['orders', 'guestOrders'].includes(col) || !/^[\w-]{5,60}$/.test(orderId)) throw new HttpsError('invalid-argument', 'অর্ডার পাওয়া যায়নি।');
@@ -220,7 +221,8 @@ async function settleOrder(db, ref, id, v, cfg = {}) {
 // The buyer's own way out when an online payment did not go through (the order-track page, no account
 // needed): the order number and the number's last 2 digits find the order; it can then be paid again, or
 // taken as cash on delivery (the online discount goes back on the price, just as when the shop switches it).
-exports.trackPay = onCall({ region: REGION, maxInstances: 3 }, async (req) => {
+// (reached through startOrderPay with { code, p2, act }, so it needs no function of its own)
+async function trackPay(req) {
   const code = String((req.data && req.data.code) || '').toUpperCase();
   const p2 = String((req.data && req.data.p2) || '');
   const act = String((req.data && req.data.act) || 'info');
@@ -240,4 +242,4 @@ exports.trackPay = onCall({ region: REGION, maxInstances: 3 }, async (req) => {
   await ref.update({ payment: 'cod', total, onlineOff: 0, trx: '', payFrom: '', toCodBy: 'ক্রেতা নিজে (ট্র্যাক পাতা)', toCodAt: Date.now(), toCodFrom: Number(o.total) || 0 });
   await db.doc(`track/${code}`).update({ total });
   return { ok: true, total };
-});
+}

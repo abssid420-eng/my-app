@@ -106,7 +106,7 @@ export function renderTrack(code0) {
     if (at >= 0) payWays(code, p2);
   };
   // chose online payment but the money never came: pay again, or take it as cash on delivery
-  const payWays = (code, p2) => C().S.otpCall('trackPay', { code, p2, act: 'info' }).then((r) => {
+  const payWays = (code, p2) => C().S.otpCall('startOrderPay', { code, p2, act: 'info' }).then((r) => {
     const out = $('#tkOut'); if (!r || !r.unpaid || !out) return;
     const box = document.createElement('div'); box.className = 'card trk-pay';
     box.innerHTML = `<h3>💳 <span>অনলাইন পেমেন্ট হয়নি</span></h3><p class="small muted">টাকা না এলে অর্ডার পাঠানো যায় না। যেকোনো একটা বেছে নাও:</p>
@@ -114,11 +114,11 @@ export function renderTrack(code0) {
       ${r.codTotal > r.total ? `<p class="small muted"><span>ক্যাশ অন ডেলিভারিতে অনলাইন পেমেন্টের ছাড় থাকে না:</span> <b>${fmtTk(r.codTotal - r.total)}</b></p>` : ''}`;
     out.appendChild(box);
     $('#tkAgain').onclick = once($('#tkAgain'), async () => {
-      try { const x = await C().S.otpCall('trackPay', { code, p2, act: 'pay' }); an.hit('trk_payagain', { always: true }); location.href = await C().S.startOrderPay('guestOrders', x.id); } catch (e) { toast(e.message, 'bad'); }
+      try { const x = await C().S.otpCall('startOrderPay', { code, p2, act: 'pay' }); an.hit('trk_payagain', { always: true }); location.href = await C().S.startOrderPay('guestOrders', x.id); } catch (e) { toast(e.message, 'bad'); }
     });
     $('#tkCod').onclick = once($('#tkCod'), async () => {
       if (!(await confirmBox(`অর্ডারটা ক্যাশ অন ডেলিভারি হবে। বই হাতে পেয়ে <b>${fmtTk(r.codTotal)}</b> দেবে। ঠিক আছে?`, 'হ্যাঁ, ক্যাশ অন ডেলিভারি'))) return;
-      try { await C().S.otpCall('trackPay', { code, p2, act: 'cod' }); an.hit('trk_tocod', { always: true }); toast('ঠিক আছে, ক্যাশ অন ডেলিভারি করা হয়েছে। আমরা ফোন করে নিশ্চিত করব।', 'ok'); go(); } catch (e) { toast(e.message, 'bad'); }
+      try { await C().S.otpCall('startOrderPay', { code, p2, act: 'cod' }); an.hit('trk_tocod', { always: true }); toast('ঠিক আছে, ক্যাশ অন ডেলিভারি করা হয়েছে। আমরা ফোন করে নিশ্চিত করব।', 'ok'); go(); } catch (e) { toast(e.message, 'bad'); }
     });
   }).catch(() => { /* the order is still shown */ });
   $('#tkGo').onclick = go;
