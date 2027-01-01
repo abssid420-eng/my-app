@@ -236,7 +236,7 @@ function detailsWindow(rec, { col, id, fields, head, info, onDone }) {
   const cur = (k) => (k === 'price' ? (rec.price ?? rec.value ?? '') : (rec[k] ?? ''));
   const inp = (k, t, max) => (t === 'area' ? `<textarea class="input" data-dk="${k}" rows="3" maxlength="${max}">${esc(cur(k))}</textarea>`
     : `<input class="input" data-dk="${k}" ${t === 'num' ? 'inputmode="numeric"' : t === 'tel' ? 'inputmode="tel"' : ''} maxlength="${max}" value="${esc(cur(k))}">`);
-  const oldTxt = rec.orig ? fields.filter(([k]) => String(rec.orig[k] ?? '') !== String(cur(k))).map(([k, n]) => `${n}: <s>${esc(rec.orig[k] ?? (k === 'price' ? rec.value ?? '' : '') ?? '')}</s>`).join(' · ') : '';
+  const oldTxt = rec.orig ? fields.filter(([k]) => String(rec.orig[k] ?? '') !== String(cur(k))).map(([k, n]) => `${n}: <s>${esc(String(rec.orig[k] ?? (k === 'price' ? rec.value || '' : '')) || 'ছিল না')}</s>`).join(' · ') : '';
   const md = modal(`<h2>📋 ${head}</h2>${info}
     ${fields.map(([k, n, t, max]) => `<label class="field"><span>${n}</span>${inp(k, t, max)}</label>`).join('')}
     ${rec.orig ? `<p class="small muted">✏️ ${esc(rec.editedBy || '')} ${fmtAt(rec.editedAt)}-এ বদলেছেন${oldTxt ? ` · আগে ছিল — ${oldTxt}` : ''}</p>` : ''}
