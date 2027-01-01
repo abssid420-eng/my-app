@@ -392,8 +392,9 @@ export async function renderShopAdmin(v) {
   // the same number with more than one running order: each of them is marked, so a repeat is seen before it is sent twice
   const dupN = {}; open.forEach((o) => { const k = pkey(o.phone); if (k) dupN[k] = (dupN[k] || 0) + 1; });
   const dupChip = (o) => (open.includes(o) && dupN[pkey(o.phone)] > 1 ? ` <span class="chip bad" title="একই নম্বরে চলমান অর্ডার">🔁 রিপিট অর্ডার · এই নম্বরে ${toBn(dupN[pkey(o.phone)])}টি</span>` : '');
-  // new or old customer: an earlier order from the same number that was not cancelled
-  const custChip = (o) => { const k = pkey(o.phone); const before = k ? list.filter((x) => x !== o && pkey(x.phone) === k && (x.createdAt || 0) < (o.createdAt || 0) && !['cancelled', 'returned'].includes(x.status)).length : 0;
+  // new or old customer: an order from the same number more than a day before, not cancelled (an order
+  // placed twice in a few minutes is a repeat, not an old customer)
+  const custChip = (o) => { const k = pkey(o.phone); const before = k ? list.filter((x) => x !== o && pkey(x.phone) === k && (x.createdAt || 0) < (o.createdAt || 0) - 864e5 && !['cancelled', 'returned'].includes(x.status)).length : 0;
     return before ? ` <span class="chip" title="এই নম্বরে আগের অর্ডার">⭐ পুরোনো কাস্টমার · আগে ${toBn(before)}টি অর্ডার</span>` : ' <span class="chip ok">🆕 নতুন কাস্টমার</span>'; };
   const sf = cour && cour.sfKey && cour.sfSecret ? cour : null;
   const rx = rxConfig(cour);
