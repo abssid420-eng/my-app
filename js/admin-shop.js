@@ -578,7 +578,7 @@ export async function renderShopAdmin(v) {
   const payChip = (o) => `<span class="chip ${o.payment === 'wallet' ? 'ok' : 'warn'}">${o.payment === 'wallet' ? 'ওয়ালেটে পেইড' : o.payment === 'advance' ? (o.advOk ? 'অ্যাডভান্স পাওয়া গেছে' : `অ্যাডভান্স চেক বাকি · TrxID ${esc(o.trx || '')} · ${esc(o.payFrom || '')}`) : 'ক্যাশ অন ডেলিভারি'}</span>`;
   const fcSpot = (o) => `<span class="fc" data-fc="${pkey(o.phone)}" data-fcn="${esc(o.name)}" data-fcp="${esc(o.phone)}"></span>`;
   sv.innerHTML = `
-    <div class="od-search"><input class="input" id="odQ" type="search" inputmode="search" autocomplete="off" placeholder="🔎 মোবাইল নম্বর দিয়ে অর্ডার খুঁজুন (নাম বা কোডও চলবে)"><button type="button" class="btn small ghost" id="odQx" hidden>✕ মুছুন</button><p class="small" id="odQr" hidden></p></div>
+    <div class="od-search"><input class="input" id="odQ" type="search" inputmode="search" autocomplete="off" placeholder="🔎 মোবাইল নম্বর দিয়ে অর্ডার খুঁজুন (নাম বা কোডও চলবে)"><button type="button" class="btn small ghost" id="odQx" style="display:none">✕ মুছুন</button><p class="small" id="odQr" hidden></p></div>
     <div class="od-kpis">
       <div class="od-kpi ${calls.length ? 'hot' : ''}"><span>📞</span><b>${toBn(calls.length)}</b><small>ফোনে নিশ্চিত বাকি${leads.length ? ` · আরও ${toBn(leads.length)} জন অর্ডার দেয়নি` : ''}</small></div>
       <div class="od-kpi ${toSend.length ? 'go' : ''}"><span>📦</span><b>${toBn(toSend.length)}</b><small>কুরিয়ারে পাঠানো বাকি</small></div>
@@ -652,7 +652,7 @@ export async function renderShopAdmin(v) {
     const rowsOf = () => $$('.od-calls .od-call, .od-card', sv);
     const run = () => {
       const q = $('#odQ', sv).value.trim();
-      $('#odQx', sv).hidden = !q;
+      $('#odQx', sv).style.display = q ? '' : 'none';
       if ($('#odFind', sv)) $('#odFind', sv).value = '';
       $$('.od-tabs [data-of]', sv).forEach((x, i) => x.classList.toggle('on', i === 0));
       let n = 0;
