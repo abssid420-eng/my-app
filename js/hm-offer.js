@@ -12,7 +12,7 @@ import { feeFor, promoOf, clickOf } from './coupon.js';
 import { inApp } from './playapp.js';
 // the order code (and the shop it needs) comes after the page shows, so the ad's visitor sees the offer first
 const BS = () => import('./bookshop.js');
-import { watchLead, LEAD_NOTE } from './leads.js';
+import { watchLead, sendLead, LEAD_NOTE } from './leads.js';
 import * as pixel from './pixel.js';
 import * as an from './analytics.js';
 import { featured, testimonialsHtml, wireTestimonials } from './testimonials.js';
@@ -518,9 +518,9 @@ export async function renderHmOffer() {
     // the name and number go to the admin's call list with the reason, so the caller knows what went wrong
     const stuck = (why) => {
       const phone = normalizePhone($('#hp').value); const name = $('#hn').value.trim();
-      if (!X.S || !phone || name.length < 2) return;
+      if (!X.S || !phone) return;
       const addr = $('#ha').value.trim().slice(0, 300); const dist = $('#hd').value.trim().slice(0, 60);
-      X.S.setOne('leads', phone, { name: name.slice(0, 80), phone, title: (lines.map((id) => (P[id] ? P[id].title : id)).join(', ') || 'উচ্চতর গণিত কম্বাইন্ড বুক (কিছু বাছেনি)').slice(0, 160), value: Math.max(0, Math.round(sub || 0)), src: 'hm-offer', at: Date.now(), stuck: why, ...(addr ? { addr } : {}), ...(dist ? { dist } : {}) }, true).catch(() => {});
+      sendLead(X.S, { name: name.slice(0, 80), phone, title: (lines.map((id) => (P[id] ? P[id].title : id)).join(', ') || 'উচ্চতর গণিত কম্বাইন্ড বুক (কিছু বাছেনি)').slice(0, 160), value: Math.max(0, Math.round(sub || 0)), src: 'hm-offer', at: Date.now(), stuck: why, ...(addr ? { addr } : {}), ...(dist ? { dist } : {}) });
     };
     $('#hGo').onclick = once($('#hGo'), async () => {
       an.hit('hmx_try', { always: true });
@@ -534,7 +534,7 @@ export async function renderHmOffer() {
       const bs = await BS();
       const done = await bs.placeGuestOrder({ ...f, items, fee: total().fee, payment, ...(payment === 'advance' ? { trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), src: 'hm-offer', distOptional: true, ...(promo && promoOf(promo.c, sub, '').ok ? { coupon: promo.code, discount: total().pd, pgift: promo.c.pgift || '' } : {}) });
       if (done && done.pgift) done.pgiftShow = promoGift();
-      if (!done) { stuck('save'); an.hit('hmx_err_save', { always: true }); return; }
+      if (!done) { const form = !f.name || f.address.length < 8; stuck(form ? 'form' : 'save'); an.hit(form ? 'hmx_err_form' : 'hmx_err_save', { always: true }); return; }
       if (window.__hmStaffLead && window.__hmStaffLead === f.phone) {
         await Promise.all([
           X.S.setOne('guestOrders', done.id, { confirmed: true, confirmedBy: 'ফোনে (নম্বর দেওয়া তালিকা থেকে)', confirmedAt: Date.now() }).catch(() => {}),

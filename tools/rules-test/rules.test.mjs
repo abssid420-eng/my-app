@@ -379,6 +379,8 @@ await t('a student cannot make a promo code', () => assertFails(setDoc(doc(stude
 await seed();
 await t('a visitor leaves a number with why the order stopped', () => assertSucceeds(setDoc(doc(guest(), 'leads/01700000001'), { ...{ name: 'Test Student', phone: '01700000001', title: 'সেট', value: 2499, src: 'hm-offer', at: 1 }, stuck: 'agree' })));
 await t('the reason is only one of the known ones', () => assertFails(setDoc(doc(guest(), 'leads/01700000001'), { ...{ name: 'Test Student', phone: '01700000001', title: 'সেট', value: 2499, src: 'hm-offer', at: 1 }, stuck: 'anything long and made up' })));
+await t('a number without a name is kept too', () => assertSucceeds(setDoc(doc(guest(), 'leads/01700000001'), { name: '', phone: '01700000001', title: 'সেট', value: 2499, src: 'hm-offer', at: 1 })));
+await t('the name or address left out is a known reason', () => assertSucceeds(setDoc(doc(guest(), 'leads/01700000001'), { name: 'Test Student', phone: '01700000001', title: 'সেট', value: 2499, src: 'hm-offer', at: 1, stuck: 'form' })));
 await t('a visitor still cannot read the call list', () => assertFails(getDoc(doc(guest(), 'leads/01700000001'))));
 
 // ---- a course bought in the app: its second buyer, an influencer's code on it, and the note of the sale ----

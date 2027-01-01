@@ -221,6 +221,8 @@ async function sfCall(k, path, body) {
 let confirmOn = true;
 // chose online payment, but the money never came
 const unpaidOnline = (o) => o.payment === 'advance' && !o.advOk;
+// why the order button did not go through, as the offer page reports it
+const LSTUCK = { empty: 'কিছু বাছেনি', agree: 'শর্তে টিক দেয়নি', save: 'অর্ডার সেভ হয়নি', form: 'নাম বা পুরো ঠিকানা দেয়নি' };
 const needsCall = (o) => o.status === 'new' && !o.confirmed && o.payment !== 'wallet' && !(o.payment === 'advance' && o.advOk);
 export const CANCEL_REASONS = { nocall: 'ফোন ধরেনি', fake: 'ভুয়া/মজা করে অর্ডার', price: 'দাম বেশি মনে হয়েছে', late: 'দেরি হয়েছে', mind: 'মত বদলেছে', wrong: 'ভুল বই/ঠিকানা', dup: 'একই অর্ডার দুবার', stock: 'স্টক নেই', other: 'অন্য কারণ' };
 function askCancel(o) {
@@ -401,7 +403,7 @@ export async function renderShopAdmin(v) {
     ${leads.length ? `<section class="od-panel od-calls od-leads"><div class="od-ph"><h3>📝 নম্বর দিয়েছে, অর্ডার দেয়নি <em>${toBn(leads.length)}</em></h3></div>
       <p class="od-hint">অফার পাতার ফর্মে নাম-নম্বর লিখেছে কিন্তু অর্ডার চাপেনি। ফোন করুন; রাজি হলে <b>কুরিয়ারে পাঠান</b> চাপুন — ঠিকানা আর দাম একবার দেখে নিলেই অর্ডার তৈরি হয়ে সরাসরি Steadfast-এ চলে যাবে।</p>
       ${leads.map((l) => `<div class="od-call"><i class="od-av">${initial(l.name)}</i>
-        <div class="od-who"><b>${esc(l.name || '—')}</b><span><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a> ${fcSpot(l)}${l.dist ? ` · ${esc(l.dist)}` : ''}</span><small>${esc(l.title || '')}${l.value ? ` · <b>${fmtTk(l.value)}</b>` : ''} · ${fmtDate(l.at)}${LST[l.st] ? ` · <span class="bad-text">${LST[l.st]}</span>` : ''}</small>${l.addr ? `<small>📍 ${esc(l.addr)}</small>` : ''}</div>
+        <div class="od-who"><b>${esc(l.name || 'নাম দেয়নি')}</b><span><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a> ${fcSpot(l)}${l.dist ? ` · ${esc(l.dist)}` : ''}</span><small>${esc(l.title || '')}${l.value ? ` · <b>${fmtTk(l.value)}</b>` : ''} · ${fmtDate(l.at)}${LST[l.st] ? ` · <span class="bad-text">${LST[l.st]}</span>` : ''}${LSTUCK[l.stuck] ? ` · <span class="bad-text">⛔ অর্ডার চেপেছিল: ${LSTUCK[l.stuck]}</span>` : ''}</small>${l.addr ? `<small>📍 ${esc(l.addr)}</small>` : ''}</div>
         <div class="od-acts"><a class="od-ib" href="tel:${esc(l.phone)}" title="ফোন">📞</a><a class="od-ib" target="_blank" rel="noopener" title="WhatsApp" href="https://wa.me/88${esc(l.phone)}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। আপনি "${l.title || 'আমাদের বই'}" নিতে চেয়েছিলেন — অর্ডারটা কি করে দেব?`)}">🟢</a>${sf && leadItems(l) ? `<button class="btn small ok" data-lsf="${esc(l.phone)}">${ic('send')} কুরিয়ারে পাঠান</button>` : (l.src || '') === 'hm-offer' ? `<a class="btn small ok" target="_blank" rel="noopener" data-lo="1" href="/hm?lead=${esc(l.phone)}">📦 অর্ডার বানান</a>` : ''}<button class="btn small ghost" data-lna="${esc(l.phone)}">ধরেনি</button><button class="od-ib bad" data-lx="${esc(l.phone)}" title="কিনবে না — তালিকা থেকে সরান">✕</button></div></div>`).join('')}</section>` : ''}
     ${(() => {
       if (packOnly) return '';
@@ -416,7 +418,7 @@ export async function renderShopAdmin(v) {
           <div class="od-who"><b>${esc(o.name || '—')}</b><span><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> · অর্ডার</span><small>${esc(o.title || '')} · <b>${fmtTk(o.total)}</b> · বাতিল ${fmtDate(o.cancelledAt || o.updatedAt)}${o.cancelReason ? ` · <span class="bad-text">${esc(CANCEL_REASONS[o.cancelReason] || o.cancelReason)}</span>` : ''}${o.cancelledBy ? ` · ${esc(o.cancelledBy)}` : ''}</small></div>
           <div class="od-acts">${o.payment === 'wallet' ? '<span class="small muted">ওয়ালেটে টাকা ফেরত গেছে — ফেরানো যায় না</span>' : `<button class="btn small" data-ub="${esc(o.id)}">↩ ফিরিয়ে আনুন</button>`}</div></div>`).join('')}
         ${goneL.map((l) => `<div class="od-call"><i class="od-av">${initial(l.name)}</i>
-          <div class="od-who"><b>${esc(l.name || '—')}</b><span><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a> · অর্ডার দেয়নি</span><small>${esc(l.title || '')} · সরানো ${fmtDate(l.stAt)}</small></div>
+          <div class="od-who"><b>${esc(l.name || 'নাম দেয়নি')}</b><span><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a> · অর্ডার দেয়নি</span><small>${esc(l.title || '')} · সরানো ${fmtDate(l.stAt)}</small></div>
           <div class="od-acts"><button class="btn small" data-ul="${esc(l.phone)}">↩ ফিরিয়ে আনুন</button></div></div>`).join('')}
       </details>`;
     })()}
