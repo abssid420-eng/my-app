@@ -7,7 +7,7 @@ const { getFirestore } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 
 const OPTS = { region: 'asia-south1', maxInstances: 3 };
-const API = 'https://bulksmsbd.net/api';
+const { NAME, gateways, sendSms, balances, checkKey } = require('./smsgw');
 const LIFE = 5 * 60000;   // a code works for 5 minutes
 const GAP = 60000;        // one SMS a minute to the same number
 const PER_NUMBER = 20;    // and at most 20 messages a day, payment messages included
@@ -39,9 +39,9 @@ async function studentOf(db, phone) {
   return d.uid;
 }
 async function keys(db) {
-  const k = (await db.doc('serverSecrets/bulksms').get()).data();
-  if (!k || !k.apiKey || !k.senderId) throw new HttpsError('failed-precondition', 'SMS ব্যবস্থা এখনো চালু হয়নি।');
-  return k;
+  const g = await gateways(db);
+  if (!g.list.length) throw new HttpsError('failed-precondition', 'SMS ব্যবস্থা এখনো চালু হয়নি।');
+  return g.bulk; // the OTP texts live here
 }
 
 async function mineOnly(db, req, phone) {
@@ -102,14 +102,11 @@ exports.sendOtp = onCall(OPTS, async (req) => {
     t.set(total, { n: all + 1 });
     t.set(msgs, { n: m.n || 0, to: { ...(m.to || {}), [phone]: mine + 1 } });
   });
-  const body = new URLSearchParams({ api_key: k.apiKey, type: 'text', number: `88${phone}`, senderid: k.senderId, message: String((req.data.signup ? k.msgSignup : k.msgReset) || DEFAULT_MSG.reset).split('{code}').join(code) });
-  const out = await fetch(`${API}/smsapi`, { method: 'POST', body }).then((r) => r.json()).catch(() => ({}));
+  const text = String((req.data.signup ? k.msgSignup : k.msgReset) || DEFAULT_MSG.reset);
+  const out = await sendSms(db, phone, text.split('{code}').join(code));
   // the log keeps the message with its code hidden
-  await logSms(db, phone, req.data.signup ? 'signup' : 'reset', Number(out.response_code) === 202, '', String((req.data.signup ? k.msgSignup : k.msgReset) || DEFAULT_MSG.reset).split('{code}').join('••••'), Number(out.response_code) === 202 ? {} : { code: String(out.response_code || 'net'), err: String(out.error_message || 'no answer').slice(0, 120) });
-  if (Number(out.response_code) !== 202) {
-    console.error('SMS failed', out.response_code, out.error_message);
-    throw new HttpsError('unavailable', 'কোড পাঠানো গেল না। একটু পরে চেষ্টা করো।');
-  }
+  await logSms(db, phone, req.data.signup ? 'signup' : 'reset', out.ok, '', text.split('{code}').join('••••'), out.ok ? { gw: out.gw } : { code: String(out.code), err: out.err });
+  if (!out.ok) throw new HttpsError('unavailable', 'কোড পাঠানো গেল না। একটু পরে চেষ্টা করো।');
   return { ok: true };
 });
 
@@ -129,31 +126,36 @@ exports.resetWithOtp = onCall(OPTS, async (req) => {
 });
 
 // the owner saves the API key and sender ID (the key is never sent back)
-exports.smsKeys = onCall({ region: 'asia-south1', maxInstances: 1 }, async (req) => {
+exports.smsKeys = onCall({ region: 'asia-south1', maxInstances: 1, timeoutSeconds: 60 }, async (req) => {
   const uid = req.auth && req.auth.uid;
   const db = getFirestore();
   const me = uid ? await db.doc(`admins/${uid}`).get() : null;
   if (!me || !me.exists || me.data().role === 'teacher') throw new HttpsError('permission-denied', 'শুধু মালিক এটা করতে পারবেন।');
-  const ref = db.doc('serverSecrets/bulksms');
-  const old = (await ref.get()).data() || {};
+  const ref = db.doc('serverSecrets/bulksms'); const aref = db.doc('serverSecrets/alphasms');
+  const old = (await ref.get()).data() || {}; const oldA = (await aref.get()).data() || {};
   const save = req.data && req.data.save;
-  let balance = null;
   if (save) {
-    const k = { apiKey: String(save.apiKey || '').trim() || old.apiKey || '', senderId: String(save.senderId || '').trim(), msgSignup: cleanMsg(save.msgSignup, DEFAULT_MSG.signup), msgReset: cleanMsg(save.msgReset, DEFAULT_MSG.reset) };
-    if (!k.apiKey || !k.senderId || k.apiKey.length > 200 || k.senderId.length > 30) throw new HttpsError('invalid-argument', 'API key আর Sender ID দুটোই দিন।');
-    const out = await fetch(`${API}/getBalanceApi?api_key=${encodeURIComponent(k.apiKey)}`).then((r) => r.json()).catch(() => ({}));
-    if (out.balance === undefined) throw new HttpsError('invalid-argument', `BulkSMSBD মানেনি: ${WHY[out.response_code] || out.error_message || 'API key মিলছে না'}`);
-    balance = out.balance;
+    const newKey = String(save.apiKey || '').trim(); const newA = String(save.alphaKey || '').trim();
+    const k = { apiKey: newKey || old.apiKey || '', senderId: String(save.senderId || '').trim(), msgSignup: cleanMsg(save.msgSignup, DEFAULT_MSG.signup), msgReset: cleanMsg(save.msgReset, DEFAULT_MSG.reset), primary: save.primary === 'alpha' ? 'alpha' : 'bulk' };
+    const ka = { apiKey: newA || oldA.apiKey || '', senderId: String(save.alphaSender || '').trim().slice(0, 30) };
+    if (k.apiKey.length > 200 || k.senderId.length > 30 || ka.apiKey.length > 200) throw new HttpsError('invalid-argument', 'key বা Sender ID বেশি লম্বা।');
+    if (k.apiKey && !k.senderId) throw new HttpsError('invalid-argument', 'BulkSMSBD-র Sender ID দিন।');
+    if (!k.apiKey && !ka.apiKey) throw new HttpsError('invalid-argument', 'অন্তত একটা SMS কোম্পানির API key দিন।');
+    if (k.primary === 'alpha' && !ka.apiKey) k.primary = 'bulk';
+    if (k.primary === 'bulk' && !k.apiKey) k.primary = 'alpha';
+    // a newly typed key is checked before it is kept
+    if (newKey) { const c = await checkKey('bulk', k); if (!c.ok) throw new HttpsError('invalid-argument', `BulkSMSBD মানেনি: ${c.err}`); }
+    if (newA) { const c = await checkKey('alpha', ka); if (!c.ok) throw new HttpsError('invalid-argument', `Alpha SMS মানেনি: ${c.err}`); }
     await ref.set({ ...k, at: Date.now(), by: uid });
+    if (ka.apiKey) await aref.set({ ...ka, at: Date.now(), by: uid });
     await db.doc('config/app').set({ otpOn: !!save.on, otpSignup: !!save.signup, otpLogin: false, txSms: !!save.tx }, { merge: true });
   }
-  if (balance === null && old.apiKey && !save) {
-    const out = await fetch(`${API}/getBalanceApi?api_key=${encodeURIComponent(old.apiKey)}`).then((r) => r.json()).catch(() => ({}));
-    balance = out.balance === undefined ? null : out.balance;
-  }
-  const k = (await ref.get()).data() || {};
+  const k = (await ref.get()).data() || {}; const ka = (await aref.get()).data() || {};
+  const bal = await balances(db);
   const cfg = (await db.doc('config/app').get()).data() || {};
-  return { senderId: k.senderId || '', hasKey: !!k.apiKey, on: !!cfg.otpOn, signup: !!cfg.otpSignup, tx: !!cfg.txSms, balance, msgSignup: k.msgSignup || DEFAULT_MSG.signup, msgReset: k.msgReset || DEFAULT_MSG.reset };
+  const left = [bal.bulk, bal.alpha].filter((x) => typeof x === 'number');
+  return { senderId: k.senderId || '', hasKey: !!(k.apiKey || ka.apiKey), hasBulk: !!k.apiKey, hasAlpha: !!ka.apiKey, alphaSender: ka.senderId || '', primary: bal.primary, on: !!cfg.otpOn, signup: !!cfg.otpSignup, tx: !!cfg.txSms,
+    balance: left.length ? left.reduce((x, y) => x + y, 0) : null, balBulk: bal.bulk ?? null, balAlpha: bal.alpha ?? null, names: NAME, msgSignup: k.msgSignup || DEFAULT_MSG.signup, msgReset: k.msgReset || DEFAULT_MSG.reset };
 });
 
 // the code typed on the sign-up form, before the account is made

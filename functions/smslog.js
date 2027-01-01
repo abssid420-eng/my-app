@@ -52,14 +52,11 @@ const report = onCall({ region: 'asia-south1', maxInstances: 1, timeoutSeconds: 
     const u = (await db.doc(`users/${acc.uid}`).get()).data() || {};
     who[p] = { uid: acc.uid, name: u.name || '' };
   }));
-  // what is left at BulkSMSBD (taka)
-  let balance = null;
-  const k = (await db.doc('serverSecrets/bulksms').get()).data();
-  if (k && k.apiKey) {
-    const out = await fetch(`https://bulksmsbd.net/api/getBalanceApi?api_key=${encodeURIComponent(k.apiKey)}`).then((x) => x.json()).catch(() => ({}));
-    if (out.balance !== undefined && !Number.isNaN(Number(out.balance))) balance = Number(out.balance);
-  }
-  return { days, balance, rows: rows.map((r) => ({ ...r, canResend: canResend(r), uid: (who[r.phone] || {}).uid || '', name: (who[r.phone] || {}).name || r.name || '' })) };
+  // what is left at each SMS company (taka)
+  const bal = await require('./smsgw').balances(db);
+  const left = [bal.bulk, bal.alpha].filter((x) => typeof x === 'number');
+  const balance = left.length ? left.reduce((x, y) => x + y, 0) : null;
+  return { days, balance, balBulk: bal.bulk ?? null, balAlpha: bal.alpha ?? null, hasBulk: bal.bulk !== undefined, hasAlpha: bal.alpha !== undefined, primary: bal.primary, rows: rows.map((r) => ({ ...r, canResend: canResend(r), uid: (who[r.phone] || {}).uid || '', name: (who[r.phone] || {}).name || r.name || '' })) };
 });
 
 module.exports = { logSms, report };

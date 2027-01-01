@@ -21,7 +21,7 @@ export async function renderSmsReport(v, { S, openStudent }) {
   let only = '';
   let q = '';
   let rows = [];
-  let balance = null;
+  let balance = null; let bal = {};
   const resend = async (ids, btn) => {
     if (!ids.length) return;
     if (btn) btn.disabled = true;
@@ -33,7 +33,7 @@ export async function renderSmsReport(v, { S, openStudent }) {
   };
   const load = async () => {
     v.innerHTML = '<div class="spinner"></div>';
-    try { const r = await S.smsReport(days); rows = r.rows; balance = r.balance; draw(); } catch (e) { v.innerHTML = `<div class="card muted">${esc(e.message)}</div>`; }
+    try { const r = await S.smsReport(days); rows = r.rows; balance = r.balance; bal = r; draw(); } catch (e) { v.innerHTML = `<div class="card muted">${esc(e.message)}</div>`; }
   };
   const list = () => rows.filter((r) => (!only || r.purpose === only) && (!q || `${r.phone} ${r.name} ${r.text || ''}`.toLowerCase().includes(q)));
   const drawList = () => {
@@ -41,7 +41,7 @@ export async function renderSmsReport(v, { S, openStudent }) {
     $('#smsList', v).innerHTML = l.length ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>সময়</th><th>কাকে</th><th>কেন · কী লেখা গেছে</th><th>অবস্থা</th></tr></thead><tbody>
       ${l.slice(0, 300).map((r) => `<tr><td>${new Date(r.at).toLocaleString('bn-BD', { dateStyle: 'short', timeStyle: 'short' })}</td>
         <td>${r.uid ? `<button type="button" class="linkbtn" data-st="${esc(r.uid)}">${esc(r.name || 'নাম নেই')}</button>` : esc(r.name || 'অ্যাকাউন্ট নেই')}<br><span class="small muted">${esc(r.phone)}</span></td>
-        <td><b class="small">${esc(PURPOSE[r.purpose] || r.purpose)}</b>${r.text ? `<div class="sms-text">${esc(r.text)}</div>` : '<div class="small muted">লেখা রাখা হয়নি (পুরনো SMS)</div>'}</td><td><span class="chip ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'গেছে' : 'যায়নি'}</span>${r.ok ? '' : `<div class="small muted" style="margin-top:4px">${esc(why(r))}</div>${r.resent ? `<div class="small">${r.resentOk ? '✅ আবার পাঠানো হয়েছে' : '❌ আবার পাঠিয়েও যায়নি'}</div>` : r.canResend ? `<button type="button" class="btn small" data-rs="${esc(r.id)}" style="margin-top:6px">🔁 আবার পাঠান</button>` : (['signup', 'reset'].includes(r.purpose) ? '<div class="small muted">OTP কোড — আবার পাঠানো যায় না</div>' : '')}`}</td></tr>`).join('')}</tbody></table></div>` : empty('কোনো SMS নেই।');
+        <td><b class="small">${esc(PURPOSE[r.purpose] || r.purpose)}</b>${r.text ? `<div class="sms-text">${esc(r.text)}</div>` : '<div class="small muted">লেখা রাখা হয়নি (পুরনো SMS)</div>'}</td><td><span class="chip ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'গেছে' : 'যায়নি'}</span>${r.gw ? `<div class="small muted">${r.gw === 'alpha' ? 'Alpha SMS' : 'BulkSMSBD'}</div>` : ''}${r.ok ? '' : `<div class="small muted" style="margin-top:4px">${esc(why(r))}</div>${r.resent ? `<div class="small">${r.resentOk ? '✅ আবার পাঠানো হয়েছে' : '❌ আবার পাঠিয়েও যায়নি'}</div>` : r.canResend ? `<button type="button" class="btn small" data-rs="${esc(r.id)}" style="margin-top:6px">🔁 আবার পাঠান</button>` : (['signup', 'reset'].includes(r.purpose) ? '<div class="small muted">OTP কোড — আবার পাঠানো যায় না</div>' : '')}`}</td></tr>`).join('')}</tbody></table></div>` : empty('কোনো SMS নেই।');
     $$('[data-st]', v).forEach((b) => b.onclick = async () => { try { await openStudent(b.dataset.st); } catch (e) { toast(e.message, 'bad'); } });
     $$('[data-rs]', v).forEach((b) => b.onclick = () => resend([b.dataset.rs], b));
   };
@@ -53,6 +53,7 @@ export async function renderSmsReport(v, { S, openStudent }) {
         const bad = rows.filter((r) => r.canResend);
         const fail = rows.filter((r) => !r.ok && !r.resent);
         return `<div class="card"><h3>${ic('send')} SMS কোম্পানিতে আছে: ${balance === null ? 'জানা যায়নি' : `৳${toBn(balance.toFixed(2))}`}</h3>
+          ${bal.hasBulk || bal.hasAlpha ? `<p class="small">${[['bulk', 'BulkSMSBD', bal.hasBulk, bal.balBulk], ['alpha', 'Alpha SMS', bal.hasAlpha, bal.balAlpha]].filter((x) => x[2]).map(([g, n, , b]) => `${n}${bal.primary === g ? ' (মূল)' : ''}: <b>${b == null ? 'জানা যায়নি' : `৳${toBn(Number(b).toFixed(2))}`}</b>`).join(' · ')}${bal.hasBulk && bal.hasAlpha ? ' — মূলটা SMS না নিলে অন্যটা দিয়ে যায়' : ' — দ্বিতীয় কোম্পানির key রাখলে একটা বন্ধ হলেও SMS যাবে (টাকা ও হিসাব পাতা)'}</p>` : ''}
           <p class="small muted">শুধু যে SMS গেছে, তার টাকা কাটে। যেটা যায়নি, তার টাকা কাটে না, আর আমাদের দৈনিক সীমাতেও গোনা হয় না।</p>
           ${fail.length ? `<p><span class="chip bad">যায়নি ${toBn(fail.length)}টি</span> ${bad.length ? `<button type="button" class="btn" id="rsAll">🔁 সব না-যাওয়া আবার পাঠান (${toBn(Math.min(50, bad.length))}টি)</button>` : ''}</p>` : '<p class="small">✅ সব SMS গেছে।</p>'}</div>`;
       })()}

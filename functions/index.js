@@ -115,11 +115,10 @@ exports.topupAlert = onDocumentCreated({ document: 'topups/{id}', region: 'asia-
 // once a day: SMS balance below about 40 messages (a sign-up stops working at zero)
 exports.smsBalanceAlert = onSchedule({ schedule: 'every day 10:00', timeZone: 'Asia/Dhaka', region: 'asia-south1', maxInstances: 1 }, async () => {
   const db = getFirestore();
-  const k = (await db.doc('serverSecrets/bulksms').get()).data();
-  if (!k || !k.apiKey) return;
-  const out = await fetch(`https://bulksmsbd.net/api/getBalanceApi?api_key=${encodeURIComponent(k.apiKey)}`).then((r) => r.json()).catch(() => ({}));
-  const balance = Number(out.balance);
-  if (out.balance === undefined || balance >= 14) return;
+  const bal = await require('./smsgw').balances(db);
+  const low = [['bulk', bal.bulk], ['alpha', bal.alpha]].filter(([, b]) => typeof b === 'number' && b < 14);
+  if (!low.length) return;
+  const balance = low.map(([g, b]) => `${require('./smsgw').NAME[g]} ${b}`).join(', ');
   await sendNotes(db, (await owners(db)).map((to) => ({ to, title: 'SMS ব্যালেন্স কমে গেছে', body: `আছে ${balance} টাকা। রিচার্জ না করলে মোবাইল নম্বরে সাইনআপ বন্ধ হবে।`, link: 'money' })));
 });
 
