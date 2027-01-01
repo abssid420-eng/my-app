@@ -9,7 +9,7 @@ import { watchAway } from './exam-guard.js';
 
 const TEAM = { A: 'BLUE TEAM', B: 'RED TEAM' };
 const SIZES = [10, 20, 30, 50, 100];
-const MINUTES = [3, 5, 10, 15, 20, 30];
+const MINUTES = [5, 10, 15, 20, 30];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const clock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${toBn(Math.floor(s / 60))}:${toBn(String(s % 60).padStart(2, '0'))}`; };
 const av = (name) => esc(String(name || '?').trim().slice(0, 1));

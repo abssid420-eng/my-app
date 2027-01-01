@@ -837,7 +837,9 @@ body.gaming .hq-name { font-weight: 800; letter-spacing: 0; }
 .sq-check li::before { content: '○'; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); }
 .sq-check li.ok { color: #bbf7d0; border-color: rgba(74,222,128,.5); background: rgba(74,222,128,.1); }
 .sq-check li.ok::before { content: '✓'; color: #4ade80; font-weight: 900; }
-.sq-chips[data-set="min"] { grid-template-columns: repeat(3, 1fr); }
+.sq-chips[data-set="min"] { grid-template-columns: repeat(6, 1fr); }
+.sq-chips[data-set="min"] button { grid-column: span 2; }
+.sq-chips[data-set="min"] button:nth-child(n+4) { grid-column: span 3; }
 .sq-chips[data-set="min"] button:nth-child(3n) { border-right: 0; }
 .sq-chips[data-set="min"] button:nth-child(-n+3) { border-bottom: 1px solid #2a3555; }
 .sq-chips button { white-space: nowrap; }

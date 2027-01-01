@@ -19,7 +19,7 @@ const MAX_TEAM = 5;
 const HOLD = 120000; // two minutes: a question kept this long without an answer goes back to the team
 const COUNT = 4000; // the 3-2-1 before the clock starts
 const SIZES = [10, 20, 30, 50, 100];
-const MINUTES = [3, 5, 10, 15, 20, 30];
+const MINUTES = [5, 10, 15, 20, 30]; // no match is set shorter than 5 minutes
 const FEED = 14;
 const TOP = 100;
 const STALE = 2 * 3600000; // a lobby nobody started is closed after this
@@ -440,6 +440,7 @@ async function handle(db, uid, d, ctx) {
       r.qs = qs;
       r.st = { A: qs.map(() => ({ s: 0 })), B: qs.map(() => ({ s: 0 })) };
       for (const [u, k] of Object.entries(kit)) if (r.players[u]) Object.assign(r.players[u], k);
+      r.min = Math.max(MINUTES[0], r.min); // a lobby made when 3 minutes was still offered
       r.startAt = now + COUNT;
       r.endAt = r.startAt + r.min * 60000;
       say(r, `🔥 খেলা শুরু! ${nq}টি প্রশ্ন, ${r.min} মিনিট`);
