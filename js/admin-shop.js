@@ -221,6 +221,51 @@ async function sfCall(k, path, body) {
 let confirmOn = true;
 // chose online payment, but the money never came
 const unpaidOnline = (o) => o.payment === 'advance' && !o.advOk;
+// date and time of an order, Bangladesh time: ৩১/১২/২০২৬ · ১০:১৫ PM
+const fmtAt = (ts) => {
+  if (!ts) return '';
+  const d = new Date(new Date(ts).getTime() + 216e5); const h = d.getUTCHours();
+  return `${fmtDate(ts)} · ${toBn(`${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')}`)} ${h < 12 ? 'AM' : 'PM'}`;
+};
+const editedChip = (r) => (r.orig ? ` · <span class="chip warn" title="${esc(r.editedBy || '')}">✏️ বদলানো হয়েছে</span>` : '');
+const ORD_F = [['name', 'নাম', 'text', 80], ['phone', 'মোবাইল', 'tel', 11], ['district', 'জেলা', 'text', 60], ['address', 'পূর্ণ ঠিকানা', 'area', 300], ['total', 'মোট দাম (টাকা)', 'num', 7]];
+const LEAD_F = [['name', 'নাম', 'text', 80], ['dist', 'জেলা', 'text', 60], ['addr', 'পূর্ণ ঠিকানা', 'area', 300], ['title', 'যা নিতে চেয়েছে', 'text', 160], ['price', 'মোট দাম (টাকা)', 'num', 7]];
+// full details of an order or a lead, editable. It closes only by "সেভ করুন" or "বাতিল"; ✕ works only
+// while nothing is changed. The first edit keeps the old values in orig, so "আগের অবস্থায় ফিরিয়ে আনুন" can undo.
+function detailsWindow(rec, { col, id, fields, head, info, onDone }) {
+  const cur = (k) => (k === 'price' ? (rec.price ?? rec.value ?? '') : (rec[k] ?? ''));
+  const inp = (k, t, max) => (t === 'area' ? `<textarea class="input" data-dk="${k}" rows="3" maxlength="${max}">${esc(cur(k))}</textarea>`
+    : `<input class="input" data-dk="${k}" ${t === 'num' ? 'inputmode="numeric"' : t === 'tel' ? 'inputmode="tel"' : ''} maxlength="${max}" value="${esc(cur(k))}">`);
+  const oldTxt = rec.orig ? fields.filter(([k]) => String(rec.orig[k] ?? '') !== String(cur(k))).map(([k, n]) => `${n}: <s>${esc(rec.orig[k] ?? (k === 'price' ? rec.value ?? '' : '') ?? '')}</s>`).join(' · ') : '';
+  const md = modal(`<h2>📋 ${head}</h2>${info}
+    ${fields.map(([k, n, t, max]) => `<label class="field"><span>${n}</span>${inp(k, t, max)}</label>`).join('')}
+    ${rec.orig ? `<p class="small muted">✏️ ${esc(rec.editedBy || '')} ${fmtAt(rec.editedAt)}-এ বদলেছেন${oldTxt ? ` · আগে ছিল — ${oldTxt}` : ''}</p>` : ''}
+    <div class="row-between" style="margin-top:12px;gap:8px;flex-wrap:wrap"><span>${rec.orig ? '<button class="btn ghost" id="ddBack">↩️ আগের অবস্থায় ফিরিয়ে আনুন</button>' : ''}</span>
+    <span style="display:flex;gap:8px"><button class="btn ghost" id="ddNo">বাতিল</button><button class="btn ok" id="ddSave" disabled>সেভ করুন</button></span></div>`, { locked: true });
+  const read = () => Object.fromEntries(fields.map(([k, , t]) => { const x = $(`[data-dk="${k}"]`, md.el).value.trim(); return [k, t === 'num' ? (x === '' ? '' : Number(x.replace(/[^\d]/g, '')) || 0) : x]; }));
+  const start = read();
+  const changed = () => { const r = read(); return Object.keys(r).filter((k) => String(r[k]) !== String(start[k])); };
+  md.el.addEventListener('click', (e) => { if (e.target.closest('.modal-x') && changed().length) { e.stopPropagation(); e.preventDefault(); toast('বদল করেছেন — আগে "সেভ করুন" বা "বাতিল" চাপুন', 'bad'); } }, true);
+  md.el.addEventListener('input', () => { $('#ddSave', md.el).disabled = !changed().length; });
+  $('#ddNo', md.el).onclick = async () => { if (changed().length && !(await confirmBox('যা বদলেছেন তা বাদ দিয়ে বন্ধ করবেন?', 'হ্যাঁ, বাদ দিন'))) return; md.close(); };
+  $('#ddSave', md.el).onclick = once($('#ddSave', md.el), async () => {
+    const r = read(); const ks = changed(); if (!ks.length) return md.close();
+    if ('name' in r && !r.name) return toast('নাম খালি রাখা যাবে না', 'bad');
+    if ('phone' in r && !/^01[3-9]\d{8}$/.test(r.phone)) return toast('মোবাইল নম্বর ঠিক নেই (01 দিয়ে ১১ সংখ্যা)', 'bad');
+    if ('total' in r && !(r.total > 0)) return toast('মোট দাম লিখুন', 'bad');
+    const patch = Object.fromEntries(ks.map((k) => [k, r[k] === '' ? null : r[k]]));
+    const orig = rec.orig || Object.fromEntries(fields.map(([k]) => [k, rec[k] ?? null]));
+    const all = { ...patch, orig, edited: true, editedBy: C.adminName(), editedAt: Date.now() };
+    try { await S().setOne(col, id, all); } catch (e) { return toast('সেভ হলো না: ' + e.message, 'bad'); }
+    md.close(); toast('সেভ হয়েছে', 'ok'); onDone(patch);
+  });
+  if (rec.orig) $('#ddBack', md.el).onclick = once($('#ddBack', md.el), async () => {
+    if (!(await confirmBox('সব বদল মুছে অর্ডারের আগের তথ্যে ফিরিয়ে আনবেন?', 'হ্যাঁ, ফিরিয়ে আনুন'))) return;
+    const patch = Object.fromEntries(fields.map(([k]) => [k, rec.orig[k] ?? null]));
+    try { await S().setOne(col, id, { ...patch, orig: null, edited: false, revertedBy: C.adminName(), revertedAt: Date.now() }); } catch (e) { return toast('হলো না: ' + e.message, 'bad'); }
+    md.close(); toast('আগের অবস্থায় ফিরেছে', 'ok'); onDone(patch);
+  });
+}
 // why the order button did not go through, as the offer page reports it
 const LSTUCK = { empty: 'কিছু বাছেনি', agree: 'শর্তে টিক দেয়নি', save: 'অর্ডার সেভ হয়নি', form: 'নাম বা পুরো ঠিকানা দেয়নি' };
 const needsCall = (o) => o.status === 'new' && !o.confirmed && o.payment !== 'wallet' && !(o.payment === 'advance' && o.advOk);
@@ -398,13 +443,13 @@ export async function renderShopAdmin(v) {
     </div>
     ${calls.length || !confirmOn ? `<section class="od-panel od-calls"><div class="od-ph"><h3>ফোনে কনফার্ম করুন ${calls.length ? `<em>${toBn(calls.length)}</em>` : ''}</h3><label class="check small"><input type="checkbox" id="cfOn" ${confirmOn ? 'checked' : ''}> কুরিয়ারের আগে ফোনে নিশ্চিত বাধ্যতামূলক</label></div>
       ${calls.length ? `<p class="od-hint">ক্যাশ অন ডেলিভারির নতুন অর্ডার — ফোন করে নিশ্চিত হলে "নিশ্চিত" চাপুন; তবেই কুরিয়ারে পাঠানো যাবে। ৩ বার না ধরলে বাতিল বিবেচনা করুন।</p>${calls.map((o) => `<div class="od-call"><i class="od-av">${initial(o.name)}</i>
-        <div class="od-who"><b>${esc(o.name)}</b><span><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> ${fcSpot(o)} · ${esc(o.district || '')}</span><small>${esc(o.title || '')} · <b>${fmtTk(o.total)}</b>${unpaidOnline(o) ? ' · <span class="bad-text">💳 অনলাইন পেমেন্ট হয়নি</span>' : ''} · ${fmtDate(o.createdAt)}${o.calls ? ` · <span class="bad-text">📵 ${toBn(o.calls)} বার ধরেনি</span>` : ''}</small></div>
-        <div class="od-acts"><a class="od-ib" href="tel:${esc(o.phone)}" title="ফোন">📞</a><a class="od-ib" target="_blank" rel="noopener" title="WhatsApp" href="https://wa.me/88${esc(String(o.phone).replace(/^\+?88/, ''))}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। আপনার অর্ডার "${o.title}" (মোট ${o.total} টাকা, ক্যাশ অন ডেলিভারি) নিশ্চিত করতে চাইছি — ঠিক থাকলে "হ্যাঁ" লিখুন।`)}">🟢</a>${unpaidOnline(o) ? `<button class="btn small" data-tocod="${esc(o.id)}">💵 ক্যাশ অন ডেলিভারিতে বদলান</button>` : ''}<button class="btn small ok" data-cf="${esc(o.id)}">${ic('check')} নিশ্চিত</button><button class="btn small ghost" data-nc="${esc(o.id)}">ধরেনি</button><button class="od-ib bad" data-cx="${esc(o.id)}" title="বাতিল">✕</button></div></div>`).join('')}` : '<p class="od-hint" style="margin:0">ফোনে নিশ্চিত করা বন্ধ — নতুন অর্ডার সরাসরি কুরিয়ারে পাঠানো যাবে।</p>'}</section>` : ''}
+        <div class="od-who"><b>${esc(o.name)}</b><span><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> ${fcSpot(o)} · ${esc(o.district || '')}</span><small>${esc(o.title || '')} · <b>${fmtTk(o.total)}</b>${unpaidOnline(o) ? ' · <span class="bad-text">💳 অনলাইন পেমেন্ট হয়নি</span>' : ''} · ${fmtAt(o.createdAt)}${editedChip(o)}${o.calls ? ` · <span class="bad-text">📵 ${toBn(o.calls)} বার ধরেনি</span>` : ''}</small></div>
+        <div class="od-acts"><a class="od-ib" href="tel:${esc(o.phone)}" title="ফোন">📞</a><a class="od-ib" target="_blank" rel="noopener" title="WhatsApp" href="https://wa.me/88${esc(String(o.phone).replace(/^\+?88/, ''))}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। আপনার অর্ডার "${o.title}" (মোট ${o.total} টাকা, ক্যাশ অন ডেলিভারি) নিশ্চিত করতে চাইছি — ঠিক থাকলে "হ্যাঁ" লিখুন।`)}">🟢</a>${unpaidOnline(o) ? `<button class="btn small" data-tocod="${esc(o.id)}">💵 ক্যাশ অন ডেলিভারিতে বদলান</button>` : ''}<button class="btn small ghost" data-odet="${esc(o.id)}">📋 বিস্তারিত</button><button class="btn small ok" data-cf="${esc(o.id)}">${ic('check')} নিশ্চিত</button><button class="btn small ghost" data-nc="${esc(o.id)}">ধরেনি</button><button class="od-ib bad" data-cx="${esc(o.id)}" title="বাতিল">✕</button></div></div>`).join('')}` : '<p class="od-hint" style="margin:0">ফোনে নিশ্চিত করা বন্ধ — নতুন অর্ডার সরাসরি কুরিয়ারে পাঠানো যাবে।</p>'}</section>` : ''}
     ${leads.length ? `<section class="od-panel od-calls od-leads"><div class="od-ph"><h3>📝 নম্বর দিয়েছে, অর্ডার দেয়নি <em>${toBn(leads.length)}</em></h3></div>
       <p class="od-hint">অফার পাতার ফর্মে নাম-নম্বর লিখেছে কিন্তু অর্ডার চাপেনি। ফোন করুন; রাজি হলে <b>কুরিয়ারে পাঠান</b> চাপুন — ঠিকানা আর দাম একবার দেখে নিলেই অর্ডার তৈরি হয়ে সরাসরি Steadfast-এ চলে যাবে।</p>
       ${leads.map((l) => `<div class="od-call"><i class="od-av">${initial(l.name)}</i>
-        <div class="od-who"><b>${esc(l.name || 'নাম দেয়নি')}</b><span><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a> ${fcSpot(l)}${l.dist ? ` · ${esc(l.dist)}` : ''}</span><small>${esc(l.title || '')}${l.value ? ` · <b>${fmtTk(l.value)}</b>` : ''} · ${fmtDate(l.at)}${LST[l.st] ? ` · <span class="bad-text">${LST[l.st]}</span>` : ''}${LSTUCK[l.stuck] ? ` · <span class="bad-text">⛔ অর্ডার চেপেছিল: ${LSTUCK[l.stuck]}</span>` : ''}</small>${l.addr ? `<small>📍 ${esc(l.addr)}</small>` : ''}</div>
-        <div class="od-acts"><a class="od-ib" href="tel:${esc(l.phone)}" title="ফোন">📞</a><a class="od-ib" target="_blank" rel="noopener" title="WhatsApp" href="https://wa.me/88${esc(l.phone)}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। আপনি "${l.title || 'আমাদের বই'}" নিতে চেয়েছিলেন — অর্ডারটা কি করে দেব?`)}">🟢</a>${sf && leadItems(l) ? `<button class="btn small ok" data-lsf="${esc(l.phone)}">${ic('send')} কুরিয়ারে পাঠান</button>` : (l.src || '') === 'hm-offer' ? `<a class="btn small ok" target="_blank" rel="noopener" data-lo="1" href="/hm?lead=${esc(l.phone)}">📦 অর্ডার বানান</a>` : ''}<button class="btn small ghost" data-lna="${esc(l.phone)}">ধরেনি</button><button class="od-ib bad" data-lx="${esc(l.phone)}" title="কিনবে না — তালিকা থেকে সরান">✕</button></div></div>`).join('')}</section>` : ''}
+        <div class="od-who"><b>${esc(l.name || 'নাম দেয়নি')}</b><span><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a> ${fcSpot(l)}${l.dist ? ` · ${esc(l.dist)}` : ''}</span><small>${esc(l.title || '')}${(l.price ?? l.value) ? ` · <b>${fmtTk(l.price ?? l.value)}</b>` : ''} · ${fmtAt(l.at)}${editedChip(l)}${LST[l.st] ? ` · <span class="bad-text">${LST[l.st]}</span>` : ''}${LSTUCK[l.stuck] ? ` · <span class="bad-text">⛔ অর্ডার চেপেছিল: ${LSTUCK[l.stuck]}</span>` : ''}</small>${l.addr ? `<small>📍 ${esc(l.addr)}</small>` : ''}</div>
+        <div class="od-acts"><a class="od-ib" href="tel:${esc(l.phone)}" title="ফোন">📞</a><a class="od-ib" target="_blank" rel="noopener" title="WhatsApp" href="https://wa.me/88${esc(l.phone)}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। আপনি "${l.title || 'আমাদের বই'}" নিতে চেয়েছিলেন — অর্ডারটা কি করে দেব?`)}">🟢</a><button class="btn small ghost" data-ldet="${esc(l.phone)}">📋 বিস্তারিত</button>${sf && leadItems(l) ? `<button class="btn small ok" data-lsf="${esc(l.phone)}">${ic('send')} কুরিয়ারে পাঠান</button>` : (l.src || '') === 'hm-offer' ? `<a class="btn small ok" target="_blank" rel="noopener" data-lo="1" href="/hm?lead=${esc(l.phone)}">📦 অর্ডার বানান</a>` : ''}<button class="btn small ghost" data-lna="${esc(l.phone)}">ধরেনি</button><button class="od-ib bad" data-lx="${esc(l.phone)}" title="কিনবে না — তালিকা থেকে সরান">✕</button></div></div>`).join('')}</section>` : ''}
     ${(() => {
       if (packOnly) return '';
       const since = Date.now() - 30 * 864e5;
@@ -438,13 +483,13 @@ export async function renderShopAdmin(v) {
     <p class="od-hint" style="margin:0 2px 10px">চলমান ${toBn(open.length)}টি · মোট ${toBn(list.length)}টি। ওয়ালেটে পেইড অর্ডার বাতিল করলে টাকা নিজে থেকে একবার ফেরত যায়।</p>
     <div class="od-list">
     ${list.length ? list.map((o) => `<article class="od-card" data-st="${stGroup(o.status)}" data-q="${esc(`${o.name || ''} ${o.phone || ''} ${o.code || ''} ${o.district || ''}`.toLowerCase())}">
-      <header class="od-ch"><span class="od-st s-${esc(o.status || 'new')}">${OSTAT[o.status] || 'নতুন'}</span><small>${fmtDate(o.createdAt)}${o.code ? ` · ${esc(o.code)}` : ''}${o.refunded ? ' · টাকা ফেরত দেওয়া হয়েছে' : ''}</small><b class="od-tot">${fmtTk(o.total)}</b></header>
+      <header class="od-ch"><span class="od-st s-${esc(o.status || 'new')}">${OSTAT[o.status] || 'নতুন'}</span><small>${fmtAt(o.createdAt)}${o.code ? ` · ${esc(o.code)}` : ''}${o.orig ? ' · ✏️ বদলানো' : ''}${o.refunded ? ' · টাকা ফেরত দেওয়া হয়েছে' : ''}</small><b class="od-tot">${fmtTk(o.total)}</b></header>
       <div class="od-items">${books.itemsOf(o).map((it) => `<b>${esc(it.title)}</b> <span>× ${toBn(it.qty)}</span>`).join('<br>')}</div>
       <div class="od-cust"><i class="od-av sm">${initial(o.name)}</i><div class="od-cw"><b>${esc(o.name)}</b><span><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${['delivered', 'cancelled'].includes(o.status) ? '' : ` ${fcSpot(o)}`} · ${esc(o.district)}</span><small>${esc(o.address)}</small></div></div>
       <div class="od-chips">${payChip(o)}${o._col === 'guestOrders' ? ` <span class="chip">${ic('user')} অ্যাকাউন্ট ছাড়া</span>${o.src ? ` <span class="chip ok">${ic('send')} ল্যান্ডিং: ${esc(lpName(o.src) || 'মুছে ফেলা পেজ')}</span>` : ''}` : ''}${o.confirmed ? ' <span class="chip ok">নিশ্চিত</span>' : confirmOn && needsCall(o) ? ' <span class="chip warn">নিশ্চিত বাকি</span>' : ''}${o.cancelReason ? ` <span class="chip bad">${CANCEL_REASONS[o.cancelReason] || ''}</span>` : ''}${riskChip(o)}${o.preorder ? ' <span class="chip warn">প্রি-অর্ডার</span>' : ''}${o.combo ? ` <span class="chip ok">কম্বো −${fmtTk(o.discount || 0)}</span>` : ''}${o.coupon ? `${o.pgift ? ` <span class="chip warn">🎁 সাথে দিন: ${esc(o.pgift)}</span>` : ''} <span class="chip">🎟️ ${esc(o.coupon)}${o.discount ? ` −${fmtTk(o.discount)}` : ''}${o.refPaid ? ' · রেফার পুরস্কার দেওয়া' : ''}</span>` : ''}${o.ch && o.ch !== 'direct' ? ` <span class="chip">${{ fb: 'Facebook', fbad: 'FB অ্যাড', google: 'Google', search: 'সার্চ', refer: 'রেফার', youtube: '▶️ YouTube', other: 'অন্য সাইট' }[o.ch] || esc(o.ch)}</span>` : ''}${giftRow(o).replace(/^<br>/, ' ')}</div>
       ${o.cid ? `<div class="od-ship">${ic('send')} ${courierName(o)} · কনসাইনমেন্ট ${esc(String(o.cid))} · <a href="${esc(courierUrl(o))}" target="_blank" rel="noopener">ট্র্যাক ${esc(o.tracking || '')}</a>${o.courierStatus ? ` · <b>${esc((o.courier === 'redx' ? RX_NAME : SF_NAME)[o.courierStatus] || o.courierStatus)}</b>` : ''}</div>` : ''}
       <footer class="od-foot"><span class="od-main">${sf && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-sf="${esc(o.id)}">${ic('send')} ${rx ? 'Steadfast' : 'কুরিয়ারে'}</button>` : ''}${rx && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-rx="${esc(o.id)}">${ic('send')} RedX</button>` : ''}<select class="input od-sel" data-os="${esc(o.id)}" ${o.status === 'cancelled' ? 'disabled' : ''}>${Object.entries(OSTAT).map(([k, n]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${o.payment === 'advance' && !o.advOk ? `<button class="btn small ok" data-av="${esc(o.id)}">টাকা পেয়েছি</button>${['new', 'packed'].includes(o.status) ? `<button class="btn small" data-tocod="${esc(o.id)}">💵 ক্যাশ অন ডেলিভারিতে বদলান</button>` : ''}` : ''}</span>
-        <span class="od-icons"><button class="od-ib" data-cust="${esc(o.phone)}" title="ক্রেতার ইতিহাস">👤</button><a class="od-ib" href="tel:${esc(o.phone)}" title="ফোন">📞</a><button class="od-ib" data-pr="${esc(o.id)}" title="ইনভয়েস প্রিন্ট">🖨️</button><a class="od-ib" href="${smsLink(o)}" title="SMS">💬</a><a class="od-ib" target="_blank" rel="noopener" href="${waLink(o)}" title="WhatsApp">🟢</a></span></footer>
+        <span class="od-icons"><button class="od-ib" data-odet="${esc(o.id)}" title="বিস্তারিত দেখুন ও বদলান">📋</button><button class="od-ib" data-cust="${esc(o.phone)}" title="ক্রেতার ইতিহাস">👤</button><a class="od-ib" href="tel:${esc(o.phone)}" title="ফোন">📞</a><button class="od-ib" data-pr="${esc(o.id)}" title="ইনভয়েস প্রিন্ট">🖨️</button><a class="od-ib" href="${smsLink(o)}" title="SMS">💬</a><a class="od-ib" target="_blank" rel="noopener" href="${waLink(o)}" title="WhatsApp">🟢</a></span></footer>
     </article>`).join('') : '<div class="card empty-state">এখনো কোনো অর্ডার নেই।</div>'}
     </div>
     <p class="od-none" id="odNone" hidden>এই ফিল্টারে কোনো অর্ডার নেই।</p>`;
@@ -528,7 +573,7 @@ export async function renderShopAdmin(v) {
       <div class="txrow"><span>ডেলিভারি চার্জ</span><b id="lfF"></b></div>
       <div class="txrow"><span><b>ক্যাশ অন ডেলিভারি — মোট</b></span><b id="lfT"></b></div>
       <div class="row-between" style="margin-top:12px"><button class="btn ghost" id="lfX">থাক</button><button class="btn ok" id="lfGo">${ic('send')} অর্ডার করে Steadfast-এ পাঠান</button></div>`);
-    const showT = () => { const f = feeOf($('#lfD', md.el).value.trim()); $('#lfF', md.el).textContent = f ? fmtTk(f) : 'ফ্রি'; $('#lfT', md.el).textContent = fmtTk(sub + f); };
+    const showT = () => { const f = feeOf($('#lfD', md.el).value.trim()); $('#lfF', md.el).textContent = f ? fmtTk(f) : 'ফ্রি'; $('#lfT', md.el).textContent = l.price ? `${fmtTk(l.price)} (বদলানো দাম)` : fmtTk(sub + f); };
     showT(); $('#lfD', md.el).oninput = showT;
     $('#lfX', md.el).onclick = () => md.close();
     $('#lfGo', md.el).onclick = once($('#lfGo', md.el), async () => {
@@ -545,13 +590,40 @@ export async function renderShopAdmin(v) {
         await S().createWithLocks({ create: [{ col: 'guestOrders', id, data }, { col: 'track', id: code, data: { title, status: 'new', p2: l.phone.slice(-2), total: sub + fee } }] });
       } catch (e) { return toast('অর্ডার তৈরি হলো না: ' + e.message, 'bad'); }
       await S().setOne('guestOrders', id, { confirmed: true, confirmedBy: C.adminName(), confirmedAt: Date.now() });
+      if (l.price && Number(l.price) !== data.total) { // the price agreed on the phone, set in the lead's details
+        const was = data.total; data.total = Number(l.price);
+        await S().setOne('guestOrders', id, { total: data.total, orig: { name, phone: l.phone, district, address, total: was }, edited: true, editedBy: C.adminName(), editedAt: Date.now() }).catch(() => {});
+        S().setOne('track', code, { total: data.total }).catch(() => {});
+      }
       await S().setOne('leads', l.phone, { done: true, stAt: Date.now() }).catch(() => {});
       try { await sendToSteadfast(sf, { ...data, id, _col: 'guestOrders' }); toast(`অর্ডার ${code} তৈরি হয়ে Steadfast-এ চলে গেছে`, 'ok'); }
       catch (e) { toast(`অর্ডার ${code} তৈরি হয়েছে, কিন্তু Steadfast-এ যায়নি: ${e.message} — নিচের অর্ডারের তালিকা থেকে আবার পাঠান`, 'bad'); }
       md.close(); renderShopAdmin(v);
     });
   });
-  $$('[data-lna]', sv).forEach((b) => b.onclick = once(b, async () => { await S().setOne('leads', b.dataset.lna, { st: 'na', stAt: Date.now() }); toast('লেখা হলো — পরে আবার চেষ্টা করুন', 'ok'); renderShopAdmin(v); }));
+  $('[data-odet]', sv).forEach((b) => b.onclick = async () => {
+    const o0 = byId(b.dataset.odet); if (!o0) return;
+    const col = o0._col || 'orders';
+    const o = { ...o0, ...(await S().getOne(col, o0.id).catch(() => ({}))), id: o0.id, _col: col };
+    const info = `<p class="small muted">🕒 ${fmtAt(o.createdAt)}${o.code ? ` · কোড ${esc(o.code)}` : ''} · ${OSTAT[o.status] || 'নতুন'} · ${payChip(o)}</p>
+      <div class="txrow"><span>${books.itemsOf(o).map((it) => `${esc(it.title)} × ${toBn(it.qty)}${it.price ? ` · ${fmtTk(it.price)}` : ''}`).join('<br>')}</span><b>${fmtTk(o.subtotal || 0)}</b></div>
+      <div class="txrow"><span>ডেলিভারি চার্জ</span><b>${o.delivery ? fmtTk(o.delivery) : 'ফ্রি'}</b></div>
+      ${o.discount ? `<div class="txrow"><span>ছাড়</span><b>− ${fmtTk(o.discount)}</b></div>` : ''}${o.onlineOff ? `<div class="txrow"><span>অনলাইন পেমেন্টের ছাড়</span><b>− ${fmtTk(o.onlineOff)}</b></div>` : ''}
+      ${o.src ? `<p class="small muted">ল্যান্ডিং: ${esc(lpName(o.src) || o.src)}</p>` : ''}${o.cid ? '<p class="small bad-text">এটা কুরিয়ারে চলে গেছে — এখানে বদলালে কুরিয়ারের কাছে বদলাবে না, ওদের প্যানেলেও বদলে নিন।</p>' : ''}`;
+    detailsWindow(o, { col, id: o.id, fields: ORD_F, head: 'অর্ডারের বিস্তারিত', info, onDone: (p) => {
+      const t = {}; if ('total' in p) t.total = p.total; if (p.phone) t.p2 = String(p.phone).slice(-2);
+      if (Object.keys(t).length) syncTrack(o, t);
+      renderShopAdmin(v);
+    } });
+  });
+  $('[data-ldet]', sv).forEach((b) => b.onclick = async () => {
+    const l0 = leads.find((x) => x.phone === b.dataset.ldet); if (!l0) return;
+    const l = { ...l0, ...(await S().getOne('leads', l0.phone).catch(() => ({}))) };
+    const info = `<p class="small muted">🕒 ${fmtAt(l.at)} · 📞 <a href="tel:${esc(l.phone)}">${esc(l.phone)}</a>${l.src ? ` · ${esc(lpName(l.src) || l.src)}` : ''}${LSTUCK[l.stuck] ? ` · <span class="bad-text">⛔ ${LSTUCK[l.stuck]}</span>` : ''}</p>
+      <p class="small muted">এখানে দাম বদলালে "কুরিয়ারে পাঠান" চাপলে অর্ডার এই দামেই হবে।</p>`;
+    detailsWindow(l, { col: 'leads', id: l.phone, fields: LEAD_F, head: 'নম্বরের বিস্তারিত', info, onDone: () => renderShopAdmin(v) });
+  });
+  $('[data-lna]', sv).forEach((b) => b.onclick = once(b, async () => { await S().setOne('leads', b.dataset.lna, { st: 'na', stAt: Date.now() }); toast('লেখা হলো — পরে আবার চেষ্টা করুন', 'ok'); renderShopAdmin(v); }));
   $$('[data-lx]', sv).forEach((b) => b.onclick = once(b, async () => { if (!(await confirmBox('নিশ্চিত? কিনবে না বলে নামটা তালিকা থেকে সরিয়ে রিসাইকেল বিনে রাখা হবে (৩০ দিন, চাইলে ফিরিয়ে আনা যাবে)।', 'হ্যাঁ, সরান'))) return; await S().setOne('leads', b.dataset.lx, { st: 'no', stAt: Date.now(), done: true }); toast('সরানো হলো', 'ok'); renderShopAdmin(v); }));
   $$('[data-cf]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.cf); await S().setOne(o._col || 'orders', o.id, { confirmed: true, confirmedBy: C.adminName(), confirmedAt: Date.now() }); toast('নিশ্চিত — এখন কুরিয়ারে পাঠাতে পারেন', 'ok'); renderShopAdmin(v); }));
   $$('[data-nc]', sv).forEach((b) => b.onclick = once(b, async () => { const o = byId(b.dataset.nc); await S().setOne(o._col || 'orders', o.id, { calls: (o.calls || 0) + 1, lastCall: Date.now() }); toast('লেখা হলো — পরে আবার চেষ্টা করুন', 'ok'); renderShopAdmin(v); }));
