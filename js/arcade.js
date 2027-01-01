@@ -1,19 +1,25 @@
-// Solo games beside the 1v1 battle: a chapter's boss fight (three lives), sixty seconds of rapid fire,
+// Solo games beside the 1v1 battle: a chapter's boss fight (three lives), five minutes of rapid fire,
 // and playing again the questions just missed. Answers count as ordinary practice.
 import { $, $$, esc, toBn, toast, questionHtml } from './ui.js';
 import { sound } from './sound.js';
 import { weakCard } from './weak.js';
 import { hooks } from './hooks.js';
 
-const BOSS_N = 10;
+const GAME_SEC = 300; // every game gives at least five minutes to play
+const BOSS_N = 20;
+const BOSS_MIN = 10; // a small chapter's boss has fewer questions, three lives and more time for each
 const BOSS_SEC = 30;
-const RAPID_SEC = 60;
+const RAPID_SEC = GAME_SEC;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const hearts = (n) => `<span class="bt-hearts" aria-label="${n} লাইফ">${'❤️'.repeat(n)}${'🤍'.repeat(3 - n)}</span>`;
+const hearts = (n, all) => `<span class="bt-hearts" aria-label="${n} লাইফ">${'❤️'.repeat(n)}${'🤍'.repeat(all - n)}</span>`;
+// seconds for each of n questions, so that the whole game has its five minutes
+export const secFor = (n, least) => Math.max(least, Math.ceil(GAME_SEC / n));
+// seconds left as text; a long clock reads as minutes
+export const clockText = (s, all) => (all > 99 ? `${toBn(Math.floor(s / 60))}:${toBn(String(s % 60).padStart(2, '0'))}` : toBn(s));
 
 // one question on screen; resolves with the chosen option (-1: time over, null: the screen was left)
-export function ask(root, q, head, sec, here) {
+export function ask(root, q, head, sec, here, long = false) {
   return new Promise((done) => {
     root.innerHTML = `<div class="bt-game">${head}${sec ? '<div class="bt-time"><u id="btTime"></u></div>' : ''}<div id="btQ">${questionHtml(q)}</div><div class="bt-pts" id="btPts" aria-live="polite"></div></div>`;
     window.scrollTo(0, 0);
@@ -40,7 +46,7 @@ export function ask(root, q, head, sec, here) {
       const bar = $('#btTime');
       if (bar) { bar.style.width = `${Math.max(0, (left / sec) * 100)}%`; bar.classList.toggle('low', left < 6); }
       const s = $('#btSec');
-      if (s) s.textContent = toBn(Math.max(0, Math.ceil(left)));
+      if (s) s.textContent = clockText(Math.max(0, Math.ceil(left)), long ? 999 : 0);
       if (left <= 0) end(-1);
     }, 200);
   });
@@ -62,25 +68,28 @@ export async function bossFight(root, ctx, key, here) {
   if (!info || !ctx.access(key)) throw new Error('এই অধ্যায়টি আগে একবার খোলো।');
   const all = (await ctx.getQs(key)).filter((q) => q.opts && q.opts.length >= 2);
   if (!here()) return;
-  if (all.length < BOSS_N) throw new Error('এই অধ্যায়ে বস ফাইটের মতো যথেষ্ট প্রশ্ন নেই।');
+  if (all.length < BOSS_MIN) throw new Error('এই অধ্যায়ে বস ফাইটের মতো যথেষ্ট প্রশ্ন নেই।');
   // the boss asks first what this student has got wrong before, then board and admission questions
   const wrong = (ctx.prog.ch[key] || {}).w || {};
   const qs = shuffle(all.slice()).sort((a, b) => (wrong[b.id] ? 2 : b.tags ? 1 : 0) - (wrong[a.id] ? 2 : a.tags ? 1 : 0)).slice(0, BOSS_N);
   shuffle(qs);
+  const n = qs.length;
+  const sec = secFor(n, BOSS_SEC);
+  const lives = n >= BOSS_N ? 5 : 3;
   if (!(await ctx.pay('বস ফাইট'))) return;
-  let life = 3;
+  let life = lives;
   let hit = 0;
   const missed = [];
   for (let i = 0; i < qs.length && life > 0; i += 1) {
-    const head = `<div class="bt-head"><b>👹 বস</b>${hearts(life)}<span class="grow"></span><b class="bt-sec" id="btSec">${toBn(BOSS_SEC)}</b></div><div class="bt-hp"><u style="width:${100 - hit * 100 / BOSS_N}%"></u></div>`;
-    const pick = await ask(root, qs[i], head, BOSS_SEC, here);
+    const head = `<div class="bt-head"><b>👹 বস</b>${hearts(life, lives)}<span class="grow"></span><b class="bt-sec" id="btSec">${toBn(sec)}</b></div><div class="bt-hp"><u style="width:${100 - hit * 100 / n}%"></u></div>`;
+    const pick = await ask(root, qs[i], head, sec, here);
     if (pick === null) return;
     const ok = pick === qs[i].ans;
     if (pick >= 0) ctx.record(key, [{ id: qs[i].id, pick }]).catch(() => {});
     if (ok) hit += 1; else { life -= 1; missed.push(qs[i].id); }
     sound(ok ? 'right' : 'wrong');
     $('#btPts').innerHTML = ok ? '<b class="ok-text">আঘাত লেগেছে!</b>' : '<b class="bad-text">লাইফ গেল</b>';
-    $('.bt-hp u', root).style.width = `${100 - hit * 100 / BOSS_N}%`;
+    $('.bt-hp u', root).style.width = `${100 - hit * 100 / n}%`;
     await sleep(ok ? 900 : 1800);
     if (!here()) return;
   }
@@ -89,8 +98,8 @@ export async function bossFight(root, ctx, key, here) {
   finish(root, {
     icon: won ? '🏅' : '👹', cls: won ? 'w' : '',
     title: won ? 'বস হারিয়ে দিয়েছ!' : 'বস এবার জিতে গেল',
-    text: won ? `${esc(info.name)} অধ্যায়ের ব্যাজ পেলে${life === 3 ? ' — একটাও ভুল নেই!' : ''}` : `${toBn(hit)}টি সঠিক হয়েছিল। ভুলগুলো রিভিশনে আছে, পড়ে আবার এসো।`,
-    again: () => bossFight(root, ctx, key, here), big: `${toBn(hit)}/${toBn(BOSS_N)}`, sub: `বস ফাইট · ${info.name}`,
+    text: won ? `${esc(info.name)} অধ্যায়ের ব্যাজ পেলে${life === lives ? ' — একটাও ভুল নেই!' : ''}` : `${toBn(hit)}টি সঠিক হয়েছিল। ভুলগুলো রিভিশনে আছে, পড়ে আবার এসো।`,
+    again: () => bossFight(root, ctx, key, here), big: `${toBn(hit)}/${toBn(n)}`, sub: `বস ফাইট · ${info.name}`,
   });
   weakCard($('#btAgain'), ctx, key, missed).catch(() => {});
 }
@@ -107,16 +116,20 @@ export async function rapidFire(root, ctx, key, here) {
   let combo = 0;
   let best = 0;
   const missed = [];
-  for (let i = 0; i < qs.length && Date.now() < end; i += 1) {
+  for (let i = 0; Date.now() < end; i += 1) {
+    // a small chapter runs out before the clock: its questions come round again, and count as practice only once
+    const at = i % qs.length;
+    if (i && !at) shuffle(qs);
+    const q = qs[at];
     const head = `<div class="bt-head"><b>⚡ ${toBn(score)}</b>${combo > 1 ? `<span class="bt-x2">🔥 কম্বো ${toBn(combo)}</span>` : ''}<span class="grow"></span><b class="bt-sec" id="btSec"></b></div>`;
-    const pick = await ask(root, qs[i], head, (end - Date.now()) / 1000, here);
+    const pick = await ask(root, q, head, (end - Date.now()) / 1000, here, true);
     if (pick === null) return;
     if (pick < 0) break;
-    const ok = pick === qs[i].ans;
-    ctx.record(key, [{ id: qs[i].id, pick }]).catch(() => {});
+    const ok = pick === q.ans;
+    if (i < qs.length) ctx.record(key, [{ id: q.id, pick }]).catch(() => {});
     combo = ok ? combo + 1 : 0;
     best = Math.max(best, combo);
-    if (!ok) missed.push(qs[i].id);
+    if (!ok && !missed.includes(q.id)) missed.push(q.id);
     // a combo pays up to three times; a wrong answer ends it
     if (ok) { right += 1; score += 10 * Math.min(3, Math.ceil(combo / 3)); }
     sound(ok ? (combo > 2 ? 'combo' : 'right') : 'wrong');

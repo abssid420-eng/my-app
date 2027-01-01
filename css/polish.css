@@ -433,6 +433,8 @@ body #root .cf-toggle { min-height: 40px; font-size: .9rem; padding: 7px 14px; }
 .bt-map small { color: var(--muted); }
 .bt-shots { display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
 .bt-shots s { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; text-decoration: none; font-size: 15px; }
+.bt-shots.many { gap: 4px; }
+.bt-shots.many s { width: 17px; height: 17px; border-width: 1.5px; font-size: 9px; }
 .bt-shots s.ok { border-color: var(--ok); } .bt-shots s.no { border-color: var(--bad); color: var(--bad); }
 .bt-card { background: linear-gradient(160deg, var(--a), #05070f); color: #fff; border: 3px solid var(--b); border-radius: 20px; padding: 20px; text-align: center; max-width: 340px; margin: 0 auto 12px; }
 .bt-card h2 { color: #fff; margin: 6px 0 0; }

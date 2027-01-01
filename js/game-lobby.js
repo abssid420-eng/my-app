@@ -20,7 +20,7 @@ function records(p) {
     survival: n(top(p.surv), (v) => `সেরা ${v}টি টানা`),
     rapid: n(top(p.rapid), (v) => `সেরা ${v}`),
     vault: n(top(p.vault), (v) => `সেরা ${v}`),
-    levels: n(stars(p.lv), (v) => `★ ${v}`),
+    levels: n(stars({ ...p.lv, ...p.lv20 }), (v) => `★ ${v}`),
     map: n(stars(p.map), (v) => `★ ${v}`),
   };
 }
@@ -57,11 +57,11 @@ export function lobbyHtml({ r, me, prog, labs, sound, current, lastGame }) {
   const price = r.gems === null || r.gems === undefined || !r.gemCost ? 'ফ্রি' : `💎 ${toBn(r.gemCost)}`;
   const GROUPS = [
     ['hot', '⚡ চ্যালেঞ্জ', [
-      { solo: 'boss', art: 'boss', name: 'বস ফাইট', note: '৩টা লাইফ, ১০টা প্রশ্ন', c: '#f43f5e' },
+      { solo: 'boss', art: 'boss', name: 'বস ফাইট', note: '৫টা লাইফ, ২০টা প্রশ্ন', c: '#f43f5e' },
       { solo: 'survival', art: 'shield', name: 'সারভাইভাল', note: 'এক ভুলেই আউট', c: '#8b5cf6' },
-      { solo: 'rapid', art: 'bolt', name: 'র‍্যাপিড ফায়ার', note: '৬০ সেকেন্ডের ঝড়', c: '#f59e0b' },
-      { solo: 'penalty', art: 'ball', name: 'পেনাল্টি শুটআউট', note: '৫টা শট, ৮ সেকেন্ড', c: '#10b981' },
-      { solo: 'ladder', art: 'ladder', name: 'ল্যাডার', note: '১০ ধাপে চূড়ায়', c: '#06b6d4' },
+      { solo: 'rapid', art: 'bolt', name: 'র‍্যাপিড ফায়ার', note: '৫ মিনিটের ঝড়', c: '#f59e0b' },
+      { solo: 'penalty', art: 'ball', name: 'পেনাল্টি শুটআউট', note: '১৫টা শট, ২০ সেকেন্ড করে', c: '#10b981' },
+      { solo: 'ladder', art: 'ladder', name: 'ল্যাডার', note: '২০ ধাপে চূড়ায়', c: '#06b6d4' },
       { solo: 'vault', art: 'chest', name: 'ভল্ট', note: 'থামবে, নাকি ঝুঁকি?', c: '#fb923c' },
     ]],
     ['calm', '🌿 শান্ত', [

@@ -27,6 +27,8 @@ const LOSS = 8;
 const PAIR_MAX = 3; // ranked matches against the same student in one day
 const WAIT = 12000; // how long a quick match waits for a real opponent
 const STALE = 5 * 60000; // a match left half-way is closed after this (so leaving is not a way out of losing)
+const LEFT = 12 * 60000; // the same, seen from the game zone's front page: longer than any whole match
+const GAME_SEC = 300; // a match gives at least five minutes: with few questions each gets more time
 const SHOW = 1500; // the time the right answer stays on screen, not charged to the next question
 const MISSIONS = [['play', 'দুইটা ম্যাচ খেলো', 2], ['win', 'একটা ম্যাচ জেতো', 1], ['right', '১৫টা সঠিক উত্তর দাও', 15]];
 const MISSION_RP = league.RP.mission;
@@ -283,7 +285,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     const r = await rank();
     if (r.open) {
       const b = (await db.doc(`battles/${r.open}`).get()).data();
-      if (b && Date.now() - b.at > STALE && Object.keys(b.players).length > 1) await forfeit(db, r.open, uid, cfg);
+      if (b && Date.now() - b.at > LEFT && Object.keys(b.players).length > 1) await forfeit(db, r.open, uid, cfg);
     }
     const now = await rank();
     const today = xp.dayOf(Date.now());
@@ -352,7 +354,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
     if (usable.length < 5) bad('এই অধ্যায়ে ব্যাটলের মতো যথেষ্ট প্রশ্ন নেই।');
     const qs = shuffle(usable.slice()).slice(0, cfg.battleQ).map((q) => ({ id: q.id, stem: q.stem, opts: q.opts, ans: q.ans, expl: q.expl || '', stim: q.stim || '', tags: q.tags || '' }));
     const ref = db.collection('battles').doc();
-    await ref.set({ at: Date.now(), by: uid, key, level, kind, title: String(bank.meta.name || bank.meta.title || d.title || 'অধ্যায়').slice(0, 80), sec: cfg.battleSec, qs, open: kind === 'quick' ? `${level}|${key}` : '', players: { [uid]: { ...player(r), ...kit, mark: Date.now() + SHOW * 2 } } });
+    await ref.set({ at: Date.now(), by: uid, key, level, kind, title: String(bank.meta.name || bank.meta.title || d.title || 'অধ্যায়').slice(0, 80), sec: Math.max(cfg.battleSec, Math.ceil(GAME_SEC / qs.length)), qs, open: kind === 'quick' ? `${level}|${key}` : '', players: { [uid]: { ...player(r), ...kit, mark: Date.now() + SHOW * 2 } } });
     await rankRef(db, uid).set({ ...(await rank()), name, level, open: kind === 'quick' ? ref.id : '' });
     return view(db, ref.id, uid);
   }
@@ -369,7 +371,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
       if (good) {
         const tier = tierOf(await league.rpOf(db, good.uid)).name;
         await db.doc(`battles/${id}`).update({
-          open: '', sec: good.sec,
+          open: '', sec: Math.max(good.sec, Math.ceil(GAME_SEC / good.qs.length)),
           qs: good.qs.map((q) => { const x = byId.get(q); return { id: x.id, stem: x.stem, opts: x.opts, ans: x.ans, expl: x.expl || '', stim: x.stim || '', tags: x.tags || '' }; }),
           players: { [uid]: { ...b.players[uid], mark: Date.now() + SHOW * 2 }, [good.uid]: { name: good.name, tier, ans: good.ans.map((a) => ({ ...a, pick: -1 })), ghost: true, mark: 0 } },
         });

@@ -7,6 +7,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i -= 1) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const plain = (h) => { const d = document.createElement('div'); d.innerHTML = String(h); return d.textContent.trim(); };
 const PAIRS = 6;
+const ROUNDS = 4; // about five minutes
 
 // only questions that still make sense with the options taken away
 function pairsOf(all) {
@@ -18,21 +19,27 @@ function pairsOf(all) {
     if (!a || s.length > 90 || a.length > 30 || seen.has(a) || /নিচের|কোনটি সঠিক|i\s*(ও|,)\s*ii|following/i.test(`${s} ${a}`)) return false;
     seen.add(a);
     return true;
-  }).slice(0, PAIRS);
+  }).slice(0, PAIRS * ROUNDS);
 }
 
 export async function matchPairs(root, ctx, key, here) {
   if (!ctx.access(key)) throw new Error('এই অধ্যায়টি আগে একবার খোলো।');
-  const qs = pairsOf(await ctx.getQs(key));
+  const list = pairsOf(await ctx.getQs(key));
   if (!here()) return;
-  if (qs.length < 4) throw new Error('এই অধ্যায়ে জোড়া মেলানোর মতো ছোট প্রশ্ন যথেষ্ট নেই। অন্য অধ্যায় বাছো।');
+  if (list.length < 4) throw new Error('এই অধ্যায়ে জোড়া মেলানোর মতো ছোট প্রশ্ন যথেষ্ট নেই। অন্য অধ্যায় বাছো।');
   if (!(await ctx.pay('জোড়া মিলাও'))) return;
+  // boards of six; a few left over at the end make no board of their own
+  const boards = [];
+  for (let i = 0; i < list.length; i += PAIRS) if (!i || list.length - i >= 4) boards.push(list.slice(i, i + PAIRS));
+  const all = boards.flat();
+  let miss = 0;
+  const play = (round) => {
+  const qs = boards[round];
   const cards = shuffle(qs.flatMap((q, i) => [{ i, side: 'q', html: q.stem }, { i, side: 'a', html: q.opts[q.ans] }]));
   let first = null;
   let busy = false;
   let found = 0;
-  let miss = 0;
-  root.innerHTML = `<div class="bt-head"><b>🃏 জোড়া মিলাও</b><span class="grow"></span><span id="mpScore">০/${toBn(qs.length)}</span></div><p class="muted small">প্রশ্ন আর তার উত্তর — দুটো কার্ড উল্টাও।</p>
+  root.innerHTML = `<div class="bt-head"><b>🃏 জোড়া মিলাও</b>${boards.length > 1 ? `<span class="bt-x2">রাউন্ড ${toBn(round + 1)}/${toBn(boards.length)}</span>` : ''}<span class="grow"></span><span id="mpScore">০/${toBn(qs.length)}</span></div><p class="muted small">প্রশ্ন আর তার উত্তর — দুটো কার্ড উল্টাও।</p>
     <div class="mp-grid">${cards.map((c, n) => `<button type="button" class="mp-card ${c.side}" data-n="${n}"><span class="back">${c.side === 'q' ? '?' : '✓'}</span><span class="face">${c.html}</span></button>`).join('')}</div>`;
   window.scrollTo(0, 0);
   $$('.mp-card').forEach((b) => {
@@ -50,14 +57,18 @@ export async function matchPairs(root, ctx, key, here) {
       first = null;
       busy = false;
       if (found < qs.length) return;
-      const stars = miss <= 2 ? 3 : miss <= 5 ? 2 : 1;
+      if (round + 1 < boards.length) { sound('combo'); play(round + 1); return; }
+      const each = miss / boards.length;
+      const stars = each <= 2 ? 3 : each <= 5 ? 2 : 1;
       sound('win');
       root.innerHTML = `<section class="bt-end w"><div class="bt-big">${'⭐'.repeat(stars)}</div><h2>সব জোড়া মিলেছে!</h2><p>ভুল চেষ্টা ${toBn(miss)} বার।</p></section>
-        <div class="card">${qs.map((q) => `<div class="mp-list"><div>${q.stem}</div><b>${q.opts[q.ans]}</b></div>`).join('')}</div>
+        <div class="card">${all.map((q) => `<div class="mp-list"><div>${q.stem}</div><b>${q.opts[q.ans]}</b></div>`).join('')}</div>
         <button type="button" class="btn big block" id="btAgain">🔁 আবার খেলো</button><a class="btn ghost block" href="#/battle">ফিরে যাও</a>`;
       $('#btAgain').onclick = () => matchPairs(root, ctx, key, here).catch((e) => toast(e.message, 'bad'));
     };
   });
+  };
+  play(0);
 }
 
 const PETALS = ['#ff8fb1', '#c4a1ff', '#ffd25e', '#7dd3fc', '#ff9f7a'];
@@ -87,7 +98,7 @@ export async function trueFalse(root, ctx, key, here) {
     if (q.stim || !q.opts || q.opts.length < 2 || !Number.isInteger(q.ans)) return false;
     const s = plain(q.stem);
     return s.length <= 120 && q.opts.every((o) => plain(o).length <= 40) && !/নিচের|কোনটি সঠিক|নয়|নহে|i\s*(ও|,)\s*ii|following| not /i.test(`${s} ${q.opts.map(plain).join(' ')}`);
-  }).slice(0, 10);
+  }).slice(0, 30);
   if (!here()) return;
   if (all.length < 5) throw new Error('এই অধ্যায়ে এই খেলার মতো ছোট প্রশ্ন যথেষ্ট নেই। অন্য অধ্যায় বাছো।');
   if (!(await ctx.pay('সত্যি না ধোঁকা'))) return;
@@ -96,6 +107,7 @@ export async function trueFalse(root, ctx, key, here) {
     const wrong = shuffle(q.opts.map((_, i) => i).filter((i) => i !== q.ans))[0];
     return { q, truth, shown: q.opts[truth ? q.ans : wrong] };
   });
+  const good = Math.ceil(cards.length * 0.8);
   let i = 0;
   let right = 0;
   let combo = 0;
@@ -117,8 +129,8 @@ export async function trueFalse(root, ctx, key, here) {
     i += 1;
     busy = false;
     if (i < cards.length) { draw(); return; }
-    if (right >= 8) sound('win');
-    root.innerHTML = `<section class="bt-end ${right >= 8 ? 'w' : ''}"><div class="bt-big">${right >= 8 ? '🏆' : '🤔'}</div><h2>${toBn(right)}/${toBn(cards.length)}</h2><p>${right >= 8 ? 'তোমাকে ধোঁকা দেওয়া কঠিন!' : 'কয়েকটা ধোঁকা খেয়েছ। আবার চেষ্টা করো।'}</p></section>
+    if (right >= good) sound('win');
+    root.innerHTML = `<section class="bt-end ${right >= good ? 'w' : ''}"><div class="bt-big">${right >= good ? '🏆' : '🤔'}</div><h2>${toBn(right)}/${toBn(cards.length)}</h2><p>${right >= good ? 'তোমাকে ধোঁকা দেওয়া কঠিন!' : 'কয়েকটা ধোঁকা খেয়েছ। আবার চেষ্টা করো।'}</p></section>
       <button type="button" class="btn big block" id="btAgain">🔁 আবার খেলো</button><a class="btn ghost block" href="#/battle">ফিরে যাও</a>`;
     $('#btAgain').onclick = () => trueFalse(root, ctx, key, here).catch((e) => toast(e.message, 'bad'));
   };

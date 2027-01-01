@@ -4,6 +4,9 @@
 import { $, $$, esc, toBn, toast, ic } from './ui.js';
 import { loadKatex, tex } from './course-extra.js';
 import { sound } from './sound.js';
+import { clockText } from './arcade.js';
+
+const SEC = 300; // five minutes for a puzzle
 
 export const TYPES = {
   impostor: ['🕵️', 'ভুল ধরো', 'ভুল লাইনটা খুঁজে বের করো'],
@@ -31,7 +34,7 @@ export async function labHome(root, ctx, here) {
     <a class="btn ghost block" href="#/battle">ব্যাটল পাতা</a>`;
 }
 
-const head = (p, left) => `<div class="bt-head"><b>${TYPES[p.type][0]} ${esc(p.title)}</b><span class="grow"></span><b class="bt-sec" id="btSec">${left ? toBn(left) : ''}</b></div>`;
+const head = (p, left) => `<div class="bt-head"><b>${TYPES[p.type][0]} ${esc(p.title)}</b><span class="grow"></span><b class="bt-sec" id="btSec">${left ? clockText(left, SEC) : ''}</b></div>`;
 
 // counts down in #btSec; calls done() at zero; stops by itself when the screen is left
 function clock(sec, here, done) {
@@ -40,7 +43,7 @@ function clock(sec, here, done) {
     const el = $('#btSec');
     if (!here() || !el) { clearInterval(t); return; }
     const left = sec - Math.floor((Date.now() - began) / 1000);
-    el.textContent = toBn(Math.max(0, left));
+    el.textContent = clockText(Math.max(0, left), SEC);
     if (left <= 0) { clearInterval(t); done(); }
   }, 250);
   return () => clearInterval(t);
@@ -72,7 +75,7 @@ export async function labPlay(root, ctx, id, here) {
   window.scrollTo(0, 0);
 
   if (p.type === 'impostor') {
-    root.innerHTML = `${head(p, 30)}<p class="muted">একটা লাইনে ভুল আছে। সেটায় চাপ দাও।</p>${(d.lines || []).map((l, i) => `<button type="button" class="lab-line" data-i="${i}"><em>${toBn(i + 1)}</em><span>${T(l)}</span></button>`).join('')}`;
+    root.innerHTML = `${head(p, SEC)}<p class="muted">একটা লাইনে ভুল আছে। সেটায় চাপ দাও।</p>${(d.lines || []).map((l, i) => `<button type="button" class="lab-line" data-i="${i}"><em>${toBn(i + 1)}</em><span>${T(l)}</span></button>`).join('')}`;
     let over = false;
     const pick = (i) => {
       if (over) return;
@@ -80,7 +83,7 @@ export async function labPlay(root, ctx, id, here) {
       $$('.lab-line').forEach((b) => { b.disabled = true; const n = Number(b.dataset.i); if (n === d.bad) b.classList.add('ok'); else if (n === i) b.classList.add('no'); });
       end(i === d.bad ? 100 : 0, d.why);
     };
-    const stop = clock(30, here, () => pick(-1));
+    const stop = clock(SEC, here, () => pick(-1));
     $$('.lab-line').forEach((b) => { b.onclick = () => { stop(); pick(Number(b.dataset.i)); }; });
     return;
   }
@@ -103,8 +106,8 @@ export async function labPlay(root, ctx, id, here) {
       const pct = Math.round((right / items.length) * 100);
       end(pct, `${pct < 100 ? `সঠিক ক্রম: ${(d.steps || []).join(' → ')}\n` : ''}${d.why || ''}`);
     };
-    root.innerHTML = `${head(p, 60)}<p class="muted">${T(d.intro) || 'প্রথমটা থেকে শুরু করে ক্রমে চাপ দাও।'}</p><div id="labDone"></div><div id="labLeft" class="lab-pool"></div><button type="button" class="linkbtn" id="labUndo">↩ শেষটা ফেরত নাও</button>`;
-    const stop = clock(60, here, finish);
+    root.innerHTML = `${head(p, SEC)}<p class="muted">${T(d.intro) || 'প্রথমটা থেকে শুরু করে ক্রমে চাপ দাও।'}</p><div id="labDone"></div><div id="labLeft" class="lab-pool"></div><button type="button" class="linkbtn" id="labUndo">↩ শেষটা ফেরত নাও</button>`;
+    const stop = clock(SEC, here, finish);
     $('#labUndo').onclick = () => { if (!over) { chosen.pop(); draw(); } };
     draw();
     return;
@@ -115,9 +118,9 @@ export async function labPlay(root, ctx, id, here) {
     let right = 0;
     let n = 0;
     let dead = false;
-    root.innerHTML = `${head(p, 90)}<div class="card pre">${T(d.intro)}</div><div class="lab-wires">${wires.map((_, i) => `<s data-w="${i}"></s>`).join('')}</div><div id="labStep"></div>`;
+    root.innerHTML = `${head(p, SEC)}<div class="card pre">${T(d.intro)}</div><div class="lab-wires">${wires.map((_, i) => `<s data-w="${i}"></s>`).join('')}</div><div id="labStep"></div>`;
     const finish = () => { if (dead) return; dead = true; stop(); $('#labStep').innerHTML = ''; end(Math.round((right / wires.length) * 100), d.why); };
-    const stop = clock(90, here, finish);
+    const stop = clock(SEC, here, finish);
     const draw = () => {
       const w = wires[n];
       $('#labStep').innerHTML = `<p><b>ধাপ ${toBn(n + 1)}: ${T(w.ask)}</b></p>${shuffle(w.opts.map((t, i) => ({ t, i }))).map((o) => `<button type="button" class="lab-line" data-i="${o.i}"><span>${T(o.t)}</span></button>`).join('')}`;
@@ -145,9 +148,9 @@ export async function labPlay(root, ctx, id, here) {
     let right = 0;
     let dead = false;
     const wrong = [];
-    root.innerHTML = `${head(p, 45)}<div id="labStep"></div>`;
+    root.innerHTML = `${head(p, SEC)}<div id="labStep"></div>`;
     const finish = () => { if (dead) return; dead = true; stop(); $('#labStep').innerHTML = ''; end(Math.round((right / cards.length) * 100), wrong.length ? `যেগুলো ভুল হয়েছে:\n${wrong.map((c) => `${c.t} — আসলে ${c.ok ? 'ঠিক' : 'ভুল'}`).join('\n')}` : ''); };
-    const stop = clock(45, here, finish);
+    const stop = clock(SEC, here, finish);
     const draw = () => {
       $('#labStep').innerHTML = `<p class="muted small center">${toBn(i + 1)}/${toBn(cards.length)}</p><div class="lab-swipe">${T(cards[i].t)}</div><div class="bt-two"><button type="button" class="btn big lab-no" data-a="0">✖ ভুল</button><button type="button" class="btn big lab-yes" data-a="1">✔ ঠিক</button></div>`;
       $$('#labStep [data-a]').forEach((b) => {

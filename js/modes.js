@@ -1,7 +1,7 @@
 // Board-year map, penalty shootout, the player card and the form arrow of a chapter.
 import { $, esc, toBn, toast, ic } from './ui.js';
 import { sourcesOf, sourceSummary } from './sources.js';
-import { ask } from './arcade.js';
+import { ask, secFor } from './arcade.js';
 import { sound } from './sound.js';
 
 const DAY = 86400000;
@@ -28,11 +28,11 @@ export async function boardMap(root, ctx, key, here) {
   if (!years.length) { root.innerHTML = '<div class="card empty-state">এই অধ্যায়ে এখনো বোর্ড-সাল লেখা প্রশ্ন নেই।</div><a class="btn ghost block" href="#/battle">ফিরে যাও</a>'; return; }
   const total = Object.values(stars()).reduce((a, b) => a + b, 0);
   root.innerHTML = `<div class="card"><h3>${ic('target')} ${esc(info ? info.name : '')}</h3><p class="muted small">প্রতিটা সাল একটা লেভেল। ৬০% পেলে ১ তারা, ৮০% পেলে ২, সব ঠিক হলে ৩। মোট ★ ${toBn(total)}/${toBn(years.length * 3)}</p></div>
-    <div class="bt-map">${years.map(([y, n]) => { const s = stars()[y] || 0; return `<button type="button" data-y="${y}" class="${s ? 'got' : ''}"><b>${toBn(y)}</b><span>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</span><small>${toBn(Math.min(10, n))}টি প্রশ্ন</small></button>`; }).join('')}</div>
+    <div class="bt-map">${years.map(([y, n]) => { const s = stars()[y] || 0; return `<button type="button" data-y="${y}" class="${s ? 'got' : ''}"><b>${toBn(y)}</b><span>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</span><small>${toBn(Math.min(20, n))}টি প্রশ্ন</small></button>`; }).join('')}</div>
     <a class="btn ghost block" href="#/battle">ফিরে যাও</a>`;
   const play = async (year) => {
     if (!(await ctx.pay('বোর্ড ম্যাপ'))) return;
-    const qs = shuffle(all.filter((q) => q.opts && q.opts.length >= 2 && sourcesOf(q.tags).years.has(year))).slice(0, 10);
+    const qs = shuffle(all.filter((q) => q.opts && q.opts.length >= 2 && sourcesOf(q.tags).years.has(year))).slice(0, 20);
     let right = 0;
     for (let i = 0; i < qs.length; i += 1) {
       const pick = await ask(root, qs[i], `<div class="bt-head"><b>বোর্ড ${toBn(year)} · ${toBn(i + 1)}/${toBn(qs.length)}</b></div>`, 0, here);
@@ -57,19 +57,23 @@ export async function boardMap(root, ctx, key, here) {
   root.querySelectorAll('[data-y]').forEach((b) => { b.onclick = () => play(Number(b.dataset.y)); });
 }
 
+const SHOTS = 15;
 export async function penalty(root, ctx, key, here) {
   if (!ctx.access(key)) throw new Error('এই অধ্যায়টি আগে একবার খোলো।');
   const all = (await ctx.getQs(key)).filter((q) => q.opts && q.opts.length >= 2 && !q.stim);
   if (!here()) return;
-  // short questions only: there are eight seconds for each
+  // short questions first: the clock is short for a shot
   const short = all.filter((q) => String(q.stem).replace(/<[^>]*>/g, '').length < 110);
-  const qs = shuffle((short.length >= 5 ? short : all).slice()).slice(0, 5);
+  const qs = shuffle((short.length >= SHOTS ? short : all).slice()).slice(0, SHOTS);
   if (qs.length < 5) throw new Error('এই অধ্যায়ে যথেষ্ট প্রশ্ন নেই।');
   if (!(await ctx.pay('পেনাল্টি শুটআউট'))) return;
+  const n = qs.length;
+  const sec = secFor(n, 20);
+  const need = Math.ceil(n * 0.6);
   const shots = [];
-  const dots = () => `<div class="bt-shots">${Array.from({ length: 5 }, (_, i) => `<s class="${shots[i] === true ? 'ok' : shots[i] === false ? 'no' : ''}">${shots[i] === true ? '⚽' : shots[i] === false ? '✖' : ''}</s>`).join('')}</div>`;
-  for (let i = 0; i < 5; i += 1) {
-    const pick = await ask(root, qs[i], `<div class="bt-head"><b>🥅 পেনাল্টি ${toBn(i + 1)}/৫</b><span class="grow"></span><b class="bt-sec" id="btSec">৮</b></div>${dots()}`, 8, here);
+  const dots = () => `<div class="bt-shots ${n > 8 ? 'many' : ''}">${Array.from({ length: n }, (_, i) => `<s class="${shots[i] === true ? 'ok' : shots[i] === false ? 'no' : ''}">${shots[i] === true ? '⚽' : shots[i] === false ? '✖' : ''}</s>`).join('')}</div>`;
+  for (let i = 0; i < n; i += 1) {
+    const pick = await ask(root, qs[i], `<div class="bt-head"><b>🥅 পেনাল্টি ${toBn(i + 1)}/${toBn(n)}</b><span class="grow"></span><b class="bt-sec" id="btSec">${toBn(sec)}</b></div>${dots()}`, sec, here);
     if (pick === null) return;
     const ok = pick === qs[i].ans;
     if (pick >= 0) ctx.record(key, [{ id: qs[i].id, pick }]).catch(() => {});
@@ -80,8 +84,8 @@ export async function penalty(root, ctx, key, here) {
     if (!here()) return;
   }
   const goals = shots.filter(Boolean).length;
-  if (goals >= 3) sound('win');
-  done(root, { icon: goals >= 3 ? '🏆' : '🥅', cls: goals >= 3 ? 'w' : '', title: `${toBn(goals)} – ${toBn(5 - goals)}`, text: goals === 5 ? 'পাঁচটাই গোল!' : goals >= 3 ? 'শুটআউট তোমার।' : 'গোলকিপার এবার এগিয়ে। আবার নাও।', again: () => penalty(root, ctx, key, here) });
+  if (goals >= need) sound('win');
+  done(root, { icon: goals >= need ? '🏆' : '🥅', cls: goals >= need ? 'w' : '', title: `${toBn(goals)} – ${toBn(n - goals)}`, text: goals === n ? 'সবগুলোই গোল!' : goals >= need ? 'শুটআউট তোমার।' : 'গোলকিপার এবার এগিয়ে। আবার নাও।', again: () => penalty(root, ctx, key, here) });
 }
 
 function statsOfPlayer(ctx, rank) {
@@ -179,17 +183,27 @@ export async function survival(root, ctx, key, here) {
   addShare(root, `আমি Orbit Academy-তে টানা ${toBn(n)}টি MCQ সঠিক দিয়েছি। তুমি পারবে?`);
 }
 
-// the chapter cut into levels of eight, opened one after another
+const PER_LEVEL = 20; // about five minutes of questions
+// stars won when a level had eight questions, carried over to the longer levels
+const oldStars = (old, count) => Object.fromEntries(Array.from({ length: count }, (_, i) => {
+  const from = Math.floor((i * PER_LEVEL) / 8);
+  const to = Math.ceil(((i + 1) * PER_LEVEL) / 8);
+  let sum = 0;
+  for (let k = from; k < to; k += 1) sum += old[k] || 0;
+  return [i, Math.round(sum / (to - from))];
+}).filter(([, s]) => s > 0));
+
+// the chapter cut into levels, opened one after another; the last one takes what is left
 export async function levels(root, ctx, key, here) {
   const all = await usable(ctx, key);
   if (!here()) return;
   const info = ctx.chapters.find((c) => c.key === key);
-  const count = Math.ceil(all.length / 8);
-  const stars = () => ((ctx.prog.lv || {})[key]) || {};
+  const count = Math.max(1, Math.round(all.length / PER_LEVEL));
+  const stars = () => (ctx.prog.lv20 || {})[key] || oldStars((ctx.prog.lv || {})[key] || {}, count);
   const map = () => {
     const have = stars();
     const total = Object.values(have).reduce((a, b) => a + b, 0);
-    root.innerHTML = `<div class="card"><h3>🗺️ ${esc(info ? info.name : '')}</h3><p class="muted small">প্রতি লেভেলে ৮টা প্রশ্ন। ১ তারা পেলে পরের লেভেল খুলবে। মোট ★ ${toBn(total)}/${toBn(count * 3)}</p></div>
+    root.innerHTML = `<div class="card"><h3>🗺️ ${esc(info ? info.name : '')}</h3><p class="muted small">প্রতি লেভেলে প্রায় ২০টা প্রশ্ন। ১ তারা পেলে পরের লেভেল খুলবে। মোট ★ ${toBn(total)}/${toBn(count * 3)}</p></div>
       <div class="bt-path">${Array.from({ length: count }, (_, i) => { const s = have[i] || 0; const open = i === 0 || have[i - 1] > 0; return `<button type="button" data-l="${i}" class="${s ? 'got' : open ? 'now' : ''}" ${open ? '' : 'disabled'}><b>${open ? toBn(i + 1) : '🔒'}</b><span>${'★'.repeat(s)}${'☆'.repeat(3 - s)}</span></button>`; }).join('')}</div>
       <a class="btn ghost block" href="#/battle">ফিরে যাও</a>`;
     root.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => play(Number(b.dataset.l)); });
@@ -197,7 +211,7 @@ export async function levels(root, ctx, key, here) {
   };
   const play = async (i) => {
     if (!(await ctx.pay('লেভেল ম্যাপ'))) return;
-    const qs = all.slice(i * 8, i * 8 + 8);
+    const qs = all.slice(i * PER_LEVEL, i === count - 1 ? all.length : (i + 1) * PER_LEVEL);
     let right = 0;
     for (let k = 0; k < qs.length; k += 1) {
       const pick = await ask(root, qs[k], `<div class="bt-head"><b>লেভেল ${toBn(i + 1)} · ${toBn(k + 1)}/${toBn(qs.length)}</b><span class="grow"></span><b class="ok-text">✔ ${toBn(right)}</b></div>`, 0, here);
@@ -211,7 +225,7 @@ export async function levels(root, ctx, key, here) {
     }
     const pct = (right / qs.length) * 100;
     const got = pct === 100 ? 3 : pct >= 75 ? 2 : pct >= 50 ? 1 : 0;
-    ctx.prog.lv = { ...(ctx.prog.lv || {}), [key]: { ...stars(), [i]: Math.max(stars()[i] || 0, got) } };
+    ctx.prog.lv20 = { ...(ctx.prog.lv20 || {}), [key]: { ...stars(), [i]: Math.max(stars()[i] || 0, got) } };
     ctx.save();
     if (got) sound('win');
     done(root, { icon: got ? '⭐'.repeat(got) : '📘', cls: got ? 'w' : '', title: `${toBn(right)}/${toBn(qs.length)}`, text: got ? (i + 1 < count ? 'পরের লেভেল খুলে গেছে!' : 'সব লেভেল শেষ!') : 'অর্ধেক ঠিক হলে ১ তারা। আবার চেষ্টা করো।', again: () => play(i) });
@@ -227,7 +241,7 @@ export async function hunt(root, ctx, key, here) {
   const all = await usable(ctx, key);
   if (!here()) return;
   const wrong = ((ctx.prog.ch[key] || {}).w) || {};
-  const qs = shuffle(all.filter((q) => wrong[q.id])).slice(0, 10);
+  const qs = shuffle(all.filter((q) => wrong[q.id])).slice(0, 20);
   if (!qs.length) { root.innerHTML = '<div class="card empty-state">এই অধ্যায়ে তোমার কোনো ভুল জমে নেই। আগে অন্য খেলা খেলো।</div><a class="btn ghost block" href="#/battle">ফিরে যাও</a>'; return; }
   let right = 0;
   for (let i = 0; i < qs.length; i += 1) {
@@ -246,21 +260,23 @@ export async function hunt(root, ctx, key, here) {
 // there is no difficulty mark on a question, so a rough one: a passage, numbers and length make it harder
 const weight = (q) => (q.stim ? 4 : 0) + (/[0-9০-৯]/.test(q.stem) ? 2 : 0) + Math.min(4, String(q.stem).replace(/<[^>]*>/g, '').length / 40);
 
-// climb ten steps: a right answer goes up, a wrong one comes one down
+// climb twenty steps (fewer in a small chapter): a right answer goes up, a wrong one comes one down
 export async function ladder(root, ctx, key, here) {
   const sorted = (await usable(ctx, key)).slice().sort((a, b) => weight(a) - weight(b));
   if (!here()) return;
-  const bands = Array.from({ length: 10 }, (_, i) => shuffle(sorted.slice(Math.floor((i * sorted.length) / 10), Math.ceil(((i + 1) * sorted.length) / 10))));
+  const top = Math.min(20, Math.max(10, Math.floor(sorted.length / 2)));
+  const most = top * 2;
+  const bands = Array.from({ length: top }, (_, i) => shuffle(sorted.slice(Math.floor((i * sorted.length) / top), Math.ceil(((i + 1) * sorted.length) / top))));
   if (!(await ctx.pay('লেভেল-আপ ল্যাডার'))) return;
   let lv = 0;
   let asked = 0;
   const used = new Set();
-  while (lv < 10 && asked < 25) {
+  while (lv < top && asked < most) {
     const q = bands[lv].find((x) => !used.has(x.id)) || sorted.find((x) => !used.has(x.id));
     if (!q) break;
     used.add(q.id);
     asked += 1;
-    const pick = await ask(root, q, `<div class="bt-head"><b>🪜 লেভেল ${toBn(lv + 1)}/১০</b><span class="grow"></span><span class="bt-x2">প্রশ্ন ${toBn(asked)}/২৫</span></div><div class="bt-hp up"><u style="width:${lv * 10}%"></u></div>`, 0, here);
+    const pick = await ask(root, q, `<div class="bt-head"><b>🪜 লেভেল ${toBn(lv + 1)}/${toBn(top)}</b><span class="grow"></span><span class="bt-x2">প্রশ্ন ${toBn(asked)}/${toBn(most)}</span></div><div class="bt-hp up"><u style="width:${(lv * 100) / top}%"></u></div>`, 0, here);
     if (pick === null) return;
     const ok = pick === q.ans;
     ctx.record(key, [{ id: q.id, pick }]).catch(() => {});
@@ -270,12 +286,12 @@ export async function ladder(root, ctx, key, here) {
     await sleep(ok ? 800 : 2000);
     if (!here()) return;
   }
-  const won = lv >= 10;
+  const won = lv >= top;
   if (won) sound('win');
   done(root, { icon: won ? '👑' : '🪜', cls: won ? 'w' : '', title: won ? 'চূড়ায় পৌঁছে গেছ!' : `লেভেল ${toBn(lv)} পর্যন্ত`, text: `${toBn(asked)}টি প্রশ্নে।`, again: () => ladder(root, ctx, key, here) });
 }
 
-// fill the bag, and after every three decide: walk out with it, or go deeper for double and risk it all
+// fill the bag with the first twenty, then after every five decide: walk out with it, or go deeper for double and risk it all
 export async function vault(root, ctx, key, here) {
   const qs = shuffle((await usable(ctx, key)).slice());
   if (!here()) return;
@@ -287,8 +303,8 @@ export async function vault(root, ctx, key, here) {
   while (i < qs.length) {
     const double = 2 ** (round - 1);
     let wrong = 0;
-    for (let k = 0; k < 3 && i < qs.length; k += 1, i += 1) {
-      const pick = await ask(root, qs[i], `<div class="bt-head"><b>💰 ব্যাগে ${toBn(bag)}</b><span class="bt-x2">রাউন্ড ${toBn(round)} · প্রতিটা ${toBn(10 * double)}</span><span class="grow"></span>${round > 1 ? `<span>ভুল ${toBn(wrong)}/২</span>` : ''}</div>`, 0, here);
+    for (let k = 0; k < (round > 1 ? 5 : 20) && i < qs.length; k += 1, i += 1) {
+      const pick = await ask(root, qs[i], `<div class="bt-head"><b>💰 ব্যাগে ${toBn(bag)}</b><span class="bt-x2">রাউন্ড ${toBn(round)} · প্রতিটা ${toBn(10 * double)}</span><span class="grow"></span>${round > 1 ? `<span>ভুল ${toBn(wrong)}/৩</span>` : ''}</div>`, 0, here);
       if (pick === null) return;
       const ok = pick === qs[i].ans;
       ctx.record(key, [{ id: qs[i].id, pick }]).catch(() => {});
@@ -296,11 +312,11 @@ export async function vault(root, ctx, key, here) {
       sound(ok ? 'right' : 'wrong');
       await sleep(ok ? 600 : 1800);
       if (!here()) return;
-      if (round > 1 && wrong >= 2) { lost = true; break; }
+      if (round > 1 && wrong >= 3) { lost = true; break; }
     }
     if (lost || i >= qs.length) break;
     const deeper = await new Promise((r) => {
-      root.innerHTML = `<section class="bt-end"><div class="bt-big">💰</div><h2>ব্যাগে ${toBn(bag)}</h2><p>নিয়ে বের হবে, নাকি আরও ভেতরে যাবে? ভেতরে পুরস্কার দ্বিগুণ, কিন্তু ২টা ভুল হলে পুরো ব্যাগ শেষ।</p></section>
+      root.innerHTML = `<section class="bt-end"><div class="bt-big">💰</div><h2>ব্যাগে ${toBn(bag)}</h2><p>নিয়ে বের হবে, নাকি আরও ভেতরে যাবে? ভেতরে পুরস্কার দ্বিগুণ, কিন্তু ৩টা ভুল হলে পুরো ব্যাগ শেষ।</p></section>
         <button type="button" class="btn big block" id="btOut">✅ নিরাপদে বের হই</button><button type="button" class="btn ghost big block" id="btIn">🔥 আরও ভেতরে</button>`;
       $('#btOut').onclick = () => r(false);
       $('#btIn').onclick = () => r(true);
