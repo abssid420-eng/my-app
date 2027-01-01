@@ -1,7 +1,7 @@
 import { nextSteps } from './bookshop.js';
 // Shop extras: "tell me when it is back", reviews from real buyers, and order tracking without an
 // account. Kept apart from bookshop.js so that file stays readable.
-import { $, $$, esc, toBn, toast, ic, once, modal, courierUrl, courierName } from './ui.js';
+import { $, $$, esc, toBn, toast, ic, once, modal, confirmBox, courierUrl, courierName } from './ui.js';
 import { normalizePhone } from './store.js';
 import { shopCtx } from './shop.js';
 import * as an from './analytics.js';
@@ -86,7 +86,7 @@ export function renderTrack(code0) {
   const last = (() => { try { return JSON.parse(localStorage.getItem('orbit_addr') || '{}'); } catch { return {}; } })();
   const paidNote = !pay ? '' : pay[1] === 'ok'
     ? `<div class="card ok-card"><h2>${ic('check')} পেমেন্ট সফল হয়েছে</h2><p class="muted">অর্ডার নিশ্চিত — ফোন করে ঠিকানা মিলিয়ে নেওয়া হবে।</p></div>${nextSteps({ paid: true, course: true, phone: last.phone || '' })}`
-    : `<div class="card"><h2>পেমেন্ট সম্পন্ন হয়নি</h2><p class="muted">অর্ডারটি রাখা আছে — ক্যাশ অন ডেলিভারিতে পাবেন, অথবা WhatsApp-এ জানিয়ে আবার পেমেন্ট করুন।</p></div>${nextSteps({ phone: last.phone || '' })}`;
+    : `<div class="card"><h2>পেমেন্ট সম্পন্ন হয়নি</h2><p class="muted">অর্ডারটি রাখা আছে। নিচে অর্ডারটা খুলে আবার অনলাইনে পেমেন্ট করো, অথবা বই হাতে পেয়ে টাকা দেওয়া (ক্যাশ অন ডেলিভারি) বেছে নাও।</p></div>${nextSteps({ phone: last.phone || '' })}`;
   C().root.innerHTML = paidNote + `<div class="card trk-card"><h2>তোমার অর্ডার কোথায়?</h2><p class="muted small">অর্ডার নম্বর (OA দিয়ে শুরু) আর যে মোবাইল নম্বরে অর্ডার করেছ, তার শেষ ২ অঙ্ক দাও।</p>
     <div class="form-row"><label class="field"><span>অর্ডার নম্বর</span><input id="tkC" value="${esc(code0 || '')}" placeholder="OAXXXXXXX" autocapitalize="characters"></label><label class="field"><span>মোবাইলের শেষ ২ অঙ্ক</span><input id="tkP" inputmode="numeric" maxlength="2" placeholder="যেমন: ৭৮"></label></div>
     <button class="btn block" id="tkGo">${ic('search')} দেখাও</button><div id="tkOut"></div>
@@ -103,10 +103,28 @@ export function renderTrack(code0) {
       ${at < 0 ? '<p class="bad-text"><b>অর্ডারটি বাতিল হয়েছে।</b> প্রশ্ন থাকলে আমাদের ফোন করো।</p>' : `<ol class="trk-steps">${TRACK_ST.map(([, e, n], i) => `<li class="${i <= at ? 'on' : ''} ${i === at ? 'now' : ''}"><span>${e}</span>${n}</li>`).join('')}</ol>`}
       ${t.giftCode ? `<p class="sub-perk">${ic('gift')} তোমার ${toBn(t.giftDays || 0)} দিনের ফ্রি অ্যাপ কোড: <b>${esc(t.giftCode)}</b> — <a href="#/gift/${esc(t.giftCode)}">ব্যবহার করো</a></p>` : ''}
       ${t.tracking ? `<a class="btn ghost block" target="_blank" rel="noopener" href="${esc(courierUrl(t))}">${ic('send')} ${courierName(t)}-এ লাইভ ট্র্যাক (${esc(t.tracking)})</a>` : ''}</div>`;
+    if (at >= 0) payWays(code, p2);
   };
+  // chose online payment but the money never came: pay again, or take it as cash on delivery
+  const payWays = (code, p2) => C().S.otpCall('trackPay', { code, p2, act: 'info' }).then((r) => {
+    const out = $('#tkOut'); if (!r || !r.unpaid || !out) return;
+    const box = document.createElement('div'); box.className = 'card trk-pay';
+    box.innerHTML = `<h3>💳 <span>অনলাইন পেমেন্ট হয়নি</span></h3><p class="small muted">টাকা না এলে অর্ডার পাঠানো যায় না। যেকোনো একটা বেছে নাও:</p>
+      <div class="trk-pay-b"><button class="btn" id="tkAgain"><span>আবার অনলাইনে পেমেন্ট</span> <b>${fmtTk(r.total)}</b></button><button class="btn ghost" id="tkCod">💵 <span>বই হাতে পেয়ে টাকা দেব</span> <b>${fmtTk(r.codTotal)}</b></button></div>
+      ${r.codTotal > r.total ? `<p class="small muted"><span>ক্যাশ অন ডেলিভারিতে অনলাইন পেমেন্টের ছাড় থাকে না:</span> <b>${fmtTk(r.codTotal - r.total)}</b></p>` : ''}`;
+    out.appendChild(box);
+    $('#tkAgain').onclick = once($('#tkAgain'), async () => {
+      try { const x = await C().S.otpCall('trackPay', { code, p2, act: 'pay' }); an.hit('trk_payagain', { always: true }); location.href = await C().S.startOrderPay('guestOrders', x.id); } catch (e) { toast(e.message, 'bad'); }
+    });
+    $('#tkCod').onclick = once($('#tkCod'), async () => {
+      if (!(await confirmBox(`অর্ডারটা ক্যাশ অন ডেলিভারি হবে। বই হাতে পেয়ে <b>${fmtTk(r.codTotal)}</b> দেবে। ঠিক আছে?`, 'হ্যাঁ, ক্যাশ অন ডেলিভারি'))) return;
+      try { await C().S.otpCall('trackPay', { code, p2, act: 'cod' }); an.hit('trk_tocod', { always: true }); toast('ঠিক আছে, ক্যাশ অন ডেলিভারি করা হয়েছে। আমরা ফোন করে নিশ্চিত করব।', 'ok'); go(); } catch (e) { toast(e.message, 'bad'); }
+    });
+  }).catch(() => { /* the order is still shown */ });
   $('#tkGo').onclick = go;
   $('#tkP').onkeydown = (e) => { if (e.key === 'Enter') go(); };
-  if (code0) $('#tkP').focus();
+  const mine = normalizePhone(last.phone || '');
+  if (code0 && pay && mine) { $('#tkP').value = mine.slice(-2); go(); } else if (code0) $('#tkP').focus();
 }
 
 // ---------------- many copies for a school / coaching centre ----------------

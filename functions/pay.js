@@ -216,3 +216,28 @@ async function settleOrder(db, ref, id, v, cfg = {}) {
     return risky ? 'review' : 'ok';
   });
 }
+
+// The buyer's own way out when an online payment did not go through (the order-track page, no account
+// needed): the order number and the number's last 2 digits find the order; it can then be paid again, or
+// taken as cash on delivery (the online discount goes back on the price, just as when the shop switches it).
+exports.trackPay = onCall({ region: REGION, maxInstances: 3 }, async (req) => {
+  const code = String((req.data && req.data.code) || '').toUpperCase();
+  const p2 = String((req.data && req.data.p2) || '');
+  const act = String((req.data && req.data.act) || 'info');
+  if (!/^OA[A-Z0-9]{7}$/.test(code) || !/^\d{2}$/.test(p2) || !['info', 'cod', 'pay'].includes(act)) throw new HttpsError('invalid-argument', 'অর্ডার নম্বর আর মোবাইলের শেষ ২ অঙ্ক দাও।');
+  const db = getFirestore();
+  const t = (await db.doc(`track/${code}`).get()).data();
+  if (!t || t.p2 !== p2) throw new HttpsError('not-found', 'এই নম্বর আর মোবাইল মিলল না।');
+  const q = await db.collection('guestOrders').where('code', '==', code).limit(1).get();
+  if (q.empty) return { unpaid: false };
+  const ref = q.docs[0].ref; const o = q.docs[0].data();
+  const unpaid = o.payment === 'advance' && !o.advOk && ['new', 'packed'].includes(o.status) && !o.cid;
+  const off = Number(o.onlineOff) || 0;
+  if (act === 'info') return { unpaid, total: Number(o.total) || 0, codTotal: (Number(o.total) || 0) + off };
+  if (!unpaid) throw new HttpsError('failed-precondition', o.advOk ? 'এই অর্ডারের টাকা আগেই পাওয়া গেছে।' : 'এই অর্ডারে এটা আর করা যাবে না।');
+  if (act === 'pay') return { id: ref.id };
+  const total = (Number(o.total) || 0) + off;
+  await ref.update({ payment: 'cod', total, onlineOff: 0, trx: '', payFrom: '', toCodBy: 'ক্রেতা নিজে (ট্র্যাক পাতা)', toCodAt: Date.now(), toCodFrom: Number(o.total) || 0 });
+  await db.doc(`track/${code}`).update({ total });
+  return { ok: true, total };
+});

@@ -550,3 +550,9 @@ h1, h2 { font-weight: 700; letter-spacing: -.1px; }
   .hp-flash-go { width: 100%; text-align: center; padding: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .hp-flash-text em { animation: none; } }
+
+/* order-track page: an online payment that did not go through */
+.trk-pay { margin-top: 14px; border: 1px solid color-mix(in srgb, var(--warn, #f59e0b) 55%, var(--line)); }
+.trk-pay h3 { margin: 0 0 6px; }
+.trk-pay-b { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; }
+.trk-pay-b .btn { flex: 1 1 220px; }
