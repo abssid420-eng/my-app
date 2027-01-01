@@ -227,6 +227,15 @@ const fmtAt = (ts) => {
   const d = new Date(new Date(ts).getTime() + 216e5); const h = d.getUTCHours();
   return `${fmtDate(ts)} · ${toBn(`${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, '0')}`)} ${h < 12 ? 'AM' : 'PM'}`;
 };
+// a search word against a row's text: a number by its digits (Bangla digits, +88, spaces, dashes all ignored)
+const enDigits = (t) => String(t || '').replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+const qHit = (text, q) => {
+  const w = enDigits(q).trim().toLowerCase(); if (!w) return true;
+  const t = enDigits(text).toLowerCase();
+  const d = w.replace(/[\s+\-()]/g, '');
+  if (/^\d{3,}$/.test(d)) { const k = d.replace(/^880?/, '0').replace(/^0?/, ''); return t.replace(/\D/g, ' ').split(' ').some((x) => x.length >= 10 && x.replace(/^880?/, '0').replace(/^0?/, '').includes(k)); }
+  return t.includes(w);
+};
 const editedChip = (r) => (r.orig ? ` · <span class="chip warn" title="${esc(r.editedBy || '')}">✏️ বদলানো হয়েছে</span>` : '');
 const ORD_F = [['name', 'নাম', 'text', 80], ['phone', 'মোবাইল', 'tel', 11], ['district', 'জেলা', 'text', 60], ['address', 'পূর্ণ ঠিকানা', 'area', 300], ['total', 'মোট দাম (টাকা)', 'num', 7]];
 const LEAD_F = [['name', 'নাম', 'text', 80], ['dist', 'জেলা', 'text', 60], ['addr', 'পূর্ণ ঠিকানা', 'area', 300], ['title', 'যা নিতে চেয়েছে', 'text', 160], ['price', 'মোট দাম (টাকা)', 'num', 7]];
@@ -569,6 +578,7 @@ export async function renderShopAdmin(v) {
   const payChip = (o) => `<span class="chip ${o.payment === 'wallet' ? 'ok' : 'warn'}">${o.payment === 'wallet' ? 'ওয়ালেটে পেইড' : o.payment === 'advance' ? (o.advOk ? 'অ্যাডভান্স পাওয়া গেছে' : `অ্যাডভান্স চেক বাকি · TrxID ${esc(o.trx || '')} · ${esc(o.payFrom || '')}`) : 'ক্যাশ অন ডেলিভারি'}</span>`;
   const fcSpot = (o) => `<span class="fc" data-fc="${pkey(o.phone)}" data-fcn="${esc(o.name)}" data-fcp="${esc(o.phone)}"></span>`;
   sv.innerHTML = `
+    <div class="od-search"><input class="input" id="odQ" type="search" inputmode="search" autocomplete="off" placeholder="🔎 মোবাইল নম্বর দিয়ে অর্ডার খুঁজুন (নাম বা কোডও চলবে)"><button type="button" class="btn small ghost" id="odQx" hidden>✕ মুছুন</button><p class="small" id="odQr" hidden></p></div>
     <div class="od-kpis">
       <div class="od-kpi ${calls.length ? 'hot' : ''}"><span>📞</span><b>${toBn(calls.length)}</b><small>ফোনে নিশ্চিত বাকি${leads.length ? ` · আরও ${toBn(leads.length)} জন অর্ডার দেয়নি` : ''}</small></div>
       <div class="od-kpi ${toSend.length ? 'go' : ''}"><span>📦</span><b>${toBn(toSend.length)}</b><small>কুরিয়ারে পাঠানো বাকি</small></div>
@@ -630,13 +640,31 @@ export async function renderShopAdmin(v) {
   // the status tabs and the search box (on the page only, nothing is loaded again)
   const odFilter = () => {
     const tab = ($('.od-tabs .on', sv) || {}).dataset?.of || 'all';
-    const q = String(($('#odFind', sv) || {}).value || '').trim().toLowerCase();
+    const q = String(($('#odFind', sv) || {}).value || '').trim();
     let shown = 0;
-    $$('.od-card', sv).forEach((c) => { const ok = (tab === 'all' || c.dataset.st === tab) && (!q || c.dataset.q.includes(q)); c.hidden = !ok; if (ok) shown++; });
+    $$('.od-card', sv).forEach((c) => { const ok = (tab === 'all' || c.dataset.st === tab) && qHit(c.dataset.q, q); c.hidden = !ok; if (ok) shown++; });
     if ($('#odNone', sv)) $('#odNone', sv).hidden = shown > 0 || !list.length;
   };
   $$('.od-tabs [data-of]', sv).forEach((b) => b.onclick = () => { $$('.od-tabs [data-of]', sv).forEach((x) => x.classList.toggle('on', x === b)); odFilter(); });
   if ($('#odFind', sv)) $('#odFind', sv).oninput = odFilter;
+  // the search at the top: one number (or name / code) through every list on the page
+  if ($('#odQ', sv)) {
+    const rowsOf = () => $$('.od-calls .od-call, .od-card', sv);
+    const run = () => {
+      const q = $('#odQ', sv).value.trim();
+      $('#odQx', sv).hidden = !q;
+      if ($('#odFind', sv)) $('#odFind', sv).value = '';
+      $$('.od-tabs [data-of]', sv).forEach((x, i) => x.classList.toggle('on', i === 0));
+      let n = 0;
+      rowsOf().forEach((r) => { const ok = qHit(r.dataset.q || r.innerText, q); r.hidden = !ok; if (ok && q) n++; });
+      $$('.od-calls', sv).forEach((p) => { p.hidden = !!q && !$$('.od-call', p).some((r) => !r.hidden); if (q && !p.hidden && p.tagName === 'DETAILS') p.open = true; });
+      if ($('#odNone', sv)) $('#odNone', sv).hidden = true;
+      const out = $('#odQr', sv); out.hidden = !q;
+      out.innerHTML = q ? (n ? `✅ ${toBn(n)}টি পাওয়া গেছে — নিচে শুধু এগুলো দেখাচ্ছে` : '<span class="bad-text">এই নম্বরে কোনো অর্ডার বা নম্বর পাওয়া যায়নি</span>') : '';
+    };
+    $('#odQ', sv).oninput = run;
+    $('#odQx', sv).onclick = () => { $('#odQ', sv).value = ''; run(); $('#odQ', sv).focus(); };
+  }
   $('#sfSet', sv).onclick = () => courierSettings(cour, () => renderShopAdmin(v));
   $('#rxSet', sv).onclick = () => redxSettings(S(), cour, () => renderShopAdmin(v));
   if ($('#rxAll', sv)) $('#rxAll', sv).onclick = () => redxSend(rx, toSend, shipOrder, () => renderShopAdmin(v));

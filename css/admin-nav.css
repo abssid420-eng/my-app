@@ -267,3 +267,8 @@ html[data-theme="dark"] .dd-hm .hmo-inc i.m { background: #2b2552; color: #d6d0f
 html[data-theme="dark"] .dd-hm .hmo-inc i.s { background: #3a3014; color: #ffe08a; }
 html[data-theme="dark"] .dd-hm .hmo-inc i.v { background: #ffd66b; color: #17142a; }
 @media (max-width: 420px) { .dd-hm .hmo-opt { padding: 12px; gap: 8px 9px; } .dd-hm .hmo-ot > b { font-size: 15px; } .dd-hm .hmo-pr > b { font-size: 17px; } .dd-hm .hmo-tabs button { font-size: 13px; } }
+
+/* orders page: the number search at the top */
+.od-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }
+.od-search .input { flex: 1 1 260px; min-height: 46px; font-size: 16px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, #6d5df6 35%, transparent); }
+.od-search p { flex: 1 0 100%; margin: 0 2px; }
