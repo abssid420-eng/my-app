@@ -622,3 +622,9 @@ html[data-theme="dark"] .cxe-count { color: #a5f3fc; background: #164e63; }
 .od-cw { display: grid; gap: 2px; min-width: 0; } .od-cw b { font-size: 15px; } .od-cw span { font-size: 13.5px; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .od-tools, .od-tabs { scrollbar-width: none; } .od-tools::-webkit-scrollbar, .od-tabs::-webkit-scrollbar { display: none; } }
 .sms-text { margin-top: 4px; padding: 6px 9px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 12.5px; line-height: 1.45; max-width: 420px; overflow-wrap: anywhere; font-family: ui-monospace, "Segoe UI", sans-serif; }
+/* chips that open the customer's past orders */
+.chip-btn { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; line-height: 1.5; vertical-align: middle; }
+.chip-btn:hover { filter: brightness(.95); text-decoration: underline; }
+.cu-row { align-items: flex-start; gap: 10px; }
+.cu-row > span:first-child { line-height: 1.6; }
+.cu-end { display: grid; gap: 6px; justify-items: end; flex-shrink: 0; }

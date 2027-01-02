@@ -526,12 +526,14 @@ export async function renderShopAdmin(v) {
   };
   const open = list.filter((o) => !['delivered', 'cancelled'].includes(o.status));
   // the same number with more than one running order: each of them is marked, so a repeat is seen before it is sent twice
-  const dupN = {}; open.forEach((o) => { const k = pkey(o.phone); if (k) dupN[k] = (dupN[k] || 0) + 1; });
-  const dupChip = (o) => (open.includes(o) && dupN[pkey(o.phone)] > 1 ? ` <span class="chip bad" title="একই নম্বরে চলমান অর্ডার">🔁 রিপিট অর্ডার · এই নম্বরে ${toBn(dupN[pkey(o.phone)])}টি</span>` : '');
-  // new or old customer: an order from the same number more than a day before, not cancelled (an order
-  // placed twice in a few minutes is a repeat, not an old customer)
-  const custChip = (o) => { const k = pkey(o.phone); const before = k ? list.filter((x) => x !== o && pkey(x.phone) === k && (x.createdAt || 0) < (o.createdAt || 0) - 864e5 && !['cancelled', 'returned'].includes(x.status)).length : 0;
-    return before ? ` <span class="chip" title="এই নম্বরে আগের অর্ডার">⭐ পুরোনো কাস্টমার · আগে ${toBn(before)}টি অর্ডার</span>` : ' <span class="chip ok">🆕 নতুন কাস্টমার</span>'; };
+  // repeat: the same number has more than one order not yet delivered (cancelled and returned ones do not count)
+  const live = (x) => !['delivered', 'cancelled', 'returned'].includes(x.status);
+  const dupN = {}; list.filter(live).forEach((o) => { const k = pkey(o.phone); if (k) dupN[k] = (dupN[k] || 0) + 1; });
+  const dupChip = (o) => (live(o) && dupN[pkey(o.phone)] > 1 ? ` <button type="button" class="chip bad chip-btn" data-cust="${esc(o.phone)}" title="একই নম্বরে ডেলিভারি না হওয়া একাধিক অর্ডার · সব অর্ডার দেখুন">🔁 রিপিট অর্ডার · এই নম্বরে ${toBn(dupN[pkey(o.phone)])}টি</button>` : '');
+  // old customer: an earlier order from the same number was delivered; the chip opens the past orders
+  const custChip = (o) => { const k = pkey(o.phone); const before = k ? list.filter((x) => x !== o && pkey(x.phone) === k && (x.createdAt || 0) < (o.createdAt || 0) && x.status === 'delivered').length : 0;
+    if (before) return ` <button type="button" class="chip chip-btn" data-cust="${esc(o.phone)}" title="আগের অর্ডারগুলো দেখুন">⭐ পুরোনো কাস্টমার · আগে ${toBn(before)}টি ডেলিভারি · দেখুন</button>`;
+    return live(o) && dupN[k] > 1 ? '' : ' <span class="chip ok">🆕 নতুন কাস্টমার</span>'; };
   const sf = cour && cour.sfKey && cour.sfSecret ? cour : null;
   const rx = rxConfig(cour);
   confirmOn = (await S().getAppSettings().catch(() => ({}))).codConfirm !== false;
@@ -698,10 +700,11 @@ export async function renderShopAdmin(v) {
     const spent = l.filter((x) => x.status !== 'cancelled').reduce((a, x) => a + (x.total || 0), 0);
     const md = modal(`<h2>👤 ${esc(l[0] ? l[0].name : '')} · ${esc(ph)}</h2>
       <div class="in-mini"><span>অর্ডার <b>${toBn(l.length)}</b></span><span>মোট কেনা <b>${fmtTk(spent)}</b></span><span>বাতিল/ফেরত <b>${toBn(l.filter((x) => ['cancelled', 'returned'].includes(x.status)).length)}</b></span></div>
-      ${l.map((x) => `<div class="txrow"><span>${esc(x.title || '')}<br><span class="small muted">${fmtDate(x.createdAt)} · ${OSTAT[x.status] || x.status} · ${esc(x.district || '')}</span></span><b>${fmtTk(x.total)}</b></div>`).join('')}
+      ${l.map((x) => `<div class="txrow cu-row"><span><b>${books.itemsOf(x).map((it) => `${esc(it.title || '')} × ${toBn(it.qty || 1)}`).join('<br>') || esc(x.title || '')}</b><br><span class="small muted">${fmtAt(x.createdAt)}${x.code ? ` · ${esc(x.code)}` : ''} · <b>${OSTAT[x.status] || x.status || 'নতুন'}</b></span> ${payChip(x)}<br><span class="small muted">${esc(x.name || '')} · ${esc(x.address || '')}${x.district ? `, ${esc(x.district)}` : ''}</span></span><span class="cu-end"><b>${fmtTk(x.total)}</b>${sv.querySelector(`[data-odet="${CSS.escape(x.id)}"]`) ? `<button type="button" class="btn small ghost" data-cuo="${esc(x.id)}">📋 বিস্তারিত</button>` : ''}</span></div>`).join('')}
       <label class="field" style="margin-top:10px"><span>টিমের নোট (শুধু অ্যাডমিনরা দেখবেন)</span><textarea id="cnT" rows="3">${esc((note && note.text) || '')}</textarea></label>
       <div class="row-between"><button class="btn ghost ${blocked.has(k) ? '' : 'bad'}" id="cnB">${blocked.has(k) ? 'ব্লক তুলে দিন' : 'এই নম্বর ব্লক করুন'}</button><button class="btn" id="cnS">নোট সেভ</button></div>
       <p class="small muted">ব্লক করা নম্বর থেকে আর অর্ডার নেওয়া যাবে না (ডেটাবেস নিজে আটকায়)।</p>`, { wide: true });
+    $$('[data-cuo]', md.el).forEach((x) => x.onclick = () => { const t = sv.querySelector(`[data-odet="${CSS.escape(x.dataset.cuo)}"]`); md.close(); if (t) t.click(); });
     $('#cnS', md.el).onclick = once($('#cnS', md.el), async () => { await S().setOne('custnotes', k, { text: $('#cnT', md.el).value.trim().slice(0, 1000), by: C.adminName() }); toast('নোট সেভ হয়েছে', 'ok'); });
     $('#cnB', md.el).onclick = once($('#cnB', md.el), async () => {
       const id = '0' + k;
