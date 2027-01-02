@@ -669,3 +669,4 @@ button.od-kpi:hover { transform: translateY(-1px); box-shadow: 0 6px 18px -10px 
 .od-chips .chip.warn { border-color: color-mix(in srgb, var(--warn) 55%, transparent); color: var(--warn); }
 .od-chips .chip.ok { border-color: color-mix(in srgb, var(--ok) 45%, transparent); color: var(--ok); }
 .od-items b { font-weight: 700; }
+.od-bin + .od-bin-empty { display: none; }
