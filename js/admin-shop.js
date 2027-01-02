@@ -568,6 +568,8 @@ function courierSettings(cur, done) {
   });
   if ($('#sfDel', md.el)) $('#sfDel', md.el).onclick = once($('#sfDel', md.el), async () => { await S().setOne('secrets', 'courier', { sfKey: '', sfSecret: '' }); toast('মুছে ফেলা হয়েছে', 'ok'); md.close(); done(); });
 }
+// the orders page's part on screen (kept while the page is drawn again)
+let odTab = '';
 export async function renderShopAdmin(v) {
   // an order packer (staff with only "pack"): orders only — no prices, products, landing pages or files
   const packOnly = !!(C.perms && !C.perms.includes('shop'));
@@ -682,23 +684,66 @@ export async function renderShopAdmin(v) {
   const initial = (n) => esc(String(n || '?').trim().slice(0, 1).toUpperCase());
   const payChip = (o) => `<span class="chip ${o.payment === 'wallet' ? 'ok' : 'warn'}">${o.payment === 'wallet' ? 'ওয়ালেটে পেইড' : o.payment === 'advance' ? (o.advOk ? 'অ্যাডভান্স পাওয়া গেছে' : `অ্যাডভান্স চেক বাকি · TrxID ${esc(o.trx || '')} · ${esc(o.payFrom || '')}`) : 'ক্যাশ অন ডেলিভারি'}</span>`;
   const fcSpot = (o) => `<span class="fc" data-fc="${pkey(o.phone)}" data-fcn="${esc(o.name)}" data-fcp="${esc(o.phone)}"></span>`;
+  const odTabNow = odTab || (calls.length ? 'calls' : 'orders');
   sv.innerHTML = `
     <div class="od-search"><button type="button" class="btn small od-add" id="ofAdd">💬 অফলাইন পার্সেল যোগ করুন</button><input class="input" id="odQ" type="search" inputmode="search" autocomplete="off" placeholder="🔎 মোবাইল নম্বর দিয়ে অর্ডার খুঁজুন (নাম বা কোডও চলবে)"><button type="button" class="btn small ghost" id="odQx" style="display:none">✕ মুছুন</button><p class="small" id="odQr" hidden></p></div>
     <div class="od-kpis">
-      <div class="od-kpi ${calls.length ? 'hot' : ''}"><span>📞</span><b>${toBn(calls.length)}</b><small>ফোনে নিশ্চিত বাকি${leads.length ? ` · আরও ${toBn(leads.length)} জন অর্ডার দেয়নি` : ''}</small></div>
-      <div class="od-kpi ${toSend.length ? 'go' : ''}"><span>📦</span><b>${toBn(toSend.length)}</b><small>কুরিয়ারে পাঠানো বাকি</small></div>
-      <div class="od-kpi"><span>🚚</span><b>${toBn(onWay.length)}</b><small>পথে আছে</small></div>
-      <div class="od-kpi"><span>🛒</span><b>${toBn(todays.length)}</b><small>আজকের অর্ডার · ${fmtTk(todays.reduce((a, o) => a + (o.total || 0), 0))}</small></div>
+      <button type="button" data-go="calls" class="od-kpi ${calls.length ? 'hot' : ''}"><span>📞</span><b>${toBn(calls.length)}</b><small>ফোনে নিশ্চিত বাকি${leads.length ? ` · আরও ${toBn(leads.length)} জন অর্ডার দেয়নি` : ''}</small></button>
+      <button type="button" data-go="orders:new" class="od-kpi ${toSend.length ? 'go' : ''}"><span>📦</span><b>${toBn(toSend.length)}</b><small>কুরিয়ারে পাঠানো বাকি</small></button>
+      <button type="button" data-go="orders:shipped" class="od-kpi"><span>🚚</span><b>${toBn(onWay.length)}</b><small>পথে আছে</small></button>
+      <button type="button" data-go="orders:all" class="od-kpi"><span>🛒</span><b>${toBn(todays.length)}</b><small>আজকের অর্ডার · ${fmtTk(todays.reduce((a, o) => a + (o.total || 0), 0))}</small></button>
     </div>
+    <nav class="od-main-tabs" role="tablist">${[['calls', '📞 ফোনে নিশ্চিত', calls.length], ['orders', '📦 সব অর্ডার', list.length], ['leads', '📝 অর্ডার দেয়নি', leads.length], ['books', '📊 বইয়ের হিসাব', null], ['courier', '🚚 কুরিয়ার ও ফাইল', null], ['bin', '🗑️ রিসাইকেল বিন', null]].filter(([k]) => !packOnly || ['calls', 'orders'].includes(k)).map(([k, n, c]) => `<button type="button" data-odt="${k}" class="${odTabNow === k ? 'on' : ''}">${n}${c !== null ? ` <em>${toBn(c)}</em>` : ''}</button>`).join('')}</nav>
+    <div class="od-sec" data-ods="calls" ${odTabNow === 'calls' ? '' : 'hidden'}>
     ${calls.length || !confirmOn ? `<section class="od-panel od-calls"><div class="od-ph"><h3>ফোনে কনফার্ম করুন ${calls.length ? `<em>${toBn(calls.length)}</em>` : ''}</h3><label class="check small"><input type="checkbox" id="cfOn" ${confirmOn ? 'checked' : ''}> কুরিয়ারের আগে ফোনে নিশ্চিত বাধ্যতামূলক</label></div>
       ${calls.length ? `<p class="od-hint">ক্যাশ অন ডেলিভারির নতুন অর্ডার — ফোন করে নিশ্চিত হলে "নিশ্চিত" চাপুন; তবেই কুরিয়ারে পাঠানো যাবে। ৩ বার না ধরলে বাতিল বিবেচনা করুন।</p>${calls.map((o) => `<div class="od-call"><i class="od-av">${initial(o.name)}</i>
         <div class="od-who"><b>${esc(o.name)}${custChip(o)}${dupChip(o)}</b><span><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> ${fcSpot(o)} · ${esc(o.district || '')}</span><small>${esc(o.title || '')} · <b>${fmtTk(o.total)}</b>${unpaidOnline(o) ? ' · <span class="bad-text">💳 অনলাইন পেমেন্ট হয়নি</span>' : ''} · ${fmtAt(o.createdAt)}${editedChip(o)}${o.calls ? ` · <span class="bad-text">📵 ${toBn(o.calls)} বার ধরেনি</span>` : ''}</small></div>
         <div class="od-acts"><a class="od-ib" href="tel:${esc(o.phone)}" title="ফোন">📞</a><a class="od-ib" target="_blank" rel="noopener" title="WhatsApp" href="https://wa.me/88${esc(String(o.phone).replace(/^\+?88/, ''))}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। আপনার অর্ডার "${o.title}" (মোট ${o.total} টাকা, ক্যাশ অন ডেলিভারি) নিশ্চিত করতে চাইছি — ঠিক থাকলে "হ্যাঁ" লিখুন।`)}">🟢</a>${unpaidOnline(o) ? `<button class="btn small" data-tocod="${esc(o.id)}">💵 ক্যাশ অন ডেলিভারিতে বদলান</button>` : ''}<button class="btn small ghost" data-odet="${esc(o.id)}">📋 বিস্তারিত</button><button class="btn small ok" data-cf="${esc(o.id)}">${ic('check')} নিশ্চিত</button><button class="btn small ghost" data-nc="${esc(o.id)}">ধরেনি</button><button class="od-ib bad" data-cx="${esc(o.id)}" title="বাতিল">✕</button></div></div>`).join('')}` : '<p class="od-hint" style="margin:0">ফোনে নিশ্চিত করা বন্ধ — নতুন অর্ডার সরাসরি কুরিয়ারে পাঠানো যাবে।</p>'}</section>` : ''}
+    ${calls.length || !confirmOn ? '' : '<div class="card empty-state od-empty">🎉 ফোনে নিশ্চিত করার মতো কোনো অর্ডার বাকি নেই।</div>'}
+    </div>
+    <div class="od-sec" data-ods="orders" ${odTabNow === 'orders' ? '' : 'hidden'}>
+    <div class="od-bar">
+      <nav class="od-tabs" aria-label="অর্ডারের অবস্থা">${FILTERS.map(([k, n, c], i) => `<button type="button" data-of="${k}" class="${i ? '' : 'on'}">${n} <em>${toBn(c)}</em></button>`).join('')}</nav>
+      <input class="input od-find" id="odFind" type="search" placeholder="নাম, নম্বর বা অর্ডার কোড খুঁজুন" autocomplete="off">
+    </div>
+    <p class="od-hint" style="margin:0 2px 10px">চলমান ${toBn(open.length)}টি · মোট ${toBn(list.length)}টি। ওয়ালেটে পেইড অর্ডার বাতিল করলে টাকা নিজে থেকে একবার ফেরত যায়।</p>
+    <div class="od-list">
+    ${list.length ? list.map((o) => `<article class="od-card" data-st="${stGroup(o.status)}" data-off="${o.offline ? 1 : 0}" data-q="${esc(`${o.name || ''} ${o.phone || ''} ${o.no || ''} ${o.code || ''} ${o.district || ''}`.toLowerCase())}">
+      <header class="od-ch"><span class="od-st s-${esc(o.status || 'new')}">${OSTAT[o.status] || 'নতুন'}</span>${o.no ? `<b class="od-no" title="অর্ডার নম্বর">#${esc(o.no)}</b>` : ''}<small>${fmtAt(o.createdAt)}${o.code ? ` · ${esc(o.code)}` : ''}${o.orig ? ' · ✏️ বদলানো' : ''}${o.refunded ? ' · টাকা ফেরত দেওয়া হয়েছে' : ''}</small><b class="od-tot">${fmtTk(o.total)}</b></header>
+      <div class="od-items">${books.itemsOf(o).map((it) => `<b>${esc(it.title)}</b> <span>× ${toBn(it.qty)}</span>`).join('<br>')}</div>
+      <div class="od-cust"><i class="od-av sm">${initial(o.name)}</i><div class="od-cw"><b>${esc(o.name)}${custChip(o)}${dupChip(o)}</b><span><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${['delivered', 'cancelled'].includes(o.status) ? '' : ` ${fcSpot(o)}`} · ${esc(o.district)}</span><small>${esc(o.address)}</small></div></div>
+      <div class="od-chips">${o.offline ? ` <span class="chip warn" title="${esc(o.offlineBy || '')} হাতে যোগ করেছেন">💬 অফলাইন পার্সেল</span> ` : ''}${payChip(o)}${o._col === 'guestOrders' ? ` <span class="chip">${ic('user')} অ্যাকাউন্ট ছাড়া</span>${o.src ? ` <span class="chip ok">${ic('send')} ল্যান্ডিং: ${esc(lpName(o.src) || 'মুছে ফেলা পেজ')}</span>` : ''}` : ''}${o.confirmed ? ' <span class="chip ok">নিশ্চিত</span>' : confirmOn && needsCall(o) ? ' <span class="chip warn">নিশ্চিত বাকি</span>' : ''}${o.cancelReason ? ` <span class="chip bad">${CANCEL_REASONS[o.cancelReason] || ''}</span>` : ''}${riskChip(o)}${o.preorder ? ' <span class="chip warn">প্রি-অর্ডার</span>' : ''}${o.combo ? ` <span class="chip ok">কম্বো −${fmtTk(o.discount || 0)}</span>` : ''}${o.coupon ? `${o.pgift ? ` <span class="chip warn">🎁 সাথে দিন: ${esc(o.pgift)}</span>` : ''} <span class="chip">🎟️ ${esc(o.coupon)}${o.discount ? ` −${fmtTk(o.discount)}` : ''}${o.refPaid ? ' · রেফার পুরস্কার দেওয়া' : ''}</span>` : ''}${o.ch && o.ch !== 'direct' ? ` <span class="chip">${{ fb: 'Facebook', fbad: 'FB অ্যাড', google: 'Google', search: 'সার্চ', refer: 'রেফার', youtube: '▶️ YouTube', other: 'অন্য সাইট' }[o.ch] || esc(o.ch)}</span>` : ''}${giftRow(o).replace(/^<br>/, ' ')}</div>
+      ${o.cid ? `<div class="od-ship">${ic('send')} ${courierName(o)} · কনসাইনমেন্ট ${esc(String(o.cid))} · <a href="${esc(courierUrl(o))}" target="_blank" rel="noopener">ট্র্যাক ${esc(o.tracking || '')}</a>${o.courierStatus ? ` · <b>${esc((o.courier === 'redx' ? RX_NAME : SF_NAME)[o.courierStatus] || o.courierStatus)}</b>` : ''}</div>` : ''}
+      <footer class="od-foot"><span class="od-main">${sf && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-sf="${esc(o.id)}">${ic('send')} ${rx ? 'Steadfast' : 'কুরিয়ারে'}</button>` : ''}${rx && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-rx="${esc(o.id)}">${ic('send')} RedX</button>` : ''}<select class="input od-sel" data-os="${esc(o.id)}" ${o.status === 'cancelled' ? 'disabled' : ''}>${Object.entries(OSTAT).map(([k, n]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${o.payment === 'advance' && !o.advOk ? `<button class="btn small ok" data-av="${esc(o.id)}">টাকা পেয়েছি</button>${['new', 'packed'].includes(o.status) ? `<button class="btn small" data-tocod="${esc(o.id)}">💵 ক্যাশ অন ডেলিভারিতে বদলান</button>` : ''}` : ''}</span>
+        <span class="od-icons"><button class="od-ib" data-odet="${esc(o.id)}" title="বিস্তারিত দেখুন ও বদলান">📋</button><button class="od-ib" data-cust="${esc(o.phone)}" title="ক্রেতার ইতিহাস">👤</button><a class="od-ib" href="tel:${esc(o.phone)}" title="ফোন">📞</a><button class="od-ib" data-pr="${esc(o.id)}" title="ইনভয়েস প্রিন্ট">🖨️</button><a class="od-ib" href="${smsLink(o)}" title="SMS">💬</a><a class="od-ib" target="_blank" rel="noopener" href="${waLink(o)}" title="WhatsApp">🟢</a></span></footer>
+    </article>`).join('') : '<div class="card empty-state">এখনো কোনো অর্ডার নেই।</div>'}
+    </div>
+    <p class="od-none" id="odNone" hidden>এই ফিল্টারে কোনো অর্ডার নেই।</p>
+    </div>
+    <div class="od-sec" data-ods="leads" ${odTabNow === 'leads' ? '' : 'hidden'}>
     ${leads.length ? `<section class="od-panel od-calls od-leads"><div class="od-ph"><h3>📝 নম্বর দিয়েছে, অর্ডার দেয়নি <em>${toBn(leads.length)}</em></h3></div>
       <p class="od-hint">অফার পাতার ফর্মে নাম-নম্বর লিখেছে কিন্তু অর্ডার চাপেনি। ফোন করুন; রাজি হলে <b>কুরিয়ারে পাঠান</b> চাপুন — ঠিকানা আর দাম একবার দেখে নিলেই অর্ডার তৈরি হয়ে সরাসরি Steadfast-এ চলে যাবে।</p>
       ${leads.map((l) => `<div class="od-call"><i class="od-av">${initial(l.name)}</i>
         <div class="od-who"><b>${esc(l.name || 'নাম দেয়নি')}</b><span><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a> ${fcSpot(l)}${l.dist ? ` · ${esc(l.dist)}` : ''}</span><small>${esc(l.title || '')}${(l.price ?? l.value) ? ` · <b>${fmtTk(l.price ?? l.value)}</b>` : ''} · ${fmtAt(l.at)}${editedChip(l)}${LST[l.st] ? ` · <span class="bad-text">${LST[l.st]}</span>` : ''}${LSTUCK[l.stuck] ? ` · <span class="bad-text">⛔ অর্ডার চেপেছিল: ${LSTUCK[l.stuck]}</span>` : ''}</small>${l.addr ? `<small>📍 ${esc(l.addr)}</small>` : ''}</div>
         <div class="od-acts"><a class="od-ib" href="tel:${esc(l.phone)}" title="ফোন">📞</a><a class="od-ib" target="_blank" rel="noopener" title="WhatsApp" href="https://wa.me/88${esc(l.phone)}?text=${encodeURIComponent(`আসসালামু আলাইকুম, Orbit Academy থেকে বলছি। আপনি "${l.title || 'আমাদের বই'}" নিতে চেয়েছিলেন — অর্ডারটা কি করে দেব?`)}">🟢</a><button class="btn small ghost" data-ldet="${esc(l.phone)}">📋 বিস্তারিত</button>${sf && leadItems(l) ? `<button class="btn small ok" data-lsf="${esc(l.phone)}">${ic('send')} কুরিয়ারে পাঠান</button>` : (l.src || '') === 'hm-offer' ? `<a class="btn small ok" target="_blank" rel="noopener" data-lo="1" href="/hm?lead=${esc(l.phone)}">📦 অর্ডার বানান</a>` : ''}<button class="btn small ghost" data-lna="${esc(l.phone)}">ধরেনি</button><button class="od-ib bad" data-lx="${esc(l.phone)}" title="কিনবে না — তালিকা থেকে সরান">✕</button></div></div>`).join('')}</section>` : ''}
+    ${leads.length ? '' : '<div class="card empty-state od-empty">কেউ নম্বর দিয়ে অর্ডার না দিয়ে চলে যায়নি।</div>'}
+    </div>
+    <div class="od-sec" data-ods="books" ${odTabNow === 'books' ? '' : 'hidden'}>
+    ${bookSum}
+    ${bookSum ? '' : '<div class="card empty-state od-empty">এখনো HM কম্বাইন্ড বুকের অর্ডার নেই।</div>'}
+    </div>
+    <div class="od-sec" data-ods="courier" ${odTabNow === 'courier' ? '' : 'hidden'}>
+    <section class="od-panel od-courier">
+      <div class="od-cr"><span class="od-cr-n">${ic('send')} <b>Steadfast</b> ${sf ? '<span class="chip ok">যুক্ত</span>' : '<span class="chip warn">যুক্ত নয়</span>'}</span>
+        <span class="od-cr-a">${sf && toSend.length ? `<button class="btn small" id="sfAll">${ic('send')} সব নতুন (${toBn(toSend.length)}) পাঠান</button>` : ''}${(sf || rx) && onWay.length ? `<button class="btn small ghost" id="sfSync">${ic('refresh')} অবস্থা আনুন (${toBn(onWay.length)})</button>` : ''}<button class="btn small ghost" id="sfSet">${ic('sliders')} ${sf ? 'সেটিংস' : 'যুক্ত করুন'}</button></span>
+        ${sf ? '' : '<small class="od-cr-h">Steadfast মার্চেন্ট প্যানেল → API থেকে API Key ও Secret Key এনে বসান (না পেলে Steadfast সাপোর্টের কাছে চাইবেন)।</small>'}</div>
+      <div class="od-cr"><span class="od-cr-n">${ic('send')} <b>RedX</b> ${rx ? `<span class="chip ok">যুক্ত</span>${rx.test ? ' <span class="chip warn">টেস্ট মোড</span>' : ''}` : '<span class="chip warn">যুক্ত নয়</span>'}</span>
+        <span class="od-cr-a">${rx && toSend.length ? `<button class="btn small" id="rxAll">${ic('send')} নতুনগুলো (${toBn(toSend.length)}) RedX-এ</button>` : ''}<button class="btn small ghost" id="rxSet">${ic('sliders')} ${rx ? 'সেটিংস' : 'যুক্ত করুন'}</button></span>
+        ${rx ? '' : '<small class="od-cr-h">RedX মার্চেন্ট প্যানেল → Developer APIs থেকে টোকেন এনে বসান।</small>'}</div>
+    </section>
+    <div class="od-tools"><button class="od-tool" id="prNew">🧾 নতুন/প্যাকিং অর্ডারের স্লিপ</button><button class="od-tool" id="csvO">⬇️ সব অর্ডার (CSV)</button><button class="od-tool" id="csvC">⬇️ ক্রেতার লিস্ট (CSV)</button><button class="od-tool" id="qList">📚 বেশি কপির রিকোয়েস্ট</button><button class="od-tool" id="pthO">⬇️ Pathao ফাইল</button><button class="od-tool" id="rdxO">⬇️ RedX ফাইল</button></div>
+    </div>
+    <div class="od-sec" data-ods="bin" ${odTabNow === 'bin' ? '' : 'hidden'}>
     ${(() => {
       if (packOnly) return '';
       const since = Date.now() - 30 * 864e5;
@@ -716,33 +761,16 @@ export async function renderShopAdmin(v) {
           <div class="od-acts"><button class="btn small" data-ul="${esc(l.phone)}">↩ ফিরিয়ে আনুন</button></div></div>`).join('')}
       </details>`;
     })()}
-    <section class="od-panel od-courier">
-      <div class="od-cr"><span class="od-cr-n">${ic('send')} <b>Steadfast</b> ${sf ? '<span class="chip ok">যুক্ত</span>' : '<span class="chip warn">যুক্ত নয়</span>'}</span>
-        <span class="od-cr-a">${sf && toSend.length ? `<button class="btn small" id="sfAll">${ic('send')} সব নতুন (${toBn(toSend.length)}) পাঠান</button>` : ''}${(sf || rx) && onWay.length ? `<button class="btn small ghost" id="sfSync">${ic('refresh')} অবস্থা আনুন (${toBn(onWay.length)})</button>` : ''}<button class="btn small ghost" id="sfSet">${ic('sliders')} ${sf ? 'সেটিংস' : 'যুক্ত করুন'}</button></span>
-        ${sf ? '' : '<small class="od-cr-h">Steadfast মার্চেন্ট প্যানেল → API থেকে API Key ও Secret Key এনে বসান (না পেলে Steadfast সাপোর্টের কাছে চাইবেন)।</small>'}</div>
-      <div class="od-cr"><span class="od-cr-n">${ic('send')} <b>RedX</b> ${rx ? `<span class="chip ok">যুক্ত</span>${rx.test ? ' <span class="chip warn">টেস্ট মোড</span>' : ''}` : '<span class="chip warn">যুক্ত নয়</span>'}</span>
-        <span class="od-cr-a">${rx && toSend.length ? `<button class="btn small" id="rxAll">${ic('send')} নতুনগুলো (${toBn(toSend.length)}) RedX-এ</button>` : ''}<button class="btn small ghost" id="rxSet">${ic('sliders')} ${rx ? 'সেটিংস' : 'যুক্ত করুন'}</button></span>
-        ${rx ? '' : '<small class="od-cr-h">RedX মার্চেন্ট প্যানেল → Developer APIs থেকে টোকেন এনে বসান।</small>'}</div>
-    </section>
-    ${bookSum}
-    <div class="od-tools"><button class="od-tool" id="prNew">🧾 নতুন/প্যাকিং অর্ডারের স্লিপ</button><button class="od-tool" id="csvO">⬇️ সব অর্ডার (CSV)</button><button class="od-tool" id="csvC">⬇️ ক্রেতার লিস্ট (CSV)</button><button class="od-tool" id="qList">📚 বেশি কপির রিকোয়েস্ট</button><button class="od-tool" id="pthO">⬇️ Pathao ফাইল</button><button class="od-tool" id="rdxO">⬇️ RedX ফাইল</button></div>
-    <div class="od-bar">
-      <nav class="od-tabs" aria-label="অর্ডারের অবস্থা">${FILTERS.map(([k, n, c], i) => `<button type="button" data-of="${k}" class="${i ? '' : 'on'}">${n} <em>${toBn(c)}</em></button>`).join('')}</nav>
-      <input class="input od-find" id="odFind" type="search" placeholder="নাম, নম্বর বা অর্ডার কোড খুঁজুন" autocomplete="off">
-    </div>
-    <p class="od-hint" style="margin:0 2px 10px">চলমান ${toBn(open.length)}টি · মোট ${toBn(list.length)}টি। ওয়ালেটে পেইড অর্ডার বাতিল করলে টাকা নিজে থেকে একবার ফেরত যায়।</p>
-    <div class="od-list">
-    ${list.length ? list.map((o) => `<article class="od-card" data-st="${stGroup(o.status)}" data-off="${o.offline ? 1 : 0}" data-q="${esc(`${o.name || ''} ${o.phone || ''} ${o.no || ''} ${o.code || ''} ${o.district || ''}`.toLowerCase())}">
-      <header class="od-ch"><span class="od-st s-${esc(o.status || 'new')}">${OSTAT[o.status] || 'নতুন'}</span>${o.no ? `<b class="od-no" title="অর্ডার নম্বর">#${esc(o.no)}</b>` : ''}<small>${fmtAt(o.createdAt)}${o.code ? ` · ${esc(o.code)}` : ''}${o.orig ? ' · ✏️ বদলানো' : ''}${o.refunded ? ' · টাকা ফেরত দেওয়া হয়েছে' : ''}</small><b class="od-tot">${fmtTk(o.total)}</b></header>
-      <div class="od-items">${books.itemsOf(o).map((it) => `<b>${esc(it.title)}</b> <span>× ${toBn(it.qty)}</span>`).join('<br>')}</div>
-      <div class="od-cust"><i class="od-av sm">${initial(o.name)}</i><div class="od-cw"><b>${esc(o.name)}${custChip(o)}${dupChip(o)}</b><span><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${['delivered', 'cancelled'].includes(o.status) ? '' : ` ${fcSpot(o)}`} · ${esc(o.district)}</span><small>${esc(o.address)}</small></div></div>
-      <div class="od-chips">${o.offline ? ` <span class="chip warn" title="${esc(o.offlineBy || '')} হাতে যোগ করেছেন">💬 অফলাইন পার্সেল</span> ` : ''}${payChip(o)}${o._col === 'guestOrders' ? ` <span class="chip">${ic('user')} অ্যাকাউন্ট ছাড়া</span>${o.src ? ` <span class="chip ok">${ic('send')} ল্যান্ডিং: ${esc(lpName(o.src) || 'মুছে ফেলা পেজ')}</span>` : ''}` : ''}${o.confirmed ? ' <span class="chip ok">নিশ্চিত</span>' : confirmOn && needsCall(o) ? ' <span class="chip warn">নিশ্চিত বাকি</span>' : ''}${o.cancelReason ? ` <span class="chip bad">${CANCEL_REASONS[o.cancelReason] || ''}</span>` : ''}${riskChip(o)}${o.preorder ? ' <span class="chip warn">প্রি-অর্ডার</span>' : ''}${o.combo ? ` <span class="chip ok">কম্বো −${fmtTk(o.discount || 0)}</span>` : ''}${o.coupon ? `${o.pgift ? ` <span class="chip warn">🎁 সাথে দিন: ${esc(o.pgift)}</span>` : ''} <span class="chip">🎟️ ${esc(o.coupon)}${o.discount ? ` −${fmtTk(o.discount)}` : ''}${o.refPaid ? ' · রেফার পুরস্কার দেওয়া' : ''}</span>` : ''}${o.ch && o.ch !== 'direct' ? ` <span class="chip">${{ fb: 'Facebook', fbad: 'FB অ্যাড', google: 'Google', search: 'সার্চ', refer: 'রেফার', youtube: '▶️ YouTube', other: 'অন্য সাইট' }[o.ch] || esc(o.ch)}</span>` : ''}${giftRow(o).replace(/^<br>/, ' ')}</div>
-      ${o.cid ? `<div class="od-ship">${ic('send')} ${courierName(o)} · কনসাইনমেন্ট ${esc(String(o.cid))} · <a href="${esc(courierUrl(o))}" target="_blank" rel="noopener">ট্র্যাক ${esc(o.tracking || '')}</a>${o.courierStatus ? ` · <b>${esc((o.courier === 'redx' ? RX_NAME : SF_NAME)[o.courierStatus] || o.courierStatus)}</b>` : ''}</div>` : ''}
-      <footer class="od-foot"><span class="od-main">${sf && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-sf="${esc(o.id)}">${ic('send')} ${rx ? 'Steadfast' : 'কুরিয়ারে'}</button>` : ''}${rx && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-rx="${esc(o.id)}">${ic('send')} RedX</button>` : ''}<select class="input od-sel" data-os="${esc(o.id)}" ${o.status === 'cancelled' ? 'disabled' : ''}>${Object.entries(OSTAT).map(([k, n]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${o.payment === 'advance' && !o.advOk ? `<button class="btn small ok" data-av="${esc(o.id)}">টাকা পেয়েছি</button>${['new', 'packed'].includes(o.status) ? `<button class="btn small" data-tocod="${esc(o.id)}">💵 ক্যাশ অন ডেলিভারিতে বদলান</button>` : ''}` : ''}</span>
-        <span class="od-icons"><button class="od-ib" data-odet="${esc(o.id)}" title="বিস্তারিত দেখুন ও বদলান">📋</button><button class="od-ib" data-cust="${esc(o.phone)}" title="ক্রেতার ইতিহাস">👤</button><a class="od-ib" href="tel:${esc(o.phone)}" title="ফোন">📞</a><button class="od-ib" data-pr="${esc(o.id)}" title="ইনভয়েস প্রিন্ট">🖨️</button><a class="od-ib" href="${smsLink(o)}" title="SMS">💬</a><a class="od-ib" target="_blank" rel="noopener" href="${waLink(o)}" title="WhatsApp">🟢</a></span></footer>
-    </article>`).join('') : '<div class="card empty-state">এখনো কোনো অর্ডার নেই।</div>'}
-    </div>
-    <p class="od-none" id="odNone" hidden>এই ফিল্টারে কোনো অর্ডার নেই।</p>`;
+    <p class="od-hint od-bin-empty">গত ৩০ দিনে বাতিল করা অর্ডার ও নম্বর এখানে থাকে, চাইলে ফিরিয়ে আনা যায়।</p>
+    </div>`;
+  const showOd = (k) => { odTab = k; $$('[data-odt]', sv).forEach((x) => x.classList.toggle('on', x.dataset.odt === k)); $$('[data-ods]', sv).forEach((x) => { x.hidden = x.dataset.ods !== k; }); };
+  $$('[data-odt]', sv).forEach((b) => b.onclick = () => showOd(b.dataset.odt));
+  $$('[data-go]', sv).forEach((b) => b.onclick = () => {
+    const [k, f] = b.dataset.go.split(':'); showOd(k);
+    if (f) { const t = $(`.od-tabs [data-of="${f}"]`, sv) || $('.od-tabs [data-of="all"]', sv); if (t) t.click(); }
+    if (f === 'all' && $('#odFind', sv)) { $('#odFind', sv).value = ''; }
+    sv.querySelector('.od-main-tabs').scrollIntoView({ block: 'nearest' });
+  });
   // the status tabs and the search box (on the page only, nothing is loaded again)
   const odFilter = () => {
     const tab = ($('.od-tabs .on', sv) || {}).dataset?.of || 'all';
@@ -765,6 +793,8 @@ export async function renderShopAdmin(v) {
       $$('.od-tabs [data-of]', sv).forEach((x, i) => x.classList.toggle('on', i === 0));
       let n = 0;
       rowsOf().forEach((r) => { const ok = qHit(r.dataset.q || r.innerText, q); r.hidden = !ok; if (ok && q) n++; });
+      // a search looks in the calls, the numbers and the orders at once; cleared, the chosen part comes back
+      if (q) $$('[data-ods]', sv).forEach((x) => { x.hidden = !['calls', 'leads', 'orders'].includes(x.dataset.ods); }); else showOd(odTab || (calls.length ? 'calls' : 'orders'));
       $$('.od-calls', sv).forEach((p) => { p.hidden = !!q && !$$('.od-call', p).some((r) => !r.hidden); if (q && !p.hidden && p.tagName === 'DETAILS') p.open = true; });
       if ($('#odNone', sv)) $('#odNone', sv).hidden = true;
       const out = $('#odQr', sv); out.hidden = !q;

@@ -650,3 +650,22 @@ html[data-theme="dark"] .cxe-count { color: #a5f3fc; background: #164e63; }
 .bs-col h4 em { font-style: normal; color: var(--brand); }
 .bs-row { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px dashed var(--line); font-size: 14px; }
 .bs-row b { font-size: 16px; }
+/* ---- orders page: one part at a time (ফোনে নিশ্চিত · সব অর্ডার · অর্ডার দেয়নি · বইয়ের হিসাব · কুরিয়ার · বিন) ---- */
+button.od-kpi { font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; transition: transform .12s, box-shadow .12s; }
+button.od-kpi:hover { transform: translateY(-1px); box-shadow: 0 6px 18px -10px rgba(20, 20, 60, .35); }
+.od-main-tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 4px; overflow-x: auto; padding: 5px; margin: 0 0 16px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 4px 14px -10px rgba(20, 20, 60, .3); scrollbar-width: none; }
+.od-main-tabs::-webkit-scrollbar { display: none; }
+.od-main-tabs button { flex: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 700; padding: 10px 14px; border-radius: 12px; cursor: pointer; white-space: nowrap; }
+.od-main-tabs button em { font-style: normal; font-size: 12px; margin-left: 4px; padding: 1px 7px; border-radius: 99px; background: var(--brand-soft); color: var(--brand); }
+.od-main-tabs button:hover { color: var(--text); background: var(--brand-soft); }
+.od-main-tabs button.on { background: var(--brand); color: #fff; }
+.od-main-tabs button.on em { background: rgba(255, 255, 255, .22); color: #fff; }
+.od-sec > .od-panel, .od-sec > .card { margin-top: 0; }
+.od-empty { padding: 28px 16px; font-size: 15px; }
+/* calmer order cards: the key facts first, the small labels quiet */
+.od-card { gap: 8px; }
+.od-chips .chip { background: transparent; border: 1px solid var(--line); color: var(--muted); font-weight: 600; }
+.od-chips .chip.bad { border-color: color-mix(in srgb, var(--bad) 45%, transparent); color: var(--bad); }
+.od-chips .chip.warn { border-color: color-mix(in srgb, var(--warn) 55%, transparent); color: var(--warn); }
+.od-chips .chip.ok { border-color: color-mix(in srgb, var(--ok) 45%, transparent); color: var(--ok); }
+.od-items b { font-weight: 700; }
