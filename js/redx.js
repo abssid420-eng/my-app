@@ -112,6 +112,8 @@ export async function redxSend(cfg, orders, ship, done) {
   });
 }
 
+// the parcel's journey: [{ message_en, message_bn, time }]
+export async function redxTrack(cfg, id) { return (await call(cfg, `/parcel/track/${encodeURIComponent(id)}`)).tracking || []; }
 export async function redxStatus(cfg, id) {
   return ((await call(cfg, `/parcel/info/${encodeURIComponent(id)}`)).parcel || {}).status || '';
 }
