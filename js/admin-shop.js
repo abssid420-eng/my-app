@@ -785,7 +785,7 @@ export async function renderShopAdmin(v) {
   if ($('#ofAdd', sv)) $('#ofAdd', sv).onclick = () => offlineWindow(prodList, appCfg, () => renderShopAdmin(v));
   // the search at the top: one number (or name / code) through every list on the page
   if ($('#odQ', sv)) {
-    const rowsOf = () => $$('.od-calls .od-call, .od-card', sv);
+    const rowsOf = () => $$('.od-calls:not(.od-bin) .od-call, .od-card', sv);
     const run = () => {
       const q = $('#odQ', sv).value.trim();
       $('#odQx', sv).style.display = q ? '' : 'none';
