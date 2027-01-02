@@ -1,9 +1,9 @@
 // Pathao courier (api-hermes.pathao.com). Pathao does not let a web page call it directly (no CORS), so the
-// shop's admin page asks this function. The merchant's API details (client id / secret, login e-mail and
+// shop's admin page asks the server (through the battle callable, do: 'pathao': a brand-new function cannot be made live
+// from GitHub). The merchant's API details (client id / secret, login e-mail and
 // password) live in secrets/courier next to the Steadfast and RedX keys; the token Pathao gives back is kept in
 // secrets/pathaoToken until it runs out. Only the owner and staff with the shop or packing permission may call.
-const { onCall, HttpsError } = require('firebase-functions/v2/https');
-const { getFirestore } = require('firebase-admin/firestore');
+const { HttpsError } = require('firebase-functions/v2/https');
 
 const BASE = { live: 'https://api-hermes.pathao.com', test: 'https://courier-api-sandbox.pathao.com' };
 const P = '/aladdin/api/v1';
@@ -46,10 +46,8 @@ async function tokenFor(db, k, keep) {
 
 const list = (j) => (j && j.data && (j.data.data || j.data)) || [];
 
-exports.pathao = onCall({ region: 'asia-south1', maxInstances: 2, timeoutSeconds: 60 }, async (req) => {
-  const db = getFirestore();
-  await staffOk(db, req.auth && req.auth.uid);
-  const d = req.data || {};
+exports.handle = async (db, uid, d) => {
+  await staffOk(db, uid);
   const act = String(d.act || '');
   // checking details before they are saved: they come with the call
   if (act === 'check') {
@@ -103,4 +101,4 @@ exports.pathao = onCall({ region: 'asia-south1', maxInstances: 2, timeoutSeconds
   }
   bad('অজানা কাজ।', 'invalid-argument');
   return null;
-});
+};

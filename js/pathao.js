@@ -10,7 +10,7 @@ const slug = (s) => String(s || '').trim().toLowerCase().replace(/[\s-]+/g, '_')
 export const pthDone = (st) => /^(delivered|partial_delivery)$/.test(slug(st));
 
 let S0 = null;
-const call = (data) => S0.otpCall('pathao', data);
+const call = (data) => S0.battle({ do: 'pathao', ...data });
 
 export function pathaoSettings(S, cur, done) {
   S0 = S;

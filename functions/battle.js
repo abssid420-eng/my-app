@@ -244,6 +244,7 @@ exports.battle = onCall({ region: 'asia-south1', maxInstances: 5 }, async (req) 
   if (/^ev[A-Z]/.test(String(d.do || ''))) return evx.handle(db, uid, d); // a special exam (functions/event.js)
   if (/^promo[A-Z]/.test(String(d.do || ''))) return promo.handle(db, uid, d); // influencer partners (functions/promo.js)
   if (d.do === 'cqBoard') return cquiz.board(db, uid, d); // a course quiz's merit list (functions/cquiz.js)
+  if (d.do === 'pathao') return require('./pathao').handle(db, uid, d); // the shop's Pathao courier (functions/pathao.js)
   const app = (await db.doc('config/app').get()).data() || {};
   const cfg = xp.config(app.xp);
   if (!cfg.onBattle) bad('ব্যাটল এখন বন্ধ আছে।');
