@@ -10,6 +10,8 @@ const siteBase = () => location.origin + location.pathname.replace(/[^/]*$/, '')
 const toLocal = (ms) => { if (!ms) return ''; const d = new Date(ms - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 const copy = async (t, msg) => { try { await navigator.clipboard.writeText(t); toast(msg || 'কপি হয়েছে', 'ok'); } catch { modal(`<h2>কপি করুন</h2><input class="input" readonly value="${esc(t)}">`); } };
 
+// the tab shown on the offers page (kept while the page is drawn again)
+let cpTab = 'coupons';
 export async function renderCoupons(v, X) {
   const S = X.S;
   v.innerHTML = '<div class="spinner"></div>';
@@ -25,13 +27,26 @@ export async function renderCoupons(v, X) {
   const refOn = cfg.refOn !== false;
   const tot = { n: ords.length, sales: ords.reduce((a, o) => a + (o.total || 0), 0), off: ords.reduce((a, o) => a + (o.discount || 0), 0) };
   v.innerHTML = `<div class="kpi-mini"><span>কুপনে অর্ডার <b>${toBn(tot.n)}</b></span><span>কুপনে বিক্রি <b>${fmtTk(tot.sales)}</b></span><span>মোট ছাড় দেওয়া <b>${fmtTk(tot.off)}</b></span><span>রেফার কোড <b>${toBn(refs.length)}</b></span></div>
+    <nav class="cp-tabs" role="tablist"><button type="button" data-cpt="coupons" class="${cpTab === 'coupons' ? 'on' : ''}">🎟️ কুপন</button><button type="button" data-cpt="flash" class="${cpTab === 'flash' ? 'on' : ''}">⚡ ফ্ল্যাশ সেল</button><button type="button" data-cpt="combo" class="${cpTab === 'combo' ? 'on' : ''}">🧺 কম্বো ও ক্যাশব্যাক</button><button type="button" data-cpt="gift" class="${cpTab === 'gift' ? 'on' : ''}">🎁 গিফট ভাউচার</button><button type="button" data-cpt="deliv" class="${cpTab === 'deliv' ? 'on' : ''}">🚚 ডেলিভারি</button><button type="button" data-cpt="refer" class="${cpTab === 'refer' ? 'on' : ''}">🤝 রেফার</button><button type="button" data-cpt="comm" class="${cpTab === 'comm' ? 'on' : ''}">💼 শিক্ষকের কমিশন</button></nav>
+    <section class="cp-sec" data-cps="coupons" ${cpTab === 'coupons' ? '' : 'hidden'}>
+    <div class="row-between" style="margin:0 2px 8px"><h3 style="margin:0">${ic('ticket')} কুপন কোড</h3><span class="row" style="gap:8px"><button class="btn" id="cBasic">${ic('plus')} সহজ কুপন</button><button class="btn ghost" id="cNew">${ic('plus')} নতুন কুপন (সব অপশন)</button></span></div>
+    <p class="cp-lead">একটা কোড বানান, ক্রেতা অর্ডারের সময় লিখলে ছাড় পাবে। সাধারণ কাজে <b>সহজ কুপন</b>-ই যথেষ্ট।</p>
+    ${shop.length ? `<div class="cp-list">${shop.map((c) => { const u = useOf(c.id); const dead = c.until && c.until < Date.now(); return `<div class="cp-row ${c.active && !dead ? '' : 'off'}"><span class="cp-val">${!c.value && c.ship ? '🚚' : c.kind === 'pct' ? toBn(c.value) + '%' : '৳' + toBn(c.value)}</span>
+      <div class="grow"><b class="cpn-code">${esc(c.id)}</b>${c.ship ? ' <span class="chip ok">🚚 ফ্রি ডেলিভারি</span>' : ''}${c.pids && c.pids.length ? ` <span class="chip" title="${esc(c.pids.map((id) => (prods.find((x) => x.id === id) || {}).title || id).join(', '))}">${toBn(c.pids.length)}টি প্রোডাক্টে</span>` : ''}${c.hm ? ' <span class="chip">📘 অফার পাতায়</span>' : ''}${c.single ? ` <span class="chip ${c.used ? 'warn' : ''}">${c.used ? 'ব্যবহার হয়ে গেছে' : 'একবার'}</span>` : ''} ${c.active && !dead ? '<span class="chip ok">চালু</span>' : dead ? '<span class="chip warn">মেয়াদ শেষ</span>' : '<span class="chip">বন্ধ</span>'}
+        <br><span class="small muted">${esc(c.note || '')}${c.min ? ` · কমপক্ষে ${fmtTk(c.min)}` : ''}${c.max ? ` · সর্বোচ্চ ${fmtTk(c.max)} ছাড়` : ''}${c.until ? ` · ${fmtDate(c.until)} পর্যন্ত` : ''}</span>
+        <br><span class="small">ব্যবহার <b>${toBn(u.n)}</b> বার · বিক্রি <b>${fmtTk(u.sales)}</b> · ছাড় দেওয়া ${fmtTk(u.off)}</span></div>
+      <span class="cp-act"><button class="btn small" data-cl="${esc(c.id)}">${ic('copy')} লিংক</button>${c.hm ? `<button class="btn small ghost" data-chm="${esc(c.id)}">${ic('copy')} অফার লিংক</button>` : ''}<button class="btn small ghost" title="এডিট" data-ce="${esc(c.id)}">${ic('edit')}</button><button class="btn small ghost" data-ct="${esc(c.id)}">${c.active ? 'বন্ধ' : 'চালু'}</button><button class="btn small ghost" title="মুছুন" data-cd="${esc(c.id)}">${ic('trash')}</button></span></div>`; }).join('')}</div>`
+      : `<div class="card empty-state"><div class="big">${icon('ticket')}</div>এখনো কোনো কুপন নেই। যেমন: <b>SSC27</b> — ১০% ছাড়, সর্বোচ্চ ৳১০০।</div>`}
+    </section>
+    <section class="cp-sec" data-cps="flash" ${cpTab === 'flash' ? '' : 'hidden'}>
     <div class="card flash-admin"><h3>ফ্ল্যাশ সেল</h3>${flashOn ? `<p class="ok-text"><b>চলছে:</b> ${esc(cfg.flash.title || '')} · ${toBn(cfg.flash.pct)}% ছাড় · ${toBn(onSale.length)}টি বইয়ে · শেষ হবে <b data-until="${cfg.flash.until}"></b></p><button class="btn ghost" id="fStop">সেল এখনই বন্ধ করুন</button>`
       : `<p class="small muted">বাছাই করা বইয়ে নির্দিষ্ট সময়ের জন্য ছাড়। দোকানের উপরে কাউন্টডাউন ব্যানার আর বইয়ে "⚡ ফ্ল্যাশ সেল" দেখাবে; সময় শেষ হলে দাম নিজে থেকে আগের মতো হয়ে যায়।</p>
       <div class="form-row"><label class="field"><span>শিরোনাম</span><input id="fT" value="ফ্ল্যাশ সেল — আজই শেষ!"></label><label class="field"><span>ছাড় (%)</span><input id="fP" type="number" min="1" max="80" value="15"></label></div>
       <div class="form-row"><label class="field"><span>শুরু</span><input id="fFrom" type="datetime-local" value="${toLocal(Date.now())}"></label><label class="field"><span>শেষ</span><input id="fTo" type="datetime-local" value="${toLocal(Date.now() + 86400000)}"></label></div>
-      <div class="lp-extras" id="fList">${prods.filter((p) => p.published && !p.demo).map((p) => `<label class="check"><input type="checkbox" value="${esc(p.id)}" checked> ${esc(p.title)} <span class="muted small">${fmtTk(p.price)}</span></label>`).join('') || '<span class="muted small">পাবলিশড বই নেই।</span>'}</div>
+      <details class="cp-pick"><summary>কোন বইয়ে সেল? <small class="muted" id="fCnt"></small></summary><label class="check"><input type="checkbox" id="fAll" checked> <b>সব বই বাছুন</b></label><div class="lp-extras" id="fList">${prods.filter((p) => p.published && !p.demo).map((p) => `<label class="check"><input type="checkbox" value="${esc(p.id)}" checked> ${esc(p.title)} <span class="muted small">${fmtTk(p.price)}</span></label>`).join('') || '<span class="muted small">পাবলিশড বই নেই।</span>'}</div></details>
       <div class="row-end" style="margin-top:8px"><button class="btn" id="fGo">সেল চালু করুন</button></div>`}</div>
-    <div class="in-grid">
+    </section>
+    <section class="cp-sec" data-cps="combo" ${cpTab === 'combo' ? '' : 'hidden'}>
       <div class="card"><h3>কম্বো ছাড় ও 💰 ক্যাশব্যাক</h3>
         <label class="check"><input type="checkbox" id="kbOn" ${(cfg.combo || {}).on ? 'checked' : ''}> কম্বো চালু — যেকোনো কয়েকটা বই একসাথে নিলে পুরো অর্ডারে ছাড় (কুপন দিলে কম্বো খাটে না)</label>
         <div class="form-row"><label class="field"><span>কয়টা বই হলে</span><input id="kbN" type="number" min="2" value="${(cfg.combo || {}).n || 3}"></label><label class="field"><span>ছাড় (%)</span><input id="kbP" type="number" min="1" max="50" value="${(cfg.combo || {}).pct || 10}"></label></div>
@@ -39,18 +54,23 @@ export async function renderCoupons(v, X) {
         <div class="form-row"><label class="field"><span>ক্যাশব্যাক (%)</span><input id="cbP" type="number" min="1" max="30" value="${(cfg.cashback || {}).pct || 5}"></label><label class="field"><span>সর্বোচ্চ (৳, ০ = সীমা নেই)</span><input id="cbM" type="number" min="0" value="${(cfg.cashback || {}).max || 50}"></label></div>
         <div class="form-row"><label class="field"><span>দৈনিক চ্যালেঞ্জ পুরস্কারের কুপন কোড (খালি = বন্ধ)</span><input id="drC" value="${esc((cfg.dailyReward || {}).code || "")}" placeholder="যেমন: DAILY7"></label><label class="field"><span>টানা কত দিন</span><input id="drD" type="number" min="3" max="30" value="${(cfg.dailyReward || {}).days || 7}"></label></div>
         <div class="row-end"><button class="btn small" id="kbSave">সেভ</button></div></div>
+    </section>
+    <section class="cp-sec" data-cps="gift" ${cpTab === 'gift' ? '' : 'hidden'}>
       <div class="card"><h3>গিফট ভাউচার</h3><p class="small muted">একবারই ব্যবহার করা যায় এমন কোড — পুরস্কার, অভিভাবকের গিফট বা দোকানে বিক্রির জন্য। প্রিন্ট করে দিন।</p>
         <div class="form-row"><label class="field"><span>কয়টা</span><input id="gvN" type="number" min="1" max="200" value="10"></label><label class="field"><span>প্রতিটার দাম (৳)</span><input id="gvV" type="number" min="10" value="100"></label></div>
         <div class="form-row"><label class="field"><span>মেয়াদ শেষ (খালি = নেই)</span><input id="gvU" type="date"></label><label class="field"><span>নোট</span><input id="gvNote" placeholder="যেমন: বিজ্ঞান মেলার পুরস্কার"></label></div>
         <div class="row-end"><button class="btn" id="gvGo">ভাউচার বানান ও প্রিন্ট</button></div>
         ${gifts.length ? `<p class="small" style="margin:8px 0 0">মোট ${toBn(gifts.length)}টি · ব্যবহার হয়েছে <b>${toBn(gifts.filter((g) => g.used).length)}</b> · বাকি ${toBn(gifts.filter((g) => !g.used).length)} <button class="linkbtn small" id="gvPr">অব্যবহৃতগুলো আবার প্রিন্ট</button></p>` : ''}</div>
-    </div>
+    </section>
+    <section class="cp-sec" data-cps="deliv" ${cpTab === 'deliv' ? '' : 'hidden'}>
     <div class="card"><h3>ডেলিভারি ও অ্যাডভান্স পেমেন্ট</h3>
       <div class="form-row"><label class="field"><span>এত টাকার বেশি অর্ডারে ডেলিভারি ফ্রি (০ = বন্ধ)</span><input id="dFree" type="number" min="0" value="${cfg.freeOver || 0}"></label><label class="field"><span>ডেলিভারি চার্জ — ঢাকার বাইরে / সারাদেশ (৳)</span><input id="dFee2" type="number" min="0" value="${cfg.deliveryFee ?? 60}"></label></div>
       <label class="field"><span>ঢাকার ভেতরে ডেলিভারি চার্জ (৳, ০ = সব জায়গায় একই)</span><input id="dIn" type="number" min="0" value="${cfg.feeIn || 0}"></label>
       <label class="check"><input type="checkbox" id="aOn" ${cfg.advOn ? 'checked' : ''}> বই অর্ডারে অ্যাডভান্স পেমেন্ট চালু (ছাত্র সরাসরি অনলাইন গেটওয়েতে দেয়)</label>
       <label class="check"><input type="checkbox" id="aShip" ${cfg.advFreeShip ? 'checked' : ''}> অ্যাডভান্স দিলে ডেলিভারি ফ্রি (বাতিল কমে)</label>
       <div class="row-end"><button class="btn small" id="dSave2">${ic('check')} সেভ</button></div></div>
+    </section>
+    <section class="cp-sec" data-cps="refer" ${cpTab === 'refer' ? '' : 'hidden'}>
     <div class="card"><div class="row-between"><h3 style="margin:0">বন্ধুকে রেফার করে আয়</h3><label class="switch-row"><input type="checkbox" id="rOn" ${refOn ? 'checked' : ''}> চালু</label></div>
       <p class="small muted">প্রত্যেক ছাত্রের ওয়ালেট পাতায় নিজের কোড আর শেয়ার বোতাম থাকে। বন্ধু সেই কোডে কিনলে ছাড় পায়; বই <b>পৌঁছানোর পর</b> (অবস্থা "পৌঁছেছে" করলে) ছাত্রের ওয়ালেটে পুরস্কার নিজে থেকে যোগ হয় — একবারই। নিজের নম্বরে নিজের কোডে অর্ডার হলে পুরস্কার যায় না।</p>
       <div class="form-row"><label class="field"><span>বন্ধু যত টাকা ছাড় পাবে (৳)</span><input id="rDisc" type="number" min="0" value="${cfg.refDisc ?? 30}"></label><label class="field"><span>রেফারকারী যত টাকা পাবে (৳)</span><input id="rGet" type="number" min="0" value="${cfg.refReward ?? 30}"></label></div>
@@ -58,19 +78,20 @@ export async function renderCoupons(v, X) {
       <p class="small muted">বন্ধু রেফার লিংকে ঢুকে নতুন অ্যাকাউন্ট খুললে (৭ দিনের মধ্যে) দুজনের ফ্রি অধ্যায় বাড়ে — একজন একবারই পায়, নিজের কোড নিজে খাটে না।</p>
       <div class="row-end"><button class="btn small" id="rSave">${ic('check')} সেভ</button></div>
       <p class="small muted" style="margin:6px 0 0">নতুন ছাড়ের অঙ্ক নতুন কোডগুলোয় খাটবে; আগে তৈরি কোড আগের অঙ্কে থাকে।</p></div>
-    <div class="row-between" style="margin:14px 2px 10px"><h3 style="margin:0">${ic('ticket')} কুপন কোড</h3><span class="row" style="gap:8px"><button class="btn" id="cBasic">${ic('plus')} সহজ কুপন</button><button class="btn ghost" id="cNew">${ic('plus')} নতুন কুপন (সব অপশন)</button></span></div>
-    ${shop.length ? `<div class="bk-admin">${shop.map((c) => { const u = useOf(c.id); const dead = c.until && c.until < Date.now(); return `<div class="bk-row"><span class="cpn-big">${!c.value && c.ship ? '🚚' : c.kind === 'pct' ? toBn(c.value) + '%' : '৳' + toBn(c.value)}</span>
-      <div class="grow"><b class="cpn-code">${esc(c.id)}</b>${c.ship ? ' <span class="chip ok">🚚 ফ্রি ডেলিভারি</span>' : ''}${c.pids && c.pids.length ? ` <span class="chip" title="${esc(c.pids.map((id) => (prods.find((x) => x.id === id) || {}).title || id).join(', '))}">${toBn(c.pids.length)}টি প্রোডাক্টে</span>` : ''}${c.hm ? ' <span class="chip">📘 অফার পাতায়</span>' : ''}${c.single ? ` <span class="chip ${c.used ? 'warn' : ''}">${c.used ? 'ব্যবহার হয়ে গেছে' : 'একবার'}</span>` : ''} ${c.active && !dead ? '<span class="chip ok">চালু</span>' : dead ? '<span class="chip warn">মেয়াদ শেষ</span>' : '<span class="chip">বন্ধ</span>'}
-        <br><span class="small muted">${esc(c.note || '')}${c.min ? ` · কমপক্ষে ${fmtTk(c.min)}` : ''}${c.max ? ` · সর্বোচ্চ ${fmtTk(c.max)} ছাড়` : ''}${c.until ? ` · ${fmtDate(c.until)} পর্যন্ত` : ''}</span>
-        <br><span class="small">ব্যবহার <b>${toBn(u.n)}</b> বার · বিক্রি <b>${fmtTk(u.sales)}</b> · ছাড় দেওয়া ${fmtTk(u.off)}</span></div>
-      <span class="row"><button class="btn small" data-cl="${esc(c.id)}">${ic('copy')} অ্যাডের লিংক</button>${c.hm ? `<button class="btn small ghost" data-chm="${esc(c.id)}">${ic('copy')} অফার পাতার লিংক</button>` : ''}<button class="btn small ghost" data-ce="${esc(c.id)}">${ic('edit')}</button><button class="btn small ghost" data-ct="${esc(c.id)}">${c.active ? 'বন্ধ' : 'চালু'}</button><button class="btn small ghost" data-cd="${esc(c.id)}">${ic('trash')}</button></span></div>`; }).join('')}</div>`
-      : `<div class="card empty-state"><div class="big">${icon('ticket')}</div>এখনো কোনো কুপন নেই। যেমন: <b>SSC27</b> — ১০% ছাড়, সর্বোচ্চ ৳১০০।</div>`}
-    <div class="card"><h3>শিক্ষকদের কমিশন</h3><p class="small muted">কুপন বানানোর সময় শিক্ষক বেছে দিলে সেই কোডে বিক্রি পৌঁছালে কমিশন এখানে জমা হয়। নিজের বিকাশ/নগদ থেকে পাঠিয়ে "পেমেন্ট করেছি" চাপুন।</p>
-      ${Object.keys(comBy).length ? Object.entries(comBy).map(([tid, x]) => `<div class="txrow"><span><b>${esc(x.name || 'শিক্ষক')}</b><br><span class="small muted">${toBn(x.n)}টি বিক্রি · মোট পেয়েছেন ${fmtTk(x.paid)}</span></span><span class="row"><b>পাওনা ${fmtTk(x.due)}</b>${x.due ? `<button class="btn small ok" data-cpay="${esc(tid)}">পেমেন্ট করেছি</button>` : ''}</span></div>`).join('') : '<p class="muted small" style="margin:0">এখনো কোনো কমিশন নেই।</p>'}</div>
     <div class="card"><h3>সেরা রেফারকারী</h3>${refs.filter((r) => r.u.n || r.refCount).length ? `<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>কোড</th><th>বন্ধুর অর্ডার</th><th>বিক্রি</th><th>পুরস্কার পেয়েছে</th></tr></thead><tbody>
       ${refs.filter((r) => r.u.n || r.refCount).slice(0, 30).map((r) => `<tr><td><b>${esc(r.id)}</b></td><td>${toBn(r.u.n)}</td><td>${fmtTk(r.u.sales)}</td><td>${fmtTk(r.refEarned || 0)} (${toBn(r.refCount || 0)} বার)</td></tr>`).join('')}</tbody></table></div>`
-      : '<p class="muted small" style="margin:0">এখনো কেউ রেফার কোডে কেনেনি।</p>'}</div>`;
+      : '<p class="muted small" style="margin:0">এখনো কেউ রেফার কোডে কেনেনি।</p>'}</div>
+    </section>
+    <section class="cp-sec" data-cps="comm" ${cpTab === 'comm' ? '' : 'hidden'}>
+    <div class="card"><h3>শিক্ষকদের কমিশন</h3><p class="small muted">কুপন বানানোর সময় শিক্ষক বেছে দিলে সেই কোডে বিক্রি পৌঁছালে কমিশন এখানে জমা হয়। নিজের বিকাশ/নগদ থেকে পাঠিয়ে "পেমেন্ট করেছি" চাপুন।</p>
+      ${Object.keys(comBy).length ? Object.entries(comBy).map(([tid, x]) => `<div class="txrow"><span><b>${esc(x.name || 'শিক্ষক')}</b><br><span class="small muted">${toBn(x.n)}টি বিক্রি · মোট পেয়েছেন ${fmtTk(x.paid)}</span></span><span class="row"><b>পাওনা ${fmtTk(x.due)}</b>${x.due ? `<button class="btn small ok" data-cpay="${esc(tid)}">পেমেন্ট করেছি</button>` : ''}</span></div>`).join('') : '<p class="muted small" style="margin:0">এখনো কোনো কমিশন নেই।</p>'}</div>
+    </section>`;
   const reload = () => renderCoupons(v, X);
+  $$('[data-cpt]', v).forEach((b) => b.onclick = () => { cpTab = b.dataset.cpt; $$('[data-cpt]', v).forEach((x) => x.classList.toggle('on', x === b)); $$('[data-cps]', v).forEach((s) => { s.hidden = s.dataset.cps !== cpTab; }); });
+  if ($('#fAll', v)) {
+    const fb = () => $$('#fList input', v); const fc = () => { const n = fb().filter((x) => x.checked).length; $('#fCnt', v).textContent = `${toBn(n)}টি বাছাই`; $('#fAll', v).checked = n === fb().length; };
+    fb().forEach((x) => x.addEventListener('change', fc)); $('#fAll', v).onchange = () => { fb().forEach((x) => { x.checked = $('#fAll', v).checked; }); fc(); }; fc();
+  }
   if ($('#fGo', v)) $('#fGo', v).onclick = once($('#fGo', v), async () => {
     const pct = Math.round(+$('#fP', v).value || 0);
     const from = new Date($('#fFrom', v).value).getTime() || Date.now();
