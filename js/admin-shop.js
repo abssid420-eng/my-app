@@ -4,6 +4,7 @@ import { freeDays } from './perks.js';
 import { $, $$, esc, toBn, toast, modal, confirmBox, ic, icon, once, fmtDate, compressImage, courierName, courierUrl } from './ui.js';
 import { SF_NAME } from './sf-track.js';
 import { redxSettings, redxSend, redxStatus, rxConfig, RX_NAME } from './redx.js';
+import { pathaoSettings, pathaoSend, pathaoStatus, pathaoSuccess, pthConfig, pthDone, PTH_NAME } from './pathao.js';
 import { WEEK, DURS, durName, hhmm, subjList, tutorProfileHtml, bindTutorProfile } from './shop.js';
 import * as books from './admin-books.js';
 import * as fraud from './fraud.js';
@@ -533,7 +534,8 @@ export async function autoSyncCouriers() {
     const cour = await S().getOne('secrets', 'courier').catch(() => null);
     const sf = cour && cour.sfKey && cour.sfSecret ? cour : null;
     const rx = rxConfig(cour);
-    if (!sf && !rx) return n;
+    pth = pthConfig(cour);
+    if (!sf && !rx && !pth) return n;
     localStorage.setItem('orbit_sync_at', String(Date.now()));
     const [mine, guests] = await Promise.all([S().list('orders').catch(() => []), S().list('guestOrders').catch(() => [])]);
     const onWay = [...mine, ...guests.map((o) => ({ ...o, _col: 'guestOrders' }))].filter((o) => o.cid && !['delivered', 'cancelled', 'returned'].includes(o.status));
@@ -541,11 +543,12 @@ export async function autoSyncCouriers() {
   } finally { syncing = false; }
   return n;
 }
+let pth = null;
 async function syncCourier(sf, rx, o) {
   let st = '';
-  if (o.courier === 'redx') { if (!rx) return false; st = await redxStatus(rx, o.cid); } else { if (!sf) return false; st = (await sfCall(sf, `/status_by_cid/${encodeURIComponent(o.cid)}`)).delivery_status; }
+  if (o.courier === 'pathao') { if (!pth) return false; st = await pathaoStatus(S(), o.cid); } else if (o.courier === 'redx') { if (!rx) return false; st = await redxStatus(rx, o.cid); } else { if (!sf) return false; st = (await sfCall(sf, `/status_by_cid/${encodeURIComponent(o.cid)}`)).delivery_status; }
   if (!st || st === o.courierStatus) return false;
-  const done = st === 'delivered' || st === 'partial_delivered' || (o.courier === 'redx' && st === 'paid' && o.status !== 'delivered');
+  const done = st === 'delivered' || st === 'partial_delivered' || (o.courier === 'redx' && st === 'paid' && o.status !== 'delivered') || (o.courier === 'pathao' && pthDone(st));
   await S().setOne(o._col || 'orders', o.id, { courierStatus: st, ...(done ? { status: 'delivered', deliveredAt: Date.now() } : {}) });
   if (done && o.status !== 'delivered') { S().notify(o.uid, 'অর্ডার পৌঁছেছে', `${o.title} × ${toBn(o.qty)}`, '#/orders'); syncTrack(o, { status: 'delivered' }); await payReferral(o); await payCashback(o); await noteCommission(o); await grantUnlocks(o); await giveDays(o); }
   return true;
@@ -610,6 +613,7 @@ export async function renderShopAdmin(v) {
     return ` <button type="button" class="chip ok chip-btn" data-cust="${esc(o.phone)}" title="অর্ডারের বিস্তারিত দেখুন">👤 ${toBn(n)}টি অর্ডার রেকর্ডে${n === 1 ? ' · প্রথম অর্ডার' : ''}</button>`; };
   const sf = cour && cour.sfKey && cour.sfSecret ? cour : null;
   const rx = rxConfig(cour);
+  pth = pthConfig(cour);
   confirmOn = (await S().getAppSettings().catch(() => ({}))).codConfirm !== false;
   // the newest order first: a fresh buyer still remembers ordering and picks up the phone
   const calls = confirmOn ? open.filter(needsCall).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) : [];
@@ -713,8 +717,8 @@ export async function renderShopAdmin(v) {
       <div class="od-items">${books.itemsOf(o).map((it) => `<b>${esc(it.title)}</b> <span>× ${toBn(it.qty)}</span>`).join('<br>')}</div>
       <div class="od-cust"><i class="od-av sm">${initial(o.name)}</i><div class="od-cw"><b>${esc(o.name)}${custChip(o)}${dupChip(o)}</b><span><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${['delivered', 'cancelled'].includes(o.status) ? '' : ` ${fcSpot(o)}`} · ${esc(o.district)}</span><small>${esc(o.address)}</small></div></div>
       <div class="od-chips">${o.offline ? ` <span class="chip warn" title="${esc(o.offlineBy || '')} হাতে যোগ করেছেন">💬 অফলাইন পার্সেল</span> ` : ''}${payChip(o)}${o._col === 'guestOrders' ? ` <span class="chip">${ic('user')} অ্যাকাউন্ট ছাড়া</span>${o.src ? ` <span class="chip ok">${ic('send')} ল্যান্ডিং: ${esc(lpName(o.src) || 'মুছে ফেলা পেজ')}</span>` : ''}` : ''}${o.confirmed ? ' <span class="chip ok">নিশ্চিত</span>' : confirmOn && needsCall(o) ? ' <span class="chip warn">নিশ্চিত বাকি</span>' : ''}${o.cancelReason ? ` <span class="chip bad">${CANCEL_REASONS[o.cancelReason] || ''}</span>` : ''}${riskChip(o)}${o.preorder ? ' <span class="chip warn">প্রি-অর্ডার</span>' : ''}${o.combo ? ` <span class="chip ok">কম্বো −${fmtTk(o.discount || 0)}</span>` : ''}${o.coupon ? `${o.pgift ? ` <span class="chip warn">🎁 সাথে দিন: ${esc(o.pgift)}</span>` : ''} <span class="chip">🎟️ ${esc(o.coupon)}${o.discount ? ` −${fmtTk(o.discount)}` : ''}${o.refPaid ? ' · রেফার পুরস্কার দেওয়া' : ''}</span>` : ''}${o.ch && o.ch !== 'direct' ? ` <span class="chip">${{ fb: 'Facebook', fbad: 'FB অ্যাড', google: 'Google', search: 'সার্চ', refer: 'রেফার', youtube: '▶️ YouTube', other: 'অন্য সাইট' }[o.ch] || esc(o.ch)}</span>` : ''}${giftRow(o).replace(/^<br>/, ' ')}</div>
-      ${o.cid ? `<div class="od-ship">${ic('send')} ${courierName(o)} · কনসাইনমেন্ট ${esc(String(o.cid))} · <a href="${esc(courierUrl(o))}" target="_blank" rel="noopener">ট্র্যাক ${esc(o.tracking || '')}</a>${o.courierStatus ? ` · <b>${esc((o.courier === 'redx' ? RX_NAME : SF_NAME)[o.courierStatus] || o.courierStatus)}</b>` : ''}</div>` : ''}
-      <footer class="od-foot"><span class="od-main">${sf && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-sf="${esc(o.id)}">${ic('send')} ${rx ? 'Steadfast' : 'কুরিয়ারে'}</button>` : ''}${rx && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-rx="${esc(o.id)}">${ic('send')} RedX</button>` : ''}<select class="input od-sel" data-os="${esc(o.id)}" ${o.status === 'cancelled' ? 'disabled' : ''}>${Object.entries(OSTAT).map(([k, n]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${o.payment === 'advance' && !o.advOk ? `<button class="btn small ok" data-av="${esc(o.id)}">টাকা পেয়েছি</button>${['new', 'packed'].includes(o.status) ? `<button class="btn small" data-tocod="${esc(o.id)}">💵 ক্যাশ অন ডেলিভারিতে বদলান</button>` : ''}` : ''}</span>
+      ${o.cid ? `<div class="od-ship">${ic('send')} ${courierName(o)} · কনসাইনমেন্ট ${esc(String(o.cid))} · <a href="${esc(courierUrl(o))}" target="_blank" rel="noopener">ট্র্যাক ${esc(o.tracking || '')}</a>${o.courierStatus ? ` · <b>${esc((o.courier === 'redx' ? RX_NAME : o.courier === 'pathao' ? PTH_NAME : SF_NAME)[o.courierStatus] || o.courierStatus)}</b>` : ''}</div>` : ''}
+      <footer class="od-foot"><span class="od-main">${sf && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-sf="${esc(o.id)}">${ic('send')} Steadfast-এ পাঠান</button>` : ''}${(rx || pth) && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<details class="od-more"><summary class="btn small ghost">আরও ▾</summary><div class="od-more-m"><small class="muted">অন্য কুরিয়ারে পাঠাতে চাইলে</small>${rx ? `<button type="button" class="btn small ghost" data-rx="${esc(o.id)}">${ic('send')} RedX-এ পাঠান</button>` : ''}${pth ? `<button type="button" class="btn small ghost" data-pth="${esc(o.id)}">${ic('send')} Pathao-তে পাঠান</button>` : ''}</div></details>` : ''}<select class="input od-sel" data-os="${esc(o.id)}" ${o.status === 'cancelled' ? 'disabled' : ''}>${Object.entries(OSTAT).map(([k, n]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${o.payment === 'advance' && !o.advOk ? `<button class="btn small ok" data-av="${esc(o.id)}">টাকা পেয়েছি</button>${['new', 'packed'].includes(o.status) ? `<button class="btn small" data-tocod="${esc(o.id)}">💵 ক্যাশ অন ডেলিভারিতে বদলান</button>` : ''}` : ''}</span>
         <span class="od-icons"><button class="od-ib" data-odet="${esc(o.id)}" title="বিস্তারিত দেখুন ও বদলান">📋</button><button class="od-ib" data-cust="${esc(o.phone)}" title="ক্রেতার ইতিহাস">👤</button><a class="od-ib" href="tel:${esc(o.phone)}" title="ফোন">📞</a><button class="od-ib" data-pr="${esc(o.id)}" title="ইনভয়েস প্রিন্ট">🖨️</button><a class="od-ib" href="${smsLink(o)}" title="SMS">💬</a><a class="od-ib" target="_blank" rel="noopener" href="${waLink(o)}" title="WhatsApp">🟢</a></span></footer>
     </article>`).join('') : '<div class="card empty-state">এখনো কোনো অর্ডার নেই।</div>'}
     </div>
@@ -735,11 +739,14 @@ export async function renderShopAdmin(v) {
     <div class="od-sec" data-ods="courier" ${odTabNow === 'courier' ? '' : 'hidden'}>
     <section class="od-panel od-courier">
       <div class="od-cr"><span class="od-cr-n">${ic('send')} <b>Steadfast</b> ${sf ? '<span class="chip ok">যুক্ত</span>' : '<span class="chip warn">যুক্ত নয়</span>'}</span>
-        <span class="od-cr-a">${sf && toSend.length ? `<button class="btn small" id="sfAll">${ic('send')} সব নতুন (${toBn(toSend.length)}) পাঠান</button>` : ''}${(sf || rx) && onWay.length ? `<button class="btn small ghost" id="sfSync">${ic('refresh')} অবস্থা আনুন (${toBn(onWay.length)})</button>` : ''}<button class="btn small ghost" id="sfSet">${ic('sliders')} ${sf ? 'সেটিংস' : 'যুক্ত করুন'}</button></span>
+        <span class="od-cr-a">${sf && toSend.length ? `<button class="btn small" id="sfAll">${ic('send')} সব নতুন (${toBn(toSend.length)}) পাঠান</button>` : ''}${(sf || rx || pth) && onWay.length ? `<button class="btn small ghost" id="sfSync">${ic('refresh')} অবস্থা আনুন (${toBn(onWay.length)})</button>` : ''}<button class="btn small ghost" id="sfSet">${ic('sliders')} ${sf ? 'সেটিংস' : 'যুক্ত করুন'}</button></span>
         ${sf ? '' : '<small class="od-cr-h">Steadfast মার্চেন্ট প্যানেল → API থেকে API Key ও Secret Key এনে বসান (না পেলে Steadfast সাপোর্টের কাছে চাইবেন)।</small>'}</div>
       <div class="od-cr"><span class="od-cr-n">${ic('send')} <b>RedX</b> ${rx ? `<span class="chip ok">যুক্ত</span>${rx.test ? ' <span class="chip warn">টেস্ট মোড</span>' : ''}` : '<span class="chip warn">যুক্ত নয়</span>'}</span>
         <span class="od-cr-a">${rx && toSend.length ? `<button class="btn small" id="rxAll">${ic('send')} নতুনগুলো (${toBn(toSend.length)}) RedX-এ</button>` : ''}<button class="btn small ghost" id="rxSet">${ic('sliders')} ${rx ? 'সেটিংস' : 'যুক্ত করুন'}</button></span>
         ${rx ? '' : '<small class="od-cr-h">RedX মার্চেন্ট প্যানেল → Developer APIs থেকে টোকেন এনে বসান।</small>'}</div>
+      <div class="od-cr"><span class="od-cr-n">${ic('send')} <b>Pathao</b> ${pth ? `<span class="chip ok">যুক্ত</span>${pth.test ? ' <span class="chip warn">টেস্ট মোড</span>' : ''}` : '<span class="chip warn">যুক্ত নয়</span>'}</span>
+        <span class="od-cr-a"><button class="btn small ghost" id="pthSet">${ic('sliders')} ${pth ? 'সেটিংস' : 'যুক্ত করুন'}</button></span>
+        ${pth ? '' : '<small class="od-cr-h">Pathao মার্চেন্ট প্যানেল → Developers API থেকে Client ID ও Client Secret এনে বসান।</small>'}</div>
     </section>
     <div class="od-tools"><button class="od-tool" id="prNew">🧾 নতুন/প্যাকিং অর্ডারের স্লিপ</button><button class="od-tool" id="csvO">⬇️ সব অর্ডার (CSV)</button><button class="od-tool" id="csvC">⬇️ ক্রেতার লিস্ট (CSV)</button><button class="od-tool" id="qList">📚 বেশি কপির রিকোয়েস্ট</button><button class="od-tool" id="pthO">⬇️ Pathao ফাইল</button><button class="od-tool" id="rdxO">⬇️ RedX ফাইল</button></div>
     </div>
@@ -805,6 +812,8 @@ export async function renderShopAdmin(v) {
   }
   $('#sfSet', sv).onclick = () => courierSettings(cour, () => renderShopAdmin(v));
   $('#rxSet', sv).onclick = () => redxSettings(S(), cour, () => renderShopAdmin(v));
+  if ($('#pthSet', sv)) $('#pthSet', sv).onclick = () => pathaoSettings(S(), cour, () => renderShopAdmin(v));
+  $$('[data-pth]', sv).forEach((b) => b.onclick = () => pathaoSend(S(), pth, list.filter((x) => x.id === b.dataset.pth), shipOrder, () => renderShopAdmin(v)));
   if ($('#rxAll', sv)) $('#rxAll', sv).onclick = () => redxSend(rx, toSend, shipOrder, () => renderShopAdmin(v));
   $$('[data-rx]', sv).forEach((b) => b.onclick = () => redxSend(rx, list.filter((x) => x.id === b.dataset.rx), shipOrder, () => renderShopAdmin(v)));
   if ($('#sfAll', sv)) $('#sfAll', sv).onclick = once($('#sfAll', sv), async () => {
@@ -835,7 +844,7 @@ export async function renderShopAdmin(v) {
     const st = [['🕒 অর্ডার', at(x.createdAt)],
       x.confirmed || x.confirmedAt ? ['✅ নিশ্চিত', `${at(x.confirmedAt)}${x.confirmedBy ? ` · ${esc(x.confirmedBy)}` : ''}`] : null,
       x.packedAt ? ['📦 প্যাক', at(x.packedAt)] : null,
-      x.cid || x.shippedAt ? ['🚚 কুরিয়ারে', `${at(x.shippedAt)}${x.cid ? ` · ${courierName(x)} ${esc(String(x.cid))}` : ''}${x.courierStatus ? ` · ${esc((x.courier === 'redx' ? RX_NAME : SF_NAME)[x.courierStatus] || x.courierStatus)}` : ''}`] : null,
+      x.cid || x.shippedAt ? ['🚚 কুরিয়ারে', `${at(x.shippedAt)}${x.cid ? ` · ${courierName(x)} ${esc(String(x.cid))}` : ''}${x.courierStatus ? ` · ${esc((x.courier === 'redx' ? RX_NAME : x.courier === 'pathao' ? PTH_NAME : SF_NAME)[x.courierStatus] || x.courierStatus)}` : ''}`] : null,
       x.status === 'delivered' ? ['📬 ডেলিভারি হয়েছে', at(x.deliveredAt)] : null,
       x.status === 'returned' ? ['↩️ ফেরত', at(x.returnedAt)] : null,
       x.status === 'cancelled' ? ['❌ বাতিল', `${at(x.cancelledAt)}${x.cancelReason ? ` · ${CANCEL_REASONS[x.cancelReason] || ''}` : ''}`] : null].filter(Boolean);
@@ -860,7 +869,20 @@ export async function renderShopAdmin(v) {
       toast('হয়েছে', 'ok'); md.close(); renderShopAdmin(v);
     });
   });
-  sv.addEventListener('click', (e) => { const f = e.target.closest('[data-fc]'); if (f && f.innerHTML) fraud.detail(S(), sf, f.dataset.fcp, f.dataset.fcn, () => fraud.fill(S(), null, sv)); });
+  // below Steadfast's record: this number's parcels with us by courier, and Pathao's own record of the buyer
+  const courierMore = async (ph) => {
+    const mine = byPhone[pkey(ph)] || [];
+    const by = {}; for (const o of mine.filter((x) => x.cid)) { const c = courierName(o); const b = by[c] || (by[c] = { n: 0, ok: 0, back: 0 }); b.n++; if (o.status === 'delivered') b.ok++; if (o.status === 'returned') b.back++; }
+    const rows = Object.entries(by).map(([c, b]) => `<div class="txrow"><span>${c}</span><b>${toBn(b.n)}টি পাঠানো · ${toBn(b.ok)}টি পৌঁছেছে${b.back ? ` · ${toBn(b.back)}টি ফেরত` : ''}</b></div>`).join('');
+    let pt = '';
+    if (pth) {
+      try { const r = await pathaoSuccess(S(), ph); pt = r.total ? `<div class="txrow"><span>Pathao-র হিসাব (সব দোকান মিলিয়ে)</span><b>${toBn(r.total)}টি পার্সেল · ${toBn(Math.round((r.ok / r.total) * 100))}% পৌঁছেছে</b></div>` : '<div class="txrow"><span>Pathao-র হিসাব</span><b>Pathao-তে আগে কোনো পার্সেল নেই</b></div>'; }
+      catch (e) { pt = `<p class="small muted">Pathao-র হিসাব আনা গেল না: ${esc(e.message)}</p>`; }
+    }
+    return `<h3 style="margin:14px 0 6px;font-size:15px">আমাদের কাছে এই নম্বরের পার্সেল</h3>${rows || '<p class="small muted">আমাদের কোনো পার্সেল এখনো কুরিয়ারে যায়নি।</p>'}${pt}
+      <p class="small muted" style="margin-top:8px">RedX অন্য দোকানের সাথে কারো ডেলিভারির হিসাব দেয় না, তাই RedX-এর শুধু আমাদের নিজেদের পার্সেলের হিসাব দেখানো যায়।</p>`;
+  };
+  sv.addEventListener('click', (e) => { const f = e.target.closest('[data-fc]'); if (f && f.innerHTML) fraud.detail(S(), sf, f.dataset.fcp, f.dataset.fcn, () => fraud.fill(S(), null, sv), () => courierMore(f.dataset.fcp)); });
   fraud.fill(S(), sf, sv);
   if ($('#cfOn', sv)) $('#cfOn', sv).onchange = async (e) => { await S().saveAppSettings({ codConfirm: e.target.checked }); toast('সেভ হয়েছে', 'ok'); renderShopAdmin(v); };
   const byId = (id) => list.find((x) => x.id === id);

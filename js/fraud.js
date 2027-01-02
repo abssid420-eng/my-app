@@ -48,7 +48,8 @@ export function chip(r) {
   return `<span class="chip ${g}">${g === 'ok' ? '🟢' : g === 'warn' ? '🟡' : '🔴'} Steadfast: ${pct(r.del)} পৌঁছেছে${r.range ? ` · ${esc(toBn(r.range))} পার্সেল` : ''}${r.rep ? ` · ⚠️ ${toBn(r.rep)} অভিযোগ` : ''}</span>`;
 }
 
-export function detail(S, sf, phone, name, onNew) {
+// more(): extra lines below Steadfast's (our own parcels by courier, Pathao's record), filled when ready
+export function detail(S, sf, phone, name, onNew, more) {
   const draw = (r, md) => {
     const g = grade(r);
     md.el.querySelector('.fc-body').innerHTML = r.band === 'none' || r.del === null ? '<p>এই নম্বরে Steadfast-এ আগে কোনো পার্সেল যায়নি। নতুন ক্রেতা হতে পারে — ফোনে কথা বলে নিশ্চিত হয়ে পাঠান।</p>' : `
@@ -59,9 +60,10 @@ export function detail(S, sf, phone, name, onNew) {
       ${r.why && r.why.length ? `<ul class="small" style="margin:0;padding-left:18px">${r.why.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`;
     md.el.querySelector('.fc-at').textContent = `খোঁজা হয়েছে ${fmtDate(r.at)} · Steadfast`;
   };
-  const md = modal(`<h2>🛡️ কুরিয়ার রিপোর্ট · ${esc(name || '')} ${esc(phone)}</h2><div class="fc-body"><div class="spinner"></div></div>
+  const md = modal(`<h2>🛡️ কুরিয়ার রিপোর্ট · ${esc(name || '')} ${esc(phone)}</h2><div class="fc-body"><div class="spinner"></div></div><div class="fc-more"></div>
     <div class="row-between" style="margin-top:10px"><span class="small muted fc-at"></span><button class="btn small ghost" id="fcAgain">🔄 আবার খুঁজুন</button></div>`, { wide: true });
   check(S, sf, phone).then((r) => r ? draw(r, md) : (md.el.querySelector('.fc-body').innerHTML = '<p class="muted">রিপোর্ট পাওয়া যায়নি।</p>')).catch((e) => { md.el.querySelector('.fc-body').innerHTML = `<p class="muted">${esc(e.message)}</p>`; });
+  if (more) more().then((h) => { const x = md.el.querySelector('.fc-more'); if (x) x.innerHTML = h || ''; }).catch(() => {});
   $('#fcAgain', md.el).onclick = once($('#fcAgain', md.el), async () => {
     if (!sf) return toast('আগে Steadfast যুক্ত করুন', 'bad');
     try { const r = await check(S, sf, phone, true); draw(r, md); onNew && onNew(r); } catch (e) { toast(e.message, 'bad'); }

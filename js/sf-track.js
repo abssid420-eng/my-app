@@ -3,6 +3,7 @@
 // (secrets/courier); nothing is written on the order — delivery itself is recorded by syncCourier and the server.
 import { $, $$, esc, toBn, fmtDate, ic, courierName, courierUrl } from './ui.js';
 import { RX_NAME, rxConfig, redxStatus, redxTrack } from './redx.js';
+import { PTH_NAME, pathaoStatus } from './pathao.js';
 
 const SF = 'https://portal.packzy.com/api/v1';
 export const SF_NAME = { pending: 'কুরিয়ারে আছে', in_review: 'কুরিয়ার দেখছে', hold: 'আটকে আছে', delivered: 'পৌঁছেছে', partial_delivered: 'আংশিক পৌঁছেছে', cancelled: 'কুরিয়ারে বাতিল', delivered_approval_pending: 'পৌঁছেছে (অনুমোদনের অপেক্ষায়)', partial_delivered_approval_pending: 'আংশিক (অনুমোদনের অপেক্ষায়)', cancelled_approval_pending: 'বাতিল (অনুমোদনের অপেক্ষায়)', unknown: 'অজানা', unknown_approval_pending: 'অজানা' };
@@ -46,6 +47,13 @@ const seen = new Map(); // order id → { at, status, steps }: asked again after
 async function parcel(k, o, fresh) {
   const old = seen.get(o.id);
   if (!fresh && old && Date.now() - old.at < 3e5) return old;
+  // Pathao: only where the parcel is now (asked through the server)
+  if (o.courier === 'pathao') {
+    const st = await pathaoStatus((await import('./store.js')).store(), o.cid);
+    const got = { at: Date.now(), status: st || o.courierStatus || '', steps: [] };
+    seen.set(o.id, got);
+    return got;
+  }
   const rx = o.courier === 'redx' ? rxConfig(k) : null;
   const [s, h] = await Promise.allSettled(rx ? [redxStatus(rx, o.cid).then((st) => ({ delivery_status: st })), redxTrack(rx, o.cid)] : [ask(k, `/status_by_cid/${encodeURIComponent(o.cid)}`), ask(k, `/trackings_by_invoice/${encodeURIComponent(o.id)}`)]);
   const status = (s.status === 'fulfilled' && s.value.delivery_status) || '';
@@ -57,7 +65,7 @@ async function parcel(k, o, fresh) {
 }
 
 const link = (o) => (o.tracking ? `<a href="${esc(courierUrl(o))}" target="_blank" rel="noopener">${courierName(o)}-এ দেখুন</a>` : '');
-const chip = (s) => `<span class="chip ${tone(s)}">${esc(SF_NAME[s] || RX_NAME[s] || s || 'অজানা')}</span>`;
+const chip = (s) => `<span class="chip ${tone(s)}">${esc(SF_NAME[s] || RX_NAME[s] || PTH_NAME[s] || s || 'অজানা')}</span>`;
 const again = '<button type="button" data-sft-re>আবার দেখুন</button>';
 function view(o, p) {
   const [now, ...rest] = p.steps;

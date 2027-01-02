@@ -98,6 +98,7 @@ Object.assign(exports, require('./pay'));
 Object.assign(exports, require('./otp'));
 // SMS about recharges and purchases
 Object.assign(exports, require('./txsms'));
+Object.assign(exports, require('./pathao'));
 exports.smsReport = require('./smslog').report;
 
 // ---------- tell the owner(s) ----------
