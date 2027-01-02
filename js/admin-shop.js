@@ -546,7 +546,7 @@ async function syncCourier(sf, rx, o) {
   if (o.courier === 'redx') { if (!rx) return false; st = await redxStatus(rx, o.cid); } else { if (!sf) return false; st = (await sfCall(sf, `/status_by_cid/${encodeURIComponent(o.cid)}`)).delivery_status; }
   if (!st || st === o.courierStatus) return false;
   const done = st === 'delivered' || st === 'partial_delivered' || (o.courier === 'redx' && st === 'paid' && o.status !== 'delivered');
-  await S().setOne(o._col || 'orders', o.id, { courierStatus: st, ...(done ? { status: 'delivered' } : {}) });
+  await S().setOne(o._col || 'orders', o.id, { courierStatus: st, ...(done ? { status: 'delivered', deliveredAt: Date.now() } : {}) });
   if (done && o.status !== 'delivered') { S().notify(o.uid, 'অর্ডার পৌঁছেছে', `${o.title} × ${toBn(o.qty)}`, '#/orders'); syncTrack(o, { status: 'delivered' }); await payReferral(o); await payCashback(o); await noteCommission(o); await grantUnlocks(o); await giveDays(o); }
   return true;
 }
@@ -602,8 +602,10 @@ export async function renderShopAdmin(v) {
   const dupChip = (o) => (live(o) && dupN[pkey(o.phone)] > 1 ? ` <button type="button" class="chip bad chip-btn" data-cust="${esc(o.phone)}" title="একই নম্বরে ডেলিভারি না হওয়া একাধিক অর্ডার · সব অর্ডার দেখুন">🔁 রিপিট অর্ডার · এই নম্বরে ${toBn(dupN[pkey(o.phone)])}টি</button>` : '');
   // old customer: an earlier order from the same number was delivered; the chip opens the past orders
   const custChip = (o) => { const k = pkey(o.phone); const before = k ? list.filter((x) => x !== o && pkey(x.phone) === k && (x.createdAt || 0) < (o.createdAt || 0) && x.status === 'delivered').length : 0;
-    if (before) return ` <button type="button" class="chip chip-btn" data-cust="${esc(o.phone)}" title="আগের অর্ডারগুলো দেখুন">⭐ পুরোনো কাস্টমার · আগে ${toBn(before)}টি ডেলিভারি · দেখুন</button>`;
-    return live(o) && dupN[k] > 1 ? '' : ' <span class="chip ok">🆕 নতুন কাস্টমার</span>'; };
+    const n = k ? (byPhone[k] || []).length : 1;
+    if (before) return ` <button type="button" class="chip chip-btn" data-cust="${esc(o.phone)}" title="সব অর্ডারের বিস্তারিত দেখুন">⭐ পুরোনো কাস্টমার · ${toBn(n)}টি অর্ডার রেকর্ডে · আগে ${toBn(before)}টি ডেলিভারি</button>`;
+    if (live(o) && dupN[k] > 1) return '';
+    return ` <button type="button" class="chip ok chip-btn" data-cust="${esc(o.phone)}" title="অর্ডারের বিস্তারিত দেখুন">👤 ${toBn(n)}টি অর্ডার রেকর্ডে${n === 1 ? ' · প্রথম অর্ডার' : ''}</button>`; };
   const sf = cour && cour.sfKey && cour.sfSecret ? cour : null;
   const rx = rxConfig(cour);
   confirmOn = (await S().getAppSettings().catch(() => ({}))).codConfirm !== false;
@@ -764,6 +766,18 @@ export async function renderShopAdmin(v) {
   $('#rdxO', sv).onclick = () => tools().then((m) => m.courierCSV(list, 'redx'));
   $$('[data-pr]', sv).forEach((b) => b.onclick = () => tools().then((m) => m.printInvoices([list.find((x) => x.id === b.dataset.pr)])));
   // one customer's whole story: every order by this phone, a note for the team, block/unblock
+  // an order's steps, each with its time: placed, confirmed, packed, sent to the courier, delivered / cancelled / returned
+  const stepsOf = (x) => {
+    const at = (t) => (t ? fmtAt(t) : '');
+    const st = [['🕒 অর্ডার', at(x.createdAt)],
+      x.confirmed || x.confirmedAt ? ['✅ নিশ্চিত', `${at(x.confirmedAt)}${x.confirmedBy ? ` · ${esc(x.confirmedBy)}` : ''}`] : null,
+      x.packedAt ? ['📦 প্যাক', at(x.packedAt)] : null,
+      x.cid || x.shippedAt ? ['🚚 কুরিয়ারে', `${at(x.shippedAt)}${x.cid ? ` · ${courierName(x)} ${esc(String(x.cid))}` : ''}${x.courierStatus ? ` · ${esc((x.courier === 'redx' ? RX_NAME : SF_NAME)[x.courierStatus] || x.courierStatus)}` : ''}`] : null,
+      x.status === 'delivered' ? ['📬 ডেলিভারি হয়েছে', at(x.deliveredAt)] : null,
+      x.status === 'returned' ? ['↩️ ফেরত', at(x.returnedAt)] : null,
+      x.status === 'cancelled' ? ['❌ বাতিল', `${at(x.cancelledAt)}${x.cancelReason ? ` · ${CANCEL_REASONS[x.cancelReason] || ''}` : ''}`] : null].filter(Boolean);
+    return `<span class="cu-steps">${st.map(([n, t]) => `<i>${n}${t ? ` <small>${t}</small>` : ''}</i>`).join('')}${x.updatedAt ? `<i class="muted">শেষ আপডেট <small>${at(x.updatedAt)}</small></i>` : ''}</span>`;
+  };
   $$('[data-cust]', sv).forEach((b) => b.onclick = async () => {
     const ph = b.dataset.cust; const k = pkey(ph);
     const l = (byPhone[k] || []).sort((a, c) => (c.createdAt || 0) - (a.createdAt || 0));
@@ -771,7 +785,7 @@ export async function renderShopAdmin(v) {
     const spent = l.filter((x) => x.status !== 'cancelled').reduce((a, x) => a + (x.total || 0), 0);
     const md = modal(`<h2>👤 ${esc(l[0] ? l[0].name : '')} · ${esc(ph)}</h2>
       <div class="in-mini"><span>অর্ডার <b>${toBn(l.length)}</b></span><span>মোট কেনা <b>${fmtTk(spent)}</b></span><span>বাতিল/ফেরত <b>${toBn(l.filter((x) => ['cancelled', 'returned'].includes(x.status)).length)}</b></span></div>
-      ${l.map((x) => `<div class="txrow cu-row"><span><b>${books.itemsOf(x).map((it) => `${esc(it.title || '')} × ${toBn(it.qty || 1)}`).join('<br>') || esc(x.title || '')}</b><br><span class="small muted">${x.no ? `<b>#${esc(x.no)}</b> · ` : ''}${fmtAt(x.createdAt)}${x.code ? ` · ${esc(x.code)}` : ''} · <b>${OSTAT[x.status] || x.status || 'নতুন'}</b></span> ${payChip(x)}<br><span class="small muted">${esc(x.name || '')} · ${esc(x.address || '')}${x.district ? `, ${esc(x.district)}` : ''}</span></span><span class="cu-end"><b>${fmtTk(x.total)}</b>${sv.querySelector(`[data-odet="${CSS.escape(x.id)}"]`) ? `<button type="button" class="btn small ghost" data-cuo="${esc(x.id)}">📋 বিস্তারিত</button>` : ''}</span></div>`).join('')}
+      ${l.map((x) => `<div class="txrow cu-row"><span><b>${books.itemsOf(x).map((it) => `${esc(it.title || '')} × ${toBn(it.qty || 1)}`).join('<br>') || esc(x.title || '')}</b><br><span class="small muted">${x.no ? `<b>#${esc(x.no)}</b> · ` : ''}${fmtAt(x.createdAt)}${x.code ? ` · ${esc(x.code)}` : ''} · <b>${OSTAT[x.status] || x.status || 'নতুন'}</b></span> ${payChip(x)}<br><span class="small muted">${esc(x.name || '')} · ${esc(x.address || '')}${x.district ? `, ${esc(x.district)}` : ''}</span>${stepsOf(x)}</span><span class="cu-end"><b>${fmtTk(x.total)}</b>${sv.querySelector(`[data-odet="${CSS.escape(x.id)}"]`) ? `<button type="button" class="btn small ghost" data-cuo="${esc(x.id)}">📋 বিস্তারিত</button>` : ''}</span></div>`).join('')}
       <label class="field" style="margin-top:10px"><span>টিমের নোট (শুধু অ্যাডমিনরা দেখবেন)</span><textarea id="cnT" rows="3">${esc((note && note.text) || '')}</textarea></label>
       <div class="row-between"><button class="btn ghost ${blocked.has(k) ? '' : 'bad'}" id="cnB">${blocked.has(k) ? 'ব্লক তুলে দিন' : 'এই নম্বর ব্লক করুন'}</button><button class="btn" id="cnS">নোট সেভ</button></div>
       <p class="small muted">ব্লক করা নম্বর থেকে আর অর্ডার নেওয়া যাবে না (ডেটাবেস নিজে আটকায়)।</p>`, { wide: true });
