@@ -650,7 +650,7 @@ export async function renderShopAdmin(v) {
   const payChip = (o) => `<span class="chip ${o.payment === 'wallet' ? 'ok' : 'warn'}">${o.payment === 'wallet' ? 'ওয়ালেটে পেইড' : o.payment === 'advance' ? (o.advOk ? 'অ্যাডভান্স পাওয়া গেছে' : `অ্যাডভান্স চেক বাকি · TrxID ${esc(o.trx || '')} · ${esc(o.payFrom || '')}`) : 'ক্যাশ অন ডেলিভারি'}</span>`;
   const fcSpot = (o) => `<span class="fc" data-fc="${pkey(o.phone)}" data-fcn="${esc(o.name)}" data-fcp="${esc(o.phone)}"></span>`;
   sv.innerHTML = `
-    <div class="od-search"><input class="input" id="odQ" type="search" inputmode="search" autocomplete="off" placeholder="🔎 মোবাইল নম্বর দিয়ে অর্ডার খুঁজুন (নাম বা কোডও চলবে)"><button type="button" class="btn small ghost" id="odQx" style="display:none">✕ মুছুন</button><p class="small" id="odQr" hidden></p></div>
+    <div class="od-search"><button type="button" class="btn small od-add" id="ofAdd">💬 অফলাইন পার্সেল যোগ করুন</button><input class="input" id="odQ" type="search" inputmode="search" autocomplete="off" placeholder="🔎 মোবাইল নম্বর দিয়ে অর্ডার খুঁজুন (নাম বা কোডও চলবে)"><button type="button" class="btn small ghost" id="odQx" style="display:none">✕ মুছুন</button><p class="small" id="odQr" hidden></p></div>
     <div class="od-kpis">
       <div class="od-kpi ${calls.length ? 'hot' : ''}"><span>📞</span><b>${toBn(calls.length)}</b><small>ফোনে নিশ্চিত বাকি${leads.length ? ` · আরও ${toBn(leads.length)} জন অর্ডার দেয়নি` : ''}</small></div>
       <div class="od-kpi ${toSend.length ? 'go' : ''}"><span>📦</span><b>${toBn(toSend.length)}</b><small>কুরিয়ারে পাঠানো বাকি</small></div>
@@ -691,7 +691,7 @@ export async function renderShopAdmin(v) {
         <span class="od-cr-a">${rx && toSend.length ? `<button class="btn small" id="rxAll">${ic('send')} নতুনগুলো (${toBn(toSend.length)}) RedX-এ</button>` : ''}<button class="btn small ghost" id="rxSet">${ic('sliders')} ${rx ? 'সেটিংস' : 'যুক্ত করুন'}</button></span>
         ${rx ? '' : '<small class="od-cr-h">RedX মার্চেন্ট প্যানেল → Developer APIs থেকে টোকেন এনে বসান।</small>'}</div>
     </section>
-    <div class="od-tools"><button class="od-tool od-tool-add" id="ofAdd">💬 অফলাইন পার্সেল যোগ করুন</button><button class="od-tool" id="prNew">🧾 নতুন/প্যাকিং অর্ডারের স্লিপ</button><button class="od-tool" id="csvO">⬇️ সব অর্ডার (CSV)</button><button class="od-tool" id="csvC">⬇️ ক্রেতার লিস্ট (CSV)</button><button class="od-tool" id="qList">📚 বেশি কপির রিকোয়েস্ট</button><button class="od-tool" id="pthO">⬇️ Pathao ফাইল</button><button class="od-tool" id="rdxO">⬇️ RedX ফাইল</button></div>
+    <div class="od-tools"><button class="od-tool" id="prNew">🧾 নতুন/প্যাকিং অর্ডারের স্লিপ</button><button class="od-tool" id="csvO">⬇️ সব অর্ডার (CSV)</button><button class="od-tool" id="csvC">⬇️ ক্রেতার লিস্ট (CSV)</button><button class="od-tool" id="qList">📚 বেশি কপির রিকোয়েস্ট</button><button class="od-tool" id="pthO">⬇️ Pathao ফাইল</button><button class="od-tool" id="rdxO">⬇️ RedX ফাইল</button></div>
     <div class="od-bar">
       <nav class="od-tabs" aria-label="অর্ডারের অবস্থা">${FILTERS.map(([k, n, c], i) => `<button type="button" data-of="${k}" class="${i ? '' : 'on'}">${n} <em>${toBn(c)}</em></button>`).join('')}</nav>
       <input class="input od-find" id="odFind" type="search" placeholder="নাম, নম্বর বা অর্ডার কোড খুঁজুন" autocomplete="off">
