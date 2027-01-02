@@ -404,7 +404,7 @@ export async function renderHmOffer() {
         const d = pOk().d;
         const gift = promoGift();
         box.className = 'hmo-pc on';
-        box.innerHTML = `<span>${ic('ticket')} <b>${esc(promo.code)}</b><button type="button" id="pcX">${en ? 'Remove' : 'সরাও'}</button></span><span>${d ? `−${tk(d)}` : ''}${pOk().ship ? `<small>🚚 ${en ? 'Free delivery' : 'ফ্রি ডেলিভারি'}</small>` : ''}${gift ? `<small>${ic('gift')} ${esc(gift)} ${en ? 'free' : 'ফ্রি'}</small>` : ''}${!d && !gift && !pOk().ship ? (en ? 'Added' : 'যোগ হয়েছে') : ''}</span>`;
+        box.innerHTML = `<span>${ic('ticket')} <b>${esc(promo.code)}</b><button type="button" id="pcX">${en ? 'Remove' : 'সরাও'}</button></span><span>${d ? `−${tk(d)}` : ''}${pOk().ship ? `<small>🚚 ${en ? 'Free delivery' : 'ফ্রি ডেলিভারি'}</small>` : ''}${gift ? `<small>${ic('gift')} ${esc(gift)} ${en ? 'free' : 'ফ্রি'}</small>` : ''}${!d && !gift && !pOk().ship ? (pOk().ok ? (en ? 'Added' : 'যোগ হয়েছে') : `<small class="bad-text">${en ? 'Not for this choice' : 'এই বাছাইয়ে কোডটা খাটে না'}</small>`) : ''}</span>`;
         $('#pcX').onclick = () => { promo = null; window.__hmPcTried = 1; try { sessionStorage.removeItem('orbit_coupon'); } catch { /* private mode */ } drawTot(); };
       } else if (openIt) {
         box.className = 'hmo-pc in';
