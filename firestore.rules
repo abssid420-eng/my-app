@@ -641,9 +641,6 @@ service cloud.firestore {
     match /guestOrders/{id} {
       allow read, update: if can('shop') || can('pack');
       allow delete: if can('shop');
-      // an order taken by hand (Messenger/phone) by the shop: a new order with a valid number and products
-      allow create: if can('shop') && request.resource.data.status == 'new' && request.resource.data.guest == true && request.resource.data.offline == true
-        && request.resource.data.phone is string && request.resource.data.phone.matches('^01[3-9][0-9]{8}$') && request.resource.data.items is list && request.resource.data.items.size() >= 1;
       allow create: if !exists(/databases/$(database)/documents/blocked/$(request.resource.data.phone)) && request.resource.data.keys().hasOnly(['name', 'phone', 'district', 'address', 'items', 'title', 'qty', 'subtotal', 'delivery', 'total', 'payment', 'status', 'guest', 'src', 'code', 'ch', 'coupon', 'discount', 'trx', 'payFrom', 'combo', 'preorder', 'cmp', 'ad', 'onlineOff', 'pgift', 'aff', 'pv', 'oad', 'createdAt'])
         && request.resource.data.status == 'new' && request.resource.data.payment in ['cod', 'advance'] && request.resource.data.guest == true
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
@@ -651,7 +648,10 @@ service cloud.firestore {
         && request.resource.data.address is string && request.resource.data.address.size() <= 300
         && request.resource.data.items is list && request.resource.data.items.size() >= 1 && request.resource.data.items.size() <= 4
         && itemOk(request.resource.data.items, 0) && itemOk(request.resource.data.items, 1) && itemOk(request.resource.data.items, 2) && itemOk(request.resource.data.items, 3)
-        && totalOk(request.resource.data, 'guestOrders', id);
+        && totalOk(request.resource.data, 'guestOrders', id)
+      // or an order taken by hand (Messenger/phone) by the shop: checked only when the visitor's rule above does not hold
+        || (request.resource.data.get('offline', false) == true && can('shop') && request.resource.data.status == 'new' && request.resource.data.guest == true
+          && request.resource.data.phone is string && request.resource.data.phone.matches('^01[3-9][0-9]{8}$') && request.resource.data.items is list && request.resource.data.items.size() >= 1);
     }
     // coupons: anyone may look a code up; the shop makes them; a student may make their own refer code
     match /coupons/{code} {
