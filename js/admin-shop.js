@@ -678,6 +678,7 @@ export async function renderShopAdmin(v) {
   const stGroup = (s) => (s === 'returned' ? 'cancelled' : s || 'new');
   const stCount = (g) => list.filter((o) => stGroup(o.status) === g).length;
   const FILTERS = [['all', 'সব', list.length], ['new', 'নতুন', stCount('new')], ['packed', 'প্যাকিং', stCount('packed')], ['shipped', 'পথে', stCount('shipped')], ['delivered', 'পৌঁছেছে', stCount('delivered')], ['cancelled', 'বাতিল/ফেরত', stCount('cancelled')]];
+  FILTERS.push(['offline', '💬 অফলাইন', list.filter((o) => o.offline).length]);
   const initial = (n) => esc(String(n || '?').trim().slice(0, 1).toUpperCase());
   const payChip = (o) => `<span class="chip ${o.payment === 'wallet' ? 'ok' : 'warn'}">${o.payment === 'wallet' ? 'ওয়ালেটে পেইড' : o.payment === 'advance' ? (o.advOk ? 'অ্যাডভান্স পাওয়া গেছে' : `অ্যাডভান্স চেক বাকি · TrxID ${esc(o.trx || '')} · ${esc(o.payFrom || '')}`) : 'ক্যাশ অন ডেলিভারি'}</span>`;
   const fcSpot = (o) => `<span class="fc" data-fc="${pkey(o.phone)}" data-fcn="${esc(o.name)}" data-fcp="${esc(o.phone)}"></span>`;
@@ -731,7 +732,7 @@ export async function renderShopAdmin(v) {
     </div>
     <p class="od-hint" style="margin:0 2px 10px">চলমান ${toBn(open.length)}টি · মোট ${toBn(list.length)}টি। ওয়ালেটে পেইড অর্ডার বাতিল করলে টাকা নিজে থেকে একবার ফেরত যায়।</p>
     <div class="od-list">
-    ${list.length ? list.map((o) => `<article class="od-card" data-st="${stGroup(o.status)}" data-q="${esc(`${o.name || ''} ${o.phone || ''} ${o.no || ''} ${o.code || ''} ${o.district || ''}`.toLowerCase())}">
+    ${list.length ? list.map((o) => `<article class="od-card" data-st="${stGroup(o.status)}" data-off="${o.offline ? 1 : 0}" data-q="${esc(`${o.name || ''} ${o.phone || ''} ${o.no || ''} ${o.code || ''} ${o.district || ''}`.toLowerCase())}">
       <header class="od-ch"><span class="od-st s-${esc(o.status || 'new')}">${OSTAT[o.status] || 'নতুন'}</span>${o.no ? `<b class="od-no" title="অর্ডার নম্বর">#${esc(o.no)}</b>` : ''}<small>${fmtAt(o.createdAt)}${o.code ? ` · ${esc(o.code)}` : ''}${o.orig ? ' · ✏️ বদলানো' : ''}${o.refunded ? ' · টাকা ফেরত দেওয়া হয়েছে' : ''}</small><b class="od-tot">${fmtTk(o.total)}</b></header>
       <div class="od-items">${books.itemsOf(o).map((it) => `<b>${esc(it.title)}</b> <span>× ${toBn(it.qty)}</span>`).join('<br>')}</div>
       <div class="od-cust"><i class="od-av sm">${initial(o.name)}</i><div class="od-cw"><b>${esc(o.name)}${custChip(o)}${dupChip(o)}</b><span><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${['delivered', 'cancelled'].includes(o.status) ? '' : ` ${fcSpot(o)}`} · ${esc(o.district)}</span><small>${esc(o.address)}</small></div></div>
@@ -747,7 +748,7 @@ export async function renderShopAdmin(v) {
     const tab = ($('.od-tabs .on', sv) || {}).dataset?.of || 'all';
     const q = String(($('#odFind', sv) || {}).value || '').trim();
     let shown = 0;
-    $$('.od-card', sv).forEach((c) => { const ok = (tab === 'all' || c.dataset.st === tab) && qHit(c.dataset.q, q); c.hidden = !ok; if (ok) shown++; });
+    $$('.od-card', sv).forEach((c) => { const ok = (tab === 'all' || (tab === 'offline' ? c.dataset.off === '1' : c.dataset.st === tab)) && qHit(c.dataset.q, q); c.hidden = !ok; if (ok) shown++; });
     if ($('#odNone', sv)) $('#odNone', sv).hidden = shown > 0 || !list.length;
   };
   $$('.od-tabs [data-of]', sv).forEach((b) => b.onclick = () => { $$('.od-tabs [data-of]', sv).forEach((x) => x.classList.toggle('on', x === b)); odFilter(); });
