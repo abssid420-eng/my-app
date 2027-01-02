@@ -350,6 +350,76 @@ function itemsEditor(box, rec, prods, hm, onChange) {
   draw();
   return { get items() { return items; }, sub, get ok() { return !warn && items.length > 0; } };
 }
+// an order taken by hand (Messenger, phone, in person): name, number, address and the products picked like on
+// the offer page; it is saved as a cash-on-delivery order from a visitor, marked "অফলাইন", and then goes on as any other
+async function offlineWindow(prods, cfg, onDone) {
+  const hm = await import('./hm-offer.js').catch(() => null);
+  const P = Object.fromEntries(prods.map((x) => [x.id, x]));
+  const st0 = { ver: 'bv', p1: 'main', p2: 'main', c1: false, c2: false };
+  const rec = hm && hm.linesFor ? { items: hm.linesFor(st0).filter((id) => P[id]).map((id) => ({ id, qty: 1, title: P[id].title, price: P[id].price || 0 })) } : { items: [] };
+  const md = modal(`<h2>💬 অফলাইন পার্সেল যোগ করুন</h2>
+    <p class="small muted">মেসেঞ্জার, ফোন বা সরাসরি পাওয়া অর্ডার। সেভ করলে অন্য অর্ডারের মতো তালিকায় আসবে, তারপর কুরিয়ারে পাঠাতে পারবেন।</p>
+    <label class="field"><span>নাম</span><input class="input" id="ofN" maxlength="80" autocomplete="off"></label>
+    <label class="field"><span>মোবাইল নম্বর</span><input class="input" id="ofP" inputmode="tel" maxlength="14" placeholder="01XXXXXXXXX" autocomplete="off"></label>
+    <p class="small" id="ofPh" hidden></p>
+    <label class="field"><span>জেলা</span><input class="input" id="ofD" maxlength="60" autocomplete="off"></label>
+    <label class="field"><span>পূর্ণ ঠিকানা</span><textarea class="input" id="ofA" rows="2" maxlength="300"></textarea></label>
+    <div id="ofIt"></div>
+    <div class="dd-lines"><div class="txrow"><span>ডেলিভারি চার্জ</span><input class="input" id="ofF" inputmode="numeric" style="width:90px;text-align:right"></div>
+      <div class="txrow"><span>ছাড় (থাকলে)</span><input class="input" id="ofX" inputmode="numeric" value="0" style="width:90px;text-align:right"></div>
+      <div class="txrow"><span><b>মোট দাম (ক্রেতা দেবে)</b></span><input class="input" id="ofT" inputmode="numeric" style="width:90px;text-align:right;font-weight:700"></div></div>
+    <label class="field"><span>পেমেন্ট</span><select class="input" id="ofY"><option value="cod">ক্যাশ অন ডেলিভারি</option><option value="advance">অগ্রিম টাকা পাওয়া গেছে (বিকাশ/নগদ)</option></select></label>
+    <label class="field" id="ofTw" hidden><span>ট্রানজেকশন আইডি / কোন নম্বর থেকে</span><input class="input" id="ofTr" maxlength="40" autocomplete="off"></label>
+    <label class="field"><span>নোট (ঐচ্ছিক, শুধু অ্যাডমিনরা দেখবেন)</span><input class="input" id="ofO" maxlength="200" autocomplete="off"></label>
+    <div class="row-end" style="gap:8px;margin-top:12px"><button class="btn ghost" id="ofNo">বাতিল</button><button class="btn ok" id="ofGo">✅ অর্ডার সেভ করুন</button></div>`, { locked: true, wide: true });
+  const $m = (q) => $(q, md.el);
+  const num = (q) => Number(String($m(q).value).replace(/[^\d]/g, '')) || 0;
+  const en = (x) => String(x || '').replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+  let feeTouched = false; let totTouched = false;
+  const fee = () => feeFor(ed.sub(), cfg, $m('#ofY').value, $m('#ofD').value);
+  const recalc = () => { if (!feeTouched) $m('#ofF').value = String(fee()); if (!totTouched) $m('#ofT').value = String(Math.max(0, ed.sub() + num('#ofF') - num('#ofX'))); };
+  const ed = itemsEditor($m('#ofIt'), rec, prods, hm && hm.HM_PICK ? hm : null, recalc);
+  recalc();
+  $m('#ofF').oninput = () => { feeTouched = true; totTouched = false; recalc(); };
+  $m('#ofX').oninput = () => { totTouched = false; recalc(); };
+  $m('#ofT').oninput = () => { totTouched = true; };
+  $m('#ofD').oninput = recalc;
+  $m('#ofY').onchange = () => { $m('#ofTw').hidden = $m('#ofY').value !== 'advance'; recalc(); };
+  // the number's past orders, as soon as it is typed
+  $m('#ofP').oninput = async () => {
+    const ph = en($m('#ofP').value).replace(/\D/g, '').replace(/^880/, '0'); const box = $m('#ofPh');
+    if (!/^01[3-9]\d{8}$/.test(ph)) { box.hidden = true; return; }
+    const k = ph.slice(-10);
+    const all = [...(await S().list('orders').catch(() => [])), ...(await S().list('guestOrders').catch(() => []))].filter((x) => String(x.phone || '').replace(/\D/g, '').slice(-10) === k);
+    const bl = await S().getOne('blocked', ph).catch(() => null);
+    box.hidden = !all.length && !bl;
+    box.innerHTML = `${bl ? '<span class="chip bad">ব্লক করা নম্বর</span> ' : ''}${all.length ? `এই নম্বরে আগে ${toBn(all.length)}টি অর্ডার: ${all.map((x) => `${OSTAT[x.status] || 'নতুন'}`).join(', ')}` : ''}`;
+    if (!$m('#ofN').value && all[0]) { $m('#ofN').value = all[0].name || ''; $m('#ofD').value = all[0].district || ''; $m('#ofA').value = all[0].address || ''; recalc(); }
+  };
+  const dirty = () => ['#ofN', '#ofP', '#ofA'].some((q) => $m(q).value.trim());
+  md.el.addEventListener('click', (e) => { if (e.target.closest('.modal-x') && dirty()) { e.stopPropagation(); e.preventDefault(); toast('লেখা আছে — "অর্ডার সেভ করুন" বা "বাতিল" চাপুন', 'bad'); } }, true);
+  $m('#ofNo').onclick = async () => { if (dirty() && !(await confirmBox('যা লিখেছেন তা বাদ দিয়ে বন্ধ করবেন?', 'হ্যাঁ, বাদ দিন'))) return; md.close(); };
+  $m('#ofGo').onclick = once($m('#ofGo'), async () => {
+    const name = $m('#ofN').value.trim(); const phone = en($m('#ofP').value).replace(/\D/g, '').replace(/^880/, '0');
+    const district = $m('#ofD').value.trim(); const address = $m('#ofA').value.trim();
+    if (!name) return toast('নাম লিখুন', 'bad');
+    if (!/^01[3-9]\d{8}$/.test(phone)) return toast('মোবাইল নম্বর ঠিক নেই (01 দিয়ে ১১ সংখ্যা)', 'bad');
+    if (address.length < 5) return toast('পূর্ণ ঠিকানা লিখুন', 'bad');
+    if (!ed.ok) return toast('প্রোডাক্ট ঠিক করে বাছুন', 'bad');
+    const total = num('#ofT'); if (!(total > 0)) return toast('মোট দাম লিখুন', 'bad');
+    const items = ed.items; const payment = $m('#ofY').value;
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const code = 'OA' + Array.from(crypto.getRandomValues(new Uint8Array(7)), (b) => A[b % A.length]).join('');
+    const title = titleOf(items); const now = Date.now(); const by = C.adminName();
+    const data = { name, phone, district, address, items, title, qty: items.reduce((a, x) => a + x.qty, 0), subtotal: ed.sub(), delivery: num('#ofF'), ...(num('#ofX') ? { discount: num('#ofX') } : {}), total,
+      payment, ...(payment === 'advance' ? { trx: $m('#ofTr').value.trim() || 'অফলাইন', payFrom: 'অফলাইন', advOk: true } : {}), status: 'new', guest: true, src: '', code, ch: 'offline', offline: true, offlineBy: by,
+      confirmed: true, confirmedBy: `${by} (অফলাইন অর্ডার)`, confirmedAt: now, ...($m('#ofO').value.trim() ? { note: $m('#ofO').value.trim() } : {}), createdAt: now };
+    const id = S().newId('guestOrders');
+    try { await S().setOne('guestOrders', id, data, false); } catch (e) { return toast('সেভ হলো না: ' + e.message, 'bad'); }
+    S().setOne('track', code, { title, status: 'new', p2: phone.slice(-2), total, createdAt: now }, false).catch(() => {});
+    md.close(); toast(`অর্ডার যোগ হয়েছে · কোড ${code}`, 'ok'); onDone();
+  });
+}
 function detailsWindow(rec, { col, id, fields, head, info, onDone, prods, hm }) {
   const cur = (k) => (k === 'price' ? (rec.price ?? rec.value ?? '') : (rec[k] ?? ''));
   const inp = (k, t, max) => (t === 'area' ? `<textarea class="input" data-dk="${k}" rows="3" maxlength="${max}">${esc(cur(k))}</textarea>`
@@ -621,7 +691,7 @@ export async function renderShopAdmin(v) {
         <span class="od-cr-a">${rx && toSend.length ? `<button class="btn small" id="rxAll">${ic('send')} নতুনগুলো (${toBn(toSend.length)}) RedX-এ</button>` : ''}<button class="btn small ghost" id="rxSet">${ic('sliders')} ${rx ? 'সেটিংস' : 'যুক্ত করুন'}</button></span>
         ${rx ? '' : '<small class="od-cr-h">RedX মার্চেন্ট প্যানেল → Developer APIs থেকে টোকেন এনে বসান।</small>'}</div>
     </section>
-    <div class="od-tools"><button class="od-tool" id="prNew">🧾 নতুন/প্যাকিং অর্ডারের স্লিপ</button><button class="od-tool" id="csvO">⬇️ সব অর্ডার (CSV)</button><button class="od-tool" id="csvC">⬇️ ক্রেতার লিস্ট (CSV)</button><button class="od-tool" id="qList">📚 বেশি কপির রিকোয়েস্ট</button><button class="od-tool" id="pthO">⬇️ Pathao ফাইল</button><button class="od-tool" id="rdxO">⬇️ RedX ফাইল</button></div>
+    <div class="od-tools"><button class="od-tool od-tool-add" id="ofAdd">💬 অফলাইন পার্সেল যোগ করুন</button><button class="od-tool" id="prNew">🧾 নতুন/প্যাকিং অর্ডারের স্লিপ</button><button class="od-tool" id="csvO">⬇️ সব অর্ডার (CSV)</button><button class="od-tool" id="csvC">⬇️ ক্রেতার লিস্ট (CSV)</button><button class="od-tool" id="qList">📚 বেশি কপির রিকোয়েস্ট</button><button class="od-tool" id="pthO">⬇️ Pathao ফাইল</button><button class="od-tool" id="rdxO">⬇️ RedX ফাইল</button></div>
     <div class="od-bar">
       <nav class="od-tabs" aria-label="অর্ডারের অবস্থা">${FILTERS.map(([k, n, c], i) => `<button type="button" data-of="${k}" class="${i ? '' : 'on'}">${n} <em>${toBn(c)}</em></button>`).join('')}</nav>
       <input class="input od-find" id="odFind" type="search" placeholder="নাম, নম্বর বা অর্ডার কোড খুঁজুন" autocomplete="off">
@@ -632,7 +702,7 @@ export async function renderShopAdmin(v) {
       <header class="od-ch"><span class="od-st s-${esc(o.status || 'new')}">${OSTAT[o.status] || 'নতুন'}</span><small>${fmtAt(o.createdAt)}${o.code ? ` · ${esc(o.code)}` : ''}${o.orig ? ' · ✏️ বদলানো' : ''}${o.refunded ? ' · টাকা ফেরত দেওয়া হয়েছে' : ''}</small><b class="od-tot">${fmtTk(o.total)}</b></header>
       <div class="od-items">${books.itemsOf(o).map((it) => `<b>${esc(it.title)}</b> <span>× ${toBn(it.qty)}</span>`).join('<br>')}</div>
       <div class="od-cust"><i class="od-av sm">${initial(o.name)}</i><div class="od-cw"><b>${esc(o.name)}${custChip(o)}${dupChip(o)}</b><span><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a>${['delivered', 'cancelled'].includes(o.status) ? '' : ` ${fcSpot(o)}`} · ${esc(o.district)}</span><small>${esc(o.address)}</small></div></div>
-      <div class="od-chips">${payChip(o)}${o._col === 'guestOrders' ? ` <span class="chip">${ic('user')} অ্যাকাউন্ট ছাড়া</span>${o.src ? ` <span class="chip ok">${ic('send')} ল্যান্ডিং: ${esc(lpName(o.src) || 'মুছে ফেলা পেজ')}</span>` : ''}` : ''}${o.confirmed ? ' <span class="chip ok">নিশ্চিত</span>' : confirmOn && needsCall(o) ? ' <span class="chip warn">নিশ্চিত বাকি</span>' : ''}${o.cancelReason ? ` <span class="chip bad">${CANCEL_REASONS[o.cancelReason] || ''}</span>` : ''}${riskChip(o)}${o.preorder ? ' <span class="chip warn">প্রি-অর্ডার</span>' : ''}${o.combo ? ` <span class="chip ok">কম্বো −${fmtTk(o.discount || 0)}</span>` : ''}${o.coupon ? `${o.pgift ? ` <span class="chip warn">🎁 সাথে দিন: ${esc(o.pgift)}</span>` : ''} <span class="chip">🎟️ ${esc(o.coupon)}${o.discount ? ` −${fmtTk(o.discount)}` : ''}${o.refPaid ? ' · রেফার পুরস্কার দেওয়া' : ''}</span>` : ''}${o.ch && o.ch !== 'direct' ? ` <span class="chip">${{ fb: 'Facebook', fbad: 'FB অ্যাড', google: 'Google', search: 'সার্চ', refer: 'রেফার', youtube: '▶️ YouTube', other: 'অন্য সাইট' }[o.ch] || esc(o.ch)}</span>` : ''}${giftRow(o).replace(/^<br>/, ' ')}</div>
+      <div class="od-chips">${o.offline ? ` <span class="chip warn" title="${esc(o.offlineBy || '')} হাতে যোগ করেছেন">💬 অফলাইন পার্সেল</span> ` : ''}${payChip(o)}${o._col === 'guestOrders' ? ` <span class="chip">${ic('user')} অ্যাকাউন্ট ছাড়া</span>${o.src ? ` <span class="chip ok">${ic('send')} ল্যান্ডিং: ${esc(lpName(o.src) || 'মুছে ফেলা পেজ')}</span>` : ''}` : ''}${o.confirmed ? ' <span class="chip ok">নিশ্চিত</span>' : confirmOn && needsCall(o) ? ' <span class="chip warn">নিশ্চিত বাকি</span>' : ''}${o.cancelReason ? ` <span class="chip bad">${CANCEL_REASONS[o.cancelReason] || ''}</span>` : ''}${riskChip(o)}${o.preorder ? ' <span class="chip warn">প্রি-অর্ডার</span>' : ''}${o.combo ? ` <span class="chip ok">কম্বো −${fmtTk(o.discount || 0)}</span>` : ''}${o.coupon ? `${o.pgift ? ` <span class="chip warn">🎁 সাথে দিন: ${esc(o.pgift)}</span>` : ''} <span class="chip">🎟️ ${esc(o.coupon)}${o.discount ? ` −${fmtTk(o.discount)}` : ''}${o.refPaid ? ' · রেফার পুরস্কার দেওয়া' : ''}</span>` : ''}${o.ch && o.ch !== 'direct' ? ` <span class="chip">${{ fb: 'Facebook', fbad: 'FB অ্যাড', google: 'Google', search: 'সার্চ', refer: 'রেফার', youtube: '▶️ YouTube', other: 'অন্য সাইট' }[o.ch] || esc(o.ch)}</span>` : ''}${giftRow(o).replace(/^<br>/, ' ')}</div>
       ${o.cid ? `<div class="od-ship">${ic('send')} ${courierName(o)} · কনসাইনমেন্ট ${esc(String(o.cid))} · <a href="${esc(courierUrl(o))}" target="_blank" rel="noopener">ট্র্যাক ${esc(o.tracking || '')}</a>${o.courierStatus ? ` · <b>${esc((o.courier === 'redx' ? RX_NAME : SF_NAME)[o.courierStatus] || o.courierStatus)}</b>` : ''}</div>` : ''}
       <footer class="od-foot"><span class="od-main">${sf && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-sf="${esc(o.id)}">${ic('send')} ${rx ? 'Steadfast' : 'কুরিয়ারে'}</button>` : ''}${rx && !o.cid && !['delivered', 'cancelled'].includes(o.status) ? `<button class="btn small" data-rx="${esc(o.id)}">${ic('send')} RedX</button>` : ''}<select class="input od-sel" data-os="${esc(o.id)}" ${o.status === 'cancelled' ? 'disabled' : ''}>${Object.entries(OSTAT).map(([k, n]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${n}</option>`).join('')}</select>${o.payment === 'advance' && !o.advOk ? `<button class="btn small ok" data-av="${esc(o.id)}">টাকা পেয়েছি</button>${['new', 'packed'].includes(o.status) ? `<button class="btn small" data-tocod="${esc(o.id)}">💵 ক্যাশ অন ডেলিভারিতে বদলান</button>` : ''}` : ''}</span>
         <span class="od-icons"><button class="od-ib" data-odet="${esc(o.id)}" title="বিস্তারিত দেখুন ও বদলান">📋</button><button class="od-ib" data-cust="${esc(o.phone)}" title="ক্রেতার ইতিহাস">👤</button><a class="od-ib" href="tel:${esc(o.phone)}" title="ফোন">📞</a><button class="od-ib" data-pr="${esc(o.id)}" title="ইনভয়েস প্রিন্ট">🖨️</button><a class="od-ib" href="${smsLink(o)}" title="SMS">💬</a><a class="od-ib" target="_blank" rel="noopener" href="${waLink(o)}" title="WhatsApp">🟢</a></span></footer>
@@ -649,6 +719,7 @@ export async function renderShopAdmin(v) {
   };
   $$('.od-tabs [data-of]', sv).forEach((b) => b.onclick = () => { $$('.od-tabs [data-of]', sv).forEach((x) => x.classList.toggle('on', x === b)); odFilter(); });
   if ($('#odFind', sv)) $('#odFind', sv).oninput = odFilter;
+  if ($('#ofAdd', sv)) $('#ofAdd', sv).onclick = () => offlineWindow(prodList, appCfg, () => renderShopAdmin(v));
   // the search at the top: one number (or name / code) through every list on the page
   if ($('#odQ', sv)) {
     const rowsOf = () => $$('.od-calls .od-call, .od-card', sv);

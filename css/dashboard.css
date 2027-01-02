@@ -628,3 +628,4 @@ html[data-theme="dark"] .cxe-count { color: #a5f3fc; background: #164e63; }
 .cu-row { align-items: flex-start; gap: 10px; }
 .cu-row > span:first-child { line-height: 1.6; }
 .cu-end { display: grid; gap: 6px; justify-items: end; flex-shrink: 0; }
+.od-tool-add { background: var(--brand); color: #fff; border-color: var(--brand); }
