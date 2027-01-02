@@ -681,3 +681,9 @@ button.od-kpi:hover { transform: translateY(-1px); box-shadow: 0 6px 18px -10px 
 .od-more-m { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; display: grid; gap: 6px; min-width: 190px; padding: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 28px -12px rgba(20, 20, 60, .45); }
 .od-more-m small { font-size: 11.5px; }
 .od-card:has(.od-more[open]) { overflow: visible; z-index: 30; }
+/* offline parcel form: courier report under the phone number */
+.of-fc { margin: -4px 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.of-fc[hidden] { display: none !important; }
+.of-fc .in-mini { margin-bottom: 0; grid-template-columns: repeat(3, 1fr); }
+.of-fc .in-mini span { background: var(--card, transparent); padding: 6px 8px; }
+.of-fc .in-mini b { font-size: 1rem; }

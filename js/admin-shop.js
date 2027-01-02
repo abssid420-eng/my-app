@@ -353,7 +353,7 @@ function itemsEditor(box, rec, prods, hm, onChange) {
 }
 // an order taken by hand (Messenger, phone, in person): name, number, address and the products picked like on
 // the offer page; it is saved as a cash-on-delivery order from a visitor, marked "অফলাইন", and then goes on as any other
-async function offlineWindow(prods, cfg, onDone) {
+async function offlineWindow(prods, cfg, onDone, sf, more) {
   const hm = await import('./hm-offer.js').catch(() => null);
   const P = Object.fromEntries(prods.map((x) => [x.id, x]));
   const st0 = { ver: 'bv', p1: 'main', p2: 'main', c1: false, c2: false };
@@ -363,6 +363,7 @@ async function offlineWindow(prods, cfg, onDone) {
     <label class="field"><span>নাম</span><input class="input" id="ofN" maxlength="80" autocomplete="off"></label>
     <label class="field"><span>মোবাইল নম্বর</span><input class="input" id="ofP" inputmode="tel" maxlength="14" placeholder="01XXXXXXXXX" autocomplete="off"></label>
     <p class="small" id="ofPh" hidden></p>
+     <div class="of-fc" id="ofFc" hidden></div>
     <label class="field"><span>জেলা</span><input class="input" id="ofD" maxlength="60" autocomplete="off"></label>
     <label class="field"><span>পূর্ণ ঠিকানা</span><textarea class="input" id="ofA" rows="2" maxlength="300"></textarea></label>
     <div id="ofIt"></div>
@@ -386,11 +387,28 @@ async function offlineWindow(prods, cfg, onDone) {
   $m('#ofT').oninput = () => { totTouched = true; };
   $m('#ofD').oninput = recalc;
   $m('#ofY').onchange = () => { $m('#ofTw').hidden = $m('#ofY').value !== 'advance'; recalc(); };
+  // the number's courier (Steadfast) report, as soon as a full number is typed
+  const showFc = async (ph) => {
+    const fc = $m('#ofFc'); if (fc.dataset.ph === ph) return; fc.dataset.ph = ph; fc.hidden = false;
+    if (!sf) { fc.innerHTML = '<span class="small muted">🛡️ কুরিয়ার রিপোর্ট দেখতে আগে Steadfast যুক্ত করুন (কুরিয়ার ও ফাইল ট্যাব)।</span>'; return; }
+    fc.innerHTML = '<span class="small muted">🛡️ কুরিয়ার রিপোর্ট খোঁজা হচ্ছে…</span>';
+    let rep = null, err = '';
+    try { rep = await fraud.check(S(), sf, ph); } catch (e) { err = e.message; }
+    if (fc.dataset.ph !== ph) return;
+    const pc = (n) => (n === null || n === undefined ? '—' : `${toBn(Math.round(n))}%`);
+    fc.innerHTML = err ? `<span class="small muted">🛡️ ${esc(err)}</span>` : !rep ? '<span class="small muted">🛡️ রিপোર্ট পাওয়া যায়নি।</span>'
+      : `<div class="row-between" style="gap:8px;flex-wrap:wrap"><b>🛡️ কুরিয়ার রিপোর্ট</b>${fraud.chip(rep)}</div>
+        ${rep.band === 'none' || rep.del === null ? '<p class="small muted" style="margin:6px 0 0">এই নম্বরে আগে কোনো পার্সেল যায়নি — নতুন ক্রেতা হতে পারে, ফোনে নিশ্চিত হয়ে নিন।</p>'
+        : `<div class="in-mini" style="margin-top:6px"><span>পৌঁছেছে <b>${pc(rep.del)}</b></span><span>বাতিল <b>${pc(rep.can)}</b></span><span>ফেরত <b>${pc(rep.ret)}</b></span></div>`}
+        <button type="button" class="btn small ghost" id="ofFcD" style="margin-top:6px">বিস্তারিত রিপোর্ট</button>`;
+    const d = fc.querySelector('#ofFcD'); if (d) d.onclick = () => fraud.detail(S(), sf, ph, $m('#ofN').value.trim(), null, more ? () => more(ph) : null);
+  };
   // the number's past orders, as soon as it is typed
   $m('#ofP').oninput = async () => {
     const ph = en($m('#ofP').value).replace(/\D/g, '').replace(/^880/, '0'); const box = $m('#ofPh');
-    if (!/^01[3-9]\d{8}$/.test(ph)) { box.hidden = true; return; }
+    if (!/^01[3-9]\d{8}$/.test(ph)) { box.hidden = true; $m('#ofFc').hidden = true; $m('#ofFc').dataset.ph = ''; return; }
     const k = ph.slice(-10);
+    showFc(ph);
     const all = [...(await S().list('orders').catch(() => [])), ...(await S().list('guestOrders').catch(() => []))].filter((x) => String(x.phone || '').replace(/\D/g, '').slice(-10) === k);
     const bl = await S().getOne('blocked', ph).catch(() => null);
     box.hidden = !all.length && !bl;
@@ -789,7 +807,7 @@ export async function renderShopAdmin(v) {
   $$('.od-tabs [data-of]', sv).forEach((b) => b.onclick = () => { $$('.od-tabs [data-of]', sv).forEach((x) => x.classList.toggle('on', x === b)); odFilter(); });
   if ($('#odFind', sv)) $('#odFind', sv).oninput = odFilter;
   $$('[data-bsf]', sv).forEach((b) => b.onclick = () => { $$('[data-bsf]', sv).forEach((x) => x.classList.toggle('on', x === b)); $('#bsT', sv).innerHTML = bookTable(b.dataset.bsf); });
-  if ($('#ofAdd', sv)) $('#ofAdd', sv).onclick = () => offlineWindow(prodList, appCfg, () => renderShopAdmin(v));
+  if ($('#ofAdd', sv)) $('#ofAdd', sv).onclick = () => offlineWindow(prodList, appCfg, () => renderShopAdmin(v), sf, (ph) => courierMore(ph));
   // the search at the top: one number (or name / code) through every list on the page
   if ($('#odQ', sv)) {
     const rowsOf = () => $$('.od-calls:not(.od-bin) .od-call, .od-card', sv);
