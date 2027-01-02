@@ -67,6 +67,8 @@ async function tellOwner(db, o) {
   for (const p of (a.phones || []).slice(0, 3)) await send(db, p, OWNER_SMS, 'owner', '', { always: true, perNumber: 100 });
 }
 const onNew = async (e) => {
+  // the shop's order number (BV100001 …) first, so it is on the order before anyone opens it
+  await require('./orderno').onNewNo(e);
   const o = e.data && e.data.data();
   await orderSms(e).catch((er) => console.error('order sms', er));
   if (o) await tellOwner(getFirestore(), o).catch((er) => console.error('owner alert', er));
