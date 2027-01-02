@@ -60,10 +60,10 @@ export async function renderCoupons(v, X) {
       <p class="small muted" style="margin:6px 0 0">নতুন ছাড়ের অঙ্ক নতুন কোডগুলোয় খাটবে; আগে তৈরি কোড আগের অঙ্কে থাকে।</p></div>
     <div class="row-between" style="margin:14px 2px 10px"><h3 style="margin:0">${ic('ticket')} কুপন কোড</h3><button class="btn" id="cNew">${ic('plus')} নতুন কুপন</button></div>
     ${shop.length ? `<div class="bk-admin">${shop.map((c) => { const u = useOf(c.id); const dead = c.until && c.until < Date.now(); return `<div class="bk-row"><span class="cpn-big">${c.kind === 'pct' ? toBn(c.value) + '%' : '৳' + toBn(c.value)}</span>
-      <div class="grow"><b class="cpn-code">${esc(c.id)}</b> ${c.active && !dead ? '<span class="chip ok">চালু</span>' : dead ? '<span class="chip warn">মেয়াদ শেষ</span>' : '<span class="chip">বন্ধ</span>'}
+      <div class="grow"><b class="cpn-code">${esc(c.id)}</b>${c.hm ? ' <span class="chip">📘 অফার পাতায়</span>' : ''}${c.single ? ` <span class="chip ${c.used ? 'warn' : ''}">${c.used ? 'ব্যবহার হয়ে গেছে' : 'একবার'}</span>` : ''} ${c.active && !dead ? '<span class="chip ok">চালু</span>' : dead ? '<span class="chip warn">মেয়াদ শেষ</span>' : '<span class="chip">বন্ধ</span>'}
         <br><span class="small muted">${esc(c.note || '')}${c.min ? ` · কমপক্ষে ${fmtTk(c.min)}` : ''}${c.max ? ` · সর্বোচ্চ ${fmtTk(c.max)} ছাড়` : ''}${c.until ? ` · ${fmtDate(c.until)} পর্যন্ত` : ''}</span>
         <br><span class="small">ব্যবহার <b>${toBn(u.n)}</b> বার · বিক্রি <b>${fmtTk(u.sales)}</b> · ছাড় দেওয়া ${fmtTk(u.off)}</span></div>
-      <span class="row"><button class="btn small" data-cl="${esc(c.id)}">${ic('copy')} অ্যাডের লিংক</button><button class="btn small ghost" data-ce="${esc(c.id)}">${ic('edit')}</button><button class="btn small ghost" data-ct="${esc(c.id)}">${c.active ? 'বন্ধ' : 'চালু'}</button><button class="btn small ghost" data-cd="${esc(c.id)}">${ic('trash')}</button></span></div>`; }).join('')}</div>`
+      <span class="row"><button class="btn small" data-cl="${esc(c.id)}">${ic('copy')} অ্যাডের লিংক</button>${c.hm ? `<button class="btn small ghost" data-chm="${esc(c.id)}">${ic('copy')} অফার পাতার লিংক</button>` : ''}<button class="btn small ghost" data-ce="${esc(c.id)}">${ic('edit')}</button><button class="btn small ghost" data-ct="${esc(c.id)}">${c.active ? 'বন্ধ' : 'চালু'}</button><button class="btn small ghost" data-cd="${esc(c.id)}">${ic('trash')}</button></span></div>`; }).join('')}</div>`
       : `<div class="card empty-state"><div class="big">${icon('ticket')}</div>এখনো কোনো কুপন নেই। যেমন: <b>SSC27</b> — ১০% ছাড়, সর্বোচ্চ ৳১০০।</div>`}
     <div class="card"><h3>শিক্ষকদের কমিশন</h3><p class="small muted">কুপন বানানোর সময় শিক্ষক বেছে দিলে সেই কোডে বিক্রি পৌঁছালে কমিশন এখানে জমা হয়। নিজের বিকাশ/নগদ থেকে পাঠিয়ে "পেমেন্ট করেছি" চাপুন।</p>
       ${Object.keys(comBy).length ? Object.entries(comBy).map(([tid, x]) => `<div class="txrow"><span><b>${esc(x.name || 'শিক্ষক')}</b><br><span class="small muted">${toBn(x.n)}টি বিক্রি · মোট পেয়েছেন ${fmtTk(x.paid)}</span></span><span class="row"><b>পাওনা ${fmtTk(x.due)}</b>${x.due ? `<button class="btn small ok" data-cpay="${esc(tid)}">পেমেন্ট করেছি</button>` : ''}</span></div>`).join('') : '<p class="muted small" style="margin:0">এখনো কোনো কমিশন নেই।</p>'}</div>
@@ -130,6 +130,7 @@ export async function renderCoupons(v, X) {
   $('#cNew', v).onclick = () => editCoupon(S, null, reload);
   const find = (id) => all.find((c) => c.id === id);
   $$('[data-cl]', v).forEach((b) => b.onclick = () => copy(`${siteBase()}#/shop?c=${b.dataset.cl}`, 'লিংক কপি হয়েছে — যে এই লিংকে আসবে, তার কার্টে কোডটা নিজে বসে যাবে'));
+  $$('[data-chm]', v).forEach((b) => b.onclick = () => copy(`${location.origin}/hm?c=${b.dataset.chm}`, 'লিংক কপি হয়েছে — এই লিংকে এলে অফার পাতায় কোডটা নিজে বসে যাবে'));
   $$('[data-ce]', v).forEach((b) => b.onclick = () => editCoupon(S, find(b.dataset.ce), reload));
   $$('[data-ct]', v).forEach((b) => b.onclick = once(b, async () => { const c = find(b.dataset.ct); await S.setOne('coupons', c.id, { active: !c.active }); reload(); }));
   $$('[data-cd]', v).forEach((b) => b.onclick = once(b, async () => { if (!(await confirmBox(`কুপন ${esc(b.dataset.cd)} মুছবেন? আগের অর্ডার থেকে যাবে।`, 'মুছুন'))) return; await S.delOne('coupons', b.dataset.cd); reload(); }));
@@ -138,7 +139,8 @@ export async function renderCoupons(v, X) {
 async function editCoupon(S, c, done) {
   const staff = (await S.listStaff().catch(() => [])).filter((s) => s.uid);
   const md = modal(`<h2>${ic('ticket')} ${c ? 'কুপন এডিট' : 'নতুন কুপন'}</h2>
-    <label class="field"><span>কোড * (ইংরেজি অক্ষর/সংখ্যা, যেমন SSC27)</span><input id="kC" value="${esc(c ? c.id : '')}" ${c ? 'disabled' : ''} maxlength="20" style="text-transform:uppercase"></label>
+    <label class="field"><span>কোড * (ইংরেজি অক্ষর/সংখ্যা, যেমন SSC27)</span><span class="row" style="gap:6px"><input class="input grow" id="kC" value="${esc(c ? c.id : '')}" ${c ? 'disabled' : ''} maxlength="20" style="text-transform:uppercase">${c ? '' : '<button type="button" class="btn small ghost" id="kGen">🎲 কোড বানান</button>'}</span></label>
+    ${c ? '' : '<label class="field"><span>কয়টা কোড বানাবেন (১-এর বেশি হলে প্রতিটা আলাদা, একবারই ব্যবহার করা যাবে; কোডের ঘর খালি রাখুন)</span><input id="kCnt" type="number" min="1" max="200" value="1"></label>'}
     <div class="form-row"><label class="field"><span>ধরন</span><select id="kK"><option value="pct" ${!c || c.kind === 'pct' ? 'selected' : ''}>% ছাড়</option><option value="flat" ${c && c.kind === 'flat' ? 'selected' : ''}>৳ ছাড় (নির্দিষ্ট টাকা)</option></select></label>
       <label class="field"><span>কত *</span><input id="kV" type="number" min="1" value="${c ? c.value : 10}"></label></div>
     <div class="form-row"><label class="field"><span>সর্বোচ্চ ছাড় (৳, % এর জন্য; খালি = সীমা নেই)</span><input id="kX" type="number" min="0" value="${c && c.max ? c.max : ''}"></label>
@@ -146,10 +148,17 @@ async function editCoupon(S, c, done) {
     <label class="field"><span>শেষ সময় (খালি = যতদিন চালু রাখবেন)</span><input id="kU" type="datetime-local" value="${toLocal(c && c.until)}"></label>
     <label class="field"><span>নোট (শুধু আপনি দেখবেন — যেমন "ডিসেম্বর ফেসবুক অ্যাড")</span><input id="kN" value="${esc((c && c.note) || '')}"></label>
     <div class="form-row"><label class="field"><span>কোন শিক্ষকের কোড (কমিশন পাবেন; ঐচ্ছিক)</span><select class="input" id="kAff"><option value="">কেউ না</option>${staff.map((s) => `<option value="${esc(s.uid)}" ${c && c.aff === s.uid ? 'selected' : ''}>${esc(s.name || s.uid.slice(0, 6))}</option>`).join('')}</select></label><label class="field"><span>কমিশন (বইয়ের দামের %)</span><input id="kAffP" type="number" min="0" max="40" value="${(c && c.affPct) || 10}"></label></div>
+    <label class="check"><input type="checkbox" id="kH" ${!c || c.hm ? 'checked' : ''}> 📘 উচ্চতর গণিত অফার পাতাতেও (/hm) খাটবে</label>
+    <label class="check"><input type="checkbox" id="kS" ${c && c.single ? 'checked' : ''}> একবারই ব্যবহার করা যাবে (একটা অর্ডারে)</label>
     <label class="check"><input type="checkbox" id="kA" ${!c || c.active ? 'checked' : ''}> চালু</label>
     <div class="row-end"><button class="btn" id="kGo">${ic('check')} সেভ</button></div>`);
+  const AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const rnd = () => 'ORB' + Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => AB[b % AB.length]).join('');
+  if ($('#kGen', md.el)) $('#kGen', md.el).onclick = () => { $('#kC', md.el).value = rnd(); };
   $('#kGo', md.el).onclick = once($('#kGo', md.el), async () => {
-    const code = c ? c.id : $('#kC', md.el).value.trim().toUpperCase().replace(/\s/g, '');
+    const cnt = c ? 1 : Math.min(200, Math.max(1, Math.round(+(($('#kCnt', md.el) || {}).value) || 1)));
+    if (cnt > 1) return makeMany(cnt);
+    const code = c ? c.id : ($('#kC', md.el).value.trim() || rnd()).toUpperCase().replace(/\s/g, '');
     if (!/^[A-Z0-9-]{3,20}$/.test(code)) return toast('কোড ৩–২০ অক্ষরের, শুধু A–Z, 0–9', 'bad');
     if (!c && isReferCode(code)) return toast('R দিয়ে শুরু ৭ অক্ষরের কোড ছাত্রদের রেফার কোডের জন্য রাখা — অন্য কোড দিন', 'bad');
     const kind = $('#kK', md.el).value;
@@ -158,9 +167,30 @@ async function editCoupon(S, c, done) {
     if (!c && (await S.getOne('coupons', code).catch(() => null))) return toast('এই কোড আগেই আছে', 'bad');
     const aff = $('#kAff', md.el).value;
     const affInfo = aff ? { aff, affName: (staff.find((s) => s.uid === aff) || {}).name || '', affPct: Math.min(40, Math.max(0, Math.round(+$('#kAffP', md.el).value || 0))) } : { aff: '', affPct: 0 };
-    const data = { ...affInfo, kind, value, max: Math.max(0, Math.round(+$('#kX', md.el).value || 0)), min: Math.max(0, Math.round(+$('#kM', md.el).value || 0)), until: $('#kU', md.el).value ? new Date($('#kU', md.el).value).getTime() : 0, note: $('#kN', md.el).value.trim().slice(0, 80), active: $('#kA', md.el).checked };
-    try { await S.setOne('coupons', code, c ? data : { ...data, createdAt: Date.now() }); toast('সেভ হয়েছে', 'ok'); md.close(); done(); } catch (e) { toast(e.message, 'bad'); }
+    const data = { ...affInfo, ...common() };
+    try { await S.setOne('coupons', code, c ? data : { ...data, createdAt: Date.now() }); toast(`সেভ হয়েছে · কোড ${code}`, 'ok'); md.close(); done(); } catch (e) { toast(e.message, 'bad'); }
   });
+  // the settings every code of this form shares
+  function common() {
+    return { kind: $('#kK', md.el).value, value: Math.round(+$('#kV', md.el).value || 0), max: Math.max(0, Math.round(+$('#kX', md.el).value || 0)), min: Math.max(0, Math.round(+$('#kM', md.el).value || 0)),
+      until: $('#kU', md.el).value ? new Date($('#kU', md.el).value).getTime() : 0, note: $('#kN', md.el).value.trim().slice(0, 80), active: $('#kA', md.el).checked, hm: $('#kH', md.el).checked, single: $('#kS', md.el).checked };
+  }
+  // many codes at once: each its own, once only; the list to copy comes at the end
+  async function makeMany(n) {
+    const d = common();
+    if (d.value < 1 || (d.kind === 'pct' && d.value > 90)) return toast(d.kind === 'pct' ? '১–৯০% দিন' : 'টাকার অঙ্ক দিন', 'bad');
+    const made = [];
+    for (let i = 0; i < n * 3 && made.length < n; i++) {
+      const code = rnd();
+      if (made.includes(code) || (await S.getOne('coupons', code).catch(() => null))) continue;
+      try { await S.setOne('coupons', code, { ...d, single: true, aff: '', affPct: 0, batch: d.note || 'একসাথে বানানো', createdAt: Date.now() }); made.push(code); } catch (e) { toast(e.message, 'bad'); break; }
+    }
+    md.close(); done();
+    const txt = made.join('\n');
+    const m2 = modal(`<h2>🎟️ ${toBn(made.length)}টি কোড তৈরি হয়েছে</h2><p class="small muted">প্রতিটা একবারই ব্যবহার করা যাবে · ${d.kind === 'pct' ? `${toBn(d.value)}%` : `৳${toBn(d.value)}`} ছাড়${d.hm ? ' · অফার পাতাতেও খাটবে' : ''}</p>
+      <textarea class="input" rows="8" readonly style="font-family:monospace">${esc(txt)}</textarea><div class="row-end" style="margin-top:10px"><button class="btn" id="kCp">${ic('copy')} সব কপি করুন</button></div>`);
+    $('#kCp', m2.el).onclick = () => copy(txt, 'সব কোড কপি হয়েছে');
+  }
 }
 
 // ---------------- teachers' commissions (coupons that belong to a teacher) ----------------

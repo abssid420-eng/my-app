@@ -69,14 +69,14 @@ export function linesFor(st) {
   }
   return out;
 }
-// an influencer's promo code on this page: { code, c } (only their codes work here; the offer prices take no other coupon)
+// a promo code on this page: { code, c } — an influencer's code, or one of our own made for this page (hm: true)
 let promo = null;
 const promoGift = () => (promo ? (isEn() ? promo.c.pgiftEn || (promo.c.pgift ? 'Free gift' : '') : promo.c.pgift || '') : '');
 async function loadPromo(S, raw) {
   const code = String(raw || '').trim().toUpperCase().replace(/\s/g, '');
   if (!/^[A-Z0-9-]{3,20}$/.test(code)) return false;
   const c = await S.getOne('coupons', code).catch(() => null);
-  if (!c || !c.inf || c.active !== true) return false;
+  if (!c || !(c.inf || c.hm === true) || c.active !== true || (c.until && Date.now() > c.until) || (c.single && c.used)) return false;
   promo = { code, c };
   try { sessionStorage.setItem('orbit_coupon', code); } catch { /* private mode */ }
   return true;
@@ -532,7 +532,7 @@ export async function renderHmOffer() {
       const items = lines.map((id) => ({ id, title: P[id].title, qty: 1, price: P[id].price }));
       const payment = payNow();
       const bs = await BS();
-      const done = await bs.placeGuestOrder({ ...f, items, fee: total().fee, payment, ...(payment === 'advance' ? { trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), src: 'hm-offer', distOptional: true, ...(promo && promoOf(promo.c, sub, '').ok ? { coupon: promo.code, discount: total().pd, pgift: promo.c.pgift || '' } : {}) });
+      const done = await bs.placeGuestOrder({ ...f, items, fee: total().fee, payment, ...(payment === 'advance' ? { trx: 'ONLINE', payFrom: 'SSLCommerz' } : {}), src: 'hm-offer', distOptional: true, ...(promo && promoOf(promo.c, sub, '').ok ? { coupon: promo.code, discount: total().pd, pgift: promo.c.pgift || '', single: !!promo.c.single } : {}) });
       if (done && done.pgift) done.pgiftShow = promoGift();
       if (!done) { const form = !f.name || f.address.length < 8; stuck(form ? 'form' : 'save'); an.hit(form ? 'hmx_err_form' : 'hmx_err_save', { always: true }); return; }
       if (window.__hmStaffLead && window.__hmStaffLead === f.phone) {
