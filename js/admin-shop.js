@@ -633,6 +633,36 @@ export async function renderShopAdmin(v) {
   const appCfg = await S().getAppSettings().catch(() => ({}));
   // does the buyer of each running order have an account? (decides: days by themselves, or a code)
   const prodList = await S().list('products').catch(() => []);
+  // the Higher Math combined books: how many copies of each of the 8 books are ordered, by where the parcel is.
+  // A set counts each book inside it (products[id].includes), a free gift book too.
+  const BOOKS = ['hm1-bv', 'hm1-sol-bv', 'hm2-bv', 'hm2-sol-bv', 'hm1-ev', 'hm1-sol-ev', 'hm2-ev', 'hm2-sol-ev'];
+  const PB = Object.fromEntries(prodList.map((x) => [x.id, x]));
+  const booksOf = (o) => { const n = {}; for (const it of books.itemsOf(o)) { const inc = (PB[it.id] && PB[it.id].includes && PB[it.id].includes.length) ? PB[it.id].includes : [it.id]; for (const b of inc) if (BOOKS.includes(b)) n[b] = (n[b] || 0) + (it.qty || 1); } return n; };
+  const stageOf = (o) => {
+    const cs = String(o.courierStatus || '');
+    if (o.status === 'cancelled') return 'cancel';
+    if (o.status === 'returned' || /cancel|return/.test(cs)) return 'return';
+    if (o.status === 'delivered' || /^(partial_)?delivered/.test(cs)) return 'done';
+    if (!o.cid) return 'notsent';
+    if (cs === 'in_review' || !cs) return 'review';
+    return 'withcourier';
+  };
+  const STAGES = [['all', 'সব (বাতিল ছাড়া)'], ['notsent', 'কুরিয়ারে দেওয়া হয়নি'], ['review', 'কুরিয়ারের রিভিউতে'], ['withcourier', 'কুরিয়ার নিয়েছে · পথে'], ['done', 'ডেলিভারি হয়েছে'], ['return', 'ফেরত'], ['cancel', 'বাতিল']];
+  const bookRows = list.map((o) => ({ st: stageOf(o), n: booksOf(o) })).filter((x) => Object.keys(x.n).length);
+  const bookTable = (f) => {
+    const rows = bookRows.filter((x) => (f === 'all' ? !['cancel', 'return'].includes(x.st) : x.st === f));
+    const sum = Object.fromEntries(BOOKS.map((b) => [b, rows.reduce((a, x) => a + (x.n[b] || 0), 0)]));
+    const half = (v) => BOOKS.filter((b) => b.endsWith(v));
+    const tot = (v) => half(v).reduce((a, b) => a + sum[b], 0);
+    const nm = (b) => (b.includes('-sol') ? 'সমাধান বই' : 'মূল বই');
+    const part = (b) => (b.startsWith('hm1') ? '১ম পত্র' : '২য় পত্র');
+    const col = (v, head) => `<div class="bs-col"><h4>${head} <em>${toBn(tot(v))}টি</em></h4>${half(v).map((b) => `<div class="bs-row"><span>${part(b)} · ${nm(b)}</span><b>${toBn(sum[b])}</b></div>`).join('')}</div>`;
+    return `<div class="bs-grid">${col('-bv', 'বাংলা ভার্সন')}${col('-ev', 'English Version')}</div><p class="small muted" style="margin:8px 2px 0">${toBn(rows.length)}টি অর্ডার · মোট ${toBn(tot('-bv') + tot('-ev'))}টি বই</p>`;
+  };
+  const stageN = (f) => bookRows.filter((x) => (f === 'all' ? !['cancel', 'return'].includes(x.st) : x.st === f)).length;
+  const bookSum = bookRows.length ? `<details class="card bs-card" open><summary><b>📊 HM কম্বাইন্ড বুক — কোন বই কতটা অর্ডার হয়েছে</b></summary>
+    <div class="bs-f" role="tablist">${STAGES.map(([k, n], i) => `<button type="button" data-bsf="${k}" class="${i ? '' : 'on'}">${n} <em>${toBn(stageN(k))}</em></button>`).join('')}</div>
+    <div id="bsT">${bookTable('all')}</div></details>` : '';
   const hasAcc = new Set();
   await Promise.all(open.map(async (o) => { if (o.uid) { hasAcc.add(o.id); return; } if (await uidOfPhone(phoneOf(o))) hasAcc.add(o.id); }));
   const giftRow = (o) => {
@@ -693,6 +723,7 @@ export async function renderShopAdmin(v) {
         <span class="od-cr-a">${rx && toSend.length ? `<button class="btn small" id="rxAll">${ic('send')} নতুনগুলো (${toBn(toSend.length)}) RedX-এ</button>` : ''}<button class="btn small ghost" id="rxSet">${ic('sliders')} ${rx ? 'সেটিংস' : 'যুক্ত করুন'}</button></span>
         ${rx ? '' : '<small class="od-cr-h">RedX মার্চেন্ট প্যানেল → Developer APIs থেকে টোকেন এনে বসান।</small>'}</div>
     </section>
+    ${bookSum}
     <div class="od-tools"><button class="od-tool" id="prNew">🧾 নতুন/প্যাকিং অর্ডারের স্লিপ</button><button class="od-tool" id="csvO">⬇️ সব অর্ডার (CSV)</button><button class="od-tool" id="csvC">⬇️ ক্রেতার লিস্ট (CSV)</button><button class="od-tool" id="qList">📚 বেশি কপির রিকোয়েস্ট</button><button class="od-tool" id="pthO">⬇️ Pathao ফাইল</button><button class="od-tool" id="rdxO">⬇️ RedX ফাইল</button></div>
     <div class="od-bar">
       <nav class="od-tabs" aria-label="অর্ডারের অবস্থা">${FILTERS.map(([k, n, c], i) => `<button type="button" data-of="${k}" class="${i ? '' : 'on'}">${n} <em>${toBn(c)}</em></button>`).join('')}</nav>
@@ -721,6 +752,7 @@ export async function renderShopAdmin(v) {
   };
   $$('.od-tabs [data-of]', sv).forEach((b) => b.onclick = () => { $$('.od-tabs [data-of]', sv).forEach((x) => x.classList.toggle('on', x === b)); odFilter(); });
   if ($('#odFind', sv)) $('#odFind', sv).oninput = odFilter;
+  $$('[data-bsf]', sv).forEach((b) => b.onclick = () => { $$('[data-bsf]', sv).forEach((x) => x.classList.toggle('on', x === b)); $('#bsT', sv).innerHTML = bookTable(b.dataset.bsf); });
   if ($('#ofAdd', sv)) $('#ofAdd', sv).onclick = () => offlineWindow(prodList, appCfg, () => renderShopAdmin(v));
   // the search at the top: one number (or name / code) through every list on the page
   if ($('#odQ', sv)) {
