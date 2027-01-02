@@ -353,6 +353,11 @@ await seed(false, async (db) => {
   await setDoc(doc(db, 'coupons/OFFNOW'), { inf: 'inf3', kind: 'pct', value: 0, active: false, pgift: '' });
   await setDoc(doc(db, 'coupons/PLAIN'), { kind: 'pct', value: 10, active: true });
   await setDoc(doc(db, 'influencers/inf1'), { name: 'Sakib', code: 'SAKIB' });
+  await setDoc(doc(db, 'products/hm2-bv'), { published: true, price: 899 });
+  await setDoc(doc(db, 'coupons/SHIPALL'), { kind: 'pct', value: 0, active: true, ship: true, hm: true });
+  await setDoc(doc(db, 'coupons/SHIP10'), { kind: 'pct', value: 10, active: true, ship: true, pids: ['hm1-bv'] });
+  await setDoc(doc(db, 'coupons/ONLYHM2'), { kind: 'flat', value: 100, active: true, pids: ['hm2-bv'] });
+  await setDoc(doc(db, 'coupons/SHIPHM2'), { kind: 'pct', value: 0, active: true, ship: true, pids: ['hm2-bv'] });
 });
 await t('promo code with a gift and no discount', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/i1'), pOrder({ total: 859, coupon: 'SAKIB', discount: 0, pgift: 'Sticker' }))));
 await t('promo code: the video number is kept', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/iv1'), pOrder({ total: 859, coupon: 'SAKIB', discount: 0, pgift: 'Sticker', pv: 2 }))));
@@ -373,6 +378,12 @@ await t('a closed promo code is refused', () => assertFails(setDoc(doc(guest(), 
 await t('an ordinary coupon with no discount is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/i7'), pOrder({ total: 859, coupon: 'PLAIN', discount: 0 }))));
 await t('a gift without a code is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/i8'), pOrder({ total: 859, pgift: 'Sticker' }))));
 await t('nobody reads a partner\'s record from a browser', () => assertFails(getDoc(doc(env.authenticatedContext('inf1').firestore(), 'influencers/inf1'))));
+await t('basic coupon: free delivery only', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/s1'), pOrder({ delivery: 0, total: 799, coupon: 'SHIPALL', discount: 0 }))));
+await t('basic coupon: free delivery still charged is refused', () => assertFails(setDoc(doc(guest(), 'guestOrders/s2'), pOrder({ delivery: 60, total: 859, coupon: 'SHIPALL', discount: 0 }))));
+await t('basic coupon: 10% on its product and free delivery', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/s3'), pOrder({ delivery: 0, total: 720, coupon: 'SHIP10', discount: 79 }))));
+await t('basic coupon: no discount when its product is not in the order', () => assertFails(setDoc(doc(guest(), 'guestOrders/s4'), pOrder({ total: 759, coupon: 'ONLYHM2', discount: 100 }))));
+await t('basic coupon: the discount with its product in the order', () => assertSucceeds(setDoc(doc(guest(), 'guestOrders/s5'), pOrder({ ...{ items: [{ id: 'hm1-bv', title: 'HM 1', qty: 1, price: 799 }, { id: 'hm2-bv', title: 'HM 2', qty: 1, price: 899 }], qty: 2, subtotal: 1698 }, total: 1658, coupon: 'ONLYHM2', discount: 100 }))));
+await t('basic coupon: no free delivery without its product', () => assertFails(setDoc(doc(guest(), 'guestOrders/s6'), pOrder({ delivery: 0, total: 799, coupon: 'SHIPHM2', discount: 0 }))));
 await t('a student cannot make a promo code', () => assertFails(setDoc(doc(student(), 'coupons/MINE'), { inf: 'rafi', kind: 'pct', value: 50, active: true })));
 
 // the /hm call list: a visitor who pressed confirm but stopped is kept with the reason

@@ -254,7 +254,7 @@ export async function renderLp(id, { preview, swap } = {}) {
   let disc = 0;
   let cp = null;
   const subOf = () => lines().reduce((a, x) => a + x.p.price * x.qty, 0);
-  const feeNow = () => feeFor(subOf(), C().settings, 'cod', ($('#lpD') || {}).value);
+  const feeNow = () => feeFor(subOf(), C().settings, 'cod', ($('#lpD') || {}).value, { ship: !!(cp && cp.ship()) });
   const sum = (redo = true) => {
     const ls = lines();
     const sub = subOf();
@@ -269,7 +269,7 @@ export async function renderLp(id, { preview, swap } = {}) {
   sum();
   // another book instead (the shop's other books)
   C().S.listCached('products', 'published', true).then((ps) => { const box = $('#lpSwapBox'); const others = ps.map(effective).filter((p) => !p.demo && p.stock !== 0 && !all.some((q) => q.id === p.id)); if (!box || !others.length) return; box.innerHTML = `<label class="field lpg-swap"><span>অন্য বই নিতে চাও?</span><select class="input" id="lpSwap"><option value="">— এই বইটাই নেব —</option>${others.map((p) => `<option value="${esc(p.id)}">${esc(p.title)} — ৳${toBn(p.price)}</option>`).join('')}</select></label>`; $('#lpSwap').onchange = (e) => { if (e.target.value) renderLp(lp.id, { swap: e.target.value }).then(() => { const o = $('#lpOrder'); if (o) o.scrollIntoView(); }); }; }).catch(() => {});
-  cp = couponBox($('#lpCpn'), { S: C().S, uid: C().user && C().user.uid, getSub: subOf, onChange: (d) => { disc = d; sum(false); } });
+  cp = couponBox($('#lpCpn'), { S: C().S, uid: C().user && C().user.uid, getSub: subOf, getItems: () => lines().map((x) => ({ id: x.p.id, qty: x.qty, price: x.p.price })), onChange: (d) => { disc = d; sum(false); } });
   const bump = () => { const b = $('#q0'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); };
   $$('[data-m]').forEach((b) => b.onclick = () => { qty[0] = Math.max(1, qty[0] - 1); sum(); bump(); });
   $$('[data-p]').forEach((b) => b.onclick = () => { if (qty[0] >= maxOf(main)) return toast(`সর্বোচ্চ ${toBn(maxOf(main))}টি`, 'bad'); qty[0] += 1; sum(); bump(); });

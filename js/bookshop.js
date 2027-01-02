@@ -353,7 +353,7 @@ export async function renderCart() {
   let disc = 0;
   let cp = null;
   const payNow = () => ($('input[name=pay]:checked') || {}).value || 'cod';
-  const feeNow = () => feeFor(sub, cfg, payNow(), ($('#od') || {}).value);
+  const feeNow = () => feeFor(sub, cfg, payNow(), ($('#od') || {}).value, { ship: !!(cp && cp.ship()) });
   // combo discount applies only when no coupon/voucher is used (one discount per order)
   const lines = cart.map((x) => ({ qty: x.qty, price: x.p.price }));
   const cmbNow = () => (disc || (cp && cp.get().coupon) ? 0 : comboOf(lines, cfg));
@@ -368,7 +368,7 @@ export async function renderCart() {
   drawSum(0);
   $('#od').addEventListener('input', () => drawSum());
   $$('input[name=pay]').forEach((r) => r.onchange = () => { drawSum(); if (r.value === 'advance' && r.checked) pixel.payInfo(sub); });
-  cp = couponBox($('#cpnBox'), { S: C().S, uid: C().user && C().user.uid, getSub: () => sub, onChange: drawSum });
+  cp = couponBox($('#cpnBox'), { S: C().S, uid: C().user && C().user.uid, getSub: () => sub, getItems: () => cart.map((x) => ({ id: x.id, qty: x.qty, price: x.p.price })), onChange: drawSum });
   ['#on', '#oph', '#od', '#oa'].forEach((s) => $(s).addEventListener('focus', () => an.checkoutStarted(), { once: true }));
   // a right number on the checkout form is enough: it reaches the call list even if the order is never placed
   if ($('#oph') && $('#on')) watchLead(C().S, $('#on'), $('#oph'), () => ({ title: cart.map((x) => x.p.title).join(', '), value: sub, src: 'cart' }), null, { addr: $('#oa'), dist: $('#od') });
@@ -389,7 +389,7 @@ export async function renderCart() {
       if (!(await confirmBox('ওয়ালেটে যথেষ্ট টাকা নেই। সরাসরি পেমেন্ট করবে? তোমার ওয়ালেটের টাকা যেমন আছে তেমনই থাকবে।', 'পেমেন্ট করো', 'না'))) return;
       payment = 'advance';
     }
-    const fee = feeFor(sub, cfg, payment, ($('#od') || {}).value);
+    const fee = feeFor(sub, cfg, payment, ($('#od') || {}).value, { ship: cp.ship() });
     let advData = {};
     if (payment === 'advance' && online) advData = { trx: 'ONLINE', payFrom: 'SSLCommerz' };
     const items = cart.map((x) => ({ id: x.id, title: x.p.title, qty: x.qty, price: x.p.price }));

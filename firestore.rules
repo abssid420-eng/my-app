@@ -532,7 +532,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'name', 'cid', 'ref', 'title', 'aff', 'by', 'pv', 'oad', 'price', 'createdAt'])
         && request.resource.data.ref.matches('^course_' + request.resource.data.cid + '(_m[0-9-]+)?$')
         && request.resource.data.name is string && request.resource.data.name.size() <= 80 && request.resource.data.title is string && request.resource.data.title.size() <= 120
-        && request.resource.data.by in ['code', 'link'] && affOk(request.resource.data) && pvOk(request.resource.data) && oadOk(request.resource.data)
+        && request.resource.data.by in ['code', 'link'] && affOk(request.resource.data, request.resource.data.get('coupon', '') == '' ? {} : cpnOf(request.resource.data.coupon)) && pvOk(request.resource.data) && oadOk(request.resource.data)
         && request.resource.data.createdAt is number && request.resource.data.createdAt > nowMs() - 600000 && request.resource.data.createdAt < nowMs() + 600000
         && request.resource.data.price > 0
         && get(/databases/$(database)/documents/walletTx/$('pay_' + id)).data.amount == -request.resource.data.price
@@ -596,9 +596,12 @@ service cloud.firestore {
     }
     function lineSum(items, k) { return k < items.size() ? items[k].price * items[k].qty : 0; }
     function subOf(d) { return lineSum(d.items, 0) + lineSum(d.items, 1) + lineSum(d.items, 2) + lineSum(d.items, 3); }
+    // a coupon for some products only (pids): the discount counts those lines alone
+    function eLine(items, k, ps) { return k < items.size() && items[k].id in ps ? items[k].price * items[k].qty : 0; }
+    function eSub(d, ps, s) { return ps.size() == 0 ? s : eLine(d.items, 0, ps) + eLine(d.items, 1, ps) + eLine(d.items, 2, ps) + eLine(d.items, 3, ps); }
     // a coupon's discount on this subtotal, worked out exactly like coupon.js; -1 = not allowed
-    function cpnDisc(code, sub) {
-      let c = get(/databases/$(database)/documents/coupons/$(code)).data;
+    function cpnDisc(code, sub) { return cDisc(cpnOf(code), sub); }
+    function cDisc(c, sub) {
       let raw = c.kind == 'pct' ? math.floor(sub * c.value / 100) : c.value;
       let capped = c.get('max', 0) > 0 && raw > c.get('max', 0) ? c.get('max', 0) : raw;
       return (c.active == true && (c.get('until', 0) == 0 || nowMs() <= c.get('until', 0)) && sub >= c.get('min', 0) && c.get('used', false) == false
@@ -607,35 +610,36 @@ service cloud.firestore {
     function qn(items, k) { return k < items.size() ? items[k].qty : 0; }
     function qtyOf(d) { return qn(d.items, 0) + qn(d.items, 1) + qn(d.items, 2) + qn(d.items, 3); }
     // combo: any N books → X% off (only without a coupon)
-    function comboDisc(d) {
+    function comboDisc(d, s) {
       let cb = appCfg().get('combo', {});
-      return cb.get('on', false) == true && qtyOf(d) >= cb.get('n', 99) ? math.floor(subOf(d) * cb.get('pct', 0) / 100) : -1;
+      return cb.get('on', false) == true && qtyOf(d) >= cb.get('n', 99) ? math.floor(s * cb.get('pct', 0) / 100) : -1;
     }
     // a single-use gift voucher must be marked used by this very order in the same write
-    function singleOk(code, col, id) {
-      let c = get(/databases/$(database)/documents/coupons/$(code)).data;
+    function singleOk(c, code, col, id) {
       return c.get('single', false) == false || (getAfter(/databases/$(database)/documents/coupons/$(code)).data.get('usedBy', '') == id && getAfter(/databases/$(database)/documents/coupons/$(code)).data.get('usedCol', '') == col);
     }
     // an influencer's promo code (inf) may give no discount, only a small gift (pgift) or nothing
     function cpnOf(code) { return get(/databases/$(database)/documents/coupons/$(code)).data; }
-    function discOk(d, col, id) {
-      return d.get('combo', false) == true ? (d.get('coupon', '') == '' && d.get('discount', 0) > 0 && d.discount == comboDisc(d))
-        : d.get('coupon', '') == '' ? (d.get('discount', 0) == 0 && d.get('pgift', '') == '') : ((d.get('discount', 0) > 0 || cpnOf(d.coupon).get('inf', '') != '') && d.get('discount', 0) == cpnDisc(d.coupon, subOf(d)) && singleOk(d.coupon, col, id)
-          && (d.get('pgift', '') == '' || d.pgift == cpnOf(d.coupon).get('pgift', '')));
+    function discOk(d, col, id, c, s) {
+      return d.get('combo', false) == true ? (d.get('coupon', '') == '' && d.get('discount', 0) > 0 && d.discount == comboDisc(d, s))
+        : d.get('coupon', '') == '' ? (d.get('discount', 0) == 0 && d.get('pgift', '') == '') : ((d.get('discount', 0) > 0 || c.get('inf', '') != '' || c.get('ship', false) == true) && d.get('discount', 0) == cDisc(c, eSub(d, c.get('pids', []), s)) && singleOk(c, d.coupon, col, id)
+          && (d.get('pgift', '') == '' || d.pgift == c.get('pgift', '')));
     }
     // delivery: free over a set amount, or free when paid in advance (if turned on)
-    function feeOf(d) { return giftOf(d.items, 1) ? 0 : (appCfg().get('freeOver', 0) > 0 && subOf(d) >= appCfg().get('freeOver', 0)) || (d.payment == 'advance' && appCfg().get('advOn', false) == true && appCfg().get('advFreeShip', false) == true) ? 0
+    function feeOf(d, c, s) { return giftOf(d.items, 1) || (c.get('ship', false) == true && eSub(d, c.get('pids', []), s) > 0) ? 0 : (appCfg().get('freeOver', 0) > 0 && s >= appCfg().get('freeOver', 0)) || (d.payment == 'advance' && appCfg().get('advOn', false) == true && appCfg().get('advFreeShip', false) == true) ? 0
       : (appCfg().get('feeIn', 0) > 0 && d.get('district', '').lower().matches('.*(ঢাকা|dhaka).*') ? appCfg().get('feeIn', 0) : appCfg().get('deliveryFee', 60)); }
     function advOk(d) { return d.payment != 'advance' || (appCfg().get('advOn', false) == true && d.trx is string && d.trx.size() >= 6 && d.trx.size() <= 30 && d.payFrom is string && d.get('advOk', false) == false); }
     // online payment bonus on an order (books, courses of the shop): the price is that much less, never the app wallet
     function offOk(d) { return d.get('onlineOff', 0) == 0 || (d.payment == 'advance' && d.get('payFrom', '') == 'SSLCommerz' && appCfg().get('sslOn', false) == true
       && d.onlineOff is int && d.onlineOff == math.floor((d.total + d.onlineOff) * appCfg().get('onlineBonusPct', 2) / 100)); }
     // aff: the influencer whose link the buyer opened in the last 7 days, when the order has no influencer's code
-    function affOk(d) { return !('aff' in d) || (d.aff is string && d.aff.matches('^[A-Z0-9-]{3,20}$') && cpnOf(d.aff).get('inf', '') != '' && (d.get('coupon', '') == '' || cpnOf(d.coupon).get('inf', '') == '')); }
+    function affOk(d, c) { return !('aff' in d) || (d.aff is string && d.aff.matches('^[A-Z0-9-]{3,20}$') && cpnOf(d.aff).get('inf', '') != '' && c.get('inf', '') == ''); }
     // pv: which of the influencer's videos brought the buyer; oad: our own ad with their video did (a smaller commission)
     function pvOk(d) { return !('pv' in d) || ((d.get('coupon', '') != '' || 'aff' in d) && d.pv is int && d.pv > 0 && d.pv < 100); }
     function oadOk(d) { return !('oad' in d) || ((d.get('coupon', '') != '' || 'aff' in d) && d.oad == true); }
-    function totalOk(d, col, id) { return affOk(d) && pvOk(d) && oadOk(d) && d.total == subOf(d) + feeOf(d) - d.get('discount', 0) - d.get('onlineOff', 0) && discOk(d, col, id) && advOk(d) && offOk(d); }
+    // the order's coupon (read once) and subtotal (worked out once), for the checks below
+    function totalOk(d, col, id) { return totalOk2(d, col, id, d.get('coupon', '') == '' ? {} : cpnOf(d.coupon), subOf(d)); }
+    function totalOk2(d, col, id, c, s) { return affOk(d, c) && pvOk(d) && oadOk(d) && d.total == s + feeOf(d, c, s) - d.get('discount', 0) - d.get('onlineOff', 0) && discOk(d, col, id, c, s) && advOk(d) && offOk(d); }
     // cash-on-delivery orders without an account (visitors, Facebook ad landing pages):
     // prices, delivery charge, coupon and total are checked exactly like account orders
     match /guestOrders/{id} {

@@ -11,7 +11,10 @@ export const isReferCode = (code) => /^R[0-9A-Z]{6}$/.test(code || '');
 export const referCodeOf = (sid) => 'R' + String(sid || '').replace(/^OA-/, '').padStart(6, '0').slice(-6);
 
 // the same sum as the database rule; [discount, why-not]
-export function discountOf(c, sub, uid) {
+// a coupon limited to some products (pids) counts only those lines; without pids, the whole subtotal
+export const eligSub = (c, sub, items) => (c && c.pids && c.pids.length && items ? items.filter((x) => c.pids.includes(x.id)).reduce((a, x) => a + (x.price || 0) * (x.qty || 1), 0) : sub);
+export function discountOf(c, sub0, uid, items) {
+  const sub = eligSub(c, sub0, items);
   if (!c || c.active !== true) return [0, 'কোডটা চালু নেই'];
   if (c.until && Date.now() > c.until) return [0, 'এই কোডের মেয়াদ শেষ'];
   if (c.single && c.used) return [0, 'এই ভাউচার আগেই ব্যবহার হয়েছে'];
@@ -20,7 +23,7 @@ export function discountOf(c, sub, uid) {
   const raw = c.kind === 'pct' ? Math.floor((sub * c.value) / 100) : c.value;
   const capped = c.max > 0 && raw > c.max ? c.max : raw;
   const d = Math.min(capped, sub);
-  return d > 0 ? [d, ''] : [0, 'এই অর্ডারে কোডটা খাটে না'];
+  return d > 0 ? [d, ''] : [0, c.pids && c.pids.length && !sub ? 'এই কোড তোমার বাছাই করা প্রোডাক্টে খাটে না' : 'এই অর্ডারে কোডটা খাটে না'];
 }
 
 // ---------- influencers: their link and their code ----------
@@ -65,19 +68,21 @@ export async function courseSale(S, { uid, name, cid, ref, title, coupon }) {
 
 // an influencer's promo code (functions/promo.js) works even with no discount: the student may get a gift,
 // or nothing, and the order still counts for the influencer. { ok, d, why, gift }
-export function promoOf(c, sub, uid) {
-  const [d, why] = discountOf(c, sub, uid);
-  if (d) return { ok: true, d, why: '', gift: (c.inf && c.pgift) || '' };
+export function promoOf(c, sub, uid, items) {
+  const [d, why] = discountOf(c, sub, uid, items);
+  if (d) return { ok: true, d, why: '', gift: (c.inf && c.pgift) || '', ship: !!c.ship };
+  // free delivery only (no taka off): the code must still be live, and its products in the order
+  if (c && c.ship && c.active === true && !(c.until && Date.now() > c.until) && !(c.single && c.used) && eligSub(c, sub, items) > 0 && eligSub(c, sub, items) >= (c.min || 0)) return { ok: true, d: 0, why: '', gift: '', ship: true };
   const live = c && c.inf && c.active === true && !(c.until && Date.now() > c.until) && sub > 0 && sub >= (c.min || 0) && !(Number(c.value) > 0);
   return live ? { ok: true, d: 0, why: '', gift: c.pgift || '' } : { ok: false, d: 0, why, gift: '' };
 }
 
 // "কুপন/রেফার কোড আছে?" box. getSub() gives the current subtotal; onChange(discount) redraws totals.
-export function couponBox(box, { S, uid, getSub, onChange }) {
+export function couponBox(box, { S, uid, getSub, getItems = () => null, onChange }) {
   let applied = null; // { code, c, d }
   const draw = (open) => {
     if (applied) {
-      box.innerHTML = `<div class="cpn-on"><span>🎟️ <b>${esc(applied.code)}</b> — ${[applied.d ? `${fmtTk(applied.d)} ছাড়` : '', applied.gift ? `🎁 ${esc(applied.gift)} ফ্রি` : ''].filter(Boolean).join(' + ') || 'কোড যোগ হয়েছে'}${applied.c.ref ? ' (বন্ধুর রেফার)' : ''}</span><button class="linkbtn small" type="button" data-cx>সরাও</button></div>`;
+      box.innerHTML = `<div class="cpn-on"><span>🎟️ <b>${esc(applied.code)}</b> — ${[applied.d ? `${fmtTk(applied.d)} ছাড়` : '', applied.ship ? '🚚 ফ্রি ডেলিভারি' : '', applied.gift ? `🎁 ${esc(applied.gift)} ফ্রি` : ''].filter(Boolean).join(' + ') || 'কোড যোগ হয়েছে'}${applied.c.ref ? ' (বন্ধুর রেফার)' : ''}</span><button class="linkbtn small" type="button" data-cx>সরাও</button></div>`;
       box.querySelector('[data-cx]').onclick = () => { applied = null; sessionStorage.removeItem('orbit_coupon'); draw(true); onChange(0); };
     } else if (open) {
       box.innerHTML = `<div class="cpn-in"><input class="input" data-ci placeholder="কোড লেখো" maxlength="20" autocapitalize="characters"><button class="btn ghost" type="button" data-cg>Apply</button></div><p class="small bad-text" data-ce></p>`;
@@ -96,12 +101,12 @@ export function couponBox(box, { S, uid, getSub, onChange }) {
     let c = null;
     try { c = await S.getOne('coupons', code); } catch { c = null; }
     if (!c) return err('এই কোড পাওয়া যায়নি — বানান দেখো');
-    const { ok, d, why, gift } = promoOf(c, getSub(), uid);
+    const { ok, d, why, gift, ship } = promoOf(c, getSub(), uid, getItems());
     if (!ok) return err(why);
-    applied = { code, c, d, gift };
+    applied = { code, c, d, gift, ship: !!ship };
     sessionStorage.setItem('orbit_coupon', code);
     draw();
-    if (!quiet) toast(d ? `🎉 ${fmtTk(d)} ছাড় পেলে!` : gift ? `🎁 ${gift} ফ্রি পাবে!` : 'কোড যোগ হয়েছে', 'ok');
+    if (!quiet) toast(d ? `🎉 ${fmtTk(d)} ছাড় পেলে!` : ship ? '🚚 ডেলিভারি ফ্রি পেলে!' : gift ? `🎁 ${gift} ফ্রি পাবে!` : 'কোড যোগ হয়েছে', 'ok');
     onChange(d);
   };
   draw(false);
@@ -109,8 +114,10 @@ export function couponBox(box, { S, uid, getSub, onChange }) {
   if (saved) apply(saved, true);
   return {
     // the subtotal changed (more books, fewer books): work the discount out again
-    refresh() { if (!applied) return 0; const { ok, d } = promoOf(applied.c, getSub(), uid); if (!ok) { applied = null; draw(true); toast('কুপনটা এই অর্ডারে আর খাটছে না', 'bad'); return 0; } applied.d = d; draw(); return d; },
+    refresh() { if (!applied) return 0; const { ok, d } = promoOf(applied.c, getSub(), uid, getItems()); if (!ok) { applied = null; draw(true); toast('কুপনটা এই অর্ডারে আর খাটছে না', 'bad'); return 0; } applied.d = d; draw(); return d; },
     get() { return applied ? { coupon: applied.code, discount: applied.d, single: !!applied.c.single, pgift: applied.gift || '' } : { coupon: '', discount: 0, single: false, pgift: '' }; },
+    // the code gives free delivery (the fee is worked out with it)
+    ship() { return !!(applied && applied.ship); },
   };
 }
 
@@ -144,8 +151,9 @@ export const saleOn = (p) => !!p && p.salePrice > 0 && (p.saleFrom || 0) <= Date
 export const effective = (p) => (saleOn(p) ? { ...p, mrp: Math.max(p.mrp || 0, p.price), price: p.salePrice, onSale: true } : p);
 // delivery: free over a set amount, or free when paid in advance (if the shop turned that on)
 export const inDhaka = (d) => /ঢাকা|dhaka/i.test(String(d || ''));
-export function feeFor(sub, cfg, payment, district) {
+export function feeFor(sub, cfg, payment, district, cpn) {
   const c = cfg || {};
+  if (cpn && cpn.ship) return 0;
   if (c.freeOver > 0 && sub >= c.freeOver) return 0;
   if (payment === 'advance' && c.advOn && c.advFreeShip) return 0;
   if (c.feeIn > 0 && inDhaka(district)) return Number(c.feeIn);

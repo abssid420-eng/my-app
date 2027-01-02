@@ -58,9 +58,9 @@ export async function renderCoupons(v, X) {
       <p class="small muted">বন্ধু রেফার লিংকে ঢুকে নতুন অ্যাকাউন্ট খুললে (৭ দিনের মধ্যে) দুজনের ফ্রি অধ্যায় বাড়ে — একজন একবারই পায়, নিজের কোড নিজে খাটে না।</p>
       <div class="row-end"><button class="btn small" id="rSave">${ic('check')} সেভ</button></div>
       <p class="small muted" style="margin:6px 0 0">নতুন ছাড়ের অঙ্ক নতুন কোডগুলোয় খাটবে; আগে তৈরি কোড আগের অঙ্কে থাকে।</p></div>
-    <div class="row-between" style="margin:14px 2px 10px"><h3 style="margin:0">${ic('ticket')} কুপন কোড</h3><button class="btn" id="cNew">${ic('plus')} নতুন কুপন</button></div>
-    ${shop.length ? `<div class="bk-admin">${shop.map((c) => { const u = useOf(c.id); const dead = c.until && c.until < Date.now(); return `<div class="bk-row"><span class="cpn-big">${c.kind === 'pct' ? toBn(c.value) + '%' : '৳' + toBn(c.value)}</span>
-      <div class="grow"><b class="cpn-code">${esc(c.id)}</b>${c.hm ? ' <span class="chip">📘 অফার পাতায়</span>' : ''}${c.single ? ` <span class="chip ${c.used ? 'warn' : ''}">${c.used ? 'ব্যবহার হয়ে গেছে' : 'একবার'}</span>` : ''} ${c.active && !dead ? '<span class="chip ok">চালু</span>' : dead ? '<span class="chip warn">মেয়াদ শেষ</span>' : '<span class="chip">বন্ধ</span>'}
+    <div class="row-between" style="margin:14px 2px 10px"><h3 style="margin:0">${ic('ticket')} কুপন কোড</h3><span class="row" style="gap:8px"><button class="btn" id="cBasic">${ic('plus')} সহজ কুপন</button><button class="btn ghost" id="cNew">${ic('plus')} নতুন কুপন (সব অপশন)</button></span></div>
+    ${shop.length ? `<div class="bk-admin">${shop.map((c) => { const u = useOf(c.id); const dead = c.until && c.until < Date.now(); return `<div class="bk-row"><span class="cpn-big">${!c.value && c.ship ? '🚚' : c.kind === 'pct' ? toBn(c.value) + '%' : '৳' + toBn(c.value)}</span>
+      <div class="grow"><b class="cpn-code">${esc(c.id)}</b>${c.ship ? ' <span class="chip ok">🚚 ফ্রি ডেলিভারি</span>' : ''}${c.pids && c.pids.length ? ` <span class="chip" title="${esc(c.pids.map((id) => (prods.find((x) => x.id === id) || {}).title || id).join(', '))}">${toBn(c.pids.length)}টি প্রোডাক্টে</span>` : ''}${c.hm ? ' <span class="chip">📘 অফার পাতায়</span>' : ''}${c.single ? ` <span class="chip ${c.used ? 'warn' : ''}">${c.used ? 'ব্যবহার হয়ে গেছে' : 'একবার'}</span>` : ''} ${c.active && !dead ? '<span class="chip ok">চালু</span>' : dead ? '<span class="chip warn">মেয়াদ শেষ</span>' : '<span class="chip">বন্ধ</span>'}
         <br><span class="small muted">${esc(c.note || '')}${c.min ? ` · কমপক্ষে ${fmtTk(c.min)}` : ''}${c.max ? ` · সর্বোচ্চ ${fmtTk(c.max)} ছাড়` : ''}${c.until ? ` · ${fmtDate(c.until)} পর্যন্ত` : ''}</span>
         <br><span class="small">ব্যবহার <b>${toBn(u.n)}</b> বার · বিক্রি <b>${fmtTk(u.sales)}</b> · ছাড় দেওয়া ${fmtTk(u.off)}</span></div>
       <span class="row"><button class="btn small" data-cl="${esc(c.id)}">${ic('copy')} অ্যাডের লিংক</button>${c.hm ? `<button class="btn small ghost" data-chm="${esc(c.id)}">${ic('copy')} অফার পাতার লিংক</button>` : ''}<button class="btn small ghost" data-ce="${esc(c.id)}">${ic('edit')}</button><button class="btn small ghost" data-ct="${esc(c.id)}">${c.active ? 'বন্ধ' : 'চালু'}</button><button class="btn small ghost" data-cd="${esc(c.id)}">${ic('trash')}</button></span></div>`; }).join('')}</div>`
@@ -128,12 +128,47 @@ export async function renderCoupons(v, X) {
     toast('সেভ হয়েছে', 'ok'); reload();
   });
   $('#cNew', v).onclick = () => editCoupon(S, null, reload);
+  $('#cBasic', v).onclick = () => basicCoupon(S, null, prods, reload);
   const find = (id) => all.find((c) => c.id === id);
   $$('[data-cl]', v).forEach((b) => b.onclick = () => copy(`${siteBase()}#/shop?c=${b.dataset.cl}`, 'লিংক কপি হয়েছে — যে এই লিংকে আসবে, তার কার্টে কোডটা নিজে বসে যাবে'));
   $$('[data-chm]', v).forEach((b) => b.onclick = () => copy(`${location.origin}/hm?c=${b.dataset.chm}`, 'লিংক কপি হয়েছে — এই লিংকে এলে অফার পাতায় কোডটা নিজে বসে যাবে'));
-  $$('[data-ce]', v).forEach((b) => b.onclick = () => editCoupon(S, find(b.dataset.ce), reload));
+  $$('[data-ce]', v).forEach((b) => b.onclick = () => { const c = find(b.dataset.ce); if (c.basic) basicCoupon(S, c, prods, reload); else editCoupon(S, c, reload); });
   $$('[data-ct]', v).forEach((b) => b.onclick = once(b, async () => { const c = find(b.dataset.ct); await S.setOne('coupons', c.id, { active: !c.active }); reload(); }));
   $$('[data-cd]', v).forEach((b) => b.onclick = once(b, async () => { if (!(await confirmBox(`কুপন ${esc(b.dataset.cd)} মুছবেন? আগের অর্ডার থেকে যাবে।`, 'মুছুন'))) return; await S.delOne('coupons', b.dataset.cd); reload(); }));
+}
+
+// the short coupon: code, % or ৳ off, free delivery, the last day, and (opened) the products it is for.
+// It works everywhere: the shop's cart, the ad landing pages and the Higher Math offer page.
+async function basicCoupon(S, c, prods, done) {
+  const list = prods.filter((p) => p.published !== false && !p.demo).sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'bn'));
+  const pids = new Set((c && c.pids) || []);
+  const day = c && c.until ? new Date(c.until - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '';
+  const md = modal(`<h2>${ic('ticket')} ${c ? 'কুপন এডিট' : 'সহজ কুপন'}</h2>
+    <label class="field"><span>কুপন কোড</span><span class="row" style="gap:6px"><input class="input grow" id="bC" value="${esc(c ? c.id : '')}" ${c ? 'disabled' : ''} maxlength="20" style="text-transform:uppercase" placeholder="যেমন: HSC27">${c ? '' : '<button type="button" class="btn small ghost" id="bGen">🎲 বানান</button>'}</span></label>
+    <div class="form-row"><label class="field"><span>ছাড়</span><select class="input" id="bK"><option value="pct" ${!c || c.kind === 'pct' ? 'selected' : ''}>% (শতাংশ)</option><option value="flat" ${c && c.kind === 'flat' ? 'selected' : ''}>৳ (টাকা)</option></select></label>
+      <label class="field"><span>কত (শুধু ফ্রি ডেলিভারি হলে ০)</span><input class="input" id="bV" type="number" min="0" value="${c ? c.value || 0 : 10}"></label></div>
+    <label class="check"><input type="checkbox" id="bS" ${c && c.ship ? 'checked' : ''}> 🚚 ফ্রি ডেলিভারি</label>
+    <label class="field"><span>শেষ তারিখ (খালি = যতদিন চালু রাখবেন)</span><input class="input" id="bU" type="date" value="${day}"></label>
+    <details class="b-prod" ${pids.size ? 'open' : ''}><summary>কোন কোন প্রোডাক্টে খাটবে? <small class="muted" id="bPn">${pids.size ? `${toBn(pids.size)}টি বাছাই` : 'কিছু না বাছলে সব প্রোডাক্টে'}</small></summary>
+      <div class="lp-extras" style="max-height:260px;overflow:auto">${list.map((p) => `<label class="check"><input type="checkbox" value="${esc(p.id)}" ${pids.has(p.id) ? 'checked' : ''}> ${esc(p.title || p.id)} <span class="muted small">${fmtTk(p.price)}</span></label>`).join('')}</div></details>
+    <div class="row-end" style="margin-top:12px"><button class="btn" id="bGo">${ic('check')} সেভ</button></div>`);
+  const $m = (q) => $(q, md.el);
+  const AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const rnd = () => 'ORB' + Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => AB[b % AB.length]).join('');
+  if ($m('#bGen')) $m('#bGen').onclick = () => { $m('#bC').value = rnd(); };
+  $$('.b-prod input', md.el).forEach((x) => x.onchange = () => { const n = $$('.b-prod input:checked', md.el).length; $m('#bPn').textContent = n ? `${toBn(n)}টি বাছাই` : 'কিছু না বাছলে সব প্রোডাক্টে'; });
+  $m('#bGo').onclick = once($m('#bGo'), async () => {
+    const code = c ? c.id : ($m('#bC').value.trim() || rnd()).toUpperCase().replace(/\s/g, '');
+    if (!/^[A-Z0-9-]{3,20}$/.test(code)) return toast('কোড ৩–২০ অক্ষরের, শুধু A–Z, 0–9', 'bad');
+    if (!c && isReferCode(code)) return toast('R দিয়ে শুরু ৭ অক্ষরের কোড ছাত্রদের রেফার কোডের জন্য রাখা — অন্য কোড দিন', 'bad');
+    const kind = $m('#bK').value; const value = Math.max(0, Math.round(+$m('#bV').value || 0)); const ship = $m('#bS').checked;
+    if (!value && !ship) return toast('ছাড়ের অঙ্ক দিন, বা ফ্রি ডেলিভারি টিক দিন', 'bad');
+    if (kind === 'pct' && value > 90) return toast('১–৯০% দিন', 'bad');
+    if (!c && (await S.getOne('coupons', code).catch(() => null))) return toast('এই কোড আগেই আছে', 'bad');
+    const until = $m('#bU').value ? new Date($m('#bU').value + 'T23:59:00').getTime() : 0;
+    const data = { basic: true, kind, value, ship, until, pids: $$('.b-prod input:checked', md.el).map((x) => x.value), hm: true, active: c ? c.active !== false : true, max: (c && c.max) || 0, min: (c && c.min) || 0, note: (c && c.note) || '' };
+    try { await S.setOne('coupons', code, c ? data : { ...data, aff: '', affPct: 0, createdAt: Date.now() }); toast(`সেভ হয়েছে · কোড ${code}`, 'ok'); md.close(); done(); } catch (e) { toast(e.message, 'bad'); }
+  });
 }
 
 async function editCoupon(S, c, done) {
