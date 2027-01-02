@@ -672,3 +672,5 @@ button.od-kpi:hover { transform: translateY(-1px); box-shadow: 0 6px 18px -10px 
 .od-bin + .od-bin-empty { display: none; }
 .od-callbtn { background: var(--ok-soft); border: 1.5px solid var(--ok); color: var(--ok); font-weight: 700; text-decoration: none; white-space: nowrap; }
 .od-callbtn:hover { background: var(--ok); color: #fff; }
+/* a search hides the rows that do not match (the rows are grids, so hidden needs saying) */
+.od-call[hidden], .od-panel[hidden], .od-sec[hidden] { display: none !important; }
