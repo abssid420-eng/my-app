@@ -150,13 +150,17 @@ async function basicCoupon(S, c, prods, done) {
     <label class="check"><input type="checkbox" id="bS" ${c && c.ship ? 'checked' : ''}> 🚚 ফ্রি ডেলিভারি</label>
     <label class="field"><span>শেষ তারিখ (খালি = যতদিন চালু রাখবেন)</span><input class="input" id="bU" type="date" value="${day}"></label>
     <details class="b-prod" ${pids.size ? 'open' : ''}><summary>কোন কোন প্রোডাক্টে খাটবে? <small class="muted" id="bPn">${pids.size ? `${toBn(pids.size)}টি বাছাই` : 'কিছু না বাছলে সব প্রোডাক্টে'}</small></summary>
+      <label class="check b-all"><input type="checkbox" id="bAll" ${list.length && pids.size === list.length ? 'checked' : ''}> <b>সব প্রোডাক্ট বাছুন</b></label>
       <div class="lp-extras" style="max-height:260px;overflow:auto">${list.map((p) => `<label class="check"><input type="checkbox" value="${esc(p.id)}" ${pids.has(p.id) ? 'checked' : ''}> ${esc(p.title || p.id)} <span class="muted small">${fmtTk(p.price)}</span></label>`).join('')}</div></details>
-    <div class="row-end" style="margin-top:12px"><button class="btn" id="bGo">${ic('check')} সেভ</button></div>`);
+    <div class="row-end" style="margin-top:12px"><button class="btn" id="bGo">${ic('check')} সেভ</button></div>`, { locked: true });
   const $m = (q) => $(q, md.el);
   const AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const rnd = () => 'ORB' + Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => AB[b % AB.length]).join('');
   if ($m('#bGen')) $m('#bGen').onclick = () => { $m('#bC').value = rnd(); };
-  $$('.b-prod input', md.el).forEach((x) => x.onchange = () => { const n = $$('.b-prod input:checked', md.el).length; $m('#bPn').textContent = n ? `${toBn(n)}টি বাছাই` : 'কিছু না বাছলে সব প্রোডাক্টে'; });
+  const boxes = () => $$('.b-prod .lp-extras input', md.el);
+  const count = () => { const n = boxes().filter((x) => x.checked).length; $m('#bPn').textContent = n ? `${toBn(n)}টি বাছাই` : 'কিছু না বাছলে সব প্রোডাক্টে'; $m('#bAll').checked = n > 0 && n === boxes().length; };
+  boxes().forEach((x) => x.onchange = count);
+  $m('#bAll').onchange = () => { boxes().forEach((x) => { x.checked = $m('#bAll').checked; }); count(); };
   $m('#bGo').onclick = once($m('#bGo'), async () => {
     const code = c ? c.id : ($m('#bC').value.trim() || rnd()).toUpperCase().replace(/\s/g, '');
     if (!/^[A-Z0-9-]{3,20}$/.test(code)) return toast('কোড ৩–২০ অক্ষরের, শুধু A–Z, 0–9', 'bad');
@@ -166,7 +170,7 @@ async function basicCoupon(S, c, prods, done) {
     if (kind === 'pct' && value > 90) return toast('১–৯০% দিন', 'bad');
     if (!c && (await S.getOne('coupons', code).catch(() => null))) return toast('এই কোড আগেই আছে', 'bad');
     const until = $m('#bU').value ? new Date($m('#bU').value + 'T23:59:00').getTime() : 0;
-    const data = { basic: true, kind, value, ship, until, pids: $$('.b-prod input:checked', md.el).map((x) => x.value), hm: true, active: c ? c.active !== false : true, max: (c && c.max) || 0, min: (c && c.min) || 0, note: (c && c.note) || '' };
+    const data = { basic: true, kind, value, ship, until, pids: boxes().filter((x) => x.checked).map((x) => x.value), hm: true, active: c ? c.active !== false : true, max: (c && c.max) || 0, min: (c && c.min) || 0, note: (c && c.note) || '' };
     try { await S.setOne('coupons', code, c ? data : { ...data, aff: '', affPct: 0, createdAt: Date.now() }); toast(`সেভ হয়েছে · কোড ${code}`, 'ok'); md.close(); done(); } catch (e) { toast(e.message, 'bad'); }
   });
 }
@@ -186,7 +190,7 @@ async function editCoupon(S, c, done) {
     <label class="check"><input type="checkbox" id="kH" ${!c || c.hm ? 'checked' : ''}> 📘 উচ্চতর গণিত অফার পাতাতেও (/hm) খাটবে</label>
     <label class="check"><input type="checkbox" id="kS" ${c && c.single ? 'checked' : ''}> একবারই ব্যবহার করা যাবে (একটা অর্ডারে)</label>
     <label class="check"><input type="checkbox" id="kA" ${!c || c.active ? 'checked' : ''}> চালু</label>
-    <div class="row-end"><button class="btn" id="kGo">${ic('check')} সেভ</button></div>`);
+    <div class="row-end"><button class="btn" id="kGo">${ic('check')} সেভ</button></div>`, { locked: true });
   const AB = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const rnd = () => 'ORB' + Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => AB[b % AB.length]).join('');
   if ($('#kGen', md.el)) $('#kGen', md.el).onclick = () => { $('#kC', md.el).value = rnd(); };
